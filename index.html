@@ -3298,7 +3298,36 @@ function playerBodyRecovery(){
   }
   if(best){p.x=best.x;p.y=best.y;}
 }
-function movementFree(a,x,y,r=a.r||16,passEnemies=false){return x>=r+2&&y>=r+2&&x<=W-r-2&&y<=H-r-2&&!terrain(x,y,r)&&!blocked(x,y,r)&&!nearBox(x,y,r+14)&&!solidBossAt(a,x,y,r)&&!solidEnemyAt(a,x,y,r,passEnemies)&&!enemyPlayerBlocked(a,x,y,r);}
+function enemyBodyBlocked(a,x,y,r,strict=false){
+  if(a===p||a.playerPath||isMine(a)||(!strict&&!a.mob&&!bots.includes(a)))return false;
+  for(const b of bots){
+    if(b===a||b.hp<=0||isMine(b))continue;
+    const lim=r+(b.r||16),dx=x-b.x,dy=y-b.y;
+    if(Math.abs(dx)>=lim||Math.abs(dy)>=lim)continue;
+    const next=dx*dx+dy*dy;
+    if(next<lim*lim&&(strict||next<=(a.x-b.x)**2+(a.y-b.y)**2+1e-7))return true;
+  }
+  return false;
+}
+function enemySpawnFree(a,x,y,r){
+  const lim=r+(p.r||16);
+  return x>=r+2&&y>=r+2&&x<=W-r-2&&y<=H-r-2&&!terrain(x,y,r)&&!blocked(x,y,r)&&!nearBox(x,y,r+14)&&
+    (p.hp<=0||(x-p.x)**2+(y-p.y)**2>=lim*lim)&&!enemyBodyBlocked(a,x,y,r,true);
+}
+function enemySpawnSpot(a,x=a.x,y=a.y,r=a.r||16){
+  if(enemySpawnFree(a,x,y,r))return {x,y};
+  const origin=freeSpot(x,y,r)||{x,y};
+  if(enemySpawnFree(a,origin.x,origin.y,r))return origin;
+  for(let d=8;d<=Math.max(W,H);d+=Math.max(8,r)){
+    const count=Math.max(16,Math.ceil(2*Math.PI*d/Math.max(12,r*1.5)));
+    for(let i=0;i<count;i++){
+      const ang=2*Math.PI*i/count,xx=origin.x+d*Math.cos(ang),yy=origin.y+d*Math.sin(ang);
+      if(enemySpawnFree(a,xx,yy,r))return {x:xx,y:yy};
+    }
+  }
+  return null;
+}
+function movementFree(a,x,y,r=a.r||16,passEnemies=false){return x>=r+2&&y>=r+2&&x<=W-r-2&&y<=H-r-2&&!terrain(x,y,r)&&!blocked(x,y,r)&&!nearBox(x,y,r+14)&&!solidBossAt(a,x,y,r)&&!solidEnemyAt(a,x,y,r,passEnemies)&&!enemyPlayerBlocked(a,x,y,r)&&!enemyBodyBlocked(a,x,y,r);}
 function moveRaw(a,dx,dy,d,passEnemies=false){const n=Math.hypot(dx,dy);if(!n||d<=0)return false;return chargeStep(a,dx/n,dy/n,d,passEnemies);}
 const MOVE_STEP=4;
 function simMovePath(x0,y0,dx,dy,len,passEnemies=false){const t={x:x0,y:y0,r:p.r||16,playerPath:true},pts=[[x0,y0]];for(let d=0;d<len;d+=MOVE_STEP){const stop=moveRaw(t,dx,dy,Math.min(MOVE_STEP,len-d),passEnemies);pts.push([t.x,t.y]);if(stop)break;}return pts;}
@@ -3338,8 +3367,9 @@ function move(a, dx, dy, dt, stopOnImpact=false) {
   for (let k = 0; k < steps; k++) {
     const x = clamp(a.x + dx * st, r + 2, W - r - 2), y = clamp(a.y + dy * st, r + 2, H - r - 2);
     const free = (px, py) => movementFree(a,px,py,r);
-    const mx = x !== a.x && free(x, a.y), my = y !== a.y && free(mx ? x : a.x, y);
+    const mx = x !== a.x && free(x, a.y);
     if (mx) a.x = x;
+    const my = y !== a.y && free(a.x,y);
     if (my) a.y = y;
     // 모서리 미끄러짐: 한 축이 벽 모서리에 몇 px 걸려 막히면 다른 축으로 살짝 비켜서 지나감 (제자리 떨림 방지)
     if (!mx && Math.abs(dx) > 0.3 && !my) {
@@ -4426,7 +4456,7 @@ function makeMob(type, at) {
   Object.assign(a, { mob: type, r: T.r || 16, hp: T.hp, max: T.hp, spd: T.spd, atkT: 0.6 + Math.random() * 0.6, spawnT: 0.6, deadT: 0, visual: vis, seed: Math.random() * 100 });
   if (type === "boss") Object.assign(a, { pat: 0, patT: 2.5, tele: null, summoned: 0 });
   if(singleRun&&!singleRun.raid&&!singleRun.endless){a.hp*=type==="boss"?.80:.75;a.max=a.hp;if(type!=="boss")a.spd*=.90;}
-  const sp = freeSpot(a.x, a.y, a.r); // 벽·물·상자 안에 나오지 않게 (몸 크기 기준)
+  const sp = enemySpawnSpot(a); // 다른 적 및 플레이어와 겹치지 않는 스폰 위치
   if (sp) {
     a.x = sp.x;
     a.y = sp.y;
@@ -4516,7 +4546,6 @@ function mobAI(a, dt) {
       hit(a, p, T.dmg);
     }
   }
-  separate(a);
 }
 // 쫓아가기: 막히면 옆으로 비켜 가고, 3초 동안 실제로 거의 못 다가가면(벽에 끼어 제자리 떨림 포함) 다른 곳에서 다시 등장
 function chase(a, dt) {
@@ -4534,8 +4563,9 @@ function chase(a, dt) {
     c.x = a.x;
     c.y = a.y;
     c.t = 0;
+    if(c.bad>=2&&bots.some(b=>b!==a&&b.hp>0&&dist(a,b)<(a.r||16)+(b.r||16)+10)){c.bad=0;return;}
     if (c.bad >= 2) {
-      const q = spawnPoint(260);
+      const q0=spawnPoint(260),q=enemySpawnSpot(a,q0.x,q0.y);if(!q){c.bad=0;return;}
       a.x = c.x = q.x;
       a.y = c.y = q.y;
       a._nav = null;
@@ -4549,18 +4579,27 @@ function p_r() {
   return 16;
 }
 // 적끼리 겹치지 않게 살짝 밀어냄
-function separate(a) {
-  for (const b of bots) {
-    if (b === a || b.hp <= 0) continue;
-    const dx = a.x - b.x, dy = a.y - b.y, dd = Math.hypot(dx, dy), min = (a.r || MOB_TYPES[a.mob]?.r || 16) + (b.r || MOB_TYPES[b.mob]?.r || 16);
-    if (dd > 0.01 && dd < min) {
-      const k = (min - dd) / dd * 0.25, x = a.x + dx * k, y = a.y + dy * k, r = a.r || 16;
-      if (!terrain(x, y, r) && !blocked(x, y, r) && !nearBox(x, y, r + 14) && !enemyPlayerBlocked(a,x,y,r)) { // 밀려도 벽·상자·플레이어 안으로 안 들어감
-        a.x = x;
-        a.y = y;
-      }
+function separate(a){
+  if(a.hp<=0||a.spawnT>0||bossControlImmune(a))return;
+  const r=a.r||16;
+  for(let i=0;i<bots.length;i++){
+    const b=bots[i];if(b===a||b.hp<=0)continue;
+    const dx=a.x-b.x,dy=a.y-b.y,min=r+(b.r||16);
+    if(Math.abs(dx)>=min||Math.abs(dy)>=min)continue;
+    const d2=dx*dx+dy*dy;if(d2>=min*min-.01)continue;
+    const d=Math.sqrt(d2),ang=d>.001?Math.atan2(dy,dx):((i+1)*2.399963229728653);
+    const step=Math.min(4,min-d);
+    for(const off of [0,Math.PI/4,-Math.PI/4,Math.PI/2,-Math.PI/2,Math.PI]){
+      const x=a.x+Math.cos(ang+off)*step,y=a.y+Math.sin(ang+off)*step;
+      if((x-b.x)**2+(y-b.y)**2<=d2+1e-7)continue;
+      if(!movementFree(a,x,y,r))continue;
+      a.x=x;a.y=y;break;
     }
   }
+}
+function recoverEnemyBodies(){
+  // All enemies, including ranged AI and stunned enemies, receive bounded overlap recovery.
+  for(const a of bots)if(a.hp>0&&!bossControlImmune(a))separate(a);
 }
 
 // ----- 보스 -----
@@ -4926,7 +4965,7 @@ function makeEnemy(kind, at, opts = {}) {
   a.waveAI = waveMobDifficulty(R); if(CURSE_DEFS[kind]) a.curseKind=kind;
   if(a.waveAI?.flank && (kind==="melee"||kind==="mobile") && Math.random()<.4) a.flankSide=Math.random()<.5?-1:1;
   if (kind === "assassin") a.stealth = 99;
-  const sp = freeSpot(a.x, a.y, a.r); // 벽·물·상자 안 스폰 금지 (몸 크기 기준)
+  const sp = enemySpawnSpot(a); // 다른 적 및 플레이어와 겹치지 않는 스폰 위치
   if (sp) {
     a.x = sp.x;
     a.y = sp.y;
@@ -5243,7 +5282,6 @@ function enemyAI(a, dt) {
       } else hit(a, p, a.dmg);
     }
   }
-  separate(a);
 }
 
 // 예고 범위 공격: 시간이 다 되면 범위 안의 플레이어 편에게 피해 (예고와 판정 위치가 같음)
@@ -5298,6 +5336,7 @@ function spawnEndlessBoss() {
     atkT: 1, spawnT: 0, deadT: 0, visual: id, seed: Math.random() * 100, look: { scale: B.scale, aura: 1 },
     pat: 0, patT: 1.5, tele: null, phaseDone: 0, healed: 0, lastHurt: 0,
   });
+  const safeSpawn=enemySpawnSpot(a,a.x,a.y,R.id===GC_MISSION?16:a.r);if(safeSpawn){a.x=safeSpawn.x;a.y=safeSpawn.y;}
   bots.push(a);
   R.boss = a;
 }
@@ -6776,7 +6815,7 @@ function knock(b, dx, dy, distPx) {
   const n = Math.hypot(dx, dy) || 1, r = b.r || 16;
   for (let i = 0; i < distPx / 6; i++) {
     const x = clamp(b.x + dx / n * 6, r + 2, W - r - 2), y = clamp(b.y + dy / n * 6, r + 2, H - r - 2);
-    if (terrain(x, y, r) || blocked(x, y, r) || nearBox(x, y, r + 14)) break;
+    if (!movementFree(b,x,y,r)) break;
     b.x = x;
     b.y = y;
   }
@@ -7427,6 +7466,7 @@ function update(dt) {
   }
   if (!(p.run > 0)) p.runHits=null;
   if (!(p.tackle > 0)) p.tackleHits=null;
+  recoverEnemyBodies();
   playerBodyRecovery(); // 모든 모드의 몸체 겹침 복구 (관통 스킬 진행 중 제외)
   if(singleRun?.raid && (p.hp<=0 || singleRun.boss.hp<=0 || singleRun.timer<=0))raidFinish();
   if (p.hp <= 0 || singleRun?.failReason) over = "패배"; // 영입 미션: 보호 대상 쓰러짐·시간 초과도 실패
@@ -12527,7 +12567,7 @@ function qaPetEnemy(a,dt){
       else hit(a,pt,a.dmg||T.dmg);
     }
   }
-  separate(a);return true;
+  return true;
 }
 function qaStartSecretBoss(R){
   if(R.secretBoss||R.failReason||p.hp<=0)return;
