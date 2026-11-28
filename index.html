@@ -5283,7 +5283,7 @@ function endEndlessWave(boss) {
   hazards = [];
   for (const l of loot.slice()) {
     if (l.type === LOOT.heal) healActor(p, p.max * (l.amount ?? HEAL.ratio));
-    else if (l.type === LOOT.weapon && !p.w) p.w = l.id;
+    else if (R.story && l.type === LOOT.weapon && !p.w) p.w = l.id; // 무한 웨이브에서는 미획득 무기 자동 장착 금지
   }
   loot = [];
   healActor(p, p.max * (boss ? ENDLESS.heal.boss : ENDLESS.heal.clear));
