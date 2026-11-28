@@ -1837,8 +1837,9 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
     <!-- 웨이브 랭킹 (전체 TOP 100, 내 순위 아래 고정) -->
     <section id="rankPanel" class="screen" hidden aria-label="웨이브 랭킹">
       <div class="panel rank-card">
-        <div class="rank-head"><h3>🏆 시즌 1 웨이브 랭킹</h3><span id="rankMe" class="rank-me"></span><button id="rankClose" class="btn btn-ghost" type="button">닫기</button></div>
+        <div class="rank-head"><h3>🏆 웨이브 랭킹</h3><span id="rankMe" class="rank-me"></span><button id="rankClose" class="btn btn-ghost" type="button">닫기</button></div>
         <div id="rankTabs" class="rank-tabs" role="tablist"></div>
+        <div id="waveRewardBox" hidden style="padding:6px 10px;border:1px solid #ffffff28;border-radius:8px;font-size:clamp(11px,2.5cqh,15px);color:#ffd68d"></div>
         <div class="rank-cols"><span>순위</span><span>닉네임</span><span>캐릭터</span><span>웨이브</span><span>처치</span></div>
         <div id="rankList" class="rank-list"></div>
         <div id="rankPin" class="rank-row mine pin" hidden></div>
@@ -11541,17 +11542,45 @@ syncNickUI();
 // ----- 랭킹 화면 -----
 const RANK_TAB_NAMES = { all: "전체" };
 let rankTab = "all", rankAnim = null;
+let wavePeriodState=null,wavePeriodSeq=0,wavePeriodError="";
 function buildRankTabs() {
-  const box = el("rankTabs");
-  rankTab = "all";
-  box.innerHTML = "";
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "rank-tab on";
-  b.textContent = "전체 랭킹";
-  b.setAttribute("role", "tab");
-  b.disabled = true;
-  box.append(b);
+  const box=el("rankTabs");box.replaceChildren();
+  for(const [key,name] of [["all","역대 최고"],["period","기간 랭킹"]]){
+    const b=document.createElement("button");b.type="button";b.className="rank-tab"+(rankTab===key?" on":"");b.textContent=name;b.setAttribute("role","tab");b.setAttribute("aria-selected",String(rankTab===key));
+    b.onclick=()=>{rankTab=key;buildRankTabs();loadRanking(true);};box.append(b);
+  }
+}
+function wavePeriodRewardValid(r){
+ return r&&typeof r.id==="string"&&r.id.startsWith("wave:")&&Number.isInteger(r.grade)&&r.grade>=0&&r.grade<=4&&Number.isInteger(r.slot)&&r.slot>=0&&r.slot<=3&&Number.isInteger(r.rank)&&r.rank>=1&&/^\d{4}-\d{2}-\d{2}$/.test(r.period)&&(r.slot!==0||typeof r.character==="string"&&!!DISPLAY_NAMES[r.character]);
+}
+async function fetchWavePeriod(){
+ if(ROSTER.testMode||!profile?.nickname||!profile.registered)throw new Error("닉네임 등록 후 이용 가능");
+ const a=await rankPost({action:"wave_period_status",playerId:profile.playerId,token:profile.token});
+ if(a.version!==1||!Array.isArray(a.ranking)||!Array.isArray(a.rewards)||!/^\d{4}-\d{2}-\d{2}$/.test(a.period))throw new Error("정산 서버 업데이트 필요");
+ return a;
+}
+function wavePeriodBox(){
+ const root=el("waveRewardBox");root.replaceChildren();root.hidden=false;
+ const note=document.createElement("div");note.textContent="목·일 00:00 정산 · 장비 상자 1개";root.append(note);
+ if(!wavePeriodState){const a=document.createElement("small");a.textContent=wavePeriodError||"정산 서버 연결 확인 중";root.append(a);return;}
+ const ledger=seasonData.waveRewardReceipts||{},pending=wavePeriodState.rewards.filter(wavePeriodRewardValid).filter(r=>!Object.prototype.hasOwnProperty.call(ledger,r.id)).sort((a,b)=>a.period.localeCompare(b.period));
+ if(!pending.length){const a=document.createElement("small");a.textContent=" · 개봉할 상자 없음";root.append(a);return;}
+ const r=pending[0],btn=document.createElement("button");btn.type="button";btn.className="btn btn-ghost";btn.style.marginLeft="8px";btn.textContent="📦 상자 열기 ("+pending.length+")";
+ btn.onclick=()=>{btn.disabled=true;try{
+  const ledger=seasonData.waveRewardReceipts??={};if(Object.prototype.hasOwnProperty.call(ledger,r.id)){wavePeriodBox();return;}
+  const seq=seasonData.seq,oldLength=seasonData.bag.length;
+  const it=seasonItem(r.slot,r.grade,r.slot===0?r.character:null);
+  seasonData.bag.push(it);ledger[r.id]=it.id;
+  if(!seasonWrite()){delete ledger[r.id];seasonData.bag.length=oldLength;seasonData.seq=seq;throw new Error("저장 실패 · 다시 시도");}
+  wavePeriodBox();const a=document.createElement("strong");a.style.display="block";a.style.color=SG_COLORS[it.grade];a.textContent="획득: "+seasonName(it)+" ("+SG_GRADES[it.grade]+")";root.append(a);
+ }catch(e){btn.disabled=false;const a=document.createElement("small");a.textContent=e.message;root.append(a);}};
+ root.append(btn);
+}
+async function refreshWavePeriodBox(){
+ const seq=++wavePeriodSeq;wavePeriodState=null;wavePeriodError="";wavePeriodBox();
+ try{const a=await fetchWavePeriod();if(seq!==wavePeriodSeq)return;wavePeriodState=a;}
+ catch(e){if(seq!==wavePeriodSeq)return;wavePeriodError="정산 보상 확인 불가 · 서버 연결/배포 확인";}
+ if(seq===wavePeriodSeq&&!el("rankPanel").hidden)wavePeriodBox();
 }
 function fmtRankTime(s) {
   s = Math.round(s || 0);
@@ -11607,8 +11636,17 @@ async function loadRanking(force) {
   el("rankMsg").textContent = "불러오는 중…";
   try {
     if (rankQueue().length) await flushRankQueue(); // 못 보낸 기록 먼저
-    const rows = await fetchRanking(rankTab, force);
-    return { rows, idx: renderRanking(rows) };
+    if(rankTab==="period"){
+      await refreshWavePeriodBox();
+      if(rankTab!=="period")return null;
+      if(!wavePeriodState)throw new Error("기간 랭킹 서버 업데이트 또는 로그인 필요");
+      const rows=wavePeriodState.ranking.map(normRow);
+      return {rows,idx:renderRanking(rows)};
+    }
+    const rows = await fetchRanking("all", force);
+    if(rankTab!=="all")return null;
+    const out={rows,idx:renderRanking(rows)};
+    refreshWavePeriodBox();return out;
   } catch (e) {
     el("rankList").innerHTML = "";
     el("rankMsg").innerHTML = "";
@@ -11623,7 +11661,7 @@ async function loadRanking(force) {
 }
 let rankPausedGame = false;
 function openRanking(tab) {
-  rankTab = tab || rankTab;
+  rankTab = tab === "period" ? "period" : "all";
   buildRankTabs();
   syncNickUI();
   el("rankPanel").hidden = false;
@@ -11634,6 +11672,7 @@ function openRanking(tab) {
 }
 function closeRanking() {
   el("rankPanel").hidden = true;
+  wavePeriodSeq++;el("waveRewardBox").hidden=true;
   if (rankPausedGame) {
     document.body.classList.remove("paused");
     last = performance.now();
