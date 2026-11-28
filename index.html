@@ -1618,6 +1618,17 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
 .reward-inbox-row>div{min-width:0;flex:1;overflow-wrap:anywhere}
 .reward-inbox-row>small{flex-shrink:0;max-width:40%;text-align:center;overflow-wrap:anywhere}
 #rankPanel .rank-msg:empty{display:none}
+</style><style id="raid-reward-layout-v5">
+#raidContrib.raid-rewards-view .rc-cols{display:none!important}
+#raidContrib #raidBoardTabs{justify-content:center}
+#raidContrib.raid-rewards-view #raidContribRows{display:flex;flex-direction:column;gap:8px;padding:clamp(5px,1.8cqh,12px)}
+#raidContrib .raid-reward-summary{flex-shrink:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.4em 1.1em;padding:.7em;border:1px solid #8f83ba66;border-radius:9px;background:#24263e;color:#dce2f8;text-align:center}
+#raidContrib .raid-reward-summary strong{color:#ffd678}
+#raidContrib .raid-reward-empty{flex:1;min-height:80px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.55em;text-align:center;color:#d4cde9;padding:8px}
+#raidContrib .raid-reward-empty .rank-loot-icon{width:clamp(38px,11cqh,64px)}
+#raidContrib .raid-reward-empty small{color:#b7b1cf;font-size:.8em;line-height:1.45}
+#raidContrib.raid-rewards-view #raidContribNote:empty{display:none}
+#raidContrib.raid-rewards-view .reward-inbox-row{flex-shrink:0}
 </style></head>
 <body class="lobbyOpen">
   <div id="rotateHint">휴대폰을 가로로 돌려 주세요 ↻</div>
@@ -13333,7 +13344,7 @@ el('resResend').onclick=function(){if(singleRun?.raid&&!singleRun.qaOnly)return 
 el('resRankBtn').onclick=function(){if(singleRun?.raid)return openRaidContrib();return raidOldRankBtn();};
 let raidBoardView='today';
 function raidRankPreview(q,i){const rank=q.rank||i+1;if(q.damage<1000)return [0,0];return rank===1?[15,5]:rank===2?[12,4]:rank===3?[10,3]:rank<=5?[7,2]:[5,1];}
-function raidDrawDailyBoard(v){el("raidContrib").classList.add("rc-with-rewards");el("raidContrib").querySelector(".rc-reward-head").hidden=false;const root=el("raidContribRows"),note=el("raidContribNote"),me=profile?.playerId,old=raidBoardView==="yesterday",rewards=raidBoardView==="rewards";root.replaceChildren();el("raidContrib").querySelector(".rc-cols").hidden=rewards;el("raidBoardRewards").classList.toggle("active",rewards);raidRewardMark(v);if(rewards){el("raidBoardToday").classList.remove("active");el("raidBoardYesterday").classList.remove("active");note.textContent="매일 00:00 정산 · 미수령 "+raidPendingRewards(v).length+"개";for(const r of (v.rewards||[]).slice().sort((a,b)=>String(b.day).localeCompare(String(a.day)))){const can=rewardCanClaim(r);rewardInboxRow(root,"기여도 "+r.rank+"위 · "+r.day,"조각 "+r.shards+" / 강화석 "+r.stones,can?(r.claimState==="reserved"?"이어서 수령":"받기"):rewardStateLabel(r),can?async btn=>{btn.disabled=true;try{await raidCreditDaily(v,r.id);raidDrawDailyBoard(v);}catch(e){btn.disabled=false;note.textContent=({REWARD_OTHER_DEVICE:"다른 기기에서 수령 중",REWARD_LEGACY_HOLD:"기존 보상 확인 필요"})[e.message]||e.message;}}:null);}if(!v.rewards?.length)root.textContent="보상 기록 없음";return;}const rows=old?v.previousContributors||[]:v.contributors||[];
+function raidDrawDailyBoard(v){el("raidContrib").classList.add("rc-with-rewards");el("raidContrib").querySelector(".rc-reward-head").hidden=false;const root=el("raidContribRows"),note=el("raidContribNote"),me=profile?.playerId,old=raidBoardView==="yesterday",rewards=raidBoardView==="rewards";root.replaceChildren();el("raidContrib").classList.toggle("raid-rewards-view",rewards);el("raidContrib").querySelector(".rc-cols").hidden=rewards;el("raidBoardRewards").classList.toggle("active",rewards);raidRewardMark(v);if(rewards){el("raidBoardToday").classList.remove("active");el("raidBoardYesterday").classList.remove("active");note.textContent="";const summary=document.createElement("div");summary.className="raid-reward-summary";const schedule=document.createElement("span");schedule.textContent="매일 00:00 정산";const count=document.createElement("strong");count.textContent="미수령 "+raidPendingRewards(v).length+"개";summary.append(schedule,count);root.append(summary);for(const r of (v.rewards||[]).slice().sort((a,b)=>String(b.day).localeCompare(String(a.day)))){const can=rewardCanClaim(r);rewardInboxRow(root,"기여도 "+r.rank+"위 · "+r.day,"조각 "+r.shards+" / 강화석 "+r.stones,can?(r.claimState==="reserved"?"이어서 수령":"받기"):rewardStateLabel(r),can?async btn=>{btn.disabled=true;try{await raidCreditDaily(v,r.id);raidDrawDailyBoard(v);}catch(e){btn.disabled=false;note.textContent=({REWARD_OTHER_DEVICE:"다른 기기에서 수령 중",REWARD_LEGACY_HOLD:"기존 보상 확인 필요"})[e.message]||e.message;}}:null);}if(!v.rewards?.length){const empty=document.createElement("div");empty.className="raid-reward-empty";const icons=document.createElement("div");icons.className="rank-reward-cell";for(const [kind,label] of [["shard","지찬의 냄새나는 조각"],["stone","강화석"]]){const icon=rankLootIcon(kind,0,label);icon.querySelector(".rank-loot-count").remove();icons.append(icon);}const title=document.createElement("strong");title.textContent="받을 보상이 없어요";const detail=document.createElement("small");detail.textContent="레이드 기여도에 따른 보상은 정산 이후 이곳에서 받을 수 있어요.";empty.append(icons,title,detail);root.append(empty);}return;}const rows=old?v.previousContributors||[]:v.contributors||[];
   for(const [i,q] of rows.entries()){const row=document.createElement('div');row.className='rc-row'+(q.id===me?' mine':'');const rank=document.createElement('strong');rank.textContent=String(q.rank||i+1);const person=document.createElement('div');person.className='rc-person';const name=document.createElement('span');name.textContent=q.name;person.append(name);const dmg=document.createElement('strong');dmg.textContent=q.damage.toLocaleString();const rewardCell=document.createElement("div");rewardCell.className="rc-reward-cell";const [shards,stones]=raidRankPreview(q,i);rewardCell.append(rankLootIcon("shard",shards,"지찬의 냄새나는 조각"),rankLootIcon("stone",stones,"강화석"));row.append(rank,person,dmg,rewardCell);root.append(row);}
   if(!rows.length)root.textContent='기록된 참여자가 없어요.';
   alignRankScroll(el('raidContrib'),root);
@@ -13347,10 +13358,10 @@ el('raidBoardYesterday').onclick=()=>{raidBoardView='yesterday';if(raidBoardData
 el('raidBoardRewards').onclick=()=>{raidBoardView='rewards';if(raidBoardData)raidDrawDailyBoard(raidBoardData);};
 let raidBoardRequest=0;
 openRaidContrib=async function(){
- if(ROSTER.testMode){el('raidContrib').classList.remove('rc-with-rewards');el('raidContrib').querySelector('.rc-reward-head').hidden=true;el('raidBoardTabs').hidden=true;return raidBaseContrib();}
+ if(ROSTER.testMode){el('raidContrib').classList.remove('rc-with-rewards','raid-rewards-view');el('raidContrib').querySelector('.rc-reward-head').hidden=true;el('raidBoardTabs').hidden=true;return raidBaseContrib();}
  const request=++raidBoardRequest,panel=el('raidContrib'),root=el('raidContribRows'),note=el('raidContribNote'),today=el('raidBoardToday'),yesterday=el('raidBoardYesterday');
  const current=()=>request===raidBoardRequest&&!panel.hidden;
- el('raidBoardTabs').hidden=false;panel.hidden=false;raidBoardData=null;root.replaceChildren();note.textContent='서버에서 기여도 조회 중…';raidBoardView=raidPendingRewards().length?'rewards':'today';today.classList.add('active');yesterday.classList.remove('active');today.disabled=yesterday.disabled=true;
+ el('raidBoardTabs').hidden=false;panel.hidden=false;panel.classList.remove('raid-rewards-view');raidBoardData=null;root.replaceChildren();note.textContent='서버에서 기여도 조회 중…';raidBoardView=raidPendingRewards().length?'rewards':'today';today.classList.add('active');yesterday.classList.remove('active');today.disabled=yesterday.disabled=true;
  try{
   const v=(await rankGet({action:'raid_board',_t:Date.now()})).state;
   if(!v||![1,2].includes(v.dailyVersion)||!Array.isArray(v.contributors))throw new Error('레이드 응답 형식 오류 · 버전 '+String(v?.dailyVersion??'없음'));
