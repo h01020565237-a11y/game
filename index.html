@@ -2388,12 +2388,12 @@ function canPlay(k) {
 const SKINS = {
   octo: {
     base: {
-      name: "기본 상훈", default: true, tentacle: "base",
+      name: "기본 상훈", default: true, tentacle: "base", tentW: 8,
       // 빨간 쭈꾸미 전신 탈: 후드 양옆 목 높이에서 다리가 나옴 (sprite-004 실측)
       ring: [[62, 51, 18.7], [56, 49, 19.6], [54.5, 49, 20.8], [50.5, 51, 21.7], [52.5, 50, 17.4], [56.5, 49, 20.8], [53, 47, 20.4], [53.5, 47, 19.1]],
     },
     street: {
-      name: "스트릿 상훈", tentacle: "street",
+      name: "스트릿 상훈", tentacle: "street", tentW: 9,
       desc: "보라 쭈꾸미 탈 · 헤드셋 · 멜빵 카고 바지",
       // 이동 시트: 승인 턴어라운드에서 만든 보정판 (move.webp). ChatGPT v0.1 픽셀 시트는 비교용 (QA 설정에서 전환)
       sheet: "assets/skins/octo/street/move.webp",
@@ -2452,13 +2452,21 @@ const SKILL_DATA = {
     r: {name:"형님들! 처리해 주세요!",dur:4,pose:.5,dmg:250,rounds:4,range:330,aim:"none",text:"전화 후 상상 속 조직원 4명 {dur}초 소환, 각 4회 사격 (발당 {dmg}, 최대 기본 피해 1000). 이동·공격 가능"},
     passive:{name:"내가 누군지 알아?",max:100,normal:2,elite:5,boss:20,hurt:3,mult:.20,text:"처치 시 일반 +2%, 엘리트 +5%, 보스 +20%; 피격 시 -3% (1초당 1회). 허세에 비례해 공격 피해 최대 +20%"},
   },
-  octo: { // 상훈
-    // 기본 공격(맨손일 때): 먹물 곡사 투척 — 장애물을 넘어가고 착탄 지점 소범위 피해. reload: 탄창 1발 충전 시간(공격속도)
-    basic: { name: "먹물 던지기", kind: "lob", dmg: 120, range: 260, radius: 60, flight: 0.25, reload: 0.6 },
-    q: { name: "몰라 안 해", cd: 5, dmg: 450, radius: 85, range: 360, miss: 0.3, missBoss: 0.15, missDur: 3, aim: "point", preview: "circle", text: "먹물 폭탄 {dmg} 피해, {missDur}초간 공격 {miss%} 확률 MISS" },
-    e: { name: "내 맘대로 할 거야", cd: 9, dmg: 250, root: 1.5, radius: 65, range: 300, armT: 3, aim: "point", preview: "circle", text: "최대 2회 충전 · 1회당 {cd}초 회복 · 연속 설치 가능. 촉수 함정({armT}초 유지), 밟으면 {dmg} 피해와 {root}초 이동불가" },
-    r: { name: "다 필요 없어!", dur: 5, tick: 0.5, radius: 140, dmg: 120, push: 40, aim: "none", text: "{dur}초간 주변을 촉수로 연속 공격, {tick}초마다 {dmg} 피해와 넉백 (이동·공격 가능)" },
-    passive: { name: "나 삐졌어", perDmg: 1500, mult: 1.3, text: "맞으면 삐짐 게이지 충전, 가득 차면 다음 스킬 피해 ×{mult} (투척은 벽·강을 넘어감)" },
+  octo: { // 상훈 — 2026-11-29 리워크 (테스트 빌드). 기본·스트릿 스킨 공통 (스킨은 외형만)
+    // ※ 표시가 "임시" 인 수치는 미확정 — 사용자 검토 후 확정. 이전 값: 기본 곡사 120·사거리 260 / Q 450·MISS / E 함정 250·1.5초 / R 5초 연속 120
+    // 기본 공격(맨손일 때): 탈의 촉수 1개가 길게 뻗어 중거리 적 1명 타격 후 수축. 벽에 막힘(직접 촉수). reload: 탄창 1발 충전(공격속도, 기존 0.6 유지)
+    //   hitAt: 휘두른 뒤 맞는 시점(초) = 촉수 모션 타격 시점 (OctoMotion basic 0.42초 × 0.55)
+    basic: { name: "쭈꾸미 채찍", kind: "tentacle", dmg: 130, range: 170, reload: 0.6, hitAt: 0.23, dur: 0.42 }, // 임시: dmg 130, range 170
+    // Q: 먹물 발사 — 지점 범위 즉발 피해 + 맞은 적마다 확률로 둔화 (둔화 세기·보스 면역은 기존 규칙: 35% 감속, 보스 안 걸림)
+    //   장판 지속 피해·재판정: 미확정 → 넣지 않음. 레이드 카운터(가스 예고 중 Q 적중)는 그대로
+    q: { name: "먹물 발사!", cd: 5, dmg: 450, radius: 85, range: 360, slowChance: 0.5, slowDur: 2, aim: "point", preview: "circle", text: "먹물 {dmg} 범위 피해, 맞은 적은 {slowChance%} 확률로 {slowDur}초 둔화" }, // 임시: slowChance 0.5, slowDur 2 (cd·dmg·범위는 이전 Q 값)
+    // E: 촉수 2개로 대상 1명을 양쪽에서 감아쥠 — 피해 1회 + 이동불가(속박, 기절 아님: 적은 공격 가능). 보스는 기존 규칙대로 속박 면역(피해만)
+    //   충전 2회·회복 cd 는 기존 E 방식 유지 (유지/제거는 결정 필요). 상훈은 속박 중 이동 가능 (QA 후 확정)
+    e: { name: "촉수 구속!", cd: 9, dmg: 250, root: 1.5, range: 240, hitAt: 0.47, dur: 2.15, aim: "point", preview: "circle", radius: 40, text: "최대 2회 충전 · 1회당 {cd}초 회복. 촉수 2개로 적 1명을 감아 {dmg} 피해와 {root}초 이동불가" }, // 임시: range 240 (dmg·root·cd 는 이전 E 값)
+    // R: 촉수 8개를 휘둘러 가까운 적 최대 8명을 각각 2회 타격 (발동 순간 대상 고정, 타격 때 생존·범위 재확인). 1명이어도 2회까지. 추가 속박·회복·넉백 없음
+    //   궁극기 충전 방식은 기존 그대로 (고정 쿨타임 없음). hits: 타격 시점(초) = 촉수 모션 1.1초 × 0.38 / 0.72
+    r: { name: "다 필요 없어!", dur: 1.1, radius: 180, dmg: 500, targets: 8, hits: [0.42, 0.79], aim: "none", text: "촉수 8개로 주변 적 최대 {targets}명을 각각 2회 공격, 1회당 {dmg} 피해" }, // 임시: dmg 500, radius 180
+    passive: { name: "나 삐졌어", perDmg: 1500, mult: 1.3, text: "맞으면 삐짐 게이지 충전, 가득 차면 다음 스킬 피해 ×{mult}" }, // 이름 후보 '나 안 삐졌는데?' (미확정 → 기존 이름 유지)
   },
   stripe: { // 경수
     q: { name: "나 안 놀아", cd: 7, dur: 3, detect: 120, aim: "none", text: "{dur}초간 은신: 적 화면에서 사라지고 자동 조준·추적 대상에서 빠짐 (공격하면 풀림, 맞아도 유지)" },
@@ -3141,9 +3149,9 @@ const ENDLESS_CARDS = [
   { id:"runner_kill",only:"runner",name:"역시 나야",icon:"😎",cat:"전용",tiers:{common:.5},cap:3,text:"적 처치 시 스킬 쿨타임 -{v}초"},
   { id: "octo_keep", only: "octo", name: "삐짐 유지", icon: "😤", cat: "전용", tiers: { rare: 0.5 }, cap: 1, text: "삐짐 폭발 후 게이지 {v%} 남음" },
   { id: "octo_resist", only: "octo", name: "고집", icon: "🪨", cat: "전용", tiers: { common: 0.25 }, cap: 2, text: "기절·둔화·이동불가 시간 -{v%}" },
-  { id: "octo_hurtink", only: "octo", name: "피격 먹물", icon: "💦", cat: "전용", tiers: { rare: 0.25 }, cap: 2, text: "맞으면 {v%} 확률로 주변에 먹물 폭발" },
+  { id: "octo_hurtink", only: "octo", name: "피격 먹물", icon: "💦", cat: "전용", tiers: { rare: 0.25 }, cap: 2, text: "맞으면 {v%} 확률로 주변에 먹물 폭발 (피해 절반 · 둔화 확률)" },
   { id: "octo_tent", only: "octo", name: "촉수 강화", icon: "🦑", cat: "전용", tiers: { rare: 0.3 }, cap: 2, text: "다 필요 없어! 범위 +{v%}" },
-  { id: "octo_ink", only: "octo", name: "진한 먹물", icon: "🖤", cat: "전용", tiers: { common: 1 }, cap: 3, text: "먹물 MISS +10%p, 지속 +2초, 범위 +30%" },
+  { id: "octo_ink", only: "octo", name: "진한 먹물", icon: "🖤", cat: "전용", tiers: { common: 1 }, cap: 3, text: "먹물 둔화 확률 +15%p, 둔화 +1초, 범위 +30%" },
   { id: "stripe_back", only: "stripe", name: "뒤끝 강화", icon: "🔪", cat: "전용", tiers: { common: 0.25 }, cap: 3, text: "후방 공격 피해 배율 +{v}" },
   { id: "stripe_speed", only: "stripe", name: "그림자 걸음", icon: "👣", cat: "전용", tiers: { common: 0.2 }, cap: 2, text: "은신 중 이동속도 +{v%}" },
   { id: "stripe_kill", only: "stripe", name: "다음 표적", icon: "🎯", cat: "전용", tiers: { rare: 2 }, cap: 2, text: "적 처치 시 은신 쿨타임 -{v}초" },
@@ -6109,7 +6117,7 @@ function applyEndlessCard(c, v) {
     case "octo_resist": M.resist = Math.min(0.75, (M.resist || 0) + v); break;
     case "octo_hurtink": M.hurtInk = (M.hurtInk || 0) + v; break;
     case "octo_tent": D.r.radius *= 1 + v; break;
-    case "octo_ink": D.q.miss += 0.1; D.q.missDur += 2; D.q.radius *= 1.3; break;
+    case "octo_ink": D.q.slowChance = Math.min(1, D.q.slowChance + 0.15); D.q.slowDur += 1; D.q.radius *= 1.3; break; // 2026-11-29 리워크: MISS → 둔화
     case "stripe_back": D.passive.mult += v; break;
     case "stripe_speed": p.stealthSpd = (p.stealthSpd || 1) + v; break;
     case "stripe_kill": M.killStealth = (M.killStealth || 0) + v; break;
@@ -6137,8 +6145,7 @@ function endlessOnHurt(d) {
     const S = SKILL_DATA.octo.q;
     for (const b of bots) if (b.hp > 0 && dist(p, b) <= S.radius) {
       hit(p, b, S.dmg * 0.5);
-      b.miss = b.inkMissDuration = S.missDur;
-      b.missChance = b.bossId || b.mob === "boss" || b.raidBoss ? S.missBoss : S.miss;
+      inkSlow(b, S); // 2026-11-29 리워크: MISS → 확률 둔화
     }
     fx.push({ x: p.x, y: p.y, t: 0.7, inkBurst: true });
   }
@@ -6581,6 +6588,10 @@ function attack(a, x, y) {
       if(ready)p.ygCount=0;
       p.skillMotion={character:"yungon",key:"yungon-basic",dir:angleToDir(ang),at:elapsed};
       for(let i=0;i<n;i++){const v=ang+(i-(n-1)/2)*.12;shots.push({a,x:a.x,y:a.y,vx:Math.cos(v)*B.speed,vy:Math.sin(v)*B.speed,left:B.range,d:dd*(ready?.6:1),range:B.range,basic:true,hitR:B.width,ygShot:true});}a.cd=Math.max(a.cd,.8);return;
+    }
+    if (B.kind === "tentacle") { // 상훈 리워크: 촉수 1개로 중거리 1명 (js/game/octo.js)
+      octoBasic(a, ang, B, dd);
+      return;
     }
     if (B.kind === "lob") { // 상훈: 곡사 (벽·강을 넘어감), 착탄 지점 소범위
       const len = Math.min(B.range, Math.max(30, Math.hypot(x - a.x, y - a.y)));
@@ -7081,7 +7092,8 @@ function updateSkills(dt) {
       if (H.t <= 0) p.heartUlt = null;
     }
   }
-  // 상훈 궁극기: 주변 촉수
+  if (character === "octo") octoTick(); // 상훈 리워크: 촉수 동작 타격 (js/game/octo.js)
+  // 상훈 궁극기 (예전 연속형, 리워크 후엔 안 씀)
   if (p.tentUlt) {
     const T = p.tentUlt, S = T.S;
     T.t -= dt;
@@ -7213,6 +7225,120 @@ function updateStealthAlert() {
   }
   if (near && !p.stealthAlert) sfx("stealth_alert");
   p.stealthAlert = near;
+}
+</script>
+<script>/* js/game/octo.js */
+// ===== 상훈 리워크 (2026-11-29, 테스트 빌드): 촉수 기본 공격 · Q 먹물 둔화 · E 촉수 구속 · R 촉수 8개 =====
+// 피해·속박은 여기서만 (게임 시간 elapsed 기준, 일시정지·카드 화면 동안 멈춤). 그림은 js/render/tentacles.js (OctoMotion) — 그림 길이로 판정하지 않음
+// 스킨과 무관: 기본·스트릿 모두 같은 함수·같은 수치·같은 시점 (스킨은 촉수 색·뿌리 위치만)
+// p.tentActs: 진행 중인 촉수 동작 [{ kind: basic|bind|ult, at, dur, hits: [초], done: [], ang, target, targets, ... }]
+function octoActs() {
+  if (!p.tentActs) p.tentActs = [];
+  return p.tentActs;
+}
+// 먹물 둔화: 맞은 적마다 확률. 둔화 세기는 기존 규칙(이동 35% 감소), 보스는 기존대로 면역
+function inkSlow(b, S) {
+  if (!b.max || bossControlImmune(b)) return false;
+  if (Math.random() >= (S.slowChance || 0)) return false;
+  b.slow = Math.max(b.slow || 0, S.slowDur || 0);
+  fx.push({ x: b.x, y: b.y - 26, t: 0.6, text: "둔화", tcol: "#b98cff" });
+  return true;
+}
+// 맞을 수 있는 적 (상자 포함 여부는 동작마다)
+function octoFoe(b, withBoxes) {
+  return b && b.hp > 0 && (b.max || withBoxes) && canHit(p, b);
+}
+// 기본 공격: 조준 방향 ±40° 안에서 가장 가까운 적 1명 (없으면 빈 곳으로 휘두름). 벽 너머는 못 침
+function octoBasic(a, ang, B, dmg) {
+  const cands = [...bots, ...boxes].filter((b) => octoFoe(b, true) && dist(a, b) <= B.range + bodyR(b) && clearLine(a, b));
+  let best = null, bs = 1e9;
+  for (const b of cands) {
+    const da = Math.abs(Math.atan2(Math.sin(Math.atan2(b.y - a.y, b.x - a.x) - ang), Math.cos(Math.atan2(b.y - a.y, b.x - a.x) - ang)));
+    if (da > 0.7) continue;
+    const sc = dist(a, b) + da * 80;
+    if (sc < bs) (bs = sc), (best = b);
+  }
+  if (best) ang = Math.atan2(best.y - a.y, best.x - a.x);
+  a.attackAng = ang;
+  octoActs().push({ kind: "basic", at: elapsed, dur: B.dur, hits: [B.hitAt], done: [], ang, range: B.range, target: best, d: dmg, raid: undefined });
+}
+// E 대상: 조준점에서 가장 가까운 적 (상훈에서 사거리 안, 벽 너머 X)
+function octoBindTarget(S, t) {
+  const c = bots.filter((b) => octoFoe(b) && dist(p, b) <= S.range + bodyR(b) && clearLine(p, b));
+  if (!c.length) return null;
+  const q = t || p;
+  return c.sort((u, v) => dist(q, u) - dist(q, v))[0];
+}
+// R 대상: 발동 순간 가까운 유효 적 최대 targets 명 (중복 없음). 벽 판정은 예전 궁극기처럼 하지 않음 (테스트 후 확정)
+function octoUltTargets(S) {
+  return bots.filter((b) => octoFoe(b) && dist(p, b) <= S.radius + bodyR(b)).sort((u, v) => dist(p, u) - dist(p, v)).slice(0, S.targets);
+}
+// 스킬 구현 (castSkill 이 쿨타임·충전·궁 게이지 처리)
+SKILL_IMPL.octo = {
+  q(S, t) { // 먹물 발사: 기존 먹물 투사체(레이드 카운터 'q' 판정 유지), 맞으면 inkSlow
+    throwInk(p, S, t, "q", sulkMul());
+    return true;
+  },
+  e(S, t) { // 촉수 구속: 대상 없으면 발동 안 함 (충전 소모 안 함)
+    const b = octoBindTarget(S, t);
+    if (!b) {
+      fx.push({ x: p.x, y: p.y - 40, t: 0.6, text: "대상 없음", tcol: "#ffd6a0" });
+      return false;
+    }
+    faceVec(b.x - p.x, b.y - p.y);
+    octoActs().push({ kind: "bind", at: elapsed, dur: S.dur, hits: [S.hitAt], done: [], target: b, d: S.dmg * sulkMul(), S, raid: "e" });
+    return true;
+  },
+  r(S) { // 다 필요 없어!: 대상 고정, 2회 타격 시점마다 재확인
+    const tg = octoUltTargets(S);
+    octoActs().push({ kind: "ult", at: elapsed, dur: S.dur, hits: S.hits.slice(), done: [], targets: tg, d: S.dmg * sulkMul(), S, raid: "r", ang: (p.dir || 0) * Math.PI / 4 - Math.PI / 2 });
+    return true;
+  },
+};
+// 잔류 방지: 죽음·캐릭터 변경·게임 끝·웨이브 전환(전투·보스·카드 외 단계: 카운트다운·클리어·보스 등장 등) → 남은 촉수 모두 제거
+//   카드 화면은 게임 시간이 멈춘 것이라 유지 (궁극기 도중 레벨업해도 남은 타격이 이어짐)
+function octoCleanup() {
+  const A = p?.tentActs;
+  if (!A || !A.length) return;
+  const ph = singleRun?.phase;
+  if (character !== "octo" || p.hp <= 0 || over || (ph && !["fight", "boss", "cards"].includes(ph))) A.length = 0;
+}
+// 타격 처리 (매 스텝)
+function octoTick() {
+  const A = p.tentActs;
+  if (!A || !A.length) return;
+  octoCleanup();
+  if (!A.length) return;
+  for (let i = A.length - 1; i >= 0; i--) {
+    const T = A[i], u = elapsed - T.at;
+    T.hits.forEach((h, k) => {
+      if (T.done[k] || u < h) return;
+      T.done[k] = true;
+      if (T.kind === "basic") {
+        const b = T.target;
+        if (b && b.hp > 0 && dist(p, b) <= T.range + bodyR(b) + 20 && clearLine(p, b) && canHit(p, b)) {
+          hit(p, b, T.d, { basic: true });
+          T.landed = true;
+        }
+      } else if (T.kind === "bind") {
+        const b = T.target;
+        if (b && b.hp > 0 && dist(p, b) <= T.S.range + bodyR(b) + 40 && canHit(p, b)) {
+          hit(p, b, T.d, { raidSource: "e" });
+          if (!bossControlImmune(b)) b.root = Math.max(b.root || 0, T.S.root); // 이동불가 (공격은 가능)
+          T.held = true;
+          fx.push({ x: b.x, y: b.y - 30, t: 0.6, text: bossControlImmune(b) ? "구속 면역" : "구속!", tcol: "#ffb3d9" });
+        } else T.miss = true;
+      } else if (T.kind === "ult") {
+        for (const b of T.targets) { // 대상마다 이 타격 시점에 최대 1번
+          if (b.hp > 0 && dist(p, b) <= T.S.radius + bodyR(b) + 20 && canHit(p, b)) hit(p, b, T.d, { ult: true, raidSource: "r" });
+        }
+        shake(3);
+      }
+    });
+    // 구속: 대상이 죽거나 사라지면 촉수 일찍 거둠
+    if (T.kind === "bind" && T.target && (T.target.hp <= 0 || !bots.includes(T.target)) && u < T.dur - 0.3) T.dur = u + 0.3;
+    if (u >= T.dur) A.splice(i, 1);
+  }
 }
 </script>
   <script>/* js/game/ai.js */
@@ -7435,6 +7561,7 @@ function compact(arr, keep) {
 // 한 프레임 게임 로직 (자기장, 상태이상, 펫, 플레이어, 봇 AI, 투사체)
 
 function update(dt) {
+  octoCleanup(); // 상훈 촉수 잔류 정리 (웨이브 전환 등, 아래에서 일찍 끝나는 단계 포함)
   if (over) return;
   if (singleRun?.endless && endlessPaused(dt)) return; // 무한 생존: 카드·카운트다운·보스 등장 중 정지
   if (singleRun && singleRun.phase === "cards") return; // 강화 카드 고르는 동안 전투 정지
@@ -7661,7 +7788,8 @@ function update(dt) {
         } else if (s.octo === 1) {
           for (let b of [p, ...bots, ...boxes].filter((b2) => b2 !== s.a && b2.hp > 0 && dist(b2, { x: s.tx, y: s.ty }) < s.S.radius && !(isMine(s.a) && isMine(b2)))) {
             hit(s.a, b, s.d, {raidSource:s.raidSource||(s.gren?"grenade":s.octo===1?"q":s.octo===2||s.curve?"e":undefined)});
-            if (b.max) { // 먹물: 공격 MISS 확률 (보스는 낮게), 겹치면 갱신
+            if (b.max && s.S.slowChance !== undefined) inkSlow(b, s.S); // 상훈 리워크 Q: 맞은 적마다 확률 둔화
+            else if (b.max && s.S.miss !== undefined) { // (예전 Q) 먹물: 공격 MISS 확률 (보스는 낮게), 겹치면 갱신
               b.miss = b.inkMissDuration = s.S.missDur;
               b.missChance = b.mob === "boss" || b.bossId || b.raidBoss ? s.S.missBoss : s.S.miss;
             }
@@ -8570,6 +8698,161 @@ function drawBasicAim(B, ang, len) {
   g.restore();
 }
 </script>
+<script>/* js/render/tentacles.js */
+// ===== 상훈 촉수 공통 모션 (그림 전용) — ChatGPT 프로토타입 code/octo_motion.js 기반 =====
+// 탈의 다리 뿌리(스킨별 고리, 방향별 실측)에서 촉수가 뻗고 감기고 휘두른 뒤 수축. 손에서 나오지 않음
+// 굵기: 뿌리 = 탈 다리 굵기 → 끝으로 갈수록 계속 가늘어짐(역방향 증가 없음), 흡반도 점점 작게. 스킨은 색만 다름
+// 판정과 무관: 피해·속박 시점은 js/game/octo.js (같은 elapsed 시계로 동기화)
+const OctoMotion = (function () {
+  const TAU = 2 * Math.PI, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (x) => ((x = clamp(x)), x * x * (3 - 2 * x));
+  const palettes = { base: ["#9d2733", "#e65b60", "#ff9387", "#f8b6a2", "#ab4c4e"], street: ["#59205f", "#a544b8", "#db83e3", "#f7ad92", "#a34e70"] };
+  const envelope = (t, start = 0.18, end = 0.78) => smooth(t / start) * (1 - smooth((t - end) / (1 - end)));
+  function path(anchor, angle, length, bend = 0, n = 16) { // 점 16개 (모바일 성능)
+    const points = [];
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, s = length * u, v = length * bend * Math.sin(Math.PI * u) * (0.4 + 0.6 * u);
+      points.push({ x: anchor.x + Math.cos(angle) * s - Math.sin(angle) * v, y: anchor.y + Math.sin(angle) * s + Math.cos(angle) * v });
+    }
+    return points;
+  }
+  function bindPath(anchor, target, extent, side, radius = 14) {
+    const a = Math.atan2(target.y - anchor.y, target.x - anchor.x), d = Math.hypot(target.x - anchor.x, target.y - anchor.y);
+    if (extent < 0.85) return path(anchor, a, d * extent, side * 0.18);
+    const start = a + Math.PI + side * 0.4, first = { x: target.x + Math.cos(start) * radius, y: target.y + Math.sin(start) * radius };
+    const pts = path(anchor, Math.atan2(first.y - anchor.y, first.x - anchor.x), Math.hypot(first.x - anchor.x, first.y - anchor.y), side * 0.12, 12);
+    for (let j = 1; j <= 12; j++) {
+      const k = j / 12, ang = start + side * TAU * 0.85 * k;
+      pts.push({ x: target.x + Math.cos(ang) * radius, y: target.y + Math.sin(ang) * radius * 0.7 });
+    }
+    return pts;
+  }
+  // kind: basic | bind | ult, t: 0~1, anchors: 쓸 뿌리 순서대로 (basic 1개, bind 2개, ult 8개)
+  function pose({ kind, t, anchors, aim = 0, range = 100, target, targets = [], baseWidth = 8 }) {
+    t = clamp(t);
+    if (!anchors?.length) return [];
+    const e = envelope(t, kind === "bind" ? 0.18 : 0.2, kind === "bind" ? 0.83 : 0.8);
+    if (e < 0.002) return [];
+    const count = kind === "ult" ? 8 : kind === "bind" ? 2 : 1, out = [];
+    for (let i = 0; i < count; i++) {
+      const a = anchors[i];
+      if (!a) continue;
+      let points;
+      if (kind === "bind" && target) points = bindPath(a, target, e, i === 0 ? 1 : -1, target.radius || 14);
+      else if (kind === "ult") {
+        const q = targets[i], center = q ? Math.atan2(q.y - a.y, q.x - a.x) : a.out;
+        const sweep = Math.sin(TAU * (t - 0.38) / 0.34) * 0.48, reach = q ? Math.min(range, Math.hypot(q.x - a.x, q.y - a.y)) : range * 0.75;
+        points = path(a, center + sweep, reach * e, 0.2 * Math.sin(TAU * t + i * 0.45));
+      } else {
+        const center = target ? Math.atan2(target.y - a.y, target.x - a.x) : aim, reach = target ? Math.min(range, Math.hypot(target.x - a.x, target.y - a.y)) : range;
+        points = path(a, center + 0.32 * Math.sin((t - 0.55) * TAU), reach * e, 0.18 * Math.sin(TAU * t));
+      }
+      out.push({ points, baseWidth: a.width || baseWidth, back: a.back });
+    }
+    return out;
+  }
+  function draw(ctx, points, baseWidth = 8, skin = "base") {
+    if (points.length < 2) return;
+    const pal = palettes[skin] || palettes.base, n = points.length, L = [], R = [], N = [], Wd = [];
+    for (let i = 0; i < n; i++) {
+      const a = points[Math.max(0, i - 1)], b = points[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / l, ny = (b.x - a.x) / l;
+      const w = baseWidth * 0.5 * Math.pow(1 - i / (n - 1), 0.85); // 뿌리에서 끝까지 계속 가늘어짐
+      L.push([points[i].x + nx * w, points[i].y + ny * w]);
+      R.push([points[i].x - nx * w, points[i].y - ny * w]);
+      N.push([nx, ny]);
+      Wd.push(w);
+    }
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(...L[0]);
+    for (let i = 1; i < n; i++) ctx.lineTo(...L[i]);
+    for (let i = n - 1; i >= 0; i--) ctx.lineTo(...R[i]);
+    ctx.closePath();
+    ctx.fillStyle = pal[1];
+    ctx.fill();
+    ctx.strokeStyle = pal[0];
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    // 하이라이트: 몸통 위쪽 한 줄 (뿌리 쪽 절반 굵기 → 한 번에 그림, 끝으로 갈수록 몸통이 가늘어져 자연히 좁아짐)
+    ctx.globalAlpha = 0.5;
+    ctx.strokeStyle = pal[2];
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    const hn = Math.max(2, Math.floor(n * 0.8));
+    for (let i = 0; i < hn; i++) {
+      const q = points[i], w = Wd[i] * 0.45;
+      if (i === 0) ctx.moveTo(q.x - N[i][0] * w, q.y - N[i][1] * w);
+      else ctx.lineTo(q.x - N[i][0] * w, q.y - N[i][1] * w);
+    }
+    ctx.lineWidth = Math.max(0.6, Wd[0] * 0.38);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    // 흡반: 끝으로 갈수록 작게 (채우기만)
+    ctx.fillStyle = pal[3];
+    ctx.beginPath();
+    for (let i = 2; i < n - 2; i += 2) {
+      const w = Wd[i];
+      if (w < 0.9) break;
+      const [nx, ny] = N[i], q = points[i], cx = q.x + nx * w * 0.42, cy = q.y + ny * w * 0.42;
+      ctx.moveTo(cx + w * 0.4, cy);
+      ctx.ellipse(cx, cy, w * 0.4, w * 0.27, Math.atan2(ny, nx), 0, TAU);
+    }
+    ctx.fill();
+    ctx.restore();
+  }
+  return { pose, draw, envelope };
+})();
+// 방향별 뿌리 8개 (월드 좌표): 스킨 고리(시트 96칸 좌표) → 화면(68px) 변환. 0번 = 위쪽부터 시계방향
+// back: 고리 뒤쪽(위쪽 반) 뿌리 → 몸 뒤에 그림
+const TENT_SCALE = 68 / 96;
+function octoAnchors() {
+  const dir = faceDir(p), [cx, cy, rx] = skinRing("octo", dir), d = skinDef("octo", skinIdOf("octo")) || {};
+  const ox = p.x - 34 + cx * TENT_SCALE, oy = p.y - 56 + cy * TENT_SCALE - (p.jumpZ || 0), RX = rx * TENT_SCALE, RY = RX * 0.38;
+  const out = [];
+  for (let i = 0; i < 8; i++) {
+    const th = -Math.PI / 2 + i * Math.PI / 4;
+    out.push({ x: ox + Math.cos(th) * RX, y: oy + Math.sin(th) * RY, out: th, back: Math.sin(th) < -0.2, width: (d.tentW || 8) * TENT_SCALE * 1.4, i });
+  }
+  return out;
+}
+// 각도에 가장 가까운 뿌리 순서
+function anchorsToward(A, ang, n) {
+  const df = (a) => Math.abs(Math.atan2(Math.sin(a.out - ang), Math.cos(a.out - ang)));
+  return A.slice().sort((u, v) => df(u) - df(v)).slice(0, n);
+}
+// 몸 뒤(front=false) / 앞(front=true) 촉수 그리기
+function drawOctoTentacles(front) {
+  octoCleanup(); // js/game/octo.js
+  if (!p.tentActs || !p.tentActs.length) return;
+  const A = octoAnchors(), skin = skinTentacle("octo");
+  for (const T of p.tentActs) {
+    const t = (elapsed - T.at) / T.dur;
+    let anchors, opt = { kind: T.kind, t };
+    if (T.kind === "basic") {
+      const tg = T.target && T.target.hp > 0 ? T.target : null, ang = tg ? Math.atan2(tg.y - p.y, tg.x - p.x) : T.ang;
+      anchors = anchorsToward(A, ang, 1);
+      Object.assign(opt, { aim: ang, range: T.range, target: tg });
+    } else if (T.kind === "bind") {
+      const b = T.target, ang = Math.atan2(b.y - p.y, b.x - p.x);
+      anchors = anchorsToward(A, ang, 2);
+      Object.assign(opt, { target: { x: b.x, y: b.y - 14, radius: bodyR(b) * 0.9 + 4 } });
+    } else {
+      // 궁극기: 8개 모두. 대상마다 가장 가까운 각도의 뿌리를 하나씩 (남은 촉수는 빈 곳을 휘두름)
+      const free = A.slice(), tg = new Array(8);
+      for (const b of T.targets) {
+        if (b.hp <= 0 || !free.length) continue;
+        const ang = Math.atan2(b.y - p.y, b.x - p.x), best = anchorsToward(free, ang, 1)[0];
+        tg[best.i] = { x: b.x, y: b.y - 12 };
+        free.splice(free.indexOf(best), 1);
+      }
+      anchors = A;
+      Object.assign(opt, { range: T.S.radius, targets: tg });
+    }
+    opt.anchors = anchors;
+    for (const s of OctoMotion.pose(opt)) if (!!s.back === !front) OctoMotion.draw(g, s.points, s.baseWidth, skin);
+  }
+}
+</script>
   <script>/* js/render/endlessfx.js */
 // ===== 무한 생존 그림: 보스 예고, 범위 공격 예고, 공전 칼날 =====
 // 예고 모양과 실제 판정 위치·크기가 같도록 같은 값(P.radius, P.arc, P.dist, spots)을 그대로 씀
@@ -8822,6 +9105,7 @@ function coneDraw(x, y, ang, r, half, alpha = 0.22) {
   g.restore();
 }
 function draw() {
+  octoCleanup();
   camX = clamp(p.x - VW / 2, 0, W - VW);
   camY = clamp(singleRun?.raid && singleRun.boss ? Math.min(p.y-VH/2-65,Math.max(p.y-VH+75,singleRun.boss.y-280)) : p.y-VH/2, 0, Math.max(0,H - VH));
   g.save();
@@ -8993,7 +9277,9 @@ function draw() {
     if (a === p && p.weave > 0) g.globalAlpha = .85; // 위빙 중
     if (a === p && p.jumpZ) g.translate(0, -p.jumpZ); // 정용 점프
     if(a===p && p.hyeGuardT>0){g.save();g.strokeStyle="#6bc9ffbb";g.lineWidth=3;g.beginPath();g.ellipse(a.x,a.y-16,24,37,0,0,7);g.stroke();g.restore();}
+    if (a === p) drawOctoTentacles(false); // 상훈 촉수: 탈 뒤쪽 뿌리
     drawActorWithFeel(a, a === p ? character : a.visual);
+    if (a === p) drawOctoTentacles(true); // 앞쪽 뿌리
     if(a===p&&character==="runner")drawBoastPose();
     g.restore();
     if (a === p && p.stealthAlert) drawStealthAlert(); // 은신한 적이 가까이 있음 (위치·방향은 안 알려줌)
@@ -10404,7 +10690,7 @@ addEventListener("keydown", (e) => {
 // 오른쪽 정보: 소개·능력치·기본 공격·패시브·Q/E·궁극기 (영역 안에서 스크롤)
 function basicText(k) {
   const B = SKILL_DATA[k]?.basic, w = weapons[0];
-  return B ? `${B.name} · 피해 ${B.dmg} · 사거리 ${B.range} · ${B.kind === "lob" ? "곡사(벽 넘어감)" : "원거리"}` : `근접 공격 · 피해 ${w[1]} · 사거리 ${w[3]}`;
+  return B ? `${B.name} · 피해 ${B.dmg} · 사거리 ${B.range} · ${B.kind === "lob" ? "곡사(벽 넘어감)" : B.kind === "tentacle" ? "촉수 1명 타격" : "원거리"}` : `근접 공격 · 피해 ${w[1]} · 사거리 ${w[3]}`;
 }
 function renderLobbyInfo() {
   if (!lobbyReady) return;
