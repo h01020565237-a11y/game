@@ -2985,6 +2985,7 @@ const VISION = {
 const BUSH_RULES = { near: 75, attackReveal: 2, hitReveal: 1 };
 // 소환 포켓몬 이동 AI (현곤 일반·궁극기·진화·전설 공통)
 const PET_AI = {
+  combatLimit: 500,       // 현곤: 기존 교전 유지 최대 거리
   leash: 400,             // 현곤 기준 최대 활동 반경: 넘으면 공격 중단하고 복귀
   follow: [60, 100],      // 평소 현곤과 유지하는 거리
   arrive: 18,             // 대기 자리에 도착했다고 보는 거리
@@ -4078,12 +4079,26 @@ function petSlot(pt) {
   const q = freeSpot(clamp(p.x + Math.cos(ang) * r, 30, W - 30), clamp(p.y + Math.sin(ang) * r, 30, H - 30), pt.r || 16);
   return q || p;
 }
+function petCanEngage(pt,b,existing=false){
+  if(!b||b.hp<=0)return false;
+  const L=PET_AI.leash;
+  if(character!=="summoner")return dist(p,b)<=L;
+  const dp=dist(pt,p);
+  if(dp>PET_AI.combatLimit||pt.returning)return false;
+  if(existing)return dist(pt,b)<=mons[pt.id][3]+40|| (dp<=L&&dist(p,b)<=L);
+  return dp<=L&&dist(p,b)<=L;
+}
 function petTarget(pt) {
-  const L = PET_AI.leash;
-  const foe = minBy(bots.filter((b2) => b2.hp > 0 && dist(p, b2) <= L && visible(pt, b2)), (b2) => dist(pt, b2));
-  if (foe) return foe;
-  // 적이 없으면 보물상자도 부숨 (2026-11-25 버그: 포켓몬이 상자를 안 때림). 반경·시야 규칙 같음
-  return minBy(boxes.filter((x) => !x.broken && x.hp > 0 && dist(p, x) <= L && (!visionOn() || inPlayerVision(x))), (x) => dist(pt, x));
+  const L=PET_AI.leash;
+  if(character==="summoner"){
+    const old=pt.combatTarget;
+    if(old&&bots.includes(old)&&petCanEngage(pt,old,true)&&visible(pt,old))return old;
+    pt.combatTarget=null;
+    if(dist(pt,p)>L)return null;
+  }
+  const foe = minBy(bots.filter(b=>petCanEngage(pt,b)&&visible(pt,b)),b=>dist(pt,b));
+  if(foe){if(character==="summoner")pt.combatTarget=foe;return foe;}
+  return minBy(boxes.filter(x=>!x.broken&&x.hp>0&&dist(p,x)<=L&&(!visionOn()||inPlayerVision(x))),x=>dist(pt,x));
 }
 function hyeSlot(id){return id===0?"q":id===hyePsychic?"e":null;}
 function hyeStartCooldown(id){const slot=hyeSlot(id);if(slot&&p.skcd)p.skcd[slot]=SKILL_DATA.summoner[slot].cd;}
@@ -4099,26 +4114,27 @@ function runPet(pt, dt) {
   pt.cd = Math.max(0, (pt.cd || 0) - dt);
   pt.skillCD = Math.max(0, (pt.skillCD || 0) - dt);
   if (pt.life <= 0 || pt.hp <= 0) return;
-  petPendingHit(pt, dt);
-  const m = mons[pt.id], dp = dist(pt, p);
-  // 너무 멀어짐 → 복귀 (도착할 때까지 공격 안 함)
-  if (dp > PET_AI.leash) pt.returning = true;
+  const m = mons[pt.id], dp = dist(pt, p), hye=character==="summoner";
+  if(dp>(hye?PET_AI.combatLimit:PET_AI.leash)){pt.returning=true;if(hye){pt.pendingHit=null;pt.combatTarget=null;}}
+  if(hye&&pt.returning&&dp<=PET_AI.leash)pt.returning=false;
   if (pt.returning) {
+    if(!hye)petPendingHit(pt,dt);
     const s0 = petSlot(pt);
     steer(pt, s0.x, s0.y, dt * 1.25);
-    if (dist(pt, p) <= PET_AI.follow[1]) pt.returning = false;
+    if (dist(pt, p) <= (hye?PET_AI.leash:PET_AI.follow[1])) pt.returning = false;
     petSeparate(pt);
     return;
   }
-  if(character!=="summoner")command(pt);
-  else if((pt.basicHits||0)>=5){pt.skillCD=0;if(command(pt))pt.basicHits=0;}
+  petPendingHit(pt,dt);
   const b = petTarget(pt);
+  if(!hye)command(pt);
+  else if((pt.basicHits||0)>=5){pt.skillCD=0;if(command(pt))pt.basicHits=0;}
   if (b) {
     if(character==="summoner"&&b.mob&&pt.petRole!=="방어형"&&!pt.pendingHit&&pt.cd>0&&dist(pt,b)<Math.min(85,m[3]*.55)){
       const ang=Math.atan2(pt.y-b.y,pt.x-b.x),ox=pt.x,oy=pt.y;
       for(const off of [0,Math.PI/4,-Math.PI/4,Math.PI/2,-Math.PI/2]){
         const dx=Math.cos(ang+off),dy=Math.sin(ang+off),step=150*dt;
-        if(Math.hypot(ox+dx*step-p.x,oy+dy*step-p.y)>PET_AI.leash-15)continue;
+        if(Math.hypot(ox+dx*step-p.x,oy+dy*step-p.y)>Math.max(PET_AI.leash-15,dp))continue;
         move(pt,dx,dy,dt);
         if(Math.hypot(pt.x-b.x,pt.y-b.y)>Math.hypot(ox-b.x,oy-b.y)+.01){petSeparate(pt);return;}
         pt.x=ox;pt.y=oy;
@@ -4127,7 +4143,7 @@ function runPet(pt, dt) {
     if (dist(pt, b) > m[3] || blocked((pt.x + b.x) / 2, (pt.y + b.y) / 2, 2)) {
       const x0 = pt.x, y0 = pt.y;
       steer(pt, b.x, b.y, dt); // AI: 경로 탐색
-      if (dist(pt, p) > PET_AI.leash) { // 반경 밖으로 나가는 걸음은 취소
+      if (dist(pt, p) > (hye?Math.max(PET_AI.leash,dp):PET_AI.leash)) { // 교전 중에도 현곤에서 더 멀리 추격하지 않음
         pt.x = x0;
         pt.y = y0;
         pt.moving = false;
@@ -4164,7 +4180,7 @@ function petPendingHit(pt, dt) {
   if ((H.t -= dt) > 0) return;
   pt.pendingHit = null;
   const b = H.b;
-  if (b.hp <= 0 || dist(pt, b) > mons[pt.id][3] + 40) return;
+  if (b.hp <= 0 || dist(pt, b) > mons[pt.id][3] + 40 || (character==="summoner"&&b.mob&&!petCanEngage(pt,b,true))) return;
   const result=hit(pt, b, H.d, { ult: !!pt.ult });
   petAttackFx(pt, b, false);
   if(character==="summoner"&&b.mob&&result!=="inkMiss"){pt.basicHits=Math.min(5,(pt.basicHits||0)+1);if(pt.basicHits>=5){pt.skillCD=0;if(command(pt))pt.basicHits=0;}}
@@ -4215,7 +4231,7 @@ function command(pt = pet) {
   const pet = pt; // 아래 코드는 pet 이름 그대로 사용 (일반 포켓몬·궁극기 포켓몬 공통)
   // 기술 수치는 PET_SKILLS / PET_RULES (js/data/skills.js)
   const id = pet.id, S = PET_SKILLS[id], reach = S.radius || PET_RULES.range;
-  let enemies = bots.filter((b) => b.hp > 0 && visible(pet, b) && dist(p, b) <= PET_AI.leash && dist(pet, b) < reach && !blocked((pet.x + b.x) / 2, (pet.y + b.y) / 2, 2)).sort((a, b) => dist(pet, a) - dist(pet, b));
+  let enemies = bots.filter((b) => b.hp > 0 && visible(pet, b) && (character==="summoner"?(dist(pet,p)<=PET_AI.combatLimit&&!pet.returning&&(dist(pet,p)<=PET_AI.leash||petCanEngage(pet,pet.combatTarget,true))):dist(p,b)<=PET_AI.leash) && dist(pet, b) < reach && !blocked((pet.x + b.x) / 2, (pet.y + b.y) / 2, 2)).sort((a, b) => dist(pet, a) - dist(pet, b));
   if (!enemies.length) return;
   if (character!=="summoner" && S.minFoes && enemies.length < S.minFoes && pet.life > 7) return;
   pet.skillCD = PET_RULES.skillCD;
