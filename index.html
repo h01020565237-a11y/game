@@ -7232,6 +7232,15 @@ function updateStealthAlert() {
 // 피해·속박은 여기서만 (게임 시간 elapsed 기준, 일시정지·카드 화면 동안 멈춤). 그림은 js/render/tentacles.js (OctoMotion) — 그림 길이로 판정하지 않음
 // 스킨과 무관: 기본·스트릿 모두 같은 함수·같은 수치·같은 시점 (스킨은 촉수 색·뿌리 위치만)
 // p.tentActs: 진행 중인 촉수 동작 [{ kind: basic|bind|ult, at, dur, hits: [초], done: [], ang, target, targets, ... }]
+// 먹물 발사 투사체: 직선 비행 속도(px/초). 예전 곡사 0.55초 → 사거리 360 기준 약 0.33초 (보기·손맛, 임시)
+const INK_DART = { speed: 1100, minFlight: 0.12, maxFlight: 0.36 };
+// 먹물 웅덩이 (그림 전용, 피해 없음 — 장판 지속 피해는 미확정): 떨어진 자리에 흥건하게 남았다가 서서히 마름
+const INK_PUDDLE = { life: 3.5, fade: 1.0, spread: 0.22, max: 6 };
+let inkPuddles = [];
+function octoPuddle(x, y, r) {
+  inkPuddles.push({ x, y, r, t: 0, seed: Math.random() * 1000 });
+  if (inkPuddles.length > INK_PUDDLE.max) inkPuddles.shift();
+}
 function octoActs() {
   if (!p.tentActs) p.tentActs = [];
   return p.tentActs;
@@ -7275,8 +7284,11 @@ function octoUltTargets(S) {
 }
 // 스킬 구현 (castSkill 이 쿨타임·충전·궁 게이지 처리)
 SKILL_IMPL.octo = {
-  q(S, t) { // 먹물 발사: 기존 먹물 투사체(레이드 카운터 'q' 판정 유지), 맞으면 inkSlow
-    throwInk(p, S, t, "q", sulkMul());
+  q(S, t) { // 먹물 발사: 물방울 모양 먹물이 직선으로 빠르게 날아가 터짐 (레이드 카운터 'q' 판정·범위 피해·둔화 그대로)
+    const len = Math.hypot(t.x - p.x, t.y - p.y), flight = clamp(len / INK_DART.speed, INK_DART.minFlight, INK_DART.maxFlight);
+    faceVec(t.x - p.x, t.y - p.y);
+    shots.push({ a: p, x: p.x, y: p.y, sx: p.x, sy: p.y, tx: t.x, ty: t.y, t: flight, flight, octo: 1, d: S.dmg * sulkMul(), S, inkDart: true });
+    p.reveal = Math.max(p.reveal || 0, BUSH_RULES.attackReveal);
     return true;
   },
   e(S, t) { // 촉수 구속: 대상 없으면 발동 안 함 (충전 소모 안 함)
@@ -7298,6 +7310,8 @@ SKILL_IMPL.octo = {
 // 잔류 방지: 죽음·캐릭터 변경·게임 끝·웨이브 전환(전투·보스·카드 외 단계: 카운트다운·클리어·보스 등장 등) → 남은 촉수 모두 제거
 //   카드 화면은 게임 시간이 멈춘 것이라 유지 (궁극기 도중 레벨업해도 남은 타격이 이어짐)
 function octoCleanup() {
+  const ph0 = singleRun?.phase;
+  if (inkPuddles.length && (!singleRun || over || (ph0 && !["fight", "boss", "cards"].includes(ph0)))) inkPuddles = []; // 웨이브 전환·판 끝: 웅덩이도 정리
   const A = p?.tentActs;
   if (!A || !A.length) return;
   const ph = singleRun?.phase;
@@ -7563,6 +7577,7 @@ function compact(arr, keep) {
 function update(dt) {
   octoCleanup(); // 상훈 촉수 잔류 정리 (웨이브 전환 등, 아래에서 일찍 끝나는 단계 포함)
   if (over) return;
+  if (inkPuddles.length && !(singleRun && singleRun.phase === "cards")) inkPuddles = inkPuddles.filter((q) => (q.t += dt) < INK_PUDDLE.life);
   if (singleRun?.endless && endlessPaused(dt)) return; // 무한 생존: 카드·카운트다운·보스 등장 중 정지
   if (singleRun && singleRun.phase === "cards") return; // 강화 카드 고르는 동안 전투 정지
   if (singleRun?.endless) {if(singleRun.boss?.hp<=0) gameTimers.length=0; updateGameTimers(dt); tickCurses(p,dt);}
@@ -7794,6 +7809,7 @@ function update(dt) {
               b.missChance = b.mob === "boss" || b.bossId || b.raidBoss ? s.S.missBoss : s.S.miss;
             }
           }
+          if (s.inkDart) octoPuddle(s.tx, s.ty, s.S.radius); // 상훈 먹물 발사: 바닥에 웅덩이 (그림 전용)
           fx.push({ x: s.tx, y: s.ty, t: 0.7, inkBurst: true, inkR:s.S.radius, inkKind:"q" });
           s.dead = true;
         } else s.dead = true;
@@ -8852,6 +8868,152 @@ function drawOctoTentacles(front) {
     for (const s of OctoMotion.pose(opt)) if (!!s.back === !front) OctoMotion.draw(g, s.points, s.baseWidth, skin);
   }
 }
+
+// ===== 상훈 먹물 발사 (Q) 그림: 물방울 모양 먹물이 직선으로 빠르게 + 바닥 웅덩이 =====
+// 먹물 색: 짙은 보라·남색 (기본·스트릿 공통)
+const INK_COL = { deep: "#160a2c", mid: "#3a1a63", rim: "#6b3aa6", gloss: "#cdb0ff" };
+// 물방울: 앞은 둥근 머리, 뒤로 길게 빠지는 꼬리. 속도가 빠를수록 꼬리가 길어 보임 + 뒤에 작은 방울·속도선
+function drawInkDart(s) {
+  const dx = s.tx - s.sx, dy = s.ty - s.sy, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, ang = Math.atan2(dy, dx);
+  const u = clamp(1 - s.t / (s.flight || 0.3), 0, 1), lift = 18 * (1 - u) + 6; // 가슴 높이에서 출발해 목표 바닥으로 살짝 내려감
+  const x = s.x, y = s.y - lift, R = 9, tail = 26 + 10 * Math.sin(Math.min(1, u * 3) * Math.PI * 0.5);
+  g.save();
+  // 착탄 지점 표시 (기존처럼 범위 안내)
+  g.globalAlpha = 0.45;
+  g.strokeStyle = "#b590ff";
+  g.setLineDash([6, 5]);
+  g.lineWidth = 2;
+  g.beginPath();
+  g.ellipse(s.tx, s.ty, s.S.radius, s.S.radius * 0.62, 0, 0, 7);
+  g.stroke();
+  g.setLineDash([]);
+  // 바닥 그림자 (날아가는 위치)
+  g.globalAlpha = 0.25;
+  g.fillStyle = "#000";
+  g.beginPath();
+  g.ellipse(s.x, s.y + 4, 9, 4, 0, 0, 7);
+  g.fill();
+  // 속도선
+  g.globalAlpha = 0.5;
+  g.strokeStyle = INK_COL.rim;
+  g.lineCap = "round";
+  for (let i = -1; i <= 1; i++) {
+    const ox = -uy * i * 7, oy = ux * i * 7, len = (i ? 18 : 30) * (0.6 + 0.4 * Math.sin(elapsed * 40 + i));
+    g.lineWidth = i ? 1.5 : 2.5;
+    g.beginPath();
+    g.moveTo(x - ux * (tail + 4) + ox, y - uy * (tail + 4) + oy);
+    g.lineTo(x - ux * (tail + 4 + len) + ox, y - uy * (tail + 4 + len) + oy);
+    g.stroke();
+  }
+  // 뒤따르는 작은 방울
+  for (let i = 1; i <= 4; i++) {
+    const k = i / 5, bx = x - ux * (tail + i * 9) + Math.sin(i * 2.7 + s.sx) * 3, by = y - uy * (tail + i * 9) + Math.cos(i * 1.9 + s.sy) * 3;
+    g.globalAlpha = 0.75 * (1 - k);
+    g.fillStyle = i % 2 ? INK_COL.mid : INK_COL.deep;
+    g.beginPath();
+    g.arc(bx, by, 3.2 * (1 - k * 0.6), 0, 7);
+    g.fill();
+  }
+  // 물방울 몸통 (진행 방향으로 회전)
+  g.translate(x, y);
+  g.rotate(ang);
+  g.globalAlpha = 1;
+  const body = new Path2D();
+  body.moveTo(-tail, 0);
+  body.bezierCurveTo(-tail * 0.45, -R * 0.55, -R * 0.4, -R, R * 0.15, -R);
+  body.arc(R * 0.15, 0, R, -Math.PI / 2, Math.PI / 2);
+  body.bezierCurveTo(-R * 0.4, R, -tail * 0.45, R * 0.55, -tail, 0);
+  const gr = g.createLinearGradient(-tail, 0, R * 1.2, 0);
+  gr.addColorStop(0, "rgba(58,26,99,0.15)");
+  gr.addColorStop(0.45, INK_COL.mid);
+  gr.addColorStop(1, INK_COL.deep);
+  g.fillStyle = gr;
+  g.fill(body);
+  g.strokeStyle = INK_COL.rim;
+  g.lineWidth = 1.2;
+  g.stroke(body);
+  // 윤기 (위쪽 하이라이트 + 반짝 점)
+  g.globalAlpha = 0.75;
+  g.fillStyle = INK_COL.gloss;
+  g.beginPath();
+  g.ellipse(R * 0.25, -R * 0.42, R * 0.42, R * 0.18, -0.25, 0, 7);
+  g.fill();
+  g.globalAlpha = 0.95;
+  g.fillStyle = "#fff";
+  g.beginPath();
+  g.arc(R * 0.55, -R * 0.35, 1.6, 0, 7);
+  g.fill();
+  g.restore();
+}
+// 먹물 웅덩이: 불규칙한 흥건한 얼룩 (여러 겹 타원) + 번들거림 + 주변 튄 방울. 퍼지며 생기고 끝에 서서히 마름
+function drawInkPuddles() {
+  if (!inkPuddles.length) return;
+  const P = INK_PUDDLE;
+  for (const q of inkPuddles) {
+    const grow = smoothstep01(q.t / P.spread), left = P.life - q.t, fade = clamp(left / P.fade, 0, 1), r = q.r * (0.35 + 0.65 * grow);
+    const rnd = (i) => { const v = Math.sin(q.seed + i * 12.9898) * 43758.5453; return v - Math.floor(v); };
+    g.save();
+    g.translate(q.x, q.y);
+    g.scale(1, 0.62); // 바닥에 눕힌 모양 (시점)
+    g.globalAlpha = 0.82 * fade;
+    // 본체: 겹친 덩어리들로 울퉁불퉁한 가장자리
+    g.fillStyle = INK_COL.deep;
+    g.beginPath();
+    // 가장자리: 각도마다 반지름을 조금씩 다르게 (흘러내린 듯한 불규칙 윤곽, 피해 범위와 거의 같은 크기)
+    const N = 28;
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2, k = i % N;
+      const wob = 0.82 + 0.1 * Math.sin(a * 3 + q.seed) + 0.06 * Math.sin(a * 7 + q.seed * 2) + 0.08 * (rnd(k) - 0.5);
+      const xx = Math.cos(a) * r * wob, yy = Math.sin(a) * r * wob;
+      if (i === 0) g.moveTo(xx, yy);
+      else g.quadraticCurveTo(Math.cos(a - Math.PI / N) * r * (wob + 0.05), Math.sin(a - Math.PI / N) * r * (wob + 0.05), xx, yy);
+    }
+    g.closePath();
+    g.fill();
+    // 흘러나간 작은 줄기 몇 개
+    for (let i = 0; i < 4; i++) {
+      const a = rnd(i + 120) * Math.PI * 2, d0 = r * 0.8, d1 = r * (0.95 + rnd(i + 140) * 0.2) * (0.5 + 0.5 * grow), w = r * 0.09;
+      g.beginPath();
+      g.ellipse(Math.cos(a) * (d0 + d1) / 2, Math.sin(a) * (d0 + d1) / 2, (d1 - d0) / 2 + w, w, a, 0, 7);
+      g.fill();
+    }
+    // 안쪽 조금 밝은 층 (깊이감)
+    g.globalAlpha = 0.55 * fade;
+    g.fillStyle = INK_COL.mid;
+    g.beginPath();
+    g.ellipse(-r * 0.08, -r * 0.06, r * 0.55, r * 0.48, 0.3, 0, 7);
+    g.fill();
+    // 번들거림: 굽은 하이라이트 + 일렁임
+    const sh = 0.5 + 0.5 * Math.sin(elapsed * 2.2 + q.seed);
+    g.globalAlpha = (0.35 + 0.25 * sh) * fade;
+    g.strokeStyle = INK_COL.gloss;
+    g.lineWidth = 2.2;
+    g.lineCap = "round";
+    g.beginPath();
+    g.ellipse(-r * 0.12, -r * 0.2, r * 0.42, r * 0.2, -0.35, Math.PI * 1.05, Math.PI * 1.6);
+    g.stroke();
+    g.globalAlpha = 0.6 * fade * sh;
+    g.fillStyle = "#fff";
+    g.beginPath();
+    g.ellipse(r * 0.18, -r * 0.3, 2.4, 1.6, 0, 0, 7);
+    g.fill();
+    // 주변 튄 방울
+    g.globalAlpha = 0.8 * fade;
+    g.fillStyle = INK_COL.deep;
+    g.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = rnd(i + 60) * Math.PI * 2, d = r * (1.05 + rnd(i + 80) * 0.35) * (0.6 + 0.4 * grow), rr = 1.2 + rnd(i + 99) * 2.6;
+      g.moveTo(Math.cos(a) * d + rr, Math.sin(a) * d);
+      g.arc(Math.cos(a) * d, Math.sin(a) * d, rr, 0, 7);
+    }
+    g.fill();
+    g.restore();
+  }
+}
+function smoothstep01(x) {
+  x = Math.max(0, Math.min(1, x));
+  return x * x * (3 - 2 * x);
+}
 </script>
   <script>/* js/render/endlessfx.js */
 // ===== 무한 생존 그림: 보스 예고, 범위 공격 예고, 공전 칼날 =====
@@ -9252,6 +9414,7 @@ function draw() {
       g.restore();
     }
   }
+  drawInkPuddles(); // 상훈 먹물 웅덩이: 바닥 (캐릭터 아래)
   // 쓰러진 캐릭터: 사라지기 전 잠깐 바래는 효과
   for (const a of [p, ...bots]) if (a.hp <= 0 && !a.mob) drawDeath(a, a === p ? character : a.visual);
   const vis = visionOn(); // 시야(싱글·웨이브): 위험 표시는 어둠 위에 다시 그림 (시야 밖에서 오는 공격도 보이게)
@@ -9313,6 +9476,7 @@ function draw() {
     if(s.fallenShot){g.save();g.translate(s.x,s.y);g.rotate(Math.atan2(s.vy,s.vx));
       const tail=g.createLinearGradient(-42,0,4,0);tail.addColorStop(0,"#8d3df000");tail.addColorStop(1,"#c783ffbb");g.fillStyle=tail;g.beginPath();g.moveTo(-44,0);g.lineTo(-9,-8);g.lineTo(4,0);g.lineTo(-9,8);g.closePath();g.fill();
       g.fillStyle="#b465ff";g.strokeStyle="#f3d5ff";g.lineWidth=1.5;g.beginPath();g.moveTo(15,0);g.lineTo(-5,-8);g.lineTo(-14,0);g.lineTo(-5,8);g.closePath();g.fill();g.stroke();g.fillStyle="#f9e3ff";g.beginPath();g.moveTo(15,0);g.lineTo(-5,-8);g.lineTo(0,0);g.closePath();g.fill();g.restore();continue;}
+    if (s.inkDart) {drawInkDart(s);continue;} // 상훈 먹물 발사 (js/render/tentacles.js)
     if (s.octo) {drawJjukkumiShot(s);continue;}
     if (s.gren && s.bottle) {
       const u=clamp(1-s.t/.8,0,1); g.save(); g.strokeStyle="#d49aff";g.setLineDash([5,5]);g.beginPath();g.arc(s.tx,s.ty,s.S.radius,0,7);g.stroke();g.setLineDash([]);g.font="25px sans-serif";g.textAlign="center";g.fillText("🍾",s.x,s.y-65*Math.sin(Math.PI*u));g.restore();continue;
