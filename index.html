@@ -1704,7 +1704,27 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
 #modePanel #raidKillPreview .rank-loot-icon{width:clamp(19px,5cqh,30px)}
 #modePanel #raidKillPreview small{font-size:.78em;letter-spacing:0}
 #lobby #eoLobbyBtn{background:linear-gradient(160deg,#344e70,#1c2c43)!important;color:#e4efff!important;border:1px solid #779ac5!important;box-shadow:0 2px 0 #101b2c,inset 0 1px #b6d4ff33!important;border-radius:8px}
-</style></head>
+</style><style id="skinStyles">
+/* 스킨 (2026-11-29): 캐릭터 선택 "스킨" 버튼 + 스킨 창 */
+#lobby .ci-skin:not([hidden]) + .ci-detail { margin-left: 6px; }
+#skinPanel { z-index: 30; background: #070d22c4; }
+#skinPanel .skin-card { width: min(92cqw, 640px); max-height: 92cqh; overflow: auto; padding: clamp(10px, 3cqh, 18px) clamp(12px, 3cqw, 20px); box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; }
+#skinPanel header { display: flex; align-items: center; justify-content: space-between; }
+#skinPanel h3 { margin: 0; color: #ffd23f; font-size: clamp(18px, 5cqh, 24px); }
+#skinPanel .skin-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+#skinPanel .skin-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; border-radius: 14px; background: #0f1c52; border: 2px solid #2f56c4; color: #fff; text-align: center; }
+#skinPanel .skin-item.on { border-color: #ffd23f; box-shadow: 0 0 0 2px #ffd23f55; }
+#skinPanel .skin-item.locked .sk-art { filter: grayscale(.85) brightness(.6); }
+#skinPanel .sk-art { position: relative; width: 100%; aspect-ratio: 1; background: radial-gradient(circle at 50% 60%, #2a4aa8, #0b153f); border-radius: 10px; overflow: hidden; }
+#skinPanel .sk-art img { position: absolute; inset: 4% 4% 4% 30%; width: 66%; height: 92%; object-fit: contain; }
+#skinPanel .sk-art canvas { position: absolute; left: 0; bottom: 0; width: 46%; height: 46%; image-rendering: auto; }
+#skinPanel .skin-item b { font-size: 14px; }
+#skinPanel .skin-item small { font-size: 11px; color: #a9c4ff; min-height: 1.3em; }
+#skinPanel .skin-item .btn { min-width: 0; width: 100%; font-size: 14px; padding: 6px; }
+#skinPanel .skin-qa { color: #ffd23f; font-size: 12px; }
+#skinPanel .skin-note { margin: 0; color: #a9c4ff; font-size: 12px; }
+</style>
+</head>
 <body class="lobbyOpen">
   <div id="rotateHint">휴대폰을 가로로 돌려 주세요 ↻</div>
   <h2>Battle Lab</h2>
@@ -2355,6 +2375,38 @@ function canPlay(k) {
   if (!k) return false; if(k==="yungon") return isRecruited(k);
   return k === "fallen_support" ? isRecruited(k) : ROSTER.testMode || isRecruited(k);
 }
+</script>
+<script>/* js/data/skins.js */
+// ===== 캐릭터 스킨 (2026-11-29 상훈 리워크 명세) =====
+// - 캐릭터마다 기본 스킨(default: true) 필수 + 스킨 여러 개 추가 가능. 스킨은 외형·시각 효과만 바꿈
+//   (능력치·스킬·판정·사거리·타격 시점·쿨타임·궁 충전은 캐릭터 것 그대로 — 스킨 데이터에 수치를 넣지 않음)
+// - 소유·해금 조건·선택 상태는 따로 저장 (battlelab.skins.v1). 기존 영입·장비·랭킹·스탯 저장과 독립
+// - 획득 조건: 미정 → unlock.text 만 표시. 지금은 QA 전체 해금(설정)일 때만 임시로 쓸 수 있음 (소유로 저장되지 않음)
+// - 그림을 못 불러오면 기본 외형으로 대신 (폴백)
+// 그림 칸 규격: 이동 시트 96×96 · 8방향(위부터 시계방향) · 8프레임, 발 y=90 (기존 캐릭터 시트와 같음)
+// tentacle: 촉수 색 팔레트 이름 (js/render/tentacles.js), ring: 방향별 촉수 뿌리 고리 [중심 x, y, 반지름] (시트 96칸 좌표, 그림에서 실측)
+const SKINS = {
+  octo: {
+    base: {
+      name: "기본 상훈", default: true, tentacle: "base",
+      // 빨간 쭈꾸미 전신 탈: 후드 양옆 목 높이에서 다리가 나옴 (sprite-004 실측)
+      ring: [[62, 51, 18.7], [56, 49, 19.6], [54.5, 49, 20.8], [50.5, 51, 21.7], [52.5, 50, 17.4], [56.5, 49, 20.8], [53, 47, 20.4], [53.5, 47, 19.1]],
+    },
+    street: {
+      name: "스트릿 상훈", tentacle: "street",
+      desc: "보라 쭈꾸미 탈 · 헤드셋 · 멜빵 카고 바지",
+      // 이동 시트: 승인 턴어라운드에서 만든 보정판 (move.webp). ChatGPT v0.1 픽셀 시트는 비교용 (QA 설정에서 전환)
+      sheet: "assets/skins/octo/street/move.webp",
+      sheetV01: "assets/skins/octo/street/move-v01.webp",
+      face: "assets/skins/octo/street/face.webp",
+      full: "assets/skins/octo/street/full.webp",
+      icon: "assets/skins/octo/street/icon.webp",
+      noCastPose: true, // 기존 시전 자세 시트(빨간 상훈 그림)는 안 씀
+      ring: [[48.5, 38, 15.7], [46, 38, 16.2], [45, 38, 17], [48, 38, 21.2], [47, 38, 22.1], [47, 38, 21.2], [50, 38, 16.2], [48, 38, 16.2]],
+      unlock: { text: "획득 조건 미정" },
+    },
+  },
+};
 </script>
   <script>/* js/data/skills.js */
 // ===== 스킬 데이터 (모든 캐릭터·포켓몬 공통) =====
@@ -3333,6 +3385,93 @@ function mapImage() {
 const lobbyArt = {};
 for (const [k, v] of Object.entries(LOBBY_ART)) lobbyArt[k] = { face: loadImage(v.face), full: loadImage(v.full) };
 </script>
+<script>/* js/game/skins.js */
+// ===== 스킨 소유·선택·적용 (데이터: js/data/skins.js) =====
+// 저장: battlelab.skins.v1 = { v: 1, owned: { 캐릭터: [스킨 id...] }, equipped: { 캐릭터: 스킨 id } }
+//   - 기본 스킨은 항상 소유 (저장 안 함). 저장 데이터가 없거나 깨지면 전부 기본
+//   - QA 전체 해금(ROSTER.testMode) 중에는 모든 스킨 임시 사용 가능 (owned 에 기록하지 않음 → QA 끄면 기본으로 보임, 선택은 기억)
+//   - 서버 계정 동기화: 미정 (기기 저장만)
+const SKIN_KEY = "battlelab.skins.v1";
+function loadSkinSave() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SKIN_KEY) || "null");
+    if (s && s.v === 1 && typeof s.owned === "object" && typeof s.equipped === "object") return s;
+  } catch (e) {}
+  return { v: 1, owned: {}, equipped: {} };
+}
+let skinSave = loadSkinSave();
+function writeSkinSave() {
+  try {
+    localStorage.setItem(SKIN_KEY, JSON.stringify(skinSave));
+  } catch (e) {}
+}
+const skinIds = (k) => Object.keys(SKINS[k] || {});
+const skinDefault = (k) => skinIds(k).find((id) => SKINS[k][id].default) || null;
+const skinDef = (k, id) => SKINS[k]?.[id] || null;
+function skinOwned(k, id) {
+  const d = skinDef(k, id);
+  if (!d) return false;
+  return !!d.default || (skinSave.owned[k] || []).includes(id) || !!ROSTER.testMode;
+}
+// 그림 (기본 로딩 화면을 막지 않게 따로 불러옴). 실패하면 null → 기본 외형
+const skinImgs = {};
+function skinImg(src) {
+  if (!src) return null;
+  let im = skinImgs[src];
+  if (!im) {
+    im = skinImgs[src] = new Image();
+    im.onload = () => typeof applySkinArt === "function" && applySkinArt();
+    im.src = src;
+  }
+  return im.complete && im.naturalWidth ? im : null;
+}
+for (const k in SKINS) for (const id in SKINS[k]) for (const f of ["sheet", "sheetV01", "face", "full", "icon"]) if (SKINS[k][id][f]) skinImg(SKINS[k][id][f]);
+// 실제로 보일 스킨: 고른 스킨이 있고 쓸 수 있으면 그것, 아니면 기본
+function skinIdOf(k) {
+  const want = skinSave.equipped[k];
+  return want && skinOwned(k, want) ? want : skinDefault(k);
+}
+function equipSkin(k, id) {
+  if (!skinOwned(k, id)) return false;
+  skinSave.equipped[k] = id;
+  writeSkinSave();
+  applySkinArt();
+  return true;
+}
+const SKIN_QA = { pixelSheet: false }; // QA 비교용: 스트릿 이동 시트를 v0.1 픽셀판으로
+// 플레이어 본인 이동 시트 (적 외형·타락 시트는 기본 그대로)
+function playerSheet(k) {
+  const d = skinDef(k, skinIdOf(k));
+  const im = d && !d.default && skinImg(SKIN_QA.pixelSheet && d.sheetV01 ? d.sheetV01 : d.sheet);
+  return im || sheets[k];
+}
+// 초상화·전신: lobbyArt 를 스킨 그림으로 바꿔 끼움 (원본은 따로 보관 → 기본/실패 시 되돌림)
+const skinArtOrig = {};
+function applySkinArt() {
+  if (typeof lobbyArt === "undefined") return;
+  for (const k in SKINS) {
+    if (!lobbyArt[k]) continue;
+    if (!skinArtOrig[k]) skinArtOrig[k] = { face: lobbyArt[k].face, full: lobbyArt[k].full };
+    const d = skinDef(k, skinIdOf(k));
+    for (const f of ["face", "full"]) lobbyArt[k][f] = (d && !d.default && skinImg(d[f])) || skinArtOrig[k][f];
+  }
+}
+// 촉수 뿌리 고리 (시각 전용) — 스킨에 없으면 기본 스킨 것
+function skinRing(k, dir) {
+  const d = skinDef(k, skinIdOf(k)), b = skinDef(k, skinDefault(k));
+  const r = (d?.ring || b?.ring || [])[((dir || 0) % 8 + 8) % 8];
+  return r || [48, 50, 18];
+}
+const skinTentacle = (k) => skinDef(k, skinIdOf(k))?.tentacle || "base";
+const skinNoCastPose = (k) => !!skinDef(k, skinIdOf(k))?.noCastPose;
+// QA 전체 해금을 켜고 끌 때 외형 다시 적용
+const _setQaUnlockBeforeSkins = setQaUnlock;
+setQaUnlock = function (on) {
+  _setQaUnlockBeforeSkins(on);
+  applySkinArt();
+};
+applySkinArt();
+</script>
   <script>/* js/engine/world.js */
 // 월드: 전역 상태, 지형/충돌, 이동
 
@@ -3996,6 +4135,7 @@ function drawSlashTrail(a, pose) {
 
 // 캐릭터 + 무기 + 몸 반동 + 피격 깜빡임
 function activeSkillMotion(a,k) {
+  if (a === p && skinNoCastPose(k)) return null; // 스킨: 기본 외형 시전 자세 시트를 쓰지 않음 (스킨 이동 시트 유지)
   if(a!==p||a.hp<=0)return null;
   const live=(k==="suit"&&p.punchRush)?{key:"suit-r-dempsey",left:p.punchRush.t,total:p.punchRush.S.dur,dir:angleToDir(p.punchRush.ang)}:(k==="octo"&&p.tentUlt)?{key:"octo-r-tentacles",left:p.tentUlt.t,total:p.tentUlt.S.dur,dir:faceDir(p)}:null;
   if(live&&live.left>0&&(k==="suit"||!a.skillMotion||a.skillMotion.key===live.key||elapsed-a.skillMotion.at>=(SKILL_MOTION_DATA[a.skillMotion.key]?.dur||0))){
@@ -8603,7 +8743,7 @@ function renderActor(a, k) {
     g.drawImage(bearSprintImg, Math.floor(a.frame || 0) % 8 * 96, (a.dir || 0) * 96, 96, 96, a.x - 34, a.y - 56, 68, 68);
     return true;
   }
-  let im = k === "bear" && !CHARACTER_ART.bearSheet ? null : sheets[k];
+  let im = k === "bear" && !CHARACTER_ART.bearSheet ? null : a === p ? playerSheet(k) : sheets[k]; // 플레이어 본인만 스킨 이동 시트
   if(k==="fallen_support" && im?.naturalWidth){drawFallenFrame(a,68);return true;}
   if (im && im.naturalWidth) {
     g.drawImage(im, (a.moving ? Math.floor(a.frame || 0) % 8 : 0) * 96, (a.dir || 0) * 96, 96, 96, a.x - 34, a.y - 56, 68, 68);
@@ -8820,11 +8960,11 @@ function draw() {
       g.globalAlpha = f.t / 0.18 * 0.35;
       g.drawImage(bearImg, f.dir * 80, 0, 80, 80, f.x - 34, f.y - 54, 68, 68);
       g.restore();
-    } else if (sheets[character] && sheets[character].naturalWidth) {
-      // 버그 수정(3.2): 예전에는 모든 캐릭터가 소환사 잔상으로 나왔음 → 자기 시트 사용
+    } else if (playerSheet(character) && playerSheet(character).naturalWidth) {
+      // 버그 수정(3.2): 예전에는 모든 캐릭터가 소환사 잔상으로 나왔음 → 자기 시트 사용 (스킨 포함)
       g.save();
       g.globalAlpha = f.t / 0.18 * 0.35;
-      g.drawImage(sheets[character], (f.frame % 8) * 96, f.dir * 96, 96, 96, f.x - 34, f.y - 56, 68, 68);
+      g.drawImage(playerSheet(character), (f.frame % 8) * 96, f.dir * 96, 96, 96, f.x - 34, f.y - 56, 68, 68);
       g.restore();
     }
   }
@@ -10589,6 +10729,93 @@ function uiFrame() {
   syncSecretIntro();
   syncResults();
 }
+</script>
+<script>/* js/ui/skins.js */
+// ===== 캐릭터 선택: 스킨 미리보기·잠금·획득 조건·장착 =====
+// 캐릭터 정보 머리줄에 "스킨" 버튼 (스킨이 2개 이상인 캐릭터만). 창: 스킨 카드 + 걷는 모습 미리보기(8방향 회전)
+(function () {
+  const head = el("lobbyDetail")?.parentElement;
+  if (!head) return;
+  const btn = document.createElement("button");
+  btn.id = "lobbySkin";
+  btn.type = "button";
+  btn.className = "btn btn-ghost ci-detail ci-skin";
+  btn.textContent = "스킨";
+  btn.hidden = true;
+  el("lobbyDetail").before(btn);
+  const panel = document.createElement("section");
+  panel.id = "skinPanel";
+  panel.className = "screen";
+  panel.hidden = true;
+  panel.setAttribute("aria-label", "스킨");
+  panel.innerHTML = `<div class="panel skin-card"><header><h3 id="skinTitle">스킨</h3><button id="skinClose" class="btn btn-ghost" type="button">닫기</button></header><div id="skinList" class="skin-list"></div><label id="skinQaRow" class="skin-qa" hidden><input type="checkbox" id="skinQaPixel"> QA 비교: 스트릿 이동 시트를 v0.1 픽셀판으로</label><p class="skin-note">스킨은 외형만 바뀌고 능력치·스킬·판정은 같아요.</p></div>`;
+  el("charDetail").after(panel);
+  let anim = 0;
+  function card(k, id) {
+    const d = SKINS[k][id], owned = skinOwned(k, id), on = skinIdOf(k) === id, saved = (skinSave.equipped[k] || skinDefault(k)) === id;
+    const c = document.createElement("div");
+    c.className = "skin-item" + (on ? " on" : "") + (owned ? "" : " locked");
+    c.dataset.skin = id;
+    const art = (!d.default && skinImg(d.full)) || skinArtOrig[k]?.full || lobbyArt[k].full;
+    c.innerHTML = `<div class="sk-art"><img alt="" draggable="false"><canvas width="96" height="96" aria-hidden="true"></canvas></div><b></b><small></small><button type="button" class="btn"></button>`;
+    c.querySelector("img").src = art.src;
+    c.querySelector("b").textContent = d.name;
+    const tag = c.querySelector("small"), b = c.querySelector("button");
+    if (on) (tag.textContent = "장착 중"), (b.textContent = "장착 중"), (b.disabled = true), (b.className = "btn btn-ghost");
+    else if (owned) (tag.textContent = d.default ? "기본" : ROSTER.testMode && !(skinSave.owned[k] || []).includes(id) ? "QA 임시 해금" : "보유"), (b.textContent = "장착"), (b.className = "btn btn-cta");
+    else (tag.textContent = "🔒 " + (d.unlock?.text || "획득 조건 미정")), (b.textContent = "잠김"), (b.disabled = true), (b.className = "btn btn-ghost");
+    if (!on && saved && !owned) tag.textContent += " · 선택 기억됨";
+    b.onclick = () => {
+      sfx("ui_click");
+      if (equipSkin(k, id)) render();
+    };
+    return c;
+  }
+  function render() {
+    const k = lobbySel;
+    el("skinTitle").textContent = `${DISPLAY_NAMES[k] || k} 스킨`;
+    const list = el("skinList");
+    list.innerHTML = "";
+    for (const id of skinIds(k)) list.append(card(k, id));
+    el("skinQaRow").hidden = !ROSTER.testMode || !skinIds(k).some((id) => SKINS[k][id].sheetV01);
+    el("skinQaPixel").checked = SKIN_QA.pixelSheet;
+    renderLobbyInfo();
+  }
+  // 미리보기: 각 카드에 그 스킨 이동 시트로 걷는 모습, 방향이 천천히 돌아감
+  function tick(t) {
+    if (panel.hidden) return;
+    const k = lobbySel, f = Math.floor(t / 110) % 8, dir = Math.floor(t / 900) % 8;
+    for (const c of panel.querySelectorAll(".skin-item")) {
+      const d = SKINS[k]?.[c.dataset.skin], cv = c.querySelector("canvas"), x = cv.getContext("2d");
+      const im = d && (d.default ? sheets[k] : skinImg(SKIN_QA.pixelSheet && d.sheetV01 ? d.sheetV01 : d.sheet));
+      x.clearRect(0, 0, 96, 96);
+      if (im && im.naturalWidth) x.drawImage(im, f * 96, dir * 96, 96, 96, 0, 0, 96, 96);
+    }
+    anim = requestAnimationFrame(tick);
+  }
+  btn.onclick = () => {
+    sfx("ui_click");
+    panel.hidden = false;
+    render();
+    cancelAnimationFrame(anim);
+    anim = requestAnimationFrame(tick);
+  };
+  el("skinClose").onclick = () => {
+    sfx("ui_click");
+    panel.hidden = true;
+    cancelAnimationFrame(anim);
+  };
+  el("skinQaPixel").onchange = (e) => {
+    SKIN_QA.pixelSheet = e.target.checked;
+    render();
+  };
+  // 캐릭터를 고를 때마다 버튼 보이기/숨기기
+  const base = renderLobbyInfo;
+  renderLobbyInfo = function () {
+    base.apply(this, arguments);
+    btn.hidden = !lobbySel || skinIds(lobbySel).length < 2;
+  };
+})();
 </script>
   <script>/* js/ui/cutscene.js */
 // ===== 영입 컷신 플레이어 (그림 컷 + 카메라 연출 + 음성/효과음/BGM) =====
