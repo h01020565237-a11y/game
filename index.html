@@ -1659,6 +1659,14 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
 @keyframes lootShake{0%,100%{transform:rotate(0) scale(1)}20%,60%{transform:rotate(-9deg) scale(1.04)}40%,80%{transform:rotate(9deg) scale(1.08)}}
 @keyframes lootFlash{0%{filter:brightness(4);transform:scale(.65)}100%{filter:brightness(1);transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){#lootReveal .loot-shake,#lootReveal .loot-flash{animation:none}}
+</style><style id="reward-batch-v8">
+.reward-all-btn{padding:.35em .8em!important;font-size:clamp(11px,3cqh,15px)!important;min-height:2em;color:#35230c!important;background:linear-gradient(#ffe6a0,#f1b942)!important;border:1px solid #ffe4a0!important;border-radius:7px!important;font-weight:bold;white-space:nowrap}
+.reward-all-btn:disabled{opacity:.55}
+#lootReveal .batch-loot-list{width:100%;display:flex;flex-direction:column;gap:5px;overflow:auto;min-height:0}
+#lootReveal .batch-loot-item{display:flex;align-items:center;justify-content:center;gap:.6em;background:#10182c;border:1px solid #7791bd55;border-radius:8px;padding:5px;text-align:left;font-size:clamp(11px,3cqh,16px)}
+#lootReveal .batch-loot-item i{width:clamp(32px,9cqh,48px);height:clamp(32px,9cqh,48px);flex-shrink:0;border:1px solid currentColor;border-radius:5px}
+#lootReveal .batch-loot-item i svg{width:100%;height:100%}
+#lootReveal .batch-loot-item .rank-loot-icon{width:clamp(40px,12cqh,60px)}
 </style></head>
 <body class="lobbyOpen">
   <div id="rotateHint">휴대폰을 가로로 돌려 주세요 ↻</div>
@@ -11681,7 +11689,7 @@ function rewardCanClaim(r){return r?.claimState==="available"||r?.claimState==="
 function rewardStateLabel(r){return ({claimed:"수령 완료",other_device:"다른 기기 수령 중",legacy_hold:"기존 보상 확인 필요",reserved:"이어서 수령",available:""})[r.claimState]||"서버 확인 중";}
 function wavePending(){return (wavePeriodState?.rewards||[]).filter(wavePeriodRewardValid).filter(rewardCanClaim);}
 const rewardLocalBusy=new Set();
-async function rewardTake(r){
+async function rewardTake(r,batch=null){
  if(!rewardCanClaim(r)||rewardLocalBusy.has(r.id))return null;
  if(!navigator.locks?.request)throw new Error("안전한 보상 수령을 지원하는 최신 브라우저에서 다시 시도해 주세요.");
  rewardLocalBusy.add(r.id);
@@ -11709,7 +11717,8 @@ async function rewardTake(r){
    }
    if(!seasonWrite()){seasonData=JSON.parse(before);r.claimState="reserved";throw new Error("저장 실패 · 이 기기에서 이어서 수령해 주세요.");}
   }
-  if(newItem){gearNewSync();showLootReveal(newItem,r.rank);}
+  if(newItem){gearNewSync();if(batch)batch.items.push(newItem);else showLootReveal(newItem,r.rank);}
+  if(batch&&!wave&&message){batch.shards+=p.shards;batch.stones+=p.stones;}
   r.claimState="reserved";
   try{const ack=await rankPost({action:"reward_ack",...auth});if(ack.claimState!=="claimed")throw new Error("확인 실패");r.claimState="claimed";}
   catch(e){return (message||"이미 이 기기에 지급됨")+" · 서버 수령 확인 대기";}
@@ -11723,12 +11732,44 @@ function rewardInboxRow(root,title,detail,label,action){
  const row=document.createElement("div");row.className="reward-inbox-row";const info=document.createElement("div"),strong=document.createElement("strong"),small=document.createElement("small");strong.textContent=title;small.textContent=detail;info.append(strong,small);row.append(info);
  if(action){const b=document.createElement("button");b.type="button";b.className="btn btn-ghost";b.textContent=label;b.onclick=()=>action(b);row.append(b);}else{const b=document.createElement("small");b.textContent=label;row.append(b);}root.append(row);return row;
 }
+let rewardBatchBusy=false;
+function batchButton(pending,kind,redraw){
+ const b=document.createElement("button");b.type="button";b.className="btn reward-all-btn";b.textContent=rewardBatchBusy?"수령 중…":"모두 받기 ("+pending.length+")";b.disabled=rewardBatchBusy||rewardLocalBusy.size>0;
+ b.onclick=()=>claimRewardBatch(pending,kind,redraw);return b;
+}
+async function claimRewardBatch(pending,kind,redraw){
+ if(rewardBatchBusy||rewardLocalBusy.size||pending.length<2)return;
+ rewardBatchBusy=true;const batch={items:[],shards:0,stones:0,confirmed:0,errors:[]};
+ try{
+  redraw();
+  for(const r of [...new Map(pending.map(x=>[x.id,x])).values()]){
+   if(!rewardCanClaim(r))continue;
+   try{await rewardTake(r,batch);if(r.claimState==="claimed")batch.confirmed++;else batch.errors.push("서버 확인 대기");}
+   catch(e){batch.errors.push(e.message||"수령 실패");}
+   redraw();
+  }
+ }finally{rewardBatchBusy=false;redraw();}
+ if(kind==="wave"){await refreshWavePeriodBox();}
+ else{raidRewardMark();if(raidBoardData&&raidBoardView==="rewards"&&!el("raidContrib").hidden)raidDrawDailyBoard(raidBoardData);}
+ showBatchRewards(batch,kind);
+}
+function showBatchRewards(batch,kind){
+ let root=el("lootReveal");if(!root){root=document.createElement("div");root.id="lootReveal";root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");el("arena").append(root);}
+ clearTimeout(lootRevealTimer);root.replaceChildren();root.hidden=false;root.style.setProperty("--loot-color","#ffd678");
+ const panel=document.createElement("div");panel.className="loot-panel";const title=document.createElement("h3");title.textContent="보상 수령 결과";panel.append(title);
+ const list=document.createElement("div");list.className="batch-loot-list";
+ for(const it of batch.items){const row=document.createElement("div");row.className="batch-loot-item";row.style.color=SG_COLORS[it.grade];const icon=document.createElement("i");icon.innerHTML=sgArt(it.slot,it.grade);const name=document.createElement("span");name.textContent=seasonName(it);row.append(icon,name);list.append(row);}
+ if(kind==="raid"&&(batch.shards||batch.stones)){const row=document.createElement("div");row.className="batch-loot-item";row.append(rankLootIcon("shard",batch.shards,"지찬의 냄새나는 조각"),rankLootIcon("stone",batch.stones,"강화석"));list.append(row);}
+ panel.append(list);
+ const note=document.createElement("div");note.className="loot-note";note.textContent=(kind==="wave"?"신규 장비 "+batch.items.length+"개 지급":"조각 +"+batch.shards+" / 강화석 +"+batch.stones)+" · 수령 확인 "+batch.confirmed+"건"+(batch.errors.length?" · 미확인/실패 "+batch.errors.length+"건 (다시 확인해 주세요)":"");panel.append(note);
+ const btn=document.createElement("button");btn.type="button";btn.className="btn btn-ghost";btn.textContent="확인";btn.onclick=()=>{root.hidden=true;};panel.append(btn);root.append(panel);btn.focus();
+}
 function wavePeriodBox(){
  const root=el("waveRewardBox"),pending=wavePending();root.replaceChildren();root.hidden=rankTab!=="rewards";
  rewardMark("lobbyRank",pending.length);if(modeChoice==="wave")rewardMark("modeLocalRank",pending.length);
  if(!el("rankPanel").hidden)buildRankTabs();
  if(root.hidden)return;
- const note=document.createElement("div");note.className="wave-reward-summary";const schedule=document.createElement("span");schedule.textContent="목·일 00:00 정산";const count=document.createElement("strong");count.textContent="미수령 "+(wavePeriodState?pending.length+"개":"확인 중");note.append(schedule,count);root.append(note);
+ const note=document.createElement("div");note.className="wave-reward-summary";const schedule=document.createElement("span");schedule.textContent="목·일 00:00 정산";const count=document.createElement("strong");count.textContent="미수령 "+(wavePeriodState?pending.length+"개":"확인 중");note.append(schedule,count);if(pending.length>=2&&!wavePeriodError)note.append(batchButton(pending,"wave",wavePeriodBox));root.append(note);
  if(wavePeriodError||!wavePeriodState||!wavePeriodState.rewards.some(wavePeriodRewardValid)){
   const empty=document.createElement("div");empty.className="wave-reward-empty";
   const icon=rankLootIcon("gold",1,"장비 상자");icon.querySelector(".rank-loot-count").remove();empty.append(icon);
@@ -11743,9 +11784,9 @@ function wavePeriodBox(){
  for(const r of wavePeriodState.rewards.filter(wavePeriodRewardValid).sort((a,b)=>b.period.localeCompare(a.period))){
   const can=rewardCanClaim(r),tier=r.rank===1?"황금":r.rank<=3?"은빛":"동빛";
   rewardInboxRow(root,"📦 "+tier+" 장비 상자",waveRewardDate(r.period)+" 00:00 정산 · "+r.rank+"위",can?(r.claimState==="reserved"?"이어서 수령":"개봉"):rewardStateLabel(r),can?async btn=>{
-   btn.disabled=true;try{const msg=await rewardTake(r);wavePeriodBox();if(msg){const a=document.createElement("strong");a.textContent=msg;root.prepend(a);}}
+   if(rewardBatchBusy)return;btn.disabled=true;try{const msg=await rewardTake(r);wavePeriodBox();if(msg){const a=document.createElement("strong");a.textContent=msg;root.prepend(a);}}
    catch(e){btn.disabled=false;root.prepend(({REWARD_OTHER_DEVICE:"다른 기기에서 수령 중",REWARD_LEGACY_HOLD:"기존 보상 확인 필요",CLIENT_UPDATE_REQUIRED:"최신 게임으로 업데이트 필요"})[e.message]||e.message);refreshWavePeriodBox();}
-  }:null);
+  }:null);if(rewardBatchBusy)root.lastElementChild.querySelectorAll("button").forEach(b=>b.disabled=true);
  }
 }
 async function refreshWavePeriodBox(){
@@ -13389,7 +13430,7 @@ el('resResend').onclick=function(){if(singleRun?.raid&&!singleRun.qaOnly)return 
 el('resRankBtn').onclick=function(){if(singleRun?.raid)return openRaidContrib();return raidOldRankBtn();};
 let raidBoardView='today';
 function raidRankPreview(q,i){const rank=q.rank||i+1;if(q.damage<1000)return [0,0];return rank===1?[15,5]:rank===2?[12,4]:rank===3?[10,3]:rank<=5?[7,2]:[5,1];}
-function raidDrawDailyBoard(v){el("raidContrib").classList.add("rc-with-rewards");el("raidContrib").querySelector(".rc-reward-head").hidden=false;const root=el("raidContribRows"),note=el("raidContribNote"),me=profile?.playerId,old=raidBoardView==="yesterday",rewards=raidBoardView==="rewards";root.replaceChildren();el("raidContrib").classList.toggle("raid-rewards-view",rewards);el("raidContrib").querySelector(".rc-cols").hidden=rewards;el("raidBoardRewards").classList.toggle("active",rewards);raidRewardMark(v);if(rewards){el("raidBoardToday").classList.remove("active");el("raidBoardYesterday").classList.remove("active");note.textContent="";const summary=document.createElement("div");summary.className="raid-reward-summary";const schedule=document.createElement("span");schedule.textContent="매일 00:00 정산";const count=document.createElement("strong");count.textContent="미수령 "+raidPendingRewards(v).length+"개";summary.append(schedule,count);root.append(summary);for(const r of (v.rewards||[]).slice().sort((a,b)=>String(b.day).localeCompare(String(a.day)))){const can=rewardCanClaim(r);const rewardRow=rewardInboxRow(root,"기여도 "+r.rank+"위 · "+r.day,"",can?(r.claimState==="reserved"?"이어서 수령":"받기"):rewardStateLabel(r),can?async btn=>{btn.disabled=true;try{await raidCreditDaily(v,r.id);raidDrawDailyBoard(v);}catch(e){btn.disabled=false;note.textContent=({REWARD_OTHER_DEVICE:"다른 기기에서 수령 중",REWARD_LEGACY_HOLD:"기존 보상 확인 필요"})[e.message]||e.message;}}:null);const loot=document.createElement("div");loot.className="raid-inbox-icons";loot.append(rankLootIcon("shard",r.shards,"지찬의 냄새나는 조각"),rankLootIcon("stone",r.stones,"강화석"));rewardRow.firstElementChild.append(loot);}if(!v.rewards?.length){const empty=document.createElement("div");empty.className="raid-reward-empty";const icons=document.createElement("div");icons.className="rank-reward-cell";for(const [kind,label] of [["shard","지찬의 냄새나는 조각"],["stone","강화석"]]){const icon=rankLootIcon(kind,0,label);icon.querySelector(".rank-loot-count").remove();icons.append(icon);}const title=document.createElement("strong");title.textContent="받을 보상이 없어요";const detail=document.createElement("small");detail.textContent="레이드 기여도에 따른 보상은 정산 이후 이곳에서 받을 수 있어요.";empty.append(icons,title,detail);root.append(empty);}return;}const rows=old?v.previousContributors||[]:v.contributors||[];
+function raidDrawDailyBoard(v){el("raidContrib").classList.add("rc-with-rewards");el("raidContrib").querySelector(".rc-reward-head").hidden=false;const root=el("raidContribRows"),note=el("raidContribNote"),me=profile?.playerId,old=raidBoardView==="yesterday",rewards=raidBoardView==="rewards";root.replaceChildren();el("raidContrib").classList.toggle("raid-rewards-view",rewards);el("raidContrib").querySelector(".rc-cols").hidden=rewards;el("raidBoardRewards").classList.toggle("active",rewards);raidRewardMark(v);if(rewards){el("raidBoardToday").classList.remove("active");el("raidBoardYesterday").classList.remove("active");note.textContent="";const summary=document.createElement("div");summary.className="raid-reward-summary";const schedule=document.createElement("span");schedule.textContent="매일 00:00 정산";const count=document.createElement("strong");count.textContent="미수령 "+raidPendingRewards(v).length+"개";summary.append(schedule,count);const pending=raidPendingRewards(v);if(pending.length>=2)summary.append(batchButton(pending,"raid",()=>{if(!el("raidContrib").hidden&&raidBoardView==="rewards")raidDrawDailyBoard(v);}));root.append(summary);for(const r of (v.rewards||[]).slice().sort((a,b)=>String(b.day).localeCompare(String(a.day)))){const can=rewardCanClaim(r);const rewardRow=rewardInboxRow(root,"기여도 "+r.rank+"위 · "+r.day,"",can?(r.claimState==="reserved"?"이어서 수령":"받기"):rewardStateLabel(r),can?async btn=>{if(rewardBatchBusy)return;btn.disabled=true;try{await raidCreditDaily(v,r.id);raidDrawDailyBoard(v);}catch(e){btn.disabled=false;note.textContent=({REWARD_OTHER_DEVICE:"다른 기기에서 수령 중",REWARD_LEGACY_HOLD:"기존 보상 확인 필요"})[e.message]||e.message;}}:null);const loot=document.createElement("div");loot.className="raid-inbox-icons";loot.append(rankLootIcon("shard",r.shards,"지찬의 냄새나는 조각"),rankLootIcon("stone",r.stones,"강화석"));rewardRow.firstElementChild.append(loot);if(rewardBatchBusy)rewardRow.querySelectorAll("button").forEach(b=>b.disabled=true);}if(!v.rewards?.length){const empty=document.createElement("div");empty.className="raid-reward-empty";const icons=document.createElement("div");icons.className="rank-reward-cell";for(const [kind,label] of [["shard","지찬의 냄새나는 조각"],["stone","강화석"]]){const icon=rankLootIcon(kind,0,label);icon.querySelector(".rank-loot-count").remove();icons.append(icon);}const title=document.createElement("strong");title.textContent="받을 보상이 없어요";const detail=document.createElement("small");detail.textContent="레이드 기여도에 따른 보상은 정산 이후 이곳에서 받을 수 있어요.";empty.append(icons,title,detail);root.append(empty);}return;}const rows=old?v.previousContributors||[]:v.contributors||[];
   for(const [i,q] of rows.entries()){const row=document.createElement('div');row.className='rc-row'+(q.id===me?' mine':'');const rank=document.createElement('strong');rank.textContent=String(q.rank||i+1);const person=document.createElement('div');person.className='rc-person';const name=document.createElement('span');name.textContent=q.name;person.append(name);const dmg=document.createElement('strong');dmg.textContent=q.damage.toLocaleString();const rewardCell=document.createElement("div");rewardCell.className="rc-reward-cell";const [shards,stones]=raidRankPreview(q,i);rewardCell.append(rankLootIcon("shard",shards,"지찬의 냄새나는 조각"),rankLootIcon("stone",stones,"강화석"));row.append(rank,person,dmg,rewardCell);root.append(row);}
   if(!rows.length)root.textContent='기록된 참여자가 없어요.';
   alignRankScroll(el('raidContrib'),root);
