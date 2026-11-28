@@ -1667,6 +1667,26 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
 #lootReveal .batch-loot-item i{width:clamp(32px,9cqh,48px);height:clamp(32px,9cqh,48px);flex-shrink:0;border:1px solid currentColor;border-radius:5px}
 #lootReveal .batch-loot-item i svg{width:100%;height:100%}
 #lootReveal .batch-loot-item .rank-loot-icon{width:clamp(40px,12cqh,60px)}
+</style><style id="unified-ranking-v9">
+#rankPanel,#raidContrib{background:#080c1bc9;backdrop-filter:blur(4px)}
+#rankPanel .rank-card,#raidContrib .rc-card,#raidContrib.rc-with-rewards .rc-card{width:min(94cqw,880px);height:min(94cqh,640px);max-width:96%;max-height:96%;box-sizing:border-box;padding:clamp(10px,3cqh,22px);gap:clamp(6px,1.8cqh,13px);border-radius:14px;border:1px solid #8980b7;box-shadow:0 12px 32px #0008;background:linear-gradient(150deg,#33304e,#15192e 75%);font-size:clamp(11px,3.2cqh,17px)}
+#rankPanel .rank-head,#raidContrib .rc-card header{display:flex;align-items:center;justify-content:space-between;flex-shrink:0;gap:8px}
+#rankPanel .rank-kicker,#raidContrib .rc-card header small{display:block;color:#c2a7f5;font-size:.72em;letter-spacing:.09em}
+#rankPanel .rank-head h3,#raidContrib .rc-card h3{color:#fff;font-size:1.55em;font-weight:bold;margin:.05em 0}
+#rankPanel #rankMe{font-size:.76em;color:#c8c4dd;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rankPanel #rankClose,#arena #raidContrib #raidContribClose{flex-shrink:0;width:2em;height:2em;min-height:0;padding:0;border-radius:8px;border:1px solid #9383b0;background:linear-gradient(#57516f,#292b47);font-size:1em;color:white;line-height:1}
+#rankPanel #rankTabs,#raidContrib #raidBoardTabs{display:flex;justify-content:center;align-items:center;gap:clamp(5px,1.6cqh,12px);flex-shrink:0}
+#rankPanel .rank-tab,#arena #raidContrib #raidBoardTabs button{box-sizing:border-box;border-radius:8px;border:1px solid #9383b0;background:linear-gradient(#57516f,#292b47);color:#eeeaff;font-size:.95em;min-height:2.45em;height:auto;padding:.45em .85em;white-space:nowrap;line-height:1.2}
+#rankPanel .rank-tab.on,#raidContrib #raidBoardTabs button.active{background:#8666bc;color:white;border-color:#ab93cf}
+#rankPanel .rank-cols,#raidContrib .rc-cols{color:#bdb7d2;border-bottom:1px solid #8b83b03d;font-size:.92em;padding-block:.45em}
+#rankPanel .rank-row,#raidContrib.rc-with-rewards .rc-row{min-height:clamp(27px,8cqh,48px);border:1px solid #a7a2d222;border-radius:7px;background:#b6b9ed0b;margin:0;font-size:1em}
+#rankPanel .rank-row.top1{background:#a8893026}#rankPanel .rank-row.top2{background:#a9b6d320}#rankPanel .rank-row.top3{background:#a46b3626}
+#rankPanel .rank-row.mine,#raidContrib .rc-row.mine{background:#b88b3020;border:1px solid #e7bc6388;outline:none}
+#rankPanel .rank-row.pin.dim{min-height:0;height:0;border:0}
+#rankPanel #rankList,#raidContrib #raidContribRows{gap:4px;min-height:0;flex:1;overflow:auto}
+#rankPanel .wave-reward-summary,#raidContrib .raid-reward-summary{background:#24263e;border-color:#8f83ba66;font-size:.9em}
+#rankPanel .wave-reward-empty,#raidContrib .raid-reward-empty{color:#d4cde9}
+#rankPanel .wave-reward-empty strong,#raidContrib .raid-reward-empty strong{color:#f1e0aa}
 </style></head>
 <body class="lobbyOpen">
   <div id="rotateHint">휴대폰을 가로로 돌려 주세요 ↻</div>
@@ -1948,7 +1968,7 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
     <!-- 웨이브 랭킹 (전체 TOP 100, 내 순위 아래 고정) -->
     <section id="rankPanel" class="screen" hidden aria-label="웨이브 랭킹">
       <div class="panel rank-card">
-        <div class="rank-head"><h3>🏆 웨이브 랭킹</h3><span id="rankMe" class="rank-me"></span><button id="rankClose" class="btn btn-ghost" type="button">닫기</button></div>
+        <div class="rank-head"><div><small class="rank-kicker">WAVE · 무한 웨이브</small><h3>웨이브 랭킹</h3></div><span id="rankMe" class="rank-me"></span><button id="rankClose" class="btn btn-ghost" type="button" aria-label="닫기">×</button></div>
         <div id="rankTabs" class="rank-tabs" role="tablist"></div>
         <div id="waveRewardBox" class="reward-inbox" hidden></div>
         <div class="rank-cols"><span>순위</span><span>닉네임</span><span>캐릭터</span><span>웨이브</span><span>처치</span><span class="rank-reward-head" hidden>순위 보상</span></div>
@@ -11909,14 +11929,23 @@ async function loadRanking(force) {
   }
 }
 let rankPausedGame = false;
-function openRanking(tab) {
-  rankTab = ["period","rewards"].includes(tab)?tab:"all";
+async function openRanking(tab) {
+  const auto=tab==="auto";
+  rankTab = auto&&wavePending().length?"rewards":["period","rewards"].includes(tab)?tab:"all";
   buildRankTabs();
   syncNickUI();
   el("rankPanel").hidden = false;
   // 팝업 동안만 일시정지 (전투 중에 열렸다면). 닫으면 재개
   rankPausedGame = !isLobbyOpen() && !over && !document.body.classList.contains("paused");
   if (rankPausedGame) document.body.classList.add("paused");
+  if(auto){
+   const seq=++rankLoadSeq;const initial=rankTab;
+   el("rankList").hidden=true;el("rankPin").hidden=true;el("waveRewardBox").hidden=true;el("rankPanel").querySelector(".rank-cols").hidden=true;el("rankMsg").textContent="보상 확인 중…";
+   try{const v=await fetchWavePeriod();if(seq!==rankLoadSeq||el("rankPanel").hidden)return null;wavePeriodState=v;wavePeriodError="";if(rankTab===initial&&wavePending().length)rankTab="rewards";}
+   catch(e){if(seq!==rankLoadSeq||el("rankPanel").hidden)return null;}
+   if(seq!==rankLoadSeq||el("rankPanel").hidden)return null;
+   buildRankTabs();
+  }
   return loadRanking(false);
 }
 function closeRanking() {
@@ -11935,7 +11964,7 @@ el("rankClose").onclick = () => {
 };
 el("lobbyRank").onclick = () => {
   sfx("ui_click");
-  openRanking(wavePending().length?"rewards":"all");
+  openRanking("auto");
 };
 // 웨이브 모드 캐릭터 선택에서만 🏆 표시
 const _renderLobbyInfo = renderLobbyInfo;
@@ -13314,7 +13343,7 @@ function raidDamageSource(a,o={}){return o.raidSource||(o.ult||a?.ult||a?.clone?
 function renderRaidBreakdown(R){const root=el('raidBreakdown');root.hidden=false;el('results').classList.add('raidResult');const total=R.dealt||0,by=R.damageBy||{};const labels={basic:'기본 공격',q:'Q · '+(SKILL_DATA[character]?.q?.name||'1번 스킬'),e:'E · '+(SKILL_DATA[character]?.e?.name||'2번 스킬'),r:'R · '+(SKILL_DATA[character]?.r?.name||'궁극기'),pet:'일반 소환수',other:'기타'};root.replaceChildren();const title=document.createElement('b');title.textContent='피해량 상세 · 보스에게 실제로 입힌 피해';root.append(title);for(const [k,label] of Object.entries(labels)){const n=by[k]||0;if(['pet','other'].includes(k)&&!n)continue;const row=document.createElement('div');row.className='raid-stat-row';const name=document.createElement('span');name.textContent=label+(R.casts&&k in R.casts?' · '+R.casts[k]+'회 사용':'');const bar=document.createElement('i');const fill=document.createElement('em');fill.style.width=(total?Math.min(100,n/total*100):0)+'%';bar.append(fill);const num=document.createElement('b');num.textContent=Math.round(n).toLocaleString()+' ('+(total?n/total*100:0).toFixed(1)+'%)';row.append(name,bar,num);root.append(row);}}
 const MODE_LAUNCH_ART={"single": "assets/ui/image-004.webp", "wave": "assets/ui/image-005.webp", "pvp": "assets/ui/image-006.webp"};let modeChoice='single';const modeLabels={single:['STORY','스토리 모드','추억의 학교에서 친구들과의 이야기를 만나고 새로운 동료를 영입하세요.','스토리 미션'],wave:['ENDLESS','무한 웨이브','끝없이 밀려오는 적을 돌파하고 장비를 모아 더 높은 웨이브에 도전하세요.','캐릭터 선택'],raid:['WORLD RAID','지찬','권총·샷건·저격총 피해 +20% · 제작 재료 획득','레이드 준비'],pvp:['COMING SOON','PvP','친구들과 실력을 겨루는 대전 콘텐츠를 준비 중입니다.','준비 중']};
 function appendModeExtraButton(root,label,fn,disabled=false){const wrap=document.createElement('div');wrap.className='mode-extra-btn';wrap.style.gridColumn='1 / -1';const btn=document.createElement('button');btn.type='button';btn.className='btn '+(disabled?'btn-ghost':'btn-gold');btn.textContent=label;btn.disabled=!!disabled;if(fn)btn.onclick=fn;btn.style.width='100%';wrap.append(btn);root.append(wrap);}
-function modePreview(k){modeChoice=k;for(const id of ['modeSingle','modeWave','raidEntry','modePvp']){const b=el(id);b.classList.toggle('selected',b.dataset.mode===k);b.setAttribute('aria-pressed',String(b.dataset.mode===k));}const a=modeLabels[k];el('modeKicker').textContent=a[0];el('modeHead').textContent=a[1];el('modeDesc').textContent=a[2];el('modeGo').textContent=a[3];el('modeGo').disabled=k==='pvp';el('modeGear').hidden=k==='pvp';el('modeHeroArt').src=k==='raid'?raidAttackArt.src:MODE_LAUNCH_ART[k];const v=raidState();el('modeRaidHP').hidden=k!=='raid';el('modeRaidFill').style.width=(100*(RAID_MAX-v.damage)/RAID_MAX)+'%';el('modeRaidNum').textContent=(RAID_MAX-v.damage).toLocaleString()+' / '+RAID_MAX.toLocaleString();const d=el('modeDetails');d.replaceChildren();const rows=k==='raid'?[['오늘의 도전',Math.max(0,RAID_LIMIT-v.attempts)+'/3'],['제한 시간','03:00'],['나의 누적 피해',v.damage.toLocaleString()]]:k==='single'?[['영입 완료',singleSave.recruited.filter(x=>x!=='fallen_support').length+'/9'],['주요 보상','캐릭터 영입'],['진행 방식','싱글 미션']]:k==='wave'?[['시즌 2 개인 최고','W'+Math.max(0,...Object.values(seasonData.best).map(r=>r.wave||0))],['주요 보상','장비 · 재화'],['성장 방식','강화 카드']]:[['콘텐츠 상태','준비 중'],['플레이 방식','대전 예정']];for(const [key,val] of rows){const c=document.createElement('div');const sm=document.createElement('small');sm.textContent=key;const b=document.createElement('b');b.textContent=val;c.append(sm,b);d.append(c);}const rank=el('modeLocalRank');rank.hidden=!['wave','raid'].includes(k);rank.disabled=false;rank.textContent=k==='raid'?'기여도':'시즌 1 랭킹';rank.onclick=k==='wave'?()=>{sfx('ui_click');openRanking('all');}:k==='raid'?()=>{sfx('ui_click');openRaidContrib();}:null;el('raidContrib').hidden=true;el('modeScreenTitle').textContent=k==='raid'?'⚔ 월드 레이드':k==='wave'?'⚔ 무한 웨이브':k==='single'?'▣ 스토리 모드':'PvP';el('modeScreenTitle').closest('.mode-new').dataset.activeMode=k;if(k==='raid'){el('modeRaidNum').textContent=(RAID_MAX-v.damage).toLocaleString()+' / '+RAID_MAX.toLocaleString()+' ('+(100*(RAID_MAX-v.damage)/RAID_MAX).toFixed(1)+'%)';el('modeGo').textContent='레이드 도전';el('modeKicker').textContent='월드 레이드';}el('modeGuide').textContent=k==='raid'?'공략 안내':'모드 안내';}
+function modePreview(k){modeChoice=k;for(const id of ['modeSingle','modeWave','raidEntry','modePvp']){const b=el(id);b.classList.toggle('selected',b.dataset.mode===k);b.setAttribute('aria-pressed',String(b.dataset.mode===k));}const a=modeLabels[k];el('modeKicker').textContent=a[0];el('modeHead').textContent=a[1];el('modeDesc').textContent=a[2];el('modeGo').textContent=a[3];el('modeGo').disabled=k==='pvp';el('modeGear').hidden=k==='pvp';el('modeHeroArt').src=k==='raid'?raidAttackArt.src:MODE_LAUNCH_ART[k];const v=raidState();el('modeRaidHP').hidden=k!=='raid';el('modeRaidFill').style.width=(100*(RAID_MAX-v.damage)/RAID_MAX)+'%';el('modeRaidNum').textContent=(RAID_MAX-v.damage).toLocaleString()+' / '+RAID_MAX.toLocaleString();const d=el('modeDetails');d.replaceChildren();const rows=k==='raid'?[['오늘의 도전',Math.max(0,RAID_LIMIT-v.attempts)+'/3'],['제한 시간','03:00'],['나의 누적 피해',v.damage.toLocaleString()]]:k==='single'?[['영입 완료',singleSave.recruited.filter(x=>x!=='fallen_support').length+'/9'],['주요 보상','캐릭터 영입'],['진행 방식','싱글 미션']]:k==='wave'?[['시즌 2 개인 최고','W'+Math.max(0,...Object.values(seasonData.best).map(r=>r.wave||0))],['주요 보상','장비 · 재화'],['성장 방식','강화 카드']]:[['콘텐츠 상태','준비 중'],['플레이 방식','대전 예정']];for(const [key,val] of rows){const c=document.createElement('div');const sm=document.createElement('small');sm.textContent=key;const b=document.createElement('b');b.textContent=val;c.append(sm,b);d.append(c);}const rank=el('modeLocalRank');rank.hidden=!['wave','raid'].includes(k);rank.disabled=false;rank.textContent=k==='raid'?'기여도':'시즌 1 랭킹';rank.onclick=k==='wave'?()=>{sfx('ui_click');openRanking('auto');}:k==='raid'?()=>{sfx('ui_click');openRaidContrib();}:null;el('raidContrib').hidden=true;el('modeScreenTitle').textContent=k==='raid'?'⚔ 월드 레이드':k==='wave'?'⚔ 무한 웨이브':k==='single'?'▣ 스토리 모드':'PvP';el('modeScreenTitle').closest('.mode-new').dataset.activeMode=k;if(k==='raid'){el('modeRaidNum').textContent=(RAID_MAX-v.damage).toLocaleString()+' / '+RAID_MAX.toLocaleString()+' ('+(100*(RAID_MAX-v.damage)/RAID_MAX).toFixed(1)+'%)';el('modeGo').textContent='레이드 도전';el('modeKicker').textContent='월드 레이드';}el('modeGuide').textContent=k==='raid'?'공략 안내':'모드 안내';}
 for(const id of ['modeSingle','modeWave','raidEntry','modePvp'])el(id).onclick=()=>{sfx('ui_click');modePreview(el(id).dataset.mode);};el('modeGo').onclick=()=>chooseMode(modeChoice);el('modeHome').onclick=()=>{closeModePanels();document.body.classList.remove('modeOpen');el('title').hidden=false;document.body.classList.add('titleOpen');};el('modeGuide').onclick=()=>{sfx('ui_click');const guides={single:'스토리 미션을 클리어하면 동료를 영입할 수 있어요.',wave:'적 처치와 웨이브 클리어로 장비·골드·강화석·제작 재료를 획득하세요.',raid:'하루 3회 · 1회 3분 · 권총/샷건/저격총 피해 +20% · 온라인 공유 미연동',pvp:'대전 콘텐츠는 아직 이용할 수 없어요.'};el('modeDesc').textContent=guides[modeChoice];};
 const strategyOpenMode=openModePanel;openModePanel=function(){strategyOpenMode();modePreview(modeChoice);};
 </script><script>
@@ -13447,7 +13476,7 @@ openRaidContrib=async function(){
  if(ROSTER.testMode){el('raidContrib').classList.remove('rc-with-rewards','raid-rewards-view');el('raidContrib').querySelector('.rc-reward-head').hidden=true;el('raidBoardTabs').hidden=true;return raidBaseContrib();}
  const request=++raidBoardRequest,panel=el('raidContrib'),root=el('raidContribRows'),note=el('raidContribNote'),today=el('raidBoardToday'),yesterday=el('raidBoardYesterday');
  const current=()=>request===raidBoardRequest&&!panel.hidden;
- el('raidBoardTabs').hidden=false;panel.hidden=false;panel.classList.remove('raid-rewards-view');raidBoardData=null;root.replaceChildren();note.textContent='서버에서 기여도 조회 중…';raidBoardView=raidPendingRewards().length?'rewards':'today';today.classList.add('active');yesterday.classList.remove('active');today.disabled=yesterday.disabled=true;
+ el('raidBoardTabs').hidden=false;panel.hidden=false;panel.classList.remove('raid-rewards-view');raidBoardData=null;root.replaceChildren();note.textContent='서버에서 기여도 조회 중…';raidBoardView=raidPendingRewards().length?'rewards':'today';let autoView=true;const chosen=()=>{autoView=false;};const rewardTab=el('raidBoardRewards');for(const b of [today,yesterday,rewardTab])b.addEventListener('click',chosen,{once:true});today.classList.toggle('active',raidBoardView==='today');rewardTab.classList.toggle('active',raidBoardView==='rewards');yesterday.classList.remove('active');today.disabled=yesterday.disabled=true;
  try{
   const v=(await rankGet({action:'raid_board',_t:Date.now()})).state;
   if(!v||![1,2].includes(v.dailyVersion)||!Array.isArray(v.contributors))throw new Error('레이드 응답 형식 오류 · 버전 '+String(v?.dailyVersion??'없음'));
@@ -13455,9 +13484,9 @@ openRaidContrib=async function(){
   if(!current())return;
   raidBoardData={...v,myDamage:v.contributors.find(q=>q.id===profile?.playerId)?.damage||0};
   raidDrawDailyBoard(raidBoardData);today.disabled=yesterday.disabled=false;
-  if(profile?.nickname){try{if(raidPending())await raidFlushPending();const personal=await raidRefresh();if(current()&&personal){raidBoardData=personal;raidDrawDailyBoard(personal);}}catch(e){console.warn('Raid personal sync:',e.message);}}
+  if(profile?.nickname){try{if(raidPending())await raidFlushPending();const personal=await raidRefresh();if(current()&&personal){raidBoardData=personal;if(autoView&&raidPendingRewards(personal).length)raidBoardView='rewards';raidDrawDailyBoard(personal);}}catch(e){console.warn('Raid personal sync:',e.message);}}
  }catch(e){if(!current())return;note.textContent='조회 실패 · '+(e.message==='UNKNOWN_ACTION'?'최신 Apps Script 서버를 재배포해 주세요.':e.message);const retry=document.createElement('button');retry.type='button';retry.textContent='다시 조회';retry.onclick=()=>openRaidContrib();note.append(retry);}
- finally{if(current())today.disabled=yesterday.disabled=false;}
+ finally{for(const b of [today,yesterday,rewardTab])b.removeEventListener('click',chosen);if(current())today.disabled=yesterday.disabled=false;}
 };
 // Refresh on return and retry previously saved submissions, without starting a new attempt.
 let raidLoginSyncBusy=false,raidLoginSyncAt=0;
