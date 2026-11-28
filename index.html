@@ -1599,6 +1599,25 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
 #rankPanel .rank-reward-head[hidden]{display:none!important}
 #raidContribRows,#rankList{scrollbar-gutter:stable}
 #raidContrib.rc-with-rewards .rc-cols,#rankPanel .rank-cols,#rankPanel .rank-row.pin{margin-right:var(--rank-scroll-width,0px)}
+</style><style id="rank-tab-layout-v4">
+#rankPanel .rank-cols[hidden],#rankPanel #rankList[hidden],#rankPanel #rankPin[hidden],#rankPanel #waveRewardBox[hidden],#raidContrib .rc-cols[hidden]{display:none!important}
+#rankPanel .rank-card{gap:clamp(5px,1.4cqh,10px)}
+#rankPanel .rank-tabs{justify-content:center;gap:clamp(5px,1.5cqh,10px)}
+#rankPanel .rank-tab{min-height:2.15em;padding:.38em .95em}
+#rankPanel .rank-cols{padding-block:.45em}
+#rankPanel #rankList{gap:4px}
+#rankPanel .rank-row{flex-shrink:0}
+#rankPanel #waveRewardBox:not([hidden]){display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;padding:clamp(5px,1.8cqh,12px)}
+#rankPanel .wave-reward-summary{flex-shrink:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.4em 1.1em;padding:.7em;border:1px solid #667bb65c;border-radius:9px;background:#101b40;color:#dce7ff;font-size:clamp(11px,3cqh,15px);text-align:center}
+#rankPanel .wave-reward-summary strong{color:#ffd678}
+#rankPanel .wave-reward-empty{flex:1;min-height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.55em;color:#c4d3ef;padding:12px}
+#rankPanel .wave-reward-empty .rank-loot-icon{width:clamp(38px,12cqh,68px);opacity:.78}
+#rankPanel .wave-reward-empty strong{color:#f1e0aa;font-size:clamp(14px,4cqh,21px)}
+#rankPanel .wave-reward-empty small{font-size:clamp(10px,2.8cqh,13px);line-height:1.5;color:#a9badf}
+#rankPanel .wave-reward-empty button{font-size:clamp(11px,3cqh,14px)}
+.reward-inbox-row>div{min-width:0;flex:1;overflow-wrap:anywhere}
+.reward-inbox-row>small{flex-shrink:0;max-width:40%;text-align:center;overflow-wrap:anywhere}
+#rankPanel .rank-msg:empty{display:none}
 </style></head>
 <body class="lobbyOpen">
   <div id="rotateHint">휴대폰을 가로로 돌려 주세요 ↻</div>
@@ -11667,9 +11686,18 @@ function wavePeriodBox(){
  rewardMark("lobbyRank",pending.length);if(modeChoice==="wave")rewardMark("modeLocalRank",pending.length);
  if(!el("rankPanel").hidden)buildRankTabs();
  if(root.hidden)return;
- const note=document.createElement("div");note.textContent="목·일 00:00 정산 · 미수령 "+pending.length+"개";root.append(note);
- if(!wavePeriodState){root.append(wavePeriodError||"정산 서버 연결 확인 중");return;}
- if(!pending.length)root.append("개봉할 상자 없음");
+ const note=document.createElement("div");note.className="wave-reward-summary";const schedule=document.createElement("span");schedule.textContent="목·일 00:00 정산";const count=document.createElement("strong");count.textContent="미수령 "+(wavePeriodState?pending.length+"개":"확인 중");note.append(schedule,count);root.append(note);
+ if(wavePeriodError||!wavePeriodState||!wavePeriodState.rewards.some(wavePeriodRewardValid)){
+  const empty=document.createElement("div");empty.className="wave-reward-empty";
+  const icon=rankLootIcon("gold",1,"장비 상자");icon.querySelector(".rank-loot-count").remove();empty.append(icon);
+  const title=document.createElement("strong"),detail=document.createElement("small");
+  title.textContent=wavePeriodError?"보상을 확인할 수 없어요":!wavePeriodState?"보상 확인 중…":"받을 보상이 없어요";
+  detail.textContent=wavePeriodError?wavePeriodError:!wavePeriodState?"서버에서 정산 정보를 불러오는 중입니다.":"기간 랭킹에 참여하면 정산 이후 이곳에서 보상을 받을 수 있어요.";
+  empty.append(title,detail);
+  if(wavePeriodError){const retry=document.createElement("button");retry.className="btn btn-ghost";retry.textContent="다시 확인";retry.onclick=()=>refreshWavePeriodBox();empty.append(retry);}
+  root.append(empty);return;
+ }
+ if(!pending.length){const msg=document.createElement("div");msg.textContent="개봉 가능한 상자가 없습니다 · 이전 보상 기록";msg.style.textAlign="center";root.append(msg);}
  for(const r of wavePeriodState.rewards.filter(wavePeriodRewardValid).sort((a,b)=>b.period.localeCompare(a.period))){
   const can=rewardCanClaim(r),tier=r.rank===1?"황금":r.rank<=3?"은빛":"동빛";
   rewardInboxRow(root,"📦 "+tier+" 장비 상자",waveRewardDate(r.period)+" 00:00 정산 · "+r.rank+"위",can?(r.claimState==="reserved"?"이어서 수령":"개봉"):rewardStateLabel(r),can?async btn=>{
@@ -11750,24 +11778,30 @@ function endlessBestFor(tab) { // 기기에 저장된 내 최고 기록 (순위 
   const pick = list.sort(rankSort)[0];
   return pick || null;
 }
+let rankLoadSeq=0;
 async function loadRanking(force) {
-  el("rankMsg").textContent = "불러오는 중…";
+  const request=++rankLoadSeq,tab=rankTab;
+  const current=()=>request===rankLoadSeq&&tab===rankTab&&!el("rankPanel").hidden;
+  const rewards=tab==="rewards";el("rankList").hidden=rewards;el("rankPin").hidden=true;el("rankPanel").querySelector(".rank-cols").hidden=rewards;el("waveRewardBox").hidden=!rewards;
+  if(!rewards)el("rankList").replaceChildren();
+  el("rankMsg").textContent = rewards?"":"불러오는 중…";
   try {
-    if (rankQueue().length) await flushRankQueue(); // 못 보낸 기록 먼저
-    const rewards=rankTab==="rewards";el("rankList").hidden=rewards;el("rankPin").hidden=true;el("rankPanel").querySelector(".rank-cols").hidden=rewards;el("waveRewardBox").hidden=!rewards;
+    if (rankQueue().length) await flushRankQueue();
+    if(!current())return null;
     if(rewards){el("rankMsg").textContent="";await refreshWavePeriodBox();return null;}
     if(rankTab==="period"){
       await refreshWavePeriodBox();
-      if(rankTab!=="period")return null;
-      if(!wavePeriodState)throw new Error("기간 랭킹 서버 업데이트 또는 로그인 필요");
+      if(!current())return null;
+      if(wavePeriodError||!wavePeriodState)throw new Error("기간 랭킹 서버 업데이트 또는 로그인 필요");
       const rows=wavePeriodState.ranking.map(normRow);
       return {rows,idx:renderRanking(rows)};
     }
     const rows = await fetchRanking("all", force);
-    if(rankTab!=="all")return null;
+    if(!current())return null;
     const out={rows,idx:renderRanking(rows)};
     refreshWavePeriodBox();return out;
   } catch (e) {
+    if(!current())return null;
     el("rankList").innerHTML = "";
     el("rankMsg").innerHTML = "";
     el("rankMsg").append(`랭킹을 불러오지 못했어요 (${e.message}) `);
@@ -11792,7 +11826,7 @@ function openRanking(tab) {
 }
 function closeRanking() {
   el("rankPanel").hidden = true;
-  wavePeriodSeq++;el("waveRewardBox").hidden=true;
+  rankLoadSeq++;wavePeriodSeq++;el("waveRewardBox").hidden=true;
   if (rankPausedGame) {
     document.body.classList.remove("paused");
     last = performance.now();
