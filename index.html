@@ -1556,7 +1556,17 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
 #pauseMenu .pause-opt label{grid-template-columns:minmax(0,5.6em) minmax(0,1fr) minmax(0,2.4em);gap:6px;}
 #pauseMenu .pause-opt input{min-width:0;max-width:100%;}
 </style>
-</head>
+<style>
+.reward-inbox{min-height:0;overflow:auto;flex:1;padding:6px;color:#ffd68d}
+.reward-inbox[hidden]{display:none!important}
+.reward-inbox-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;margin:5px 0;border:1px solid #bba26466;border-radius:8px;background:#20283d;color:#f4efff;font-size:clamp(11px,2.7cqh,16px)}
+.reward-inbox-row button,#raidContrib .reward-inbox-row button{width:auto;height:auto;min-height:2em;padding:.35em .7em;font-size:.9em;white-space:nowrap;flex-shrink:0}
+.reward-inbox-row small{display:block;color:#b9c2d7}
+.reward-pending{animation:rewardPulse 1.8s ease-in-out infinite;position:relative}
+.reward-pending::after{content:attr(data-rewards);position:absolute;right:0;top:0;background:#d69b36;color:#201a0a;border-radius:9px;padding:2px 4px;font-size:10px;line-height:1;white-space:nowrap;z-index:2;pointer-events:none}
+@keyframes rewardPulse{50%{box-shadow:0 0 12px #ffcf69;filter:brightness(1.2)}}
+@media(prefers-reduced-motion:reduce){.reward-pending{animation:none}}
+</style></head>
 <body class="lobbyOpen">
   <div id="rotateHint">휴대폰을 가로로 돌려 주세요 ↻</div>
   <h2>Battle Lab</h2>
@@ -1701,7 +1711,7 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
       <div class="mode-stage">
         <img class="mode-art" src="assets/ui/image-002.webp" alt="플레이 모드 선택" draggable="false">
 <div class="mode-new"><header><b class="releaseTitle"><span id="modeScreenTitle">플레이 모드</span></b><button id="modeHome" hidden type="button" aria-label="홈으로">⌂</button><button id="modeSettings" aria-label="설정" type="button">⚙</button></header><nav><button id="modeSingle" data-mode="single"><i class="modeGlyph single"></i><span><strong>스토리</strong><small>캐릭터 영입</small></span></button><button id="modeWave" data-mode="wave"><i class="modeGlyph wave"></i><span><strong>무한 웨이브</strong><small>장비 · 성장 재화</small></span></button><button id="raidEntry" data-mode="raid"><i class="modeGlyph raid"></i><span><strong>월드 레이드</strong><small>보스 토벌 · 제작</small></span></button><button id="modePvp" data-mode="pvp"><i class="modeGlyph pvp"></i><span><strong>PvP</strong><small>준비 중</small></span></button></nav><main><div class="mode-hero"><img id="modeHeroArt" alt=""><div><small id="modeKicker"></small><h2 id="modeHead"></h2><p id="modeDesc"></p></div><div id="modeRaidHP" hidden><small>보스 체력 · 기기 내 테스트</small><div><i id="modeRaidFill"></i><b id="modeRaidNum"></b></div></div></div><div id="modeDetails" class="mode-details"></div></main><footer><button id="modeGuide" type="button">모드 안내</button><button id="modeLocalRank" type="button" hidden>랭킹</button><button id="modeGear" type="button" aria-label="캐릭터 장비 관리"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 3-6 4 3 5 3-2v11h8V10l3 2 3-5-6-4c-1 3-7 3-8 0Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>장비</span></button><button id="modeGo" type="button">입장</button></footer></div>
-        <div id="raidDailyToast" role="status" hidden></div><div id="raidContrib" hidden role="dialog" aria-modal="true" aria-label="지찬 기여도"><div class="rc-card"><header><div><small>WORLD RAID · 지찬</small><h3>기여도</h3></div><button id="raidContribClose" type="button" aria-label="닫기">×</button></header><div id="raidBoardTabs" style="display:flex;gap:6px"><button id="raidBoardToday" type="button">오늘 기여도</button><button id="raidBoardYesterday" type="button">어제 최종 기록</button></div><div class="rc-cols"><span>순위</span><span>참여자</span><span>누적 피해량</span></div><div id="raidContribRows"></div><div id="raidContribNote"></div></div></div>
+        <div id="raidDailyToast" role="status" hidden></div><div id="raidContrib" hidden role="dialog" aria-modal="true" aria-label="지찬 기여도"><div class="rc-card"><header><div><small>WORLD RAID · 지찬</small><h3>기여도</h3></div><button id="raidContribClose" type="button" aria-label="닫기">×</button></header><div id="raidBoardTabs" style="display:flex;gap:6px"><button id="raidBoardToday" type="button">오늘 기여도</button><button id="raidBoardYesterday" type="button">어제 최종 기록</button><button id="raidBoardRewards" type="button">보상</button></div><div class="rc-cols"><span>순위</span><span>참여자</span><span>누적 피해량</span></div><div id="raidContribRows"></div><div id="raidContribNote"></div></div></div>
         <div id="modeSet" class="panel title-settings mode-settings" hidden>
           <h3>설정</h3>
           <label>배경음 <input type="range" id="mVolBgm" min="0" max="100"></label>
@@ -1839,7 +1849,7 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
       <div class="panel rank-card">
         <div class="rank-head"><h3>🏆 웨이브 랭킹</h3><span id="rankMe" class="rank-me"></span><button id="rankClose" class="btn btn-ghost" type="button">닫기</button></div>
         <div id="rankTabs" class="rank-tabs" role="tablist"></div>
-        <div id="waveRewardBox" hidden style="padding:6px 10px;border:1px solid #ffffff28;border-radius:8px;font-size:clamp(11px,2.5cqh,15px);color:#ffd68d"></div>
+        <div id="waveRewardBox" class="reward-inbox" hidden></div>
         <div class="rank-cols"><span>순위</span><span>닉네임</span><span>캐릭터</span><span>웨이브</span><span>처치</span></div>
         <div id="rankList" class="rank-list"></div>
         <div id="rankPin" class="rank-row mine pin" hidden></div>
@@ -11545,7 +11555,7 @@ let rankTab = "all", rankAnim = null;
 let wavePeriodState=null,wavePeriodSeq=0,wavePeriodError="";
 function buildRankTabs() {
   const box=el("rankTabs");box.replaceChildren();
-  for(const [key,name] of [["all","역대 최고"],["period","기간 랭킹"]]){
+  for(const [key,name] of [["all","역대 최고"],["period","기간 랭킹"],["rewards","보상"+(wavePending().length?" "+wavePending().length:"")]]){
     const b=document.createElement("button");b.type="button";b.className="rank-tab"+(rankTab===key?" on":"");b.textContent=name;b.setAttribute("role","tab");b.setAttribute("aria-selected",String(rankTab===key));
     b.onclick=()=>{rankTab=key;buildRankTabs();loadRanking(true);};box.append(b);
   }
@@ -11559,28 +11569,40 @@ async function fetchWavePeriod(){
  if(a.version!==1||!Array.isArray(a.ranking)||!Array.isArray(a.rewards)||!/^\d{4}-\d{2}-\d{2}$/.test(a.period))throw new Error("정산 서버 업데이트 필요");
  return a;
 }
+function rewardMark(id,n){const e=el(id);if(!e)return;e.classList.toggle("reward-pending",n>0);e.dataset.rewards=n>0?"보상 "+n:"";}
+function wavePending(){const ledger=seasonData.waveRewardReceipts||{};return (wavePeriodState?.rewards||[]).filter(wavePeriodRewardValid).filter(r=>!Object.prototype.hasOwnProperty.call(ledger,r.id));}
+function waveRewardDate(period){const d=new Date(period+"T00:00:00+09:00");const day=new Date(d.getTime()+9*3600000).getUTCDay();return new Date(d.getTime()+(day===0?4:3)*86400000+9*3600000).toISOString().slice(0,10);}
+function rewardInboxRow(root,title,detail,label,action){
+ const row=document.createElement("div");row.className="reward-inbox-row";const info=document.createElement("div"),strong=document.createElement("strong"),small=document.createElement("small");strong.textContent=title;small.textContent=detail;info.append(strong,small);row.append(info);
+ if(action){const b=document.createElement("button");b.type="button";b.className="btn btn-ghost";b.textContent=label;b.onclick=()=>action(b);row.append(b);}else{const b=document.createElement("small");b.textContent=label;row.append(b);}root.append(row);return row;
+}
 function wavePeriodBox(){
- const root=el("waveRewardBox");root.replaceChildren();root.hidden=false;
- const note=document.createElement("div");note.textContent="목·일 00:00 정산 · 장비 상자 1개";root.append(note);
- if(!wavePeriodState){const a=document.createElement("small");a.textContent=wavePeriodError||"정산 서버 연결 확인 중";root.append(a);return;}
- const ledger=seasonData.waveRewardReceipts||{},pending=wavePeriodState.rewards.filter(wavePeriodRewardValid).filter(r=>!Object.prototype.hasOwnProperty.call(ledger,r.id)).sort((a,b)=>a.period.localeCompare(b.period));
- if(!pending.length){const a=document.createElement("small");a.textContent=" · 개봉할 상자 없음";root.append(a);return;}
- const r=pending[0],btn=document.createElement("button");btn.type="button";btn.className="btn btn-ghost";btn.style.marginLeft="8px";btn.textContent="📦 상자 열기 ("+pending.length+")";
- btn.onclick=()=>{btn.disabled=true;try{
-  const ledger=seasonData.waveRewardReceipts??={};if(Object.prototype.hasOwnProperty.call(ledger,r.id)){wavePeriodBox();return;}
-  const seq=seasonData.seq,oldLength=seasonData.bag.length;
-  const it=seasonItem(r.slot,r.grade,r.slot===0?r.character:null);
-  seasonData.bag.push(it);ledger[r.id]=it.id;
-  if(!seasonWrite()){delete ledger[r.id];seasonData.bag.length=oldLength;seasonData.seq=seq;throw new Error("저장 실패 · 다시 시도");}
-  wavePeriodBox();const a=document.createElement("strong");a.style.display="block";a.style.color=SG_COLORS[it.grade];a.textContent="획득: "+seasonName(it)+" ("+SG_GRADES[it.grade]+")";root.append(a);
- }catch(e){btn.disabled=false;const a=document.createElement("small");a.textContent=e.message;root.append(a);}};
- root.append(btn);
+ const root=el("waveRewardBox"),pending=wavePending();root.replaceChildren();root.hidden=rankTab!=="rewards";
+ rewardMark("lobbyRank",pending.length);if(modeChoice==="wave")rewardMark("modeLocalRank",pending.length);
+ if(!el("rankPanel").hidden)buildRankTabs();
+ if(root.hidden)return;
+ const note=document.createElement("div");note.textContent="목·일 00:00 정산 · 미수령 "+pending.length+"개";root.append(note);
+ if(!wavePeriodState){root.append(wavePeriodError||"정산 서버 연결 확인 중");return;}
+ if(!pending.length)root.append("개봉할 상자 없음");
+ const ledger=seasonData.waveRewardReceipts||{};
+ for(const r of wavePeriodState.rewards.filter(wavePeriodRewardValid).sort((a,b)=>b.period.localeCompare(a.period))){
+  const taken=Object.prototype.hasOwnProperty.call(ledger,r.id),tier=r.rank===1?"황금":r.rank<=3?"은빛":"동빛";
+  rewardInboxRow(root,"📦 "+tier+" 장비 상자",waveRewardDate(r.period)+" 00:00 정산 · "+r.rank+"위",taken?"수령 완료":"개봉",taken?null:btn=>{
+   btn.disabled=true;try{
+    const ledger=seasonData.waveRewardReceipts??={};if(Object.prototype.hasOwnProperty.call(ledger,r.id)){wavePeriodBox();return;}
+    const seq=seasonData.seq,len=seasonData.bag.length,it=seasonItem(r.slot,r.grade,r.slot===0?r.character:null);
+    seasonData.bag.push(it);ledger[r.id]=it.id;
+    if(!seasonWrite()){delete ledger[r.id];seasonData.bag.length=len;seasonData.seq=seq;throw new Error("저장 실패 · 다시 시도");}
+    wavePeriodBox();const a=document.createElement("strong");a.style.display="block";a.style.color=SG_COLORS[it.grade];a.textContent="획득: "+seasonName(it)+" ("+SG_GRADES[it.grade]+")";root.prepend(a);
+   }catch(e){btn.disabled=false;root.prepend(e.message);}
+  });
+ }
 }
 async function refreshWavePeriodBox(){
- const seq=++wavePeriodSeq;wavePeriodState=null;wavePeriodError="";wavePeriodBox();
+ const seq=++wavePeriodSeq;wavePeriodError="";wavePeriodBox();
  try{const a=await fetchWavePeriod();if(seq!==wavePeriodSeq)return;wavePeriodState=a;}
  catch(e){if(seq!==wavePeriodSeq)return;wavePeriodError="정산 보상 확인 불가 · 서버 연결/배포 확인";}
- if(seq===wavePeriodSeq&&!el("rankPanel").hidden)wavePeriodBox();
+ if(seq===wavePeriodSeq)wavePeriodBox();
 }
 function fmtRankTime(s) {
   s = Math.round(s || 0);
@@ -11636,6 +11658,8 @@ async function loadRanking(force) {
   el("rankMsg").textContent = "불러오는 중…";
   try {
     if (rankQueue().length) await flushRankQueue(); // 못 보낸 기록 먼저
+    const rewards=rankTab==="rewards";el("rankList").hidden=rewards;el("rankPin").hidden=true;el("rankPanel").querySelector(".rank-cols").hidden=rewards;el("waveRewardBox").hidden=!rewards;
+    if(rewards){el("rankMsg").textContent="";await refreshWavePeriodBox();return null;}
     if(rankTab==="period"){
       await refreshWavePeriodBox();
       if(rankTab!=="period")return null;
@@ -11661,7 +11685,7 @@ async function loadRanking(force) {
 }
 let rankPausedGame = false;
 function openRanking(tab) {
-  rankTab = tab === "period" ? "period" : "all";
+  rankTab = ["period","rewards"].includes(tab)?tab:"all";
   buildRankTabs();
   syncNickUI();
   el("rankPanel").hidden = false;
@@ -11686,7 +11710,7 @@ el("rankClose").onclick = () => {
 };
 el("lobbyRank").onclick = () => {
   sfx("ui_click");
-  openRanking("all");
+  openRanking(wavePending().length?"rewards":"all");
 };
 // 웨이브 모드 캐릭터 선택에서만 🏆 표시
 const _renderLobbyInfo = renderLobbyInfo;
@@ -13138,25 +13162,24 @@ function raidPending(){try{return JSON.parse(localStorage.getItem(raidPendingKey
 function raidCredentials(){if(!profile?.nickname)throw new Error('닉네임을 먼저 등록해 주세요.');return {playerId:profile.playerId,token:profile.token};}
 async function raidAuth(){raidCredentials();if(!profile.registered)await registerNickname(profile.nickname);return raidCredentials();}
 let raidDailyNotice='';
-function raidCreditDaily(v){
-  const ledger=seasonData.raidDailyReceipts??={};const added=[];let shards=0,stones=0;
-  for(const r of v.rewards||[]){if(!r.id||Object.prototype.hasOwnProperty.call(ledger,r.id))continue;ledger[r.id]=true;added.push(r);shards+=r.shards;stones+=r.stones;}
-  if(!added.length)return;
-  seasonData.shards+=shards;seasonData.stones+=stones;
-  if(!seasonWrite()){for(const r of added)delete ledger[r.id];seasonData.shards-=shards;seasonData.stones-=stones;throw new Error('일일 보상을 저장하지 못했어요. 다시 접속해 주세요.');}
-  raidDailyNotice='일일 기여도 보상: 지찬의 냄새나는 조각 +'+shards+' / 강화석 +'+stones;
-  const box=el('raidDailyToast');box.textContent=raidDailyNotice;box.hidden=false;clearTimeout(raidDailyToastTimer);raidDailyToastTimer=setTimeout(()=>box.hidden=true,6500);
-  if(!el('seasonGearPanel').hidden)sgRender();
+function raidPendingRewards(v=raidOnlineState){const ledger=seasonData.raidDailyReceipts||{};return (v?.rewards||[]).filter(r=>r.id&&!Object.prototype.hasOwnProperty.call(ledger,r.id));}
+function raidRewardMark(v=raidOnlineState){const n=raidPendingRewards(v).length;el("raidBoardRewards").textContent="보상"+(n?" "+n:"");if(modeChoice==="raid")rewardMark("modeLocalRank",n);}
+function raidCreditDaily(v,id){
+ const ledger=seasonData.raidDailyReceipts??={},r=raidPendingRewards(v).find(x=>x.id===id);if(!r)return false;
+ const shards=Number(r.shards)||0,stones=Number(r.stones)||0;ledger[r.id]=true;seasonData.shards+=shards;seasonData.stones+=stones;
+ if(!seasonWrite()){delete ledger[r.id];seasonData.shards-=shards;seasonData.stones-=stones;throw new Error("보상 저장 실패 · 다시 시도");}
+ raidDailyNotice="일일 기여도 보상: 조각 +"+shards+" / 강화석 +"+stones;const box=el("raidDailyToast");box.textContent=raidDailyNotice;box.hidden=false;clearTimeout(raidDailyToastTimer);raidDailyToastTimer=setTimeout(()=>box.hidden=true,6500);
+ raidRewardMark(v);if(!el("seasonGearPanel").hidden)sgRender();return true;
 }
 let raidDailyToastTimer;
-function raidAcceptState(v){if(!v||v.raidId!=='jichan-1'||v.dailyVersion!==1||v.maxHP!==RAID_MAX||!Array.isArray(v.contributors))throw new Error('레이드 서버를 최신 일일 레이드 코드로 배포해 주세요.');raidCreditDaily(v);ygRaidKillBonus(v);raidOnlineState=v;return v;}
+function raidAcceptState(v){if(!v||v.raidId!=='jichan-1'||v.dailyVersion!==1||v.maxHP!==RAID_MAX||!Array.isArray(v.contributors))throw new Error('레이드 서버를 최신 일일 레이드 코드로 배포해 주세요.');ygRaidKillBonus(v);raidOnlineState=v;raidRewardMark(v);return v;}
 raidState=function(qa=ROSTER.testMode){return qa?raidLocalState(true):(raidOnlineState||{damage:0,attempts:0,contributors:[],myDamage:0});};
 raidConsume=function(qa){if(qa)return raidLocalConsume(true);return singleRun?.serverStart?.state||null;};
 function raidUpdateMenu(){if(modeChoice!=='raid'||el('modePanel').hidden||ROSTER.testMode)return;const v=raidOnlineState;el('modeRaidNum').textContent=v?v.remainingHP.toLocaleString()+' / '+RAID_MAX.toLocaleString():'서버 확인 중';el('modeRaidFill').style.width=(v?100*v.remainingHP/RAID_MAX:0)+'%';const b=el('modeDetails').querySelectorAll('b');if(b.length===3){b[0].textContent=v?(RAID_LIMIT-v.attempts)+'/3':'—';b[2].textContent=v?v.myDamage.toLocaleString():'—';}el('modeGo').textContent='레이드 도전';el('modeRaidHP').querySelector('small').textContent='공유 보스 체력';}
 async function raidRefresh(){const seq=++raidStatusSeq;try{const a=await raidAuth();const data=await rankPost({action:'raid_status',...a});if(seq===raidStatusSeq)raidAcceptState(data.state);return raidOnlineState;}catch(e){if(seq===raidStatusSeq&&!raidBusy){raidOnlineState=null;if(modeChoice==='raid'&&!el('modePanel').hidden)el('modeRaidNum').textContent='서버 연결 실패';if(lobbyMode==='raid'&&document.body.classList.contains('lobbyOpen'))raidLobbyMessage=el('lobbyErr').textContent=e.message;}throw e;}finally{if(seq===raidStatusSeq){raidUpdateMenu();if(lobbyMode==='raid'&&document.body.classList.contains('lobbyOpen'))renderLobbyInfo();}}}
 modePreview=function(k){raidBaseMode(k);if(k==='raid'&&!ROSTER.testMode){el('modeDesc').textContent='친구들과 공유하는 월드 보스 · 매일 00:00 기여도 초기화';raidUpdateMenu();raidRefresh().catch(()=>{if(modeChoice==='raid')el('modeRaidNum').textContent='서버 연결 실패 · 다시 선택';});}};
 renderLobbyInfo=function(){raidBaseRender();if(lobbyMode!=='raid'||ROSTER.testMode)return;el('lobbyModeTag').textContent='지찬 레이드 · 온라인';if(!raidOnlineState){el('lobbyRecord').textContent='서버 연결 후 도전 가능';el('lobbyPlay').classList.toggle('off',!canPlay(lobbySel));}if(!lobbySel){el('lobbyPlayText').textContent='캐릭터 선택';el('lobbyPlay').classList.add('off');}if(raidRequest&&raidRequest.character===lobbySel&&!raidBusy){el('lobbyPlay').classList.remove('off');el('lobbyPlayText').textContent='입장 재시도';}if(raidBusy)el('lobbyPlayText').textContent='서버 확인 중…';if(raidLobbyMessage)el('lobbyErr').textContent=raidLobbyMessage;};
-const raidOldGuide=el('modeGuide').onclick;el('modeGuide').onclick=function(){raidOldGuide();if(modeChoice==='raid')el('modeDesc').textContent='하루 3회 · 1회 3분 · 한국 시간 00:00 초기화 · 전날 순위 보상 자동 지급 · 23:57 이후 입장 제한';};
+const raidOldGuide=el('modeGuide').onclick;el('modeGuide').onclick=function(){raidOldGuide();if(modeChoice==='raid')el('modeDesc').textContent='하루 3회 · 1회 3분 · 한국 시간 00:00 초기화 · 전날 순위 보상 · 기여도 팝업에서 수령 · 23:57 이후 입장 제한';};
 const raidChooseMode=chooseMode;chooseMode=function(k){raidLobbyMessage="";raidChooseMode(k);if(k==='raid'&&!ROSTER.testMode)raidRefresh().catch(()=>{});};
 startRaid=async function(k){if(ROSTER.testMode)return raidLocalStart(k);if(raidBusy||!canPlay(k))return;raidBusy=true;raidLobbyMessage='';const err=el('lobbyErr');err.textContent='서버에 도전 신청 중…';el('lobbyPlayText').textContent='서버에 도전 신청 중…';try{const a=await raidAuth();if(raidPending())await raidFlushPending();if(raidPending())throw new Error('이전 결과를 먼저 전송해 주세요.');if(!raidRequest||raidRequest.character!==k)raidRequest={attemptId:uuid(),character:k,at:Date.now()};const data=await rankPost({action:'raid_start',...a,attemptId:raidRequest.attemptId,character:k});raidStatusSeq++;if(!data.attemptId||!Number.isFinite(data.startedHP)||!data.state)throw new Error('입장 응답 형식 오류');raidAcceptState(data.state);if(!document.body.classList.contains('lobbyOpen')||lobbyMode!=='raid'||lobbySel!==k){err.textContent='도전이 예약되었지만 화면이 변경되었어요. 도전 횟수는 사용됐어요.';return;}deck=lobbyDeck.slice();singleRun={id:'jichan_raid',raid:true,qaOnly:false,weapon:0,serverStart:data};el('singlePanel').hidden=true;document.querySelector('#character').value=k;raidEnterBattle(k);raidRequest=null;err.textContent='';}catch(e){console.error('Raid entry error',e);if(singleRun?.raid&&!singleRun.finished){singleRun=null;raidHide();document.body.classList.add('lobbyOpen');} raidLobbyMessage=err.textContent=({RAID_RESET_SOON:'자정 초기화 직전이에요. 00:00 이후 도전해 주세요.',RAID_DAILY_LIMIT:'오늘 도전 기회를 모두 사용했어요.',RAID_DEFEATED:'이미 토벌된 보스예요.',ATTEMPT_CLOSED:'이전 도전이 만료됐어요. 다시 눌러 주세요.'})[e.message]||e.message;if(['RAID_DAILY_LIMIT','RAID_DEFEATED','ATTEMPT_CLOSED'].includes(e.message))raidRequest=null;alert('레이드 입장 실패: '+raidLobbyMessage);}finally{raidBusy=false;if(document.body.classList.contains('lobbyOpen'))renderLobbyInfo();}};
 function raidCreditReceipt(data){const ledger=seasonData.raidReceipts??={};if(Object.prototype.hasOwnProperty.call(ledger,data.attemptId))return;const gold=ygRaidGold(data.credited);ledger[data.attemptId]=data.shards;seasonData.shards+=data.shards;seasonData.gold+=gold;if(!seasonWrite()){delete ledger[data.attemptId];seasonData.shards-=data.shards;seasonData.gold-=gold;throw new Error('보상을 저장하지 못했어요. 다시 시도해 주세요.');}}
@@ -13181,7 +13204,7 @@ const raidOldResend=el('resResend').onclick,raidOldRankBtn=el('resRankBtn').oncl
 el('resResend').onclick=function(){if(singleRun?.raid&&!singleRun.qaOnly)return raidSendResult(singleRun);return raidOldResend();};
 el('resRankBtn').onclick=function(){if(singleRun?.raid)return openRaidContrib();return raidOldRankBtn();};
 let raidBoardView='today';
-function raidDrawDailyBoard(v){const root=el('raidContribRows'),note=el('raidContribNote'),me=profile?.playerId,old=raidBoardView==='yesterday';root.replaceChildren();const rows=old?v.previousContributors||[]:v.contributors||[];
+function raidDrawDailyBoard(v){const root=el("raidContribRows"),note=el("raidContribNote"),me=profile?.playerId,old=raidBoardView==="yesterday",rewards=raidBoardView==="rewards";root.replaceChildren();el("raidContrib").querySelector(".rc-cols").hidden=rewards;el("raidBoardRewards").classList.toggle("active",rewards);raidRewardMark(v);if(rewards){el("raidBoardToday").classList.remove("active");el("raidBoardYesterday").classList.remove("active");note.textContent="매일 00:00 정산 · 미수령 "+raidPendingRewards(v).length+"개";const ledger=seasonData.raidDailyReceipts||{};for(const r of (v.rewards||[]).slice().sort((a,b)=>String(b.day).localeCompare(String(a.day)))){const taken=Object.prototype.hasOwnProperty.call(ledger,r.id);rewardInboxRow(root,"기여도 "+r.rank+"위 · "+r.day,"조각 "+r.shards+" / 강화석 "+r.stones,taken?"수령 완료":"받기",taken?null:btn=>{btn.disabled=true;try{raidCreditDaily(v,r.id);raidDrawDailyBoard(v);}catch(e){btn.disabled=false;note.textContent=e.message;}});}if(!v.rewards?.length)root.textContent="보상 기록 없음";return;}const rows=old?v.previousContributors||[]:v.contributors||[];
   for(const [i,q] of rows.entries()){const row=document.createElement('div');row.className='rc-row'+(q.id===me?' mine':'');const rank=document.createElement('strong');rank.textContent=String(q.rank||i+1);const person=document.createElement('div');person.className='rc-person';const name=document.createElement('span');name.textContent=q.name;person.append(name);const dmg=document.createElement('strong');dmg.textContent=q.damage.toLocaleString();row.append(rank,person,dmg);root.append(row);}
   if(!rows.length)root.textContent='기록된 참여자가 없어요.';
   const reward=(v.rewards||[]).find(r=>r.day===v.previousDay);
@@ -13191,12 +13214,13 @@ function raidDrawDailyBoard(v){const root=el('raidContribRows'),note=el('raidCon
 let raidBoardData=null;
 el('raidBoardToday').onclick=()=>{raidBoardView='today';if(raidBoardData)raidDrawDailyBoard(raidBoardData);};
 el('raidBoardYesterday').onclick=()=>{raidBoardView='yesterday';if(raidBoardData)raidDrawDailyBoard(raidBoardData);};
+el('raidBoardRewards').onclick=()=>{raidBoardView='rewards';if(raidBoardData)raidDrawDailyBoard(raidBoardData);};
 let raidBoardRequest=0;
 openRaidContrib=async function(){
  if(ROSTER.testMode){el('raidBoardTabs').hidden=true;return raidBaseContrib();}
  const request=++raidBoardRequest,panel=el('raidContrib'),root=el('raidContribRows'),note=el('raidContribNote'),today=el('raidBoardToday'),yesterday=el('raidBoardYesterday');
  const current=()=>request===raidBoardRequest&&!panel.hidden;
- el('raidBoardTabs').hidden=false;panel.hidden=false;raidBoardData=null;root.replaceChildren();note.textContent='서버에서 기여도 조회 중…';raidBoardView='today';today.classList.add('active');yesterday.classList.remove('active');today.disabled=yesterday.disabled=true;
+ el('raidBoardTabs').hidden=false;panel.hidden=false;raidBoardData=null;root.replaceChildren();note.textContent='서버에서 기여도 조회 중…';raidBoardView=raidPendingRewards().length?'rewards':'today';today.classList.add('active');yesterday.classList.remove('active');today.disabled=yesterday.disabled=true;
  try{
   const v=(await rankGet({action:'raid_board'})).state;
   if(!v||v.dailyVersion!==1||!Array.isArray(v.contributors))throw new Error('최신 서버 배포가 필요해요.');
@@ -13211,6 +13235,9 @@ openRaidContrib=async function(){
 let raidLoginSyncBusy=false,raidLoginSyncAt=0;
 async function raidLoginSync(){if(ROSTER.testMode||!profile?.nickname||raidLoginSyncBusy||Date.now()-raidLoginSyncAt<15000)return;raidLoginSyncBusy=true;raidLoginSyncAt=Date.now();try{if(raidPending())await raidFlushPending();await raidRefresh();}catch(e){console.warn('Daily raid sync:',e.message);}finally{raidLoginSyncBusy=false;}}
 window.addEventListener('online',raidLoginSync);window.addEventListener('focus',raidLoginSync);setTimeout(raidLoginSync,1200);
+function rewardInboxSync(){if(ROSTER.testMode||!profile?.registered||document.hidden)return;if(modeChoice==="wave"||document.body.classList.contains("lobbyOpen")&&lobbyMode==="wave")refreshWavePeriodBox();else if(modeChoice==="raid")raidLoginSync();}
+window.addEventListener("focus",rewardInboxSync);window.addEventListener("online",rewardInboxSync);setInterval(rewardInboxSync,60000);
+const rewardModePreview=modePreview;modePreview=function(k){rewardModePreview(k);rewardMark("modeLocalRank",k==="raid"?raidPendingRewards().length:k==="wave"?wavePending().length:0);if(k==="wave")rewardInboxSync();};
 const raidRegisterBase=registerNickname;registerNickname=async function(nickname){await raidRegisterBase(nickname);setTimeout(raidLoginSync,300);};
 
 </script><style id="stability-ui-1127">
