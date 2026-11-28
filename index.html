@@ -2448,10 +2448,14 @@ const BASE_PET_COUNT = 8;
   PET_DEX.forEach((d, i) => (d.id = i));
 })();
 // 현곤 동행 및 최종 진화형 공개용 표시와 임시 밸런스
-mons[0][0]="썬더리"; mons[0][2]=95; PET_SKILLS[0]={name:"뇌전 폭발",dmg:210,radius:120,targets:6,stun:.65,text:"최대 6명 범위 피해 및 감전"};
+mons[0][0]="썬더리"; mons[0][4]=1800; mons[0][2]=95; PET_SKILLS[0]={name:"뇌전 폭발",dmg:210,radius:120,targets:6,stun:.65,text:"최대 6명 범위 피해 및 감전"};
 const hyePsychic=PET_DEX.find(d=>d.dex===151).id;
-mons[hyePsychic][0]="뮤린"; mons[hyePsychic][4]=750; mons[hyePsychic][2]=90; PET_SKILLS[hyePsychic]={name:"사이코 빔",dmg:280,line:320,width:40,text:"직선 관통 피해"};
+mons[hyePsychic][0]="뮤린"; mons[hyePsychic][4]=1600; mons[hyePsychic][2]=90; PET_SKILLS[hyePsychic]={name:"사이코 빔",dmg:280,line:320,width:40,text:"직선 관통 피해"};
 for(const [dex,name,patch] of [[6,"볼케론 · 최종형",{name:"화염 방사",radius:130,targets:4,burn:2,statusChance:.5,coneArc:100,text:"화염 방사 피해, 적마다 50% 확률로 2초 화상"}],[9,"아쿠비 · 최종형",{name:"물대포",radius:220,targets:3,push:45,statusChance:.4,coneArc:40,text:"물대포 피해, 적마다 40% 확률로 45 거리 밀어내기"}],[3,"플로라온 · 최종형",{name:"덩굴 속박",radius:125,targets:4,stun:0,root:1,statusChance:.3,text:"덩굴 공격 피해, 적마다 30% 확률로 1초 속박"}]]){const id=PET_DEX.find(d=>d.dex===dex).id;mons[id][0]=name;Object.assign(PET_SKILLS[id],patch);}
+// Ultimate summons: distinct combat roles; damage multiplier covers basic and special hits.
+const HYE_ULT_ROLES={6:{hp:1150,atk:.95,role:"공격형"},9:{hp:2500,atk:.55,role:"방어형"},3:{hp:1900,atk:.75,role:"균형형"}};
+function hyeUltRole(id){return HYE_ULT_ROLES[PET_DEX[id]?.dex];}
+function hyeSummonHp(id){const R=hyeUltRole(id);return R?Math.round(R.hp*petMul(id,"hp")*(1+(singleRun?.mods?.petUltHp||0))):petMaxHp(id);}
 const PET_LEGEND_IDS = PET_DEX.filter((d) => d.kind === "legend").map((d) => d.id);
 
 // 그림 (불러오기 실패·없음 → null → 아이콘 사용)
@@ -4110,6 +4114,16 @@ function runPet(pt, dt) {
   else if((pt.basicHits||0)>=5){pt.skillCD=0;if(command(pt))pt.basicHits=0;}
   const b = petTarget(pt);
   if (b) {
+    if(character==="summoner"&&b.mob&&pt.petRole!=="방어형"&&!pt.pendingHit&&pt.cd>0&&dist(pt,b)<Math.min(85,m[3]*.55)){
+      const ang=Math.atan2(pt.y-b.y,pt.x-b.x),ox=pt.x,oy=pt.y;
+      for(const off of [0,Math.PI/4,-Math.PI/4,Math.PI/2,-Math.PI/2]){
+        const dx=Math.cos(ang+off),dy=Math.sin(ang+off),step=150*dt;
+        if(Math.hypot(ox+dx*step-p.x,oy+dy*step-p.y)>PET_AI.leash-15)continue;
+        move(pt,dx,dy,dt);
+        if(Math.hypot(pt.x-b.x,pt.y-b.y)>Math.hypot(ox-b.x,oy-b.y)+.01){petSeparate(pt);return;}
+        pt.x=ox;pt.y=oy;
+      }
+    }
     if (dist(pt, b) > m[3] || blocked((pt.x + b.x) / 2, (pt.y + b.y) / 2, 2)) {
       const x0 = pt.x, y0 = pt.y;
       steer(pt, b.x, b.y, dt); // AI: 경로 탐색
@@ -4943,6 +4957,12 @@ function waveFlank(a,dt) {
 }
 function makeEnemy(kind, at, opts = {}) {
   const R = singleRun, sc = waveScale(R.wave);
+  // Only normal endless waves; boss encounters, story and raid keep original scaling.
+  if(R.endless&&!R.story&&!R.raid&&!R.spec?.boss&&R.wave>=10){
+    const late=R.wave-9;
+    sc.atk*=Math.pow(1.06/1.07,late);
+    sc.spd=Math.min(1.30,1+8*ENDLESS.scale.spdPer+late*.005);
+  }
   let base = ENEMY_TYPES[kind], elite = false;
   if (kind === "elite") {
     elite = true;
@@ -5907,6 +5927,7 @@ function rollDrop() {
 
 // 피해 처리 (모든 공격 공통). o: { ult 궁극기 피해(충전 제외), dot 지속 피해 }
 function hit(a, b, d, o = {}) {
+  if(b!==p&&b.owner===p&&b.summonGuardUntil>elapsed&&!isMine(a))return;
   if(singleRun&&!singleRun.raid&&(singleRun.story||!singleRun.endless)&&a?.mob&&!isMine(a)&&isMine(b)){const boss=a.mob==="boss"||a.bossId;d*=boss?.75:.70;if(singleRun.story&&singleRun.id==="gyeongsu"&&!boss)d*=.85;}
   if(a===p&&character==="yungon"&&p.ygBuff>0)d*=1.15;
   if(b===p&&a!==p&&singleRun?.ygRage)d*=[1,1.2,1.5,2][singleRun.ygRage];
@@ -6483,8 +6504,8 @@ const SKILL_IMPL = {
       hyeUltFlights=ids.map((id,i)=>{
         const ang=i*Math.PI*2/3;
         const q=freeSpot(clamp(p.x+Math.cos(ang)*65,30,W-30),clamp(p.y+Math.sin(ang)*65,30,H-30),16)||p;
-        const hp=Math.round(petMaxHp(id)*.65*(1+(singleRun?.mods?.petUltHp||0)));
-        return {x:p.x,y:p.y,tx:q.x,ty:q.y,t:0,pt:{...actor(q.x,q.y),id,hp,max:hp,life:S.dur,owner:p,ult:true,atkMul:.65,skillCD:2}};
+        const role=hyeUltRole(id),hp=hyeSummonHp(id);
+        return {x:p.x,y:p.y,tx:q.x,ty:q.y,t:0,pt:{...actor(q.x,q.y),id,hp,max:hp,life:S.dur,owner:p,ult:true,atkMul:role.atk,petRole:role.role,skillCD:2}};
       });
       document.body.classList.remove("summonChoose");
       return true;
@@ -7146,12 +7167,12 @@ function update(dt) {
     flight.t += dt;
     if (flight.t >= 0.42) {
       let { tx: x, ty: y, id } = flight, m = mons[id];
-      pet = { ...actor(x, y), id, hp: petMaxHp(id), max: petMaxHp(id), life: flight.hye?Infinity:petLife(), owner:p, skillCD: flight.hye?5:0 }; // 무한 생존 카드·강화 반영 (그 밖엔 기본값)
+      pet = { ...actor(x, y), id, hp: petMaxHp(id), max: petMaxHp(id), life: flight.hye?Infinity:petLife(), owner:p, summonGuardUntil:flight.hye?elapsed+1.5:0, skillCD: flight.hye?5:0 }; // 무한 생존 카드·강화 반영 (그 밖엔 기본값)
       fx.push({ x, y, t: 0.6, pkball: true, col: PET_LOOK[id]?.color }); // 몬스터볼이 열리며 빛과 함께 등장
       flight = null;
     }
   }
-  for(const f of hyeUltFlights){f.t+=dt;if(f.t>=.42){ultPets.push(f.pt);fx.push({x:f.tx,y:f.ty,t:.6,pkball:true,col:PET_LOOK[f.pt.id]?.color});}}
+  for(const f of hyeUltFlights){f.t+=dt;if(f.t>=.42){f.pt.summonGuardUntil=elapsed+1.5;ultPets.push(f.pt);fx.push({x:f.tx,y:f.ty,t:.6,pkball:true,col:PET_LOOK[f.pt.id]?.color});}}
   hyeUltFlights=hyeUltFlights.filter(f=>f.t<.42);
   nt -= dt;
   summonCD = summonCD.map((v) => Math.max(0, v - dt * (p.cdRate || 1)/(1-(p.seasonGear?.cdr||0))));
@@ -8962,7 +8983,7 @@ function draw() {
   }
   setText("hud", `HP ${Math.max(0, Math.round(p.hp))}/${p.max} | 무기 ${weapons[p.w][0]} ${"●".repeat(p.ammo)}${"○".repeat(Math.max(0, AMMO.max - p.ammo))} ${FEATURES.accessories ? "| 장비 " + (p.gear.map((i) => gear[i]).join(", ") || "없음") + " " : ""}| 생존 ${bots.filter((a) => a.hp > 0).length + (p.hp > 0 ? 1 : 0)} | 대시 ${p.dashCD > 0 ? p.dashCD.toFixed(1) + "초" : "준비 완료"} | 무적 ${god ? "ON" : "OFF"} | AI ${freeze ? "정지" : "활성"}`);
   const SD = SKILL_DATA[character];
-  setText("msg", nt > 0 ? notice : character === "summoner" ? "Q 딱 한잔 · E 겁쟁이!! · X 너로 정했다!" : `${SD.q.name} ${p.skcd.q.toFixed(1)}초 | ${SD.e.name} ${character==="octo"?tentChargeLabel()+" · ":""}${p.skcd.e.toFixed(1)}초 | 궁극기 ${Math.floor(p.ult * 100)}%${character === "runner" ? " | 허세 " + Math.floor(p.energy) + "%" : ""}`);
+  setText("msg", nt > 0 ? notice : character === "summoner" ? "Q 썬더리 소환 · E 뮤린 소환 · X 너희로 정했다!" : `${SD.q.name} ${p.skcd.q.toFixed(1)}초 | ${SD.e.name} ${character==="octo"?tentChargeLabel()+" · ":""}${p.skcd.e.toFixed(1)}초 | 궁극기 ${Math.floor(p.ult * 100)}%${character === "runner" ? " | 허세 " + Math.floor(p.energy) + "%" : ""}`);
 }
 
 // 소환 조준 미리보기: 사거리 원 + 떨어질 지점 (못 던지는 자리는 빨간색)
@@ -9250,7 +9271,7 @@ function petTipModelById(id, key) {
     key,
     title: `${m[1]} ${m[0]} · ${S.name}`,
     desc: skillText(S),
-    chips: [...skillChips({ ...S, dmg: S.dmg && Math.round(S.dmg * petSkillMul(id)) }), `공격력 ${Math.round(m[2] * petMul(id, "atk"))}`, `체력 ${Math.round(petMaxHp(id)*1.5)}`, `소환 최대 10초`, `궁극기 게이지 100%`],
+    chips: [...skillChips({ ...S, dmg: S.dmg && Math.round(S.dmg * petSkillMul(id)*(hyeUltRole(id)?.atk??1)) }), `공격력 ${Math.round(m[2] * petMul(id, "atk")*(hyeUltRole(id)?.atk??1))}`, `체력 ${hyeSummonHp(id)}`, hyeUltRole(id)?`소환 최대 10초 · ${hyeUltRole(id).role}`:"체력 소진 시까지 동행", hyeUltRole(id)?"궁극기 게이지 100%":"재소환 대기 15초"],
     foot: `기본 공격 5회 적중마다 특수 기술 자동 사용`,
   };
 }
