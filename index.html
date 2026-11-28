@@ -1575,6 +1575,30 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
 .reward-pending::after{content:attr(data-rewards);position:absolute;right:0;top:0;background:#d69b36;color:#201a0a;border-radius:9px;padding:2px 4px;font-size:10px;line-height:1;white-space:nowrap;z-index:2;pointer-events:none}
 @keyframes rewardPulse{50%{box-shadow:0 0 12px #ffcf69;filter:brightness(1.2)}}
 @media(prefers-reduced-motion:reduce){.reward-pending{animation:none}}
+</style><style id="rank-reward-icons-v3">
+#raidContrib.rc-with-rewards .rc-cols,#raidContrib.rc-with-rewards .rc-row{font-size:inherit;grid-template-columns:minmax(2em,.55fr) minmax(0,1.45fr) minmax(0,1.05fr) minmax(0,1.15fr);text-align:center;align-items:center;box-sizing:border-box}
+#raidContrib.rc-with-rewards .rc-cols{font-size:inherit}
+#raidContrib.rc-with-rewards .rc-cols>span{font-size:.82em;color:#a9a5c3;text-align:center!important}
+#raidContrib.rc-with-rewards .rc-row>strong{text-align:center!important}
+#raidContrib.rc-with-rewards .rc-person{justify-content:center;text-align:center}
+#raidContrib.rc-with-rewards .rc-person span{min-width:0}
+#raidContrib.rc-with-rewards .rc-reward-cell,.rank-reward-cell{display:flex;justify-content:center;align-items:center;gap:4px;min-width:0;flex-wrap:nowrap}
+.rank-loot-icon{position:relative;display:inline-block;flex:0 0 auto;width:clamp(23px,6.2cqh,43px);aspect-ratio:1;border-radius:5px;box-sizing:border-box;border:1px solid #aa9578;background:linear-gradient(145deg,#51413c,#211e2e);vertical-align:middle;overflow:hidden}
+.rank-loot-icon.stone{background:linear-gradient(145deg,#34536b,#19263d);border-color:#77a6c8}
+.rank-loot-icon.gold{background:linear-gradient(145deg,#635024,#282037);border-color:#f5d078}
+.rank-loot-icon.silver{background:linear-gradient(145deg,#526173,#282037);border-color:#c9d9ed}
+.rank-loot-icon.bronze{background:linear-gradient(145deg,#62432d,#282037);border-color:#c68d5e}
+.rank-loot-icon svg{display:block;width:100%;height:100%;padding:2px;box-sizing:border-box}
+.rank-loot-count{position:absolute;right:1px;bottom:1px;padding:0 2px;border-radius:2px;font:bold clamp(9px,2.4cqh,13px)/1.15 sans-serif;background:#111626e8;color:white!important;text-shadow:0 1px 2px black}
+#raidContrib.rc-with-rewards .rc-row{min-height:clamp(34px,9cqh,60px)}
+#rankPanel .rank-cols,#rankPanel .rank-row{grid-template-columns:minmax(2em,.65fr) minmax(0,2fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);font-size:clamp(10px,3cqh,14px);text-align:center;box-sizing:border-box;align-items:center}
+#rankPanel.rank-period-rewards .rank-cols,#rankPanel.rank-period-rewards .rank-row{grid-template-columns:minmax(2em,.65fr) minmax(0,1.8fr) minmax(0,1.2fr) minmax(0,.85fr) minmax(0,.85fr) minmax(0,1fr)}
+#rankPanel .rank-cols>span{font-size:.86em}
+#rankPanel .rank-row>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rankPanel.rank-period-rewards .rank-row:not(.dim){min-height:clamp(30px,8cqh,48px)}
+#rankPanel .rank-reward-head[hidden]{display:none!important}
+#raidContribRows,#rankList{scrollbar-gutter:stable}
+#raidContrib.rc-with-rewards .rc-cols,#rankPanel .rank-cols,#rankPanel .rank-row.pin{margin-right:var(--rank-scroll-width,0px)}
 </style></head>
 <body class="lobbyOpen">
   <div id="rotateHint">휴대폰을 가로로 돌려 주세요 ↻</div>
@@ -1859,7 +1883,7 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
         <div class="rank-head"><h3>🏆 웨이브 랭킹</h3><span id="rankMe" class="rank-me"></span><button id="rankClose" class="btn btn-ghost" type="button">닫기</button></div>
         <div id="rankTabs" class="rank-tabs" role="tablist"></div>
         <div id="waveRewardBox" class="reward-inbox" hidden></div>
-        <div class="rank-cols"><span>순위</span><span>닉네임</span><span>캐릭터</span><span>웨이브</span><span>처치</span></div>
+        <div class="rank-cols"><span>순위</span><span>닉네임</span><span>캐릭터</span><span>웨이브</span><span>처치</span><span class="rank-reward-head" hidden>순위 보상</span></div>
         <div id="rankList" class="rank-list"></div>
         <div id="rankPin" class="rank-row mine pin" hidden></div>
         <div id="rankMsg" class="rank-msg"></div>
@@ -11664,6 +11688,18 @@ function fmtRankTime(s) {
   s = Math.round(s || 0);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
+function rankLootIcon(kind,count,label){
+ const e=document.createElement("span");e.className="rank-loot-icon "+kind;e.title=label+" "+count+"개";e.setAttribute("role","img");e.setAttribute("aria-label",e.title);
+ const shapes={
+ shard:'<path d="M8 22 15 6 30 10 34 21 21 35 9 31Z" fill="#b66a3d" stroke="#ffd194" stroke-width="1.5"/><path d="m15 6 6 14 9-10-9 25-12-4 12-11Z" fill="#e8a66a"/><path d="m21 20 13 1-13 14Z" fill="#8b452b"/>',
+ stone:'<path d="m20 3 14 12-5 17-15 3L5 19 12 8Z" fill="#63b9e7" stroke="#d0f0ff" stroke-width="1.5"/><path d="m20 3-6 17 20-5-5 17-15 3 0-15-9-1Z" fill="#97dbff"/><path d="m14 20 15 12-15 3Z" fill="#347da9"/>'
+ };
+ const metal=kind==="gold"?"#e8bd58":kind==="silver"?"#b9cbdc":"#ba8052";
+ const art=shapes[kind]||'<path d="M5 17V12Q5 7 10 7h20q5 0 5 5v5" fill="'+metal+'" stroke="#f5e4b9" stroke-width="1.4"/><rect x="4" y="17" width="32" height="17" rx="3" fill="#68452e" stroke="'+metal+'" stroke-width="2"/><path d="M9 7v27M31 7v27M4 17h32" stroke="'+metal+'" stroke-width="3"/><rect x="17" y="16" width="7" height="9" rx="1" fill="'+metal+'" stroke="#f5e4b9"/><path d="M20.5 19v3" stroke="#473521" stroke-width="1.5"/>';
+ e.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" aria-hidden="true">'+art+'</svg>';const n=document.createElement("span");n.className="rank-loot-count";n.textContent=String(count);e.append(n);return e;
+}
+function waveRankLoot(rank){const cell=document.createElement("span");cell.className="rank-reward-cell";if(rank>0){const kind=rank===1?"gold":rank<=3?"silver":"bronze";cell.append(rankLootIcon(kind,1,rank===1?"황금 장비 상자":rank<=3?"은빛 장비 상자":"동빛 장비 상자"));}else cell.textContent="—";return cell;}
+function alignRankScroll(panel,list){panel.style.setProperty("--rank-scroll-width",Math.max(0,list.offsetWidth-list.clientWidth)+"px");}
 function rankRowHTML(r, i) {
   const medal = ["🥇", "🥈", "🥉"][i] || "";
   return `<span class="rk">${medal || i + 1}</span><span class="nm"></span><span>${DISPLAY_NAMES[r.character] || r.character || "-"}</span><span>W${r.wave}</span><span>${r.kills}</span>`;
@@ -11672,12 +11708,14 @@ const isMyRow = (r) => profile && (r.playerId ? r.playerId === profile.playerId 
 function renderRanking(rows) {
   const list = el("rankList");
   list.innerHTML = "";
+  const period=rankTab==="period";el("rankPanel").classList.toggle("rank-period-rewards",period);el("rankPanel").querySelector(".rank-reward-head").hidden=!period;
   let myIdx = -1;
   rows.forEach((r, i) => {
     const d = document.createElement("div");
     d.className = "rank-row" + (i < 3 ? " top" + (i + 1) : "") + (isMyRow(r) ? " mine" : "");
     d.innerHTML = rankRowHTML(r, i);
     d.querySelector(".nm").textContent = r.nickname; // 닉네임은 글자로만 (HTML 주입 방지)
+    if(period)d.append(waveRankLoot(i+1));
     d.dataset.id = r.playerId || r.nickname;
     if (isMyRow(r)) myIdx = i;
     list.append(d);
@@ -11692,8 +11730,10 @@ function renderRanking(rows) {
     pin.innerHTML = `<span class="rk">-</span><span class="nm"></span><span>${loc ? DISPLAY_NAMES[loc.character] : "-"}</span><span>${loc ? "W" + loc.wave : "-"}</span><span>${loc ? loc.kills : "-"}</span>`;
     pin.querySelector(".nm").textContent = profile.nickname + " (순위 밖)";
   }
+  if(period&&profile?.nickname)pin.append(waveRankLoot(myIdx+1));
   pin.hidden = !profile?.nickname;
   pin.dataset.idx = myIdx;
+  alignRankScroll(el("rankPanel"),list);
   updatePinVisibility();
   el("rankMsg").textContent = rows.length ? "" : "아직 등록된 기록이 없어요";
   return myIdx;
@@ -13260,8 +13300,9 @@ el('resRankBtn').onclick=function(){if(singleRun?.raid)return openRaidContrib();
 let raidBoardView='today';
 function raidRankPreview(q,i){const rank=q.rank||i+1;if(q.damage<1000)return [0,0];return rank===1?[15,5]:rank===2?[12,4]:rank===3?[10,3]:rank<=5?[7,2]:[5,1];}
 function raidDrawDailyBoard(v){el("raidContrib").classList.add("rc-with-rewards");el("raidContrib").querySelector(".rc-reward-head").hidden=false;const root=el("raidContribRows"),note=el("raidContribNote"),me=profile?.playerId,old=raidBoardView==="yesterday",rewards=raidBoardView==="rewards";root.replaceChildren();el("raidContrib").querySelector(".rc-cols").hidden=rewards;el("raidBoardRewards").classList.toggle("active",rewards);raidRewardMark(v);if(rewards){el("raidBoardToday").classList.remove("active");el("raidBoardYesterday").classList.remove("active");note.textContent="매일 00:00 정산 · 미수령 "+raidPendingRewards(v).length+"개";for(const r of (v.rewards||[]).slice().sort((a,b)=>String(b.day).localeCompare(String(a.day)))){const can=rewardCanClaim(r);rewardInboxRow(root,"기여도 "+r.rank+"위 · "+r.day,"조각 "+r.shards+" / 강화석 "+r.stones,can?(r.claimState==="reserved"?"이어서 수령":"받기"):rewardStateLabel(r),can?async btn=>{btn.disabled=true;try{await raidCreditDaily(v,r.id);raidDrawDailyBoard(v);}catch(e){btn.disabled=false;note.textContent=({REWARD_OTHER_DEVICE:"다른 기기에서 수령 중",REWARD_LEGACY_HOLD:"기존 보상 확인 필요"})[e.message]||e.message;}}:null);}if(!v.rewards?.length)root.textContent="보상 기록 없음";return;}const rows=old?v.previousContributors||[]:v.contributors||[];
-  for(const [i,q] of rows.entries()){const row=document.createElement('div');row.className='rc-row'+(q.id===me?' mine':'');const rank=document.createElement('strong');rank.textContent=String(q.rank||i+1);const person=document.createElement('div');person.className='rc-person';const name=document.createElement('span');name.textContent=q.name;person.append(name);const dmg=document.createElement('strong');dmg.textContent=q.damage.toLocaleString();const rewardCell=document.createElement("div");rewardCell.className="rc-reward-cell";const [shards,stones]=raidRankPreview(q,i);for(const label of ["조각 "+shards,"강화석 "+stones]){const part=document.createElement("span");part.textContent=label;rewardCell.append(part);}row.append(rank,person,dmg,rewardCell);root.append(row);}
+  for(const [i,q] of rows.entries()){const row=document.createElement('div');row.className='rc-row'+(q.id===me?' mine':'');const rank=document.createElement('strong');rank.textContent=String(q.rank||i+1);const person=document.createElement('div');person.className='rc-person';const name=document.createElement('span');name.textContent=q.name;person.append(name);const dmg=document.createElement('strong');dmg.textContent=q.damage.toLocaleString();const rewardCell=document.createElement("div");rewardCell.className="rc-reward-cell";const [shards,stones]=raidRankPreview(q,i);rewardCell.append(rankLootIcon("shard",shards,"지찬의 냄새나는 조각"),rankLootIcon("stone",stones,"강화석"));row.append(rank,person,dmg,rewardCell);root.append(row);}
   if(!rows.length)root.textContent='기록된 참여자가 없어요.';
+  alignRankScroll(el('raidContrib'),root);
   const reward=(v.rewards||[]).find(r=>r.day===v.previousDay);
   note.textContent=old?v.previousDay+' 최종 기여도'+(reward?' · 내 보상: 조각 '+reward.shards+' / 강화석 '+reward.stones:' · 누적 피해 1,000 이상 순위 보상'):'오늘 '+v.day+' · 공유 HP '+v.remainingHP.toLocaleString()+' / '+RAID_MAX.toLocaleString()+' · 내 기여도 '+(v.myDamage||0).toLocaleString()+' · 매일 00:00 초기화';
   note.textContent+=' · '+(old?'기본 순위 보상':'예상 기본 순위 보상')+' (토벌 추가 보상 별도)';el('raidBoardToday').classList.toggle('active',!old);el('raidBoardYesterday').classList.toggle('active',old);
