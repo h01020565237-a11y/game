@@ -1,0 +1,56 @@
+// Add to the existing Apps Script project as WaveRankingRewards.gs.
+// Integration: in authenticated doPost, before the submit-only check:
+// if(b.action==='wave_period_status'){if(!user)return json_(fail_('NOT_REGISTERED'));return json_(wavePeriodStatus_(db,b.playerId));}
+// In validated submit branch, after score validation and before returning success:
+// wavePeriodRecord_(db,b); // do this for EVERY valid submit, not only a new lifetime best
+// Both hooks must run under the existing script lock. Do not reset Records.
+const WPR_HEADERS=['period','playerId','character','wave','time','level','kills','updatedAt'];
+const WPR_REWARD_HEADERS=['id','period','playerId','rank','grade','slot','character','settledAt'];
+const WPR_WEIGHTS=[[5,20,40,28,7],[10,25,35,25,5],[15,30,30,22,3]];
+function wavePeriodKey_(now){
+ const k=new Date(now.getTime()+9*3600000),d=k.getUTCDay();
+ k.setUTCHours(0,0,0,0);k.setUTCDate(k.getUTCDate()-(d<4?d:d-4));
+ return k.toISOString().slice(0,10);
+}
+function wavePeriodSheets_(db){
+ ensureSheet_(db,'WavePeriodRecords',WPR_HEADERS);
+ ensureSheet_(db,'WavePeriodRewards',WPR_REWARD_HEADERS);
+}
+function wavePeriodRecord_(db,b){
+ wavePeriodSheets_(db);
+ if(b.wave<1)return;
+ const key=wavePeriodKey_(new Date()),sh=db.getSheetByName('WavePeriodRecords'),rows=rows_(sh);
+ const i=rows.findIndex(r=>raidRowDay_(r[0])===key&&String(r[1])===b.playerId);
+ const old=i<0?null:{wave:Number(rows[i][3]),kills:Number(rows[i][6])};
+ if(old&&cmp_(b,old)>=0)return;
+ const row=[key,b.playerId,b.character,b.wave,b.time,b.level,b.kills,new Date()];
+ const n=i<0?sh.getLastRow()+1:i+2;
+ sh.getRange(n,1).setNumberFormat('@');sh.getRange(n,1,1,row.length).setValues([row]);
+}
+function wavePeriodRank_(rows,key,names){
+ return rows.filter(r=>raidRowDay_(r[0])===key&&names.has(String(r[1]))).map(r=>({playerId:String(r[1]),nickname:names.get(String(r[1])),character:r[2],wave:Number(r[3]),time:Number(r[4]),level:Number(r[5]),kills:Number(r[6])})).sort((a,b)=>cmp_(a,b)||a.playerId.localeCompare(b.playerId)).map((r,i)=>Object.assign({rank:i+1},r));
+}
+function wavePeriodGrade_(rank,u){
+ const weights=WPR_WEIGHTS[rank===1?0:rank<=3?1:2];let sum=0;
+ for(let i=0;i<weights.length;i++){sum+=weights[i];if(u*100<sum)return i;}return 4;
+}
+function wavePeriodStatus_(db,playerId){
+ wavePeriodSheets_(db);
+ const key=wavePeriodKey_(new Date()),records=rows_(db.getSheetByName('WavePeriodRecords')),sh=db.getSheetByName('WavePeriodRewards'),old=rows_(sh);
+ const names=new Map(rows_(db.getSheetByName('Users')).map(r=>[String(r[0]),String(r[2])]));
+ const seen=new Set(old.map(r=>String(r[0]))),added=[];
+ const periods=[...new Set(records.map(r=>raidRowDay_(r[0])))].filter(k=>k<key);
+ for(const period of periods){
+  for(const r of wavePeriodRank_(records,period,names)){
+   const id='wave:'+period+':'+r.playerId;if(seen.has(id))continue;
+   const grade=wavePeriodGrade_(r.rank,Math.random()),slot=Math.floor(Math.random()*4);
+   added.push([id,period,r.playerId,r.rank,grade,slot,slot===0?r.character:'',new Date()]);seen.add(id);
+  }
+ }
+ if(added.length){const n=sh.getLastRow()+1;sh.getRange(n,2,added.length,1).setNumberFormat('@');sh.getRange(n,1,added.length,WPR_REWARD_HEADERS.length).setValues(added);SpreadsheetApp.flush();}
+ const rewards=old.concat(added).filter(r=>String(r[2])===playerId).map(r=>({id:String(r[0]),period:raidRowDay_(r[1]),rank:Number(r[3]),grade:Number(r[4]),slot:Number(r[5]),character:String(r[6]||'')}));
+ return {ok:true,version:1,period:key,ranking:wavePeriodRank_(records,key,names).slice(0,100),rewards};
+}
+function refreshWavePeriodRewards(){
+ const lock=LockService.getScriptLock();lock.waitLock(10000);try{wavePeriodStatus_(db_(),'');}finally{lock.releaseLock();}
+}
