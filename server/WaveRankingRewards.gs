@@ -6,6 +6,7 @@
 // Both hooks must run under the existing script lock. Do not reset Records.
 const WPR_HEADERS=['period','playerId','character','wave','time','level','kills','updatedAt'];
 const WPR_REWARD_HEADERS=['id','period','playerId','rank','grade','slot','character','settledAt'];
+const WPR_GEAR_CHARS=['suit','summoner','support','runner','octo','stripe','bear','soccer','fallen_support','gyeongchan','yungon'];
 const WPR_WEIGHTS=[[5,20,40,28,7],[10,25,35,25,5],[15,30,30,22,3]];
 function wavePeriodKey_(now){
  const k=new Date(now.getTime()+9*3600000),d=k.getUTCDay();
@@ -44,7 +45,9 @@ function wavePeriodStatus_(db,playerId){
   for(const r of wavePeriodRank_(records,period,names)){
    const id='wave:'+period+':'+r.playerId;if(seen.has(id))continue;
    const grade=wavePeriodGrade_(r.rank,Math.random()),slot=Math.floor(Math.random()*4);
-   added.push([id,period,r.playerId,r.rank,grade,slot,slot===0?r.character:'',new Date()]);seen.add(id);
+   // 2026-11-29 장비 개편: 4부위 모두 공용 75% / 전용 25% (11명 균등, 순위 캐릭터 가중치 없음). character 열 = 전용 캐릭터 (공용이면 빈칸)
+   const owner=Math.random()<0.25?WPR_GEAR_CHARS[Math.floor(Math.random()*WPR_GEAR_CHARS.length)]:'';
+   added.push([id,period,r.playerId,r.rank,grade,slot,owner,new Date()]);seen.add(id);
   }
  }
  if(added.length){const n=sh.getLastRow()+1;sh.getRange(n,2,added.length,1).setNumberFormat('@');sh.getRange(n,1,added.length,WPR_REWARD_HEADERS.length).setValues(added);SpreadsheetApp.flush();}
