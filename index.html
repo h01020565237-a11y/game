@@ -2544,7 +2544,8 @@ const SKILL_DATA = {
     // ※ 표시가 "임시" 인 수치는 미확정 — 사용자 검토 후 확정. 이전 값: 기본 곡사 120·사거리 260 / Q 450·MISS / E 함정 250·1.5초 / R 5초 연속 120
     // 기본 공격(맨손일 때): 탈의 촉수 1개가 길게 뻗어 중거리 적 1명 타격 후 수축. 벽에 막힘(직접 촉수). reload: 탄창 1발 충전(공격속도, 기존 0.6 유지)
     //   hitAt: 휘두른 뒤 맞는 시점(초) = 촉수 모션 타격 시점 (OctoMotion basic 0.42초 × 0.55)
-    basic: { name: "쭈꾸미 채찍", kind: "tentacle", dmg: 130, range: 170, reload: 0.6, hitAt: 0.23, dur: 0.42 }, // 임시: dmg 130, range 170
+    // 2026-11-29 사용자 결정: 탈 촉수 기본 공격 폐기 → 물총 (맑은 물방울 색). 피해·사거리·공격속도는 그대로, 투사체라 벽에 막힘
+    basic: { name: "물총", kind: "water", dmg: 130, range: 170, reload: 0.6, speed: 620, width: 9 },
     // Q: 먹물 발사 — 지점 범위 즉발 피해 + 맞은 적마다 확률로 둔화 (둔화 세기·보스 면역은 기존 규칙: 35% 감속, 보스 안 걸림)
     //   장판 지속 피해·재판정: 미확정 → 넣지 않음. 레이드 카운터(가스 예고 중 Q 적중)는 그대로
     q: { name: "먹물 발사!", cd: 5, dmg: 450, radius: 85, range: 360, slowChance: 0.5, slowDur: 2, aim: "point", preview: "circle", text: "먹물 {dmg} 범위 피해, 맞은 적은 {slowChance%} 확률로 {slowDur}초 둔화" }, // 임시: slowChance 0.5, slowDur 2 (cd·dmg·범위는 이전 Q 값)
@@ -6694,8 +6695,10 @@ function attack(a, x, y) {
       p.skillMotion={character:"yungon",key:"yungon-basic",dir:angleToDir(ang),at:elapsed};
       for(let i=0;i<n;i++){const v=ang+(i-(n-1)/2)*.12;shots.push({a,x:a.x,y:a.y,vx:Math.cos(v)*B.speed,vy:Math.sin(v)*B.speed,left:B.range,d:dd*(ready?.6+.15*wuOn("yungon","passive"):1),range:B.range,basic:true,hitR:B.width,ygShot:true});}a.cd=Math.max(a.cd,.8);return;
     }
-    if (B.kind === "tentacle") { // 상훈 리워크: 촉수 1개로 중거리 1명 (js/game/octo.js)
-      octoBasic(a, ang, B, dd);
+    if (B.kind === "water") { // 상훈: 물총 — 물방울 투사체 1발 (맞으면 물보라)
+      a.attackAng = ang;
+      shots.push({ a, x: a.x + Math.cos(ang) * 14, y: a.y + Math.sin(ang) * 14, vx: Math.cos(ang) * B.speed, vy: Math.sin(ang) * B.speed, left: B.range - 14, d: dd, range: B.range, basic: true, hitR: B.width, waterShot: true });
+      sfx("pistol", a);
       return;
     }
     if (B.kind === "lob") { // 상훈: 곡사 (벽·강을 넘어감), 착탄 지점 소범위
@@ -9764,6 +9767,15 @@ function draw() {
   setText("petHUD", `선택: ${mons[deck[selected]][0]} | Q ${summonCD[deck[selected]].toFixed(1)}초 | E ${swapCD.toFixed(1)}초 | 자동 기술 ${(pet?.skillCD || 0).toFixed(1)}초 | 덱 CD ${deck.map((id, i) => `${i + 1}:${summonCD[id].toFixed(1)}`).join(" / ")} | ${pet ? "소환 유지 " + (Number.isFinite(pet.life)?pet.life.toFixed(1)+"초":"체력 유지") : "미소환"}`);
   if (singleRun && !vis) drawMobShots();
   for (let s of shots) {
+    if (s.waterShot) { // 물총: 맑은 물방울 + 짧은 물줄기 꼬리
+      g.save(); g.translate(s.x, s.y - 18); g.rotate(Math.atan2(s.vy, s.vx));
+      const tl = g.createLinearGradient(-30, 0, 0, 0); tl.addColorStop(0, "#8fd8ff00"); tl.addColorStop(1, "#8fd8ffaa");
+      g.fillStyle = tl; g.beginPath(); g.moveTo(-30, 0); g.lineTo(-2, -4); g.lineTo(-2, 4); g.closePath(); g.fill();
+      g.fillStyle = "#bfe9ffee"; g.strokeStyle = "#4aa8e8"; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(9, 0); g.bezierCurveTo(4, -6, -5, -6, -5, 0); g.bezierCurveTo(-5, 6, 4, 6, 9, 0); g.fill(); g.stroke();
+      g.fillStyle = "#ffffffcc"; g.beginPath(); g.ellipse(1, -2, 2.2, 1.3, 0, 0, 7); g.fill();
+      g.restore(); continue;
+    }
     if(s.ygShot){g.save();g.translate(s.x,s.y-12);g.rotate(Math.atan2(s.vy,s.vx));g.strokeStyle='#ffd99a';g.lineWidth=2;g.beginPath();g.moveTo(-23,0);g.lineTo(15,0);g.stroke();for(let i=0;i<3;i++){g.fillStyle='#d57928';g.fillRect(-8+i*7,-5,6,10);g.strokeStyle='#ffdb76';g.strokeRect(-8+i*7,-5,6,10);}g.restore();continue;}
     if(s.boastHeart){g.save();g.translate(s.x,s.y-12);g.rotate(Math.atan2(s.vy,s.vx));const im=BOAST_ART.heart;if(im.naturalWidth)g.drawImage(im,-36,-16,50,32);else drawHeart(0,0,12);g.restore();continue;}
     if(s.fallenShot){g.save();g.translate(s.x,s.y);g.rotate(Math.atan2(s.vy,s.vx));
@@ -11147,7 +11159,7 @@ addEventListener("keydown", (e) => {
 // 오른쪽 정보: 소개·능력치·기본 공격·패시브·Q/E·궁극기 (영역 안에서 스크롤)
 function basicText(k) {
   const B = SKILL_DATA[k]?.basic, w = weapons[0];
-  return B ? `${B.name} · 피해 ${B.dmg} · 사거리 ${B.range} · ${B.kind === "lob" ? "곡사(벽 넘어감)" : B.kind === "tentacle" ? "촉수 1명 타격" : "원거리"}` : `근접 공격 · 피해 ${w[1]} · 사거리 ${w[3]}`;
+  return B ? `${B.name} · 피해 ${B.dmg} · 사거리 ${B.range} · ${B.kind === "lob" ? "곡사(벽 넘어감)" : B.kind === "water" ? "물총" : "원거리"}` : `근접 공격 · 피해 ${w[1]} · 사거리 ${w[3]}`;
 }
 function renderLobbyInfo() {
   if (!lobbyReady) return;
@@ -15180,7 +15192,7 @@ for (const u of ACHV_SKINS) { const d = SKINS[u.char]?.[u.skin]; if (d) d.unlock
       else if (got.kind === "gold") { title.textContent = "골드 획득!"; name.textContent = "골드 +" + got.amount.toLocaleString(); }
       else { const ic = rankLootIcon("shard", got.amount, "지찬의 냄새나는 조각"); art.replaceChildren(ic); title.textContent = "조각 획득!"; name.textContent = "지찬의 냄새나는 조각 +" + got.amount; }
       if (got.skins.length) note.hidden = false;
-      ok.textContent = "확인"; sfx(got.skins.length ? "fanfare" : "pickup");
+      ok.textContent = "확인"; sfx(got.skins.length ? "victory" : "pickup");
     };
     ok.onclick = () => { if (!shown) return show(); box.hidden = true; render(); if (got.skins.length) skinGet(got.skins[0]); };
     card.append(art, title, name, note, ok); box.append(card); ok.focus();
@@ -15211,7 +15223,7 @@ for (const u of ACHV_SKINS) { const d = SKINS[u.char]?.[u.skin]; if (d) d.unlock
     now.onclick = () => { sfx("ui_click"); equipSkin(u.char, u.skin); now.textContent = "장착 완료"; now.disabled = true; setTimeout(() => { sc.hidden = true; }, 500); };
     later.onclick = () => { sfx("ui_click"); sc.hidden = true; };
     row.append(later, now); card.append(kick, h, art, nm, row); sc.append(card); now.focus();
-    sfx("fanfare");
+    sfx("victory");
   }
   // 안내 팝업 바깥(업적 창 나머지·배경)을 누르면 닫기. 보상 개봉 팝업은 확인 버튼으로만 닫힘
   panel.addEventListener("pointerdown", (e) => {
