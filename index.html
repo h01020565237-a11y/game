@@ -12885,10 +12885,10 @@ async function rewardTake(r,batch=null){
    seasonData=seasonRead();const day=r.day,ledger=seasonData.raidKillGoldReceipts??={};
    if(ledger[day]){r.claimState="claimed";return null;}
    if(!seasonData.raidKillPending?.[day])throw Error("토벌 보상 확인 필요");
-   const before=JSON.stringify(seasonData);ledger[day]=true;seasonData.gold+=1000;seasonData.shards+=5;seasonData.stones+=3;
+   const before=JSON.stringify(seasonData);const K=RAID_KILL_BONUS;ledger[day]=true;seasonData.gold+=K.gold;seasonData.shards+=K.shards;seasonData.stones+=K.stones;
    if(!seasonWrite()){seasonData=JSON.parse(before);throw Error("토벌 보상 저장 실패");}
-   r.claimState="claimed";if(batch){batch.gold=(batch.gold||0)+1000;batch.shards+=5;batch.stones+=3;}
-   return "토벌 보상: 골드 +1,000 / 조각 +5 / 강화석 +3";
+   r.claimState="claimed";if(batch){batch.gold=(batch.gold||0)+K.gold;batch.shards+=K.shards;batch.stones+=K.stones;}
+   return "토벌 보상: 골드 +"+K.gold.toLocaleString()+" / 조각 +"+K.shards+" / 강화석 +"+K.stones;
   }
   const auth={playerId:profile.playerId,token:profile.token,rewardId:r.id};
   const grant=await rankPost({action:"reward_claim",...auth});
@@ -14421,7 +14421,9 @@ if (/KAKAOTALK/i.test(navigator.userAgent)) {
 <script>
 /* Jichan asynchronous raid: local-only prototype; no shared server writes */
 // 월드 레이드 지찬 체력: 2026-11-30 100만 → 300만. 온라인은 서버 maxHP 를 따름 (서버·게임 배포 순서와 무관하게 동작)
-let RAID_MAX=3000000; const RAID_KEY='battlelab.raid.local.season2';
+let RAID_MAX=3000000;
+// 레이드 토벌(처치) 보너스: 2026-11-30 골드 1,000·조각 5·강화석 3 → 골드 2,000·조각 10·강화석 5 (체력 300만 상향과 함께)
+const RAID_KILL_BONUS={gold:2000,shards:10,stones:5}; const RAID_KEY='battlelab.raid.local.season2';
 const RAID_ICON_URIS=['assets/icons/skill-008.png', 'assets/icons/skill-009.png', 'assets/icons/skill-010.png', 'assets/icons/skill-011.png', 'assets/icons/skill-012.png', 'assets/icons/skill-013.png'];const raidIcons=RAID_ICON_URIS.map(src=>{const i=new Image();i.src=src;return i;});
 const RAID_ITEMS=[{name:'탈취제',icon:'🧴'},{name:'에너지 드링크',icon:'⚡'},{name:'치킨',icon:'🍗'},{name:'알람시계',icon:'⏰'},{name:'궁극기 충전팩',icon:'🔋'},{name:'선풍기',icon:'🌀'}];
 const RAID_MAP={id:'jichan_raid',width:1120,height:760,playerSpawn:[560,550],bossSpawn:[560,355],walls:[[0,0,1120,24],[0,736,1120,24],[0,0,24,760],[1096,0,24,760],[430,108,260,85]],bushes:[],background:'assets/maps/map-016.webp'};
@@ -14919,9 +14921,9 @@ function ygRaidKillBonus(v){
  if(!added.length)return;for(const d of added)pending[d]=true;
  if(!seasonWrite()){for(const d of added)delete pending[d];throw Error("토벌 보상 저장 실패");}
 }
-function raidKillRows(){return Object.keys(seasonData.raidKillPending||{}).map(day=>({id:"kill:"+day,day,gold:1000,shards:5,stones:3,claimState:seasonData.raidKillGoldReceipts?.[day]?"claimed":"available"}));}
+function raidKillRows(){return Object.keys(seasonData.raidKillPending||{}).map(day=>({id:"kill:"+day,day,gold:RAID_KILL_BONUS.gold,shards:RAID_KILL_BONUS.shards,stones:RAID_KILL_BONUS.stones,claimState:seasonData.raidKillGoldReceipts?.[day]?"claimed":"available"}));}
 function raidGoldIcon(n){const e=document.createElement("span");e.className="rank-loot-icon kill-gold-icon";e.title="골드 "+n;e.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#b77a18" stroke="#ffe29a" stroke-width="2"/><circle cx="20" cy="18" r="11" fill="#edb842"/><text x="20" y="23" text-anchor="middle" font-size="15" font-weight="bold" fill="#87550e">G</text></svg>';const c=document.createElement("b");c.className="rank-loot-count";c.textContent=n;e.append(c);return e;}
-function raidKillPreview(v){let e=el("raidKillPreview");if(!e){e=document.createElement("div");e.id="raidKillPreview";el("modeRaidHP").before(e);}e.replaceChildren();const t=document.createElement("strong");t.textContent="토벌 성공 보상";e.append(t,raidGoldIcon(1000),rankLootIcon("shard",5,"지찬의 냄새나는 조각"),rankLootIcon("stone",3,"강화석"));const label=document.createElement("small");label.textContent=v?.remainingHP!=null&&Number(v.remainingHP)<=0?"토벌 완료":"누적 피해 1,000 이상";e.append(label);e.hidden=modeChoice!=="raid";}
+function raidKillPreview(v){let e=el("raidKillPreview");if(!e){e=document.createElement("div");e.id="raidKillPreview";el("modeRaidHP").before(e);}e.replaceChildren();const t=document.createElement("strong");t.textContent="토벌 성공 보상";e.append(t,raidGoldIcon(RAID_KILL_BONUS.gold),rankLootIcon("shard",RAID_KILL_BONUS.shards,"지찬의 냄새나는 조각"),rankLootIcon("stone",RAID_KILL_BONUS.stones,"강화석"));const label=document.createElement("small");label.textContent=v?.remainingHP!=null&&Number(v.remainingHP)<=0?"토벌 완료":"누적 피해 1,000 이상";e.append(label);e.hidden=modeChoice!=="raid";}
 
 
 function ygRaidGold(d){return d>=100000?800:d>=70000?600:d>=40000?500:d>=20000?400:d>=10000?300:d>=5000?200:d>=1000?100:0;}

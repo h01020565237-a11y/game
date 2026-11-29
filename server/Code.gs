@@ -62,7 +62,7 @@ function raidSettle_(db,all,names,day){
   const existing=rows_(sh),seen=new Set(existing.map(r=>String(r[0]))),groups=new Map(),added=[];
   for(const r of all){const date=raidRowDay_(r[3]);if(date<from||date>=day||!r[7])continue;if(!groups.has(date))groups.set(date,[]);groups.get(date).push(r);}
   // New settlements contain rank rewards only. Keep previously settled rows unchanged.
-  // The current client handles the separate raid defeat bonus (1000 gold, 5 shards, 3 stones).
+  // The current client handles the separate raid defeat bonus (2000 gold, 10 shards, 5 stones; RAID_KILL_BONUS in index.html).
   // Keep the killBonus column for compatibility with existing ledgers and claim receipts.
   for(const [date,records] of groups){const t=raidTotals_(records,names);
     for(const q of t.contributors){
