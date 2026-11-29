@@ -1,5 +1,5 @@
 // Juyeop ranking + world raid API v3 - daily KST raid
-const CHARACTERS = ['suit','summoner','support','runner','octo','stripe','soccer','bear','fallen_support','gyeongchan'];
+const CHARACTERS = ['suit','summoner','support','runner','octo','stripe','soccer','bear','fallen_support','gyeongchan','yungon']; // 2026-11-29 윤곤 추가 (웨이브 기록·레이드 입장)
 const USER_HEADERS = ['playerId','tokenHash','nickname','nicknameKey','createdAt'];
 const SCORE_HEADERS = ['playerId','character','wave','time','level','kills','updatedAt'];
 const RANKING_EPOCH = 'season2-1127';
