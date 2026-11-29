@@ -110,14 +110,43 @@ RELOAD = r"""() => { if (!seasonFind('g1')) return ['missing:' + seasonData.bag.
   const g1 = seasonFind('g1'); const legacyOk = g1.gv === 1 && g1.lv >= 4 && Math.abs(seasonItemStats(g1).atk - .18 * (1 + g1.lv * .05)) < 1e-9; const v = JSON.parse(localStorage.getItem(SEASON_KEY)); const cw = v.bag.filter((x) => x.slot === 0 && !x.weaponChar && x.gv === 2).length;
   return [v.bag.find((x) => x.id === 'g1').unique.slot, seasonData.bag.filter((x) => x.slot === 0 && x.gv === 2 && !x.weaponChar).length, cw, legacyOk]; }"""
 
+GS = (ROOT / 'server' / 'WaveRankingRewards.gs').read_text()
+GS_FN = '\n'.join(l for l in GS.split('\n') if l.startswith(('const WPR_GEAR_CHARS', 'function wprHash_', 'function wprGearOwner_')))
+# 랭킹 보상 수령: 가짜 서버가 예전 방식 아이템(무기만 순위 캐릭터 전용)을 돌려줘도 게임이 같은 규칙으로 저장하는지
+CLAIM = r"""async (gs) => { ROSTER.testMode = false; eval(gs.replace(/const /g, 'var ')); const out = { n: 0, ex: 0, mismatch: [], perSlot: [0,0,0,0], exSlot: [0,0,0,0], uniqueBad: 0 };
+  for (let i = 0; i < 400; i++) { const id = 'wave:2026-11-26:qa' + i, slot = i % 4; const r = { id, slot, grade: 4, rank: 5, claimState: 'available' };
+    window.__fakeItem = { id: 'reward:' + id, slot, grade: 4, lv: 0, options: [], ...(slot === 0 ? { weaponChar: 'octo' } : {}) };
+    await rewardTake(r, { items: [], shards: 0, stones: 0 }); const it = seasonFind('reward:' + id); if (!it) { out.mismatch.push(['missing', id]); continue; }
+    const server = wprGearOwner_(id) || null, mine = it.weaponChar || null; out.n++; out.perSlot[slot]++; if (mine) { out.ex++; out.exSlot[slot]++; }
+    if (server !== mine || mine !== gearOwnerFromId(id) || it.gv !== 2) out.mismatch.push([id, server, mine, it.gv]);
+    if (slot === 0 && !!it.unique !== !!mine) out.uniqueBad++; }
+  return out; }"""
+
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path='/usr/bin/google-chrome')
     ctx = b.new_context(viewport={'width': 1280, 'height': 720}); ctx.add_init_script(INIT)
-    ctx.route('https://script.google.com/**', lambda r: r.abort())
+    def fake(route):
+        try: body = json.loads(route.request.post_data or '{}')
+        except Exception: body = {}
+        a = body.get('action')
+        if a == 'reward_claim':
+            data = {'ok': True, 'claimState': 'reserved', 'payload': {'kind': 'wave', 'item': '__ITEM__'}}
+            return route.fulfill(status=200, content_type='application/json', body=json.dumps(data))
+        if a == 'reward_ack':
+            return route.fulfill(status=200, content_type='application/json', body=json.dumps({'ok': True, 'claimState': 'claimed'}))
+        return route.abort()
+    ctx.route('https://script.google.com/**', fake)
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto((ROOT / 'index.html').as_uri()); pg.wait_for_timeout(2500)
     pg.evaluate("() => { closeTitle(); }")
     res = pg.evaluate(RUN)
+    # 가짜 서버 응답의 아이템은 페이지에서 바꿔 넣음 (fetch 래핑)
+    pg.evaluate("""() => { const f0 = window.fetch; window.fetch = async (u, o) => { const res = await f0(u, o); const t = await res.text(); return new Response(t.replace('"__ITEM__"', JSON.stringify(window.__fakeItem)), { status: res.status, headers: res.headers }); }; }""")
+    c = pg.evaluate(CLAIM, GS_FN)
+    res.append(['랭킹 보상: 서버 행(.gs)·게임 저장 전용 캐릭터 일치, gv 2', c['n'] == 400 and not c['mismatch'], str(c['mismatch'][:3]) + f" n={c['n']}"])
+    res.append(['랭킹 보상: 4부위 모두 전용 가능 (예전 무기=순위 캐릭터 무시)', all(x > 0 for x in c['exSlot']), str(c['exSlot'])])
+    res.append(['랭킹 보상: 전용 비율 ~25% (400개)', 0.18 < c['ex'] / max(1, c['n']) < 0.32, f"{c['ex']}/{c['n']}"])
+    res.append(['랭킹 보상: 공용 무기 고유 옵션 없음 / 전용 무기 있음', c['uniqueBad'] == 0, c['uniqueBad']])
     pg.reload(); pg.wait_for_timeout(2500)
     g1, common_after, common_saved, legacy_ok = pg.evaluate(RELOAD)
     res.append(['재접속·강화 후에도 개편 전 무기 100% (신규 전용으로 안 바뀜)', legacy_ok, ''])

@@ -12875,7 +12875,7 @@ async function rewardTake(r,batch=null){
    if(wave){
     const it=p.item;
     if(p.kind!=="wave"||!it||it.id!=="reward:"+r.id||it.slot!==r.slot||it.grade!==r.grade||it.lv!==0||!Array.isArray(it.options))throw new Error("장비 보상 응답 오류");
-    if(!seasonData.bag.some(x=>x.id===it.id)){it.gv??=2;/* 개편 후 지급: weaponChar 없으면 공용 */if(typeof weaponUniqueEnsure==='function')weaponUniqueEnsure(it);it.isNew=true;seasonData.bag.push(it);newItem=it;}
+    if(!seasonData.bag.some(x=>x.id===it.id)){it.gv=2;/* 개편 후 지급: 전용 여부는 보상 id 로 결정 (서버 행과 같은 규칙, 4부위 모두) */const own=gearOwnerFromId(r.id);if(own)it.weaponChar=own;else{delete it.weaponChar;delete it.unique;}if(typeof weaponUniqueEnsure==='function')weaponUniqueEnsure(it);it.isNew=true;seasonData.bag.push(it);newItem=it;}
     ledger[r.id]=it.id;message="획득: "+seasonName(it)+" ("+SG_GRADES[it.grade]+")";
    }else{
     if(p.kind!=="raid"||!Number.isInteger(p.shards)||p.shards<0||!Number.isInteger(p.stones)||p.stones<0)throw new Error("레이드 보상 응답 오류");
@@ -14512,6 +14512,10 @@ function seasonGrade(w,r=Math.random()){const weights=SEASON_GRADE_WEIGHTS.find(
 // 전용 캐릭터: 11명 균등 (히든 포함, 영입 여부·현재 캐릭터 가중치 없음). 전용 기본 능력치 ×1.1 (레이드 제외)
 const GEAR_EXCL_RATE=.25, GEAR_EXCL_MUL=1.1, GEAR_CHARS=['suit','summoner','support','runner','octo','stripe','bear','soccer','fallen_support','gyeongchan','yungon'];
 function gearRollOwner(roll=Math.random){return roll()<GEAR_EXCL_RATE?GEAR_CHARS[Math.min(GEAR_CHARS.length-1,Math.floor(roll()*GEAR_CHARS.length))]:null;}
+// 서버 지급 장비(랭킹 보상): 보상 id 로 정하는 결정적 추첨. 같은 규칙(25% · 11명 균등)이고 기기·재수령과 무관하게 같은 결과
+// 서버 WaveRankingRewards.gs 의 wprGearOwner_ 와 같은 계산 (FNV-1a)
+function gearHash(str){let h=0x811c9dc5;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}h^=h>>>16;h=Math.imul(h,0x45d9f3b)>>>0;h^=h>>>16;return h>>>0;}
+function gearOwnerFromId(id){const a=gearHash('battlelab.gearOwner.v1|'+id),b=gearHash('battlelab.gearOwnerChar.v1|'+id);return (a%100000)/100000<GEAR_EXCL_RATE?GEAR_CHARS[b%GEAR_CHARS.length]:null;}
 function gearType(it){return it?.grade===5?'raid':it?.weaponChar?'excl':'common';}
 function gearCanEquip(it,ch){return !!it&&(!it.weaponChar||it.weaponChar===ch);}
 // ×1.1 은 개편 후(gv≥2) 전용만. 개편 전 전용 무기(gv:1)는 100% 유지 (2026-11-29 기획: 예전 획득 확률이 높았음)

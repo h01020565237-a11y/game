@@ -7,6 +7,8 @@
 const WPR_HEADERS=['period','playerId','character','wave','time','level','kills','updatedAt'];
 const WPR_REWARD_HEADERS=['id','period','playerId','rank','grade','slot','character','settledAt'];
 const WPR_GEAR_CHARS=['suit','summoner','support','runner','octo','stripe','bear','soccer','fallen_support','gyeongchan','yungon'];
+function wprHash_(str){let h=0x811c9dc5;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}h^=h>>>16;h=Math.imul(h,0x45d9f3b)>>>0;h^=h>>>16;return h>>>0;}
+function wprGearOwner_(id){const a=wprHash_('battlelab.gearOwner.v1|'+id),b=wprHash_('battlelab.gearOwnerChar.v1|'+id);return (a%100000)/100000<0.25?WPR_GEAR_CHARS[b%WPR_GEAR_CHARS.length]:'';}
 const WPR_WEIGHTS=[[5,20,40,28,7],[10,25,35,25,5],[15,30,30,22,3]];
 function wavePeriodKey_(now){
  const k=new Date(now.getTime()+9*3600000),d=k.getUTCDay();
@@ -46,7 +48,8 @@ function wavePeriodStatus_(db,playerId){
    const id='wave:'+period+':'+r.playerId;if(seen.has(id))continue;
    const grade=wavePeriodGrade_(r.rank,Math.random()),slot=Math.floor(Math.random()*4);
    // 2026-11-29 장비 개편: 4부위 모두 공용 75% / 전용 25% (11명 균등, 순위 캐릭터 가중치 없음). character 열 = 전용 캐릭터 (공용이면 빈칸)
-   const owner=Math.random()<0.25?WPR_GEAR_CHARS[Math.floor(Math.random()*WPR_GEAR_CHARS.length)]:'';
+   // 게임(index.html gearOwnerFromId)과 같은 결정적 계산 → 서버 행과 게임 지급 결과가 항상 같음
+   const owner=wprGearOwner_(id);
    added.push([id,period,r.playerId,r.rank,grade,slot,owner,new Date()]);seen.add(id);
   }
  }
