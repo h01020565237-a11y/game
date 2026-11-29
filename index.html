@@ -14584,8 +14584,8 @@ function drawSuitWave(w){const S=w.S,u=Math.min(1,w.age/.08);g.save();g.translat
   g.lineCap='round';for(const [r,lw,c] of [[S.width,7,'#7fd0ffaa'],[S.width*.75,4,'#ffffffee']]){g.strokeStyle=c;g.lineWidth=lw;g.beginPath();g.arc(-r*.55,0,r*u,-1.05,1.05);g.stroke();}
   g.fillStyle='#ffffffcc';for(let i=0;i<3;i++){g.globalAlpha=.6-i*.18;g.fillRect(-tail*(.3+i*.25),(i-1)*S.width*.45,tail*.25,2);}g.restore();}
 // 섀도 복싱·뎀프시롤 잔상: 몸 그림을 반투명으로 좌우에 겹쳐 그림
-function drawSuitGhosts(a){if(a!==p||character!=="suit"||!(p.shadowT>0||p.punchRush))return;const rush=!!p.punchRush,amp=rush?14:9,ph=elapsed*(rush?16:7);
-  for(const s of [-1,1]){g.save();g.globalAlpha=rush?.3:.22;g.translate(Math.sin(ph)*amp*s,0);drawActorWithFeel(a,"suit");g.restore();}}
+function drawSuitGhosts(a){if(a!==p||character!=="suit"||!(p.shadowT>0||p.punchRush))return;const rush=!!p.punchRush,amp=rush?16:12,ph=elapsed*(rush?16:8);
+  for(const s of [-1,1]){const off=(.6+.4*Math.abs(Math.sin(ph)))*amp*s;g.save();g.globalAlpha=rush?.38:.32;g.filter="hue-rotate(190deg) saturate(1.6) brightness(1.25)";g.translate(off,0);drawActorWithFeel(a,"suit");g.restore();}}
 function boxerPunch(ang,side,r){p.attackAng=ang;p.aimT=.2;p.swing={kind:"melee",w:0,t:0,dur:p.punchRush?.t>0?.14:.18};fx.push({x:p.x,y:p.y,t:.16,cone:true,ang,r,half:.48});const x=p.x+Math.cos(ang)*Math.min(r,58),y=p.y+Math.sin(ang)*Math.min(r,58);fx.push({x,y:y-18,t:.28,ring:24,shock:true});for(let i=0;i<3;i++)fx.push({x:x+Math.cos(ang+(i-1)*.48)*12,y:y+Math.sin(ang+(i-1)*.48)*12-15,t:.18,ring:9});}
 SKILL_ICON_SRC.soccer={...SKILL_ICON_SRC.soccer,q:SKILL_ICON_SRC.soccer.e,e:qaSvgIcon("⚽","#268bb5")};
 SKILL_ICON_SRC.suit={...SKILL_ICON_SRC.suit,q:qaSvgIcon("🥊","#c34543"),e:qaSvgIcon("✦","#d98536"),r:qaSvgIcon("∞","#804bc9"),passive:qaSvgIcon("↔","#427bb9")};
