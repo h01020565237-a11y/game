@@ -3117,8 +3117,9 @@ const ENDLESS_BOSSES = {
   soccer: { name: "폭주하는 스트라이커", tune: { dmg: 1 },
     basic: [{ k: "barrage", n: 3, spread: 0.38, dmg: 90, repeat: 2, ph: { 2: { repeat: 3 } } }, { k: "blastLine", n: 5, step: 75, dmg: 140, radius: 60, gap: 0.18, ph: { 1: { n: 6 }, 2: { lines: 2 } } }, { k: "curve", dmg: 120 }],
     ult: [{ k: "barrage", n: 3, spread: 0.38, dmg: 160, big: true, blast: 90, repeat: 3 }, { k: "blastLine", n: 6, step: 75, dmg: 160, radius: 65, gap: 0.16, lines: 3 }], adds: ["ranged", "ranged"] },
+  // 백곰 연속 점프: 2번째부터 예고 0.85초(30% 이하 0.75초) = 이동속도 150 기준 착지 원(반지름 110) 밖으로 나갈 수 있는 시간. 예전 공통값 0.45/0.315초는 피할 수 없었음 (2026-11-29)
   bear: { name: "분노의 거대 백곰", tune: { dmg: 1 },
-    basic: [{ k: "slam", dmg: 220, radius: 100, jump: true, times: 2, ph: { 1: { times: 3 }, 2: { times: 4 } } }, { k: "charge", dmg: 240, dist: 360, rest: 1.4 }, { k: "heal", amount: 0.08, dur: 2.5 }],
+    basic: [{ k: "slam", dmg: 220, radius: 100, jump: true, times: 2, chainTele: 0.85, chainTeleEnr: 0.75, ph: { 1: { times: 3 }, 2: { times: 4 } } }, { k: "charge", dmg: 240, dist: 360, rest: 1.4 }, { k: "heal", amount: 0.08, dur: 2.5 }],
     ult: [{ k: "shock", dmg: 260, radius: 150, waveDmg: 160, waves: 2, max: 460, speed: 300, width: 30, gaps: 3, ph: { 2: { waves: 3 } } }], adds: ["tank"] },
 };
 
@@ -5774,7 +5775,7 @@ function endlessBossAI(a, dt) {
     a.pat++;
     const ult = list === Bd.ult, T = Bd.tune || {}, [t0, t1] = P.tele || (ult ? T.ultTele || B.ultTele : T.tele || B.tele), tele = (t0 + Math.random() * (t1 - t0)) * enr;
     startBossTele(a, P, tele, P.times || 1);
-    a.patT = tele + (P.rest || T.gap || B.gap) * enr + 0.8 + (P.times > 1 ? (P.times - 1) * (B.chainTele + 0.6) : 0);
+    a.patT = tele + (P.rest || T.gap || B.gap) * enr + 0.8 + (P.times > 1 ? (P.times - 1) * ((P.chainTele || B.chainTele) + 0.6) : 0);
   }
 }
 // 패턴 + 체력 단계 강화값(ph[1] 60% 이하, ph[2] 30% 이하) 합치기
@@ -5808,7 +5809,13 @@ function blastSpots(a, P, ang) {
 }
 // 연속 패턴: 다음 한 번 (짧은 예고 다시)
 function bossChainNext(a, P, left) {
-  if (left > 1 && p.hp > 0 && a.hp > 0) startBossTele(a, P, BOSS_BASE.chainTele * (bossPhase(a) === 2 ? BOSS_BASE.enrageMul : 1), left - 1);
+  if (left > 1 && p.hp > 0 && a.hp > 0) startBossTele(a, P, bossChainTele(a, P), left - 1);
+}
+// 연속 패턴 다음 예고 시간: 패턴에 chainTele(·chainTeleEnr 분노 단계)가 있으면 그 값, 없으면 공통값
+function bossChainTele(a, P) {
+  const enr = bossPhase(a) === 2;
+  if (P.chainTele) return enr ? (P.chainTeleEnr ?? P.chainTele * BOSS_BASE.enrageMul) : P.chainTele;
+  return BOSS_BASE.chainTele * (enr ? BOSS_BASE.enrageMul : 1);
 }
 function bossHeal(a, amt) {
   const cap = a.max * BOSS_BASE.healCap;
@@ -14394,7 +14401,10 @@ function gearNewSync(){const bag=seasonData.bag||[],any=bag.some(x=>x.isNew===tr
 function gearSeen(it){if(!it?.isNew)return;it.isNew=false;if(!seasonWrite())it.isNew=true;}
 function seasonWrite(){try{localStorage.setItem(SEASON_KEY,JSON.stringify(seasonData));gearNewSync();return true;}catch{return false;}}
 function seasonDifficulty(w){return w<=5?[[.60,.70],[.65,.75],[.72,.80],[.80,.85],[.75,.85]][Math.max(0,w-1)]:w<=10?[.85+(w-6)*.05,.90+(w-6)*.025]:w<=15?[1.1,1.05]:w<=20?[1.15,1.1]:w<=25?[1.2,1.15]:w<=30?[1.3,1.2]:w<=40?[1.4,1.3]:[1.5,1.4];}
-function seasonGrade(w,r=Math.random()){const weights=w<10?[55,30,12,2.5,.5]:w<15?[35,40,20,4,1]:w<20?[20,35,30,12,3]:w<30?[10,25,40,20,5]:w<40?[5,15,35,35,10]:[0,10,25,45,20];let sum=0;for(let i=0;i<weights.length;i++){sum+=weights[i];if(r*100<sum)return i;}return 4;}
+// 웨이브 종료 장비 등급 확률(%) [일반, 고급, 희귀, 영웅, 전설] — 도달 웨이브 구간별. 2026-11-29 영웅·전설 하향 (의견: 너무 잘 나옴)
+// 영웅+전설 합계: ~9 1% · 10~14 3% · 15~19 6% · 20~29 10% · 30~39 20% · 40~ 35% (예전 3 · 5 · 15 · 25 · 45 · 65)
+const SEASON_GRADE_WEIGHTS=[[10,[60,30,9,.9,.1]],[15,[45,35,17,2.5,.5]],[20,[30,38,26,5,1]],[30,[20,35,35,8,2]],[40,[12,28,40,15,5]],[1e9,[5,20,40,25,10]]];
+function seasonGrade(w,r=Math.random()){const weights=SEASON_GRADE_WEIGHTS.find(([lim])=>w<lim)[1];let sum=0;for(let i=0;i<weights.length;i++){sum+=weights[i];if(r*100<sum)return i;}return 4;}
 function seasonWeaponPool(){return LOBBY_ORDER.filter(k=>!["fallen_support","yungon"].includes(k)||isRecruited(k));}
 function seasonWeaponChar(ch,roll=Math.random){const pool=seasonWeaponPool(),other=pool.filter(k=>k!==ch);if(pool.includes(ch)&&(roll()<.30||!other.length))return ch;return other[Math.min(other.length-1,Math.floor(roll()*other.length))]||ch||'suit';}
 function seasonItem(slot,grade,weaponChar=null){const pool=['crit','def','reload','ult'];let options=[];if(grade===5){options=[{key:pool[slot],value:[.10,.08,.10,.20][slot]}];}else{for(let i=0;i<Math.max(0,grade-1);i++){let k=pool.splice(Math.floor(Math.random()*pool.length),1)[0];options.push({key:k,value:Math.round((1+grade*.5+Math.random()*2))*0.01});}}const it={id:'g'+(++seasonData.seq),slot,grade,lv:0,options,isNew:true,...(slot===0?{weaponChar:weaponChar||seasonWeaponChar(character)}:{})};if(typeof weaponUniqueEnsure==='function')weaponUniqueEnsure(it);return it;}
