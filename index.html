@@ -2418,6 +2418,7 @@ const ROSTER = {
 };
 function setQaUnlock(on) {
   ROSTER.testMode = !!on;
+  if (on && typeof qaExposeFallen === "function") qaExposeFallen(); // 타락한 은숙을 캐릭터 목록에
   try {
     localStorage.removeItem("battlelab.qa");
   } catch (e) {}
@@ -2460,12 +2461,14 @@ function onHiddenQaTap(button) {
   return true;
 }
 function isRecruited(k) {
+  // QA 모드: 히든(타락한 은숙·윤곤) 포함 모든 캐릭터 영입된 것으로 취급 (저장 데이터는 안 바꿈)
+  if (ROSTER.testMode && k && (LOBBY_ORDER.includes(k) || k === "fallen_support" || k === "yungon")) return true;
   if(k==="yungon"&&typeof seasonData!=="undefined"&&seasonData.eodalClaimed===true)return true;
   return typeof singleSave !== "undefined" ? singleSave.recruited.includes(k) : ROSTER.unlocked.includes(k);
 }
 function canPlay(k) {
-  if (!k) return false; if(k==="yungon") return isRecruited(k);
-  return k === "fallen_support" ? isRecruited(k) : ROSTER.testMode || isRecruited(k);
+  if (!k) return false; if (ROSTER.testMode) return true; if(k==="yungon") return isRecruited(k);
+  return k === "fallen_support" ? isRecruited(k) : isRecruited(k);
 }
 </script>
 <script>/* js/data/skins.js */
@@ -14193,9 +14196,9 @@ function showSecretRecruit(done){
   secretOK.onclick=()=>{if(singleRun!==R)return;secretPanel.hidden=true;secretView="";secretViewRun=null;secretOK.hidden=true;secretOK.onclick=null;done();};
 }
 function qaExposeFallen(){
-  if(!singleSave.recruited.includes("fallen_support"))return;
+  if(!singleSave.recruited.includes("fallen_support")&&!ROSTER.testMode)return;
   if(!LOBBY_ORDER.includes("fallen_support")){LOBBY_ORDER.push("fallen_support");lobbyReady=false;}
-  ROSTER.unlocked=singleSave.recruited.slice();
+  if(singleSave.recruited.includes("fallen_support"))ROSTER.unlocked=singleSave.recruited.slice();
   const sel=document.querySelector("#character");if(!sel.querySelector('option[value="fallen_support"]')){const o=document.createElement("option");o.value="fallen_support";o.textContent=DISPLAY_NAMES.fallen_support;sel.append(o);}
 }
 if(singleSave.recruited.includes("fallen_support")&&!singleSave.achievements?.friendBetrayal){singleSave.achievements={...(singleSave.achievements||{}),friendBetrayal:true};singleSave.secretEunsuk=true;writeSingleSave();}
