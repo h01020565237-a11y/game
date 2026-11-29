@@ -1721,6 +1721,9 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
 #skinPanel .skin-item b { font-size: 14px; }
 #skinPanel .skin-item small { font-size: 11px; color: #a9c4ff; min-height: 1.3em; }
 #skinPanel .skin-item .btn { min-width: 0; width: 100%; font-size: 14px; padding: 6px; }
+/* 스킨 카드의 장착 버튼: 로비 큰 진행 버튼(btn-cta) 크기 대신 옆 "장착 중" 버튼과 같은 크기 (색만 금색 유지) */
+#skinPanel .skin-item .btn-cta { height: auto; border: 2px solid transparent; gap: 0; color: #3b2700; box-shadow: 0 3px 0 var(--bl-gold-edge), 0 0 0 2px #fff6 inset; animation: none; }
+#skinPanel .skin-item .btn-cta::after { inset: -4px; }
 #skinPanel .skin-qa { color: #ffd23f; font-size: 12px; }
 #skinPanel .skin-note { margin: 0; color: #a9c4ff; font-size: 12px; }
 </style>
