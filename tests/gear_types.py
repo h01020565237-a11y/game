@@ -32,6 +32,8 @@ RUN = r"""async () => {
   ok('레이드 장비 유지', gearType(B('g5')) === 'raid');
   ok('강화 단계·부가 옵션 유지', B('g3').lv === 6 && B('g3').options[0].key === 'def' && B('g1').options[0].value === .04);
   ok('장착 상태 유지', seasonData.equip.octo[0] === 'g1' && seasonData.equip.octo[1] === 'g3' && seasonData.equip.suit[2] === 'g4');
+  ok('개편 전 장비 표시 gv=1', ['g1','g2','g3','g4','g5'].every((id) => B(id).gv === 1));
+  ok('개편 전 전용 무기 기본 능력치 100% (전설 +3 = 20.7%)', Math.abs(seasonItemStats(B('g1')).atk - .207) < 1e-9, seasonItemStats(B('g1')).atk);
   const bk = JSON.stringify(seasonData); const re = JSON.parse(bk);
   ok('백업 문자열 왕복 동일', JSON.stringify(re) === bk);
 
@@ -97,12 +99,16 @@ RUN = r"""async () => {
   seasonUnequip(other); const st0 = seasonData.stones; ok('분해', seasonDismantle(other) && seasonData.stones > st0 && !seasonFind(other.id));
   // 6) 이름 표시
   ok('이름: 공용엔 전용 표시 없음', !seasonName(common).includes('전용') && seasonName(own).includes('상훈 전용'), seasonName(common) + ' | ' + seasonName(own) + ' | ' + seasonName(cw));
+  // 개편 전 무기: 강화·장착 변경 후에도 gv 1 유지
+  for (let i = 0; i < 60 && B('g1').lv < 4; i++) seasonUpgrade(B('g1')); seasonUnequip(B('g1')); seasonEquip(B('g1'), 'octo');
+  ok('개편 전 무기 강화·재장착 후 gv 1', B('g1').gv === 1 && B('g1').lv >= 4, 'lv ' + B('g1').lv);
   seasonWrite();
   return out;
 }"""
 
-RELOAD = r"""() => { if (!seasonFind('g1')) return ['missing:' + seasonData.bag.map((x) => x.id).slice(0, 8).join(','), -1, -2]; const v = JSON.parse(localStorage.getItem(SEASON_KEY)); const cw = v.bag.filter((x) => x.slot === 0 && !x.weaponChar && x.gv === 2).length;
-  return [v.bag.find((x) => x.id === 'g1').unique.slot, seasonData.bag.filter((x) => x.slot === 0 && x.gv === 2 && !x.weaponChar).length, cw]; }"""
+RELOAD = r"""() => { if (!seasonFind('g1')) return ['missing:' + seasonData.bag.map((x) => x.id).slice(0, 8).join(','), -1, -2, 0];
+  const g1 = seasonFind('g1'); const legacyOk = g1.gv === 1 && g1.lv >= 4 && Math.abs(seasonItemStats(g1).atk - .18 * (1 + g1.lv * .05)) < 1e-9; const v = JSON.parse(localStorage.getItem(SEASON_KEY)); const cw = v.bag.filter((x) => x.slot === 0 && !x.weaponChar && x.gv === 2).length;
+  return [v.bag.find((x) => x.id === 'g1').unique.slot, seasonData.bag.filter((x) => x.slot === 0 && x.gv === 2 && !x.weaponChar).length, cw, legacyOk]; }"""
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path='/usr/bin/google-chrome')
@@ -113,7 +119,8 @@ with sync_playwright() as pw:
     pg.evaluate("() => { closeTitle(); }")
     res = pg.evaluate(RUN)
     pg.reload(); pg.wait_for_timeout(2500)
-    g1, common_after, common_saved = pg.evaluate(RELOAD)
+    g1, common_after, common_saved, legacy_ok = pg.evaluate(RELOAD)
+    res.append(['재접속·강화 후에도 개편 전 무기 100% (신규 전용으로 안 바뀜)', legacy_ok, ''])
     res.append(['재접속 후 고유 옵션 동일', g1 == 'q', g1])
     res.append(['재접속 후 공용 무기가 전용으로 바뀌지 않음', common_after == common_saved and common_after > 0, f'{common_after}/{common_saved}'])
     res.append(['페이지 오류 없음', not errs, '; '.join(errs[:2])])

@@ -14491,7 +14491,7 @@ const strategyOpenMode=openModePanel;openModePanel=function(){strategyOpenMode()
 const SEASON_KEY='battlelab.season2.gear.v1', SG_SLOTS=['무기','방어구','신발','장신구'], SG_ICONS=['⚔','🛡','👟','◈'], SG_GRADES=['일반','고급','희귀','영웅','전설','레이드'], SG_COLORS=['#c0c8d5','#68d18b','#68b2ff','#bd91ff','#ffcf69','#ff797c'], SG_MAIN=['atk','hp','speed','cdr'], SG_STAT={atk:'공격력',hp:'최대 체력',speed:'이동속도',cdr:'쿨타임 감소',crit:'치명타 확률',def:'피해 감소',reload:'공격 충전 속도',ult:'궁극기 충전량'}, SG_BASE=[[3,5,2,2],[6,10,3,4],[10,15,4,6],[15,20,6,8],[18,23,8,10],[25,30,10,12]], SG_RAID_NAMES=['지찬의 황금 닭다리','지찬의 후드티','지찬의 슬리퍼','지찬의 알람시계'];
 function seasonRead(){try{const v=JSON.parse(localStorage.getItem(SEASON_KEY)||'null');if(v&&Array.isArray(v.bag)&&v.equip&&v.best){if(typeof weaponUniqueFixData==='function')weaponUniqueFixData(v);return v;}}catch{}return {gold:0,stones:0,mats:0,shards:0,seq:0,bag:[],equip:{},best:{}};}
 let seasonData=seasonRead(),sgChar='suit',sgSlot=0,sgSelected=null,sgView='bag',sgNotice='',sgRosterPage=0,sgBagPage=0;
-for(const it of seasonData.bag){seasonMilestones(it);if(it.slot===0&&!it.weaponChar&&!it.gv){it.weaponChar=seasonOwner(it.id)||'suit';}if(typeof weaponUniqueEnsure==='function')weaponUniqueEnsure(it);}seasonWrite();
+for(const it of seasonData.bag){seasonMilestones(it);if(it.slot===0&&!it.weaponChar&&!it.gv){it.weaponChar=seasonOwner(it.id)||'suit';}it.gv??=1;if(typeof weaponUniqueEnsure==='function')weaponUniqueEnsure(it);}seasonWrite();
 function gearNewSync(){const bag=seasonData.bag||[],any=bag.some(x=>x.isNew===true);el("modeGear")?.classList.toggle("gear-has-new",any);el("eoLobbyBtn")?.classList.toggle("gear-has-new",any);el("sgBag")?.classList.toggle("gear-new",any);}
 function gearSeen(it){if(!it?.isNew)return;it.isNew=false;if(!seasonWrite())it.isNew=true;}
 function seasonWrite(){try{localStorage.setItem(SEASON_KEY,JSON.stringify(seasonData));gearNewSync();return true;}catch{return false;}}
@@ -14501,13 +14501,15 @@ function seasonDifficulty(w){return w<=5?[[.60,.70],[.65,.75],[.72,.80],[.80,.85
 const SEASON_GRADE_WEIGHTS=[[10,[60,30,9,.9,.1]],[15,[45,35,17,2.5,.5]],[20,[30,38,26,5,1]],[30,[20,35,35,8,2]],[40,[12,28,40,15,5]],[1e9,[5,20,40,25,10]]];
 function seasonGrade(w,r=Math.random()){const weights=SEASON_GRADE_WEIGHTS.find(([lim])=>w<lim)[1];let sum=0;for(let i=0;i<weights.length;i++){sum+=weights[i];if(r*100<sum)return i;}return 4;}
 // ===== 장비 유형 (2026-11-29 개편): 일반(공용) 75% · 전용 25% · 레이드(제작, 기존 유지) =====
-// 전용 여부 = it.weaponChar (이름은 예전 그대로, 이제 4부위 모두 사용). 없으면 공용. it.gv=2 는 개편 후 생성 장비
+// 전용 여부 = it.weaponChar (이름은 예전 그대로, 이제 4부위 모두 사용). 없으면 공용
+// it.gv: 1 = 개편 전 장비(불러올 때 표시, 다시 바뀌지 않음), 2 = 개편 후 생성 장비. 강화·장착·이전 때 그대로 보존
 // 전용 캐릭터: 11명 균등 (히든 포함, 영입 여부·현재 캐릭터 가중치 없음). 전용 기본 능력치 ×1.1 (레이드 제외)
 const GEAR_EXCL_RATE=.25, GEAR_EXCL_MUL=1.1, GEAR_CHARS=['suit','summoner','support','runner','octo','stripe','bear','soccer','fallen_support','gyeongchan','yungon'];
 function gearRollOwner(roll=Math.random){return roll()<GEAR_EXCL_RATE?GEAR_CHARS[Math.min(GEAR_CHARS.length-1,Math.floor(roll()*GEAR_CHARS.length))]:null;}
 function gearType(it){return it?.grade===5?'raid':it?.weaponChar?'excl':'common';}
 function gearCanEquip(it,ch){return !!it&&(!it.weaponChar||it.weaponChar===ch);}
-function gearMainMul(it){return it?.weaponChar&&it.grade<5?GEAR_EXCL_MUL:1;}
+// ×1.1 은 개편 후(gv≥2) 전용만. 개편 전 전용 무기(gv:1)는 100% 유지 (2026-11-29 기획: 예전 획득 확률이 높았음)
+function gearMainMul(it){return it?.weaponChar&&it.grade<5&&(it.gv||1)>=2?GEAR_EXCL_MUL:1;}
 function seasonWeaponPool(){return LOBBY_ORDER.filter(k=>!["fallen_support","yungon"].includes(k)||isRecruited(k));}
 function seasonWeaponChar(ch,roll=Math.random){const pool=seasonWeaponPool(),other=pool.filter(k=>k!==ch);if(pool.includes(ch)&&(roll()<.30||!other.length))return ch;return other[Math.min(other.length-1,Math.floor(roll()*other.length))]||ch||'suit';}
 function seasonItem(slot,grade,owner,roll=Math.random){if(owner===undefined)owner=grade===5?null:gearRollOwner(roll);const pool=['crit','def','reload','ult'];let options=[];if(grade===5){options=[{key:pool[slot],value:[.10,.08,.10,.20][slot]}];}else{for(let i=0;i<Math.max(0,grade-1);i++){let k=pool.splice(Math.floor(Math.random()*pool.length),1)[0];options.push({key:k,value:Math.round((1+grade*.5+Math.random()*2))*0.01});}}const it={id:'g'+(++seasonData.seq),slot,grade,lv:0,options,isNew:true,gv:2,...(owner?{weaponChar:owner}:{})};if(typeof weaponUniqueEnsure==='function')weaponUniqueEnsure(it);return it;}
@@ -14538,7 +14540,7 @@ function gearSortRank(it,ch){return it.weaponChar===ch?2:it.weaponChar?0:1;}
 function gearTypeLabel(it,short){const t=gearType(it);return t==='raid'?'레이드':t==='excl'?(DISPLAY_NAMES[it.weaponChar]||it.weaponChar)+(short?'':' 전용'):'공용';}
 function gearExclFace(it,cls){if(!it?.weaponChar)return null;const src=lobbyArt[it.weaponChar]?.face?.src;if(!src)return null;const im=document.createElement('img');im.className=cls;im.src=src;im.alt=DISPLAY_NAMES[it.weaponChar]||'';return im;}
 // 상세 화면 유형 표시: 공용 / ○○ 전용 (초상화·기본 능력치 +10%·고유 옵션) / 레이드
-function gearTypeTag(it){const t=gearType(it),d=document.createElement('div');d.className='sgTypeTag sgType-'+t;const face=gearExclFace(it,'sgTypeFace');if(face)d.append(face);const b=document.createElement('b');b.textContent=t==='raid'?'레이드 장비':t==='excl'?(DISPLAY_NAMES[it.weaponChar]||it.weaponChar)+' 전용 장비':'공용 장비';const sm=document.createElement('small');sm.textContent=t==='raid'?'레이드 제작 장비':t==='excl'?'기본 능력치 +10% · '+(it.slot===0?'고유 옵션 포함':'고유 옵션은 추후 추가'):'모든 캐릭터 착용 가능';const col=document.createElement('span');col.className='sgTypeText';col.append(b,sm);d.append(col);return d;}
+function gearTypeTag(it){const t=gearType(it),d=document.createElement('div');d.className='sgTypeTag sgType-'+t;const face=gearExclFace(it,'sgTypeFace');if(face)d.append(face);const b=document.createElement('b');b.textContent=t==='raid'?'레이드 장비':t==='excl'?(DISPLAY_NAMES[it.weaponChar]||it.weaponChar)+' 전용 장비':'공용 장비';const sm=document.createElement('small');sm.textContent=t==='raid'?'레이드 제작 장비':t==='excl'?(gearMainMul(it)>1?'기본 능력치 +10% · ':'개편 전 장비 · ')+(it.slot===0?'고유 옵션 포함':'고유 옵션은 추후 추가'):'모든 캐릭터 착용 가능';const col=document.createElement('span');col.className='sgTypeText';col.append(b,sm);d.append(col);return d;}
 function sgPct(v){return +(v*100).toFixed(1)+'%';}
 function sgButton(label,fn,disabled=false){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.onclick=fn;return b;}
 function sgAct(fn,ok,fail){sgNotice=fn()?ok:fail;sgRender();}
