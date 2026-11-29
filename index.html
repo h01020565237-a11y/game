@@ -15134,7 +15134,7 @@ for (const u of ACHV_SKINS) { const d = SKINS[u.char]?.[u.skin]; if (d) d.unlock
         tb.textContent = a.name; ts.textContent = a.goal > 1 ? (a.id === "octo_raid5000" ? "최고 " : "최고 ") + cur.toLocaleString() + " / " + a.goal.toLocaleString() : (done ? "달성" : "미달성");
         t.append(tb, ts);
         const bt = document.createElement("button"); bt.type = "button";
-        if (got) { bt.className = "btn btn-ghost"; bt.textContent = "수령 완료 ✓"; bt.disabled = true; }
+        if (got) { bt.className = "btn btn-ghost"; bt.textContent = "수령 완료"; bt.disabled = true; }
         else if (done && !achvQa()) { bt.className = "btn btn-cta"; bt.textContent = "보상 받기"; bt.onclick = () => open(id); }
         else { bt.className = "btn btn-ghost"; bt.textContent = done ? "QA 모드 수령 불가" : "미달성"; bt.disabled = true; }
         const rw = document.createElement("span"); rw.className = "achv-reward" + (got ? " got" : done ? " ready" : "");
