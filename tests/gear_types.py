@@ -65,7 +65,7 @@ RUN = r"""async () => {
   for (let i = 0; i < 4000; i++) { const it = seasonItem(Math.floor(Math.random() * 4), 2); eN++; if (it.weaponChar) eX++; }
   ok('어달밤 생성 경로(seasonItem 기본): 전용 25%', Math.abs(eX / eN - .25) < .02, (eX / eN * 100).toFixed(1) + '%');
   let aN = 0, aX = 0, aO = 0;
-  for (let i = 0; i < 8000; i++) { const r = achvRollChest(); if (r.kind === 'gear') { aN++; if (r.item.weaponChar) { aX++; if (r.item.weaponChar === 'octo') aO++; } } }
+  for (let i = 0; i < 40000; i++) { const r = achvRollChest(); if (r.kind === 'gear') { aN++; if (r.item.weaponChar) { aX++; if (r.item.weaponChar === 'octo') aO++; } } }
   ok('업적 보물상자: 전용 25%, 상훈 고정 없음', Math.abs(aX / aN - .25) < .025 && aO / aX < .2, (aX / aN * 100).toFixed(1) + '% · octo ' + (aO / aX * 100).toFixed(1) + '%');
   seasonData.shards = 1000; seasonData.mats = 1000; seasonData.gold = 1e6;
   const crafted = [0, 1, 2, 3].map((s) => { sgChar = 'octo'; return seasonCraft(s); });
