@@ -3120,7 +3120,7 @@ const ENDLESS_BOSSES = {
   // 백곰 연속 점프: 2번째부터 예고 0.85초(30% 이하 0.75초) = 이동속도 150 기준 착지 원(반지름 110) 밖으로 나갈 수 있는 시간. 예전 공통값 0.45/0.315초는 피할 수 없었음 (2026-11-29)
   // 착지 피해 220 → 150, 2번째 점프부터 ×0.75 (2026-11-29, 의견: 2~3번 맞으면 죽음. W30 기준 한 번에 최대 HP 약 60% → 약 40%)
   bear: { name: "분노의 거대 백곰", tune: { dmg: 1 },
-    basic: [{ k: "slam", dmg: 150, chainDmg: 0.75, radius: 100, jump: true, times: 2, chainTele: 0.85, chainTeleEnr: 0.75, ph: { 1: { times: 3 }, 2: { times: 4 } } }, { k: "charge", dmg: 240, dist: 360, rest: 1.4 }, { k: "heal", amount: 0.08, dur: 2.5 }],
+    basic: [{ k: "slam", dmg: 150, chainDmg: 0.75, radius: 100, jump: true, times: 2, chainTele: 0.85, chainTeleEnr: 0.75, ph: { 1: { times: 3 }, 2: { times: 4 } } }, { k: "charge", dmg: 240, dist: 360, speed: 420, rest: 1.4 }, { k: "heal", amount: 0.08, dur: 2.5 }], // 돌진 속도 540→420 (2026-11-29 기획 확정, 복서·기섭 보스는 540)
     ult: [{ k: "shock", dmg: 260, radius: 150, waveDmg: 160, waves: 2, max: 460, speed: 300, width: 30, gaps: 3, ph: { 2: { waves: 3 } } }], adds: ["tank"] },
 };
 
@@ -5327,6 +5327,7 @@ function makeEnemy(kind, at, opts = {}) {
     specialT: 1 + Math.random() * 2, owner: null, summoner: opts.summoner || null, pk: base.pk,
   });
   if(R.story&&!R.raid){a.hp*=.75;a.max*=.75;a.spd*=.90;if(R.id==="gyeongsu"){a.hp*=.80;a.max*=.80;a.spd*=.90;}}
+  if (kind === "mobile") a.spd = Math.min(a.spd, 140 / 150); // 기동형 이동속도 상한 140 (플레이어 150보다 느리게, 2026-11-29 기획 확정). 순간 돌진은 그대로
   a.waveAI = waveMobDifficulty(R); if(CURSE_DEFS[kind]) a.curseKind=kind;
   if(a.waveAI?.flank && (kind==="melee"||kind==="mobile") && Math.random()<.4) a.flankSide=Math.random()<.5?-1:1;
   if (kind === "assassin") a.stealth = 99;
@@ -5686,6 +5687,8 @@ function updateHazards(dt) {
 // ----- 보스 -----
 function spawnEndlessBoss() {
   const R = singleRun, sc = waveScale(R.wave);
+  // 보스 공격력 성장: W10부터 웨이브당 ×1.07 → ×1.05 (2026-11-29 기획 확정. 일반 적은 makeEnemy 에서 ×1.06). 스토리·레이드는 그대로
+  if (R.endless && !R.story && !R.raid && R.wave >= 10) sc.atk *= Math.pow(1.05 / 1.07, R.wave - 9);
   peekEndlessBoss(); // 일반 8명, 해금 후 W20부터 히든 포함 9명 무작위 순환
   const id = R.bossCycle.shift(), B = BOSS_BASE;
   let q = null;
@@ -5856,7 +5859,7 @@ function fireBossPat(a) {
       sfx("hammer", a);
       break;
     case "charge":
-      a.charge = { vx: Math.cos(ang), vy: Math.sin(ang), speed: 540, left: P.dist, dmg: P.dmg * m, hit: false, rest: P.rest };
+      a.charge = { vx: Math.cos(ang), vy: Math.sin(ang), speed: P.speed || 540, left: P.dist, dmg: P.dmg * m, hit: false, rest: P.rest };
       sfx("dash", a);
       break;
     case "cone":
@@ -14020,7 +14023,7 @@ SKILL_IMPL.fallen_support={
     fx.push({...at,t:.55,dur:.55,fallenWindup:S.radius});
     caster.fallenCast={run,wave:run?.wave,phase:run?.phase,at,S,t:.55};return true;}
 };
-ENDLESS_BOSSES.fallen_support={name:"배신의 기억",tune:{dmg:1},basic:[{k:"slam",dmg:240,radius:125,rest:1.4},{k:"barrage",n:3,dmg:160,slow:1.5},{k:"zone",radius:100,dmg:65,dur:3}],ult:[{k:"ring",n:16,dmg:110,waves:3,spin:true},{k:"slam",dmg:420,radius:190}],adds:["melee","mobile"]};
+ENDLESS_BOSSES.fallen_support={name:"배신의 기억",tune:{dmg:1},basic:[{k:"slam",dmg:240,radius:125,rest:1.4},{k:"barrage",n:3,dmg:160,slow:1.5},{k:"zone",radius:100,dmg:65,dur:3}],ult:[{k:"ring",n:16,dmg:110,waves:3,spin:true},{k:"slam",dmg:300,radius:190}],adds:["melee","mobile"]}; // 궁극기 내려찍기 420→300 (2026-11-29 기획 확정: 전설 풀강+카드면 한 방에 죽지 않게)
 const qaSvgIcon=(symbol,color)=>"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><defs><radialGradient id="g"><stop stop-color="${color}"/><stop offset="1" stop-color="#18234a"/></radialGradient></defs><circle cx="48" cy="48" r="45" fill="url(#g)" stroke="#d6edff" stroke-width="3"/><text x="48" y="64" font-size="49" text-anchor="middle" fill="white">${symbol}</text></svg>`);
 // Transparent glyphs: the HUD itself supplies the single button frame.
 const hgIcon = (body) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`);
