@@ -73,16 +73,37 @@ with sync_playwright() as pw:
     r = case("""() => { const es = []; for (let i = 0; i < 6; i++) { const v = i / 6 * Math.PI * 2; es.push(__mk(Math.cos(v) * 80, Math.sin(v) * 80, 'melee', { hp: 1e6 })); }
       const boss = __mk(0, 100); boss.bossId = 'octo';
       p.ult = 1; p.ultT = 0; castSkill('r'); __run(2.8); const bx = [boss.x, boss.y]; boss.stun = 5; for (let i = 0; i < 60 && p.punchRush; i++) update(1/60); const bossMoved = Math.hypot(boss.x - bx[0], boss.y - bx[1]); __run(0.3);
-      const per = {}; for (const l of __log) per[l[0]] = (per[l[0]] || 0) + 1; const fin = __log.filter((l) => l[1] === SKILL_DATA.suit.r.finish).length;
-      return { per, fin, n: __log.length, bossMoved, pushed: Math.hypot(es[0].x - p.x, es[0].y - p.y), rush: !!p.punchRush, ult: p.ult }; }""")
+      const per = {}; for (const l of __log) per[l[0]] = (per[l[0]] || 0) + 1; const R = SKILL_DATA.suit.r, fin = __log.filter((l) => l[1] === R.finish || l[1] === R.finishSide).length, tot = {}; for (const l of __log) tot[l[0]] = (tot[l[0]] || 0) + l[1];
+      return { per, fin, tot: Object.values(tot).sort((a, b) => b - a), n: __log.length, bossMoved, pushed: Math.hypot(es[0].x - p.x, es[0].y - p.y), rush: !!p.punchRush, ult: p.ult }; }""")
     ok('R: 360° 전원 24타씩', len(r['per']) == 7 and all(v == 24 for v in r['per'].values()), r)
     ok('R: 마지막 1타 피니시 (대상마다 1회)', r['fin'] == 7, r)
+    ok('R: 주 대상 총 1768 (≈기존 1760), 주변 총 884 (≈기존 880, 50%)', r['tot'][0] == 1768 and all(t == 884 for t in r['tot'][1:]) and len(r['tot']) == 7, r['tot'])
     ok('R: 피니시 넉백, 보스 면역', r['bossMoved'] < 1 and r['pushed'] > 85, r)
     ok('R: 3초 뒤 종료, 사용 중 충전 없음', not r['rush'] and r['ult'] == 0, r)
     r = case("""() => { for (let i = 0; i < 10; i++) { const v = i / 10 * Math.PI * 2; __mk(Math.cos(v) * 90, Math.sin(v) * 90); } p.ult = 1; p.ultT = 0; castSkill('r'); __run(0.02); return __log.length; }""")
     ok('R: 한 타에 최대 8명', r == 8, r)
     spd = pg.evaluate("() => { p.punchRush = { t: 1, S: SKILL_DATA.suit.r }; const v = typeof moveSpeed === 'function' ? moveSpeed(p) : null; p.punchRush = null; return v; }")
     ok('R: 시전 중 이동 가능 (이동 속도 > 0)', spd is None or spd > 0, spd)
+    # 동기 전용 방어구·신발·장신구 (전설 / 영웅 배율)
+    g = pg.evaluate("""() => { ROSTER.testMode = false; singleSave.recruited = [...new Set([...singleSave.recruited, 'suit'])];
+      const mk = (slot, grade) => { const it = seasonItem(slot, grade, 'suit'); seasonData.bag.push(it); seasonEquip(it, 'suit'); return it; };
+      const a = mk(1, 4), s2 = mk(2, 4), c = mk(3, 3); weaponUniqueApply(); const run = { ...gearUniqueRun };
+      const info = [a, s2, c].map((x) => weaponUniqueLine(x));
+      // 회피 → 2초 효과, 중첩 없이 갱신
+      p.punchRush = null; p.shadowT = 0; p.dodgeGuardT = 0; p.dodgeHasteT = 0; god = false; p.hp = p.max = 1e9; const e = __mk(50, 0);
+      Math.random = () => 0; hit(e, p, 100); const t1 = [p.dodgeGuardT, p.dodgeHasteT]; __run(1); hit(e, p, 100); const t2 = [p.dodgeGuardT, p.dodgeHasteT];
+      Math.random = () => 0.99; const hp0 = p.hp; hit(e, p, 1000); const taken = Math.round(hp0 - p.hp); __run(2.1); const hp1 = p.hp; hit(e, p, 1000); const taken2 = Math.round(hp1 - p.hp); god = true;
+      p.skcd.e = 0; castSkill('e'); const shadow = p.shadowT;
+      for (const it of [a, s2, c]) { seasonUnequip(it); } weaponUniqueApply(); const off = { ...gearUniqueRun };
+      return { run, info, t1, t2, taken, taken2, shadow, off }; }""")
+    ok('전용 방어구·신발·장신구 옵션 값 (전설 8%·10%, 영웅 장신구 0.5×0.75초)', abs(g['run']['dodgeGuard'] - .08) < 1e-9 and abs(g['run']['dodgeHaste'] - .10) < 1e-9 and abs(g['run']['shadowDur'] - .375) < 1e-9, g)
+    ok('회피 후 2초 효과, 다시 회피하면 중첩 없이 2초로 갱신', g['t1'] == [2, 2] and g['t2'] == [2, 2], g)
+    ok('회피 후 받는 피해 -8%, 2초 뒤 원래대로', g['taken'] < g['taken2'] and abs(g['taken'] / g['taken2'] - 0.92) < 0.01, g)
+    ok('섀도 복싱 지속 4 + 0.375초', abs(g['shadow'] - 4.375) < 1e-6, g)
+    ok('장착 해제하면 효과 없음', g['off'] == {}, g)
+    ok('상세 표시 문구', all(g['info']), g['info'])
+    wu = pg.evaluate("() => { const it = seasonItem(0, 4, 'suit'); it.unique = { slot: 'e' }; return weaponUniqueInfo(it).effect; }")
+    ok('전용 무기 E 옵션: 잔상 35% → 45% (전설)', '45%' in wu, wu)
     ok('에러 없음', not errs, errs[:3])
     b.close()
 print('ALL PASS' if not fails else f'{fails} FAIL')

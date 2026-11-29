@@ -2527,7 +2527,7 @@ const SKILL_DATA = {
     // 2026-11-29 리워크: 회피·연타·중거리 견제형 복서 (Q 충격파 관통 / E 섀도 복싱 강화 / R 360° 뎀프시롤)
     q: { name: "충격파 스트레이트", cd: 6, dmg: 500, range: 330, pierce: 3, falloff: [1, 0.8, 0.6], speed: 900, width: 26, aim: "dir", preview: "line", text: "주먹에서 충격파 발사. 최대 {pierce}명 관통, {dmg} 피해 (대상별 100%/80%/60%). 장애물에 막힘" },
     e: { name: "섀도 복싱", cd: 12, dur: 4, ghost: 0.35, rangeUp: 0.6, dodgeUp: 0.10, aim: "none", text: "{dur}초 동안 맨손 기본 공격 사거리 +{rangeUp%}, 잔상이 {ghost%} 피해로 한 번 더 타격. 직접 공격 회피 +{dodgeUp%}p (주운 무기에는 미적용)" },
-    r: { name: "뎀프시롤", dur: 3, tick: 0.125, hits: 24, dmg: 68, finish: 204, radius: 120, maxTargets: 8, push: 70, dodge: 0.40, moveMul: 0.85, aim: "none", text: "{dur}초 동안 이동하며 주변 360°에 {hits}연타 (타격당 {dmg}). 마지막 피니시 훅 {finish} 피해와 넉백 (보스 면역). 직접 공격 회피율 {dodge%}" },
+    r: { name: "뎀프시롤", dur: 3, tick: 0.125, hits: 24, dmg: 68, finish: 204, dmgSide: 34, finishSide: 102, radius: 120, maxTargets: 8, push: 70, dodge: 0.40, moveMul: 0.85, aim: "none", text: "{dur}초 동안 이동하며 주변 360°에 {hits}연타. 주 대상(가장 가까운 적) 타격당 {dmg}, 주변 {dmgSide}. 마지막 피니시 훅 {finish} (주변 {finishSide}) 피해와 넉백 (보스 면역). 직접 공격 회피율 {dodge%}" },
     passive: { name: "위빙", dodge: .12, mult: 1, refund: 0.5, icd: 1, text: "직접 공격을 {dodge%} 확률로 회피. 회피하면 Q·E 남은 쿨타임 {refund}초 감소 (재발동 {icd}초). 지속 피해와 레이드 전멸기 제외" },
   },
   summoner: { // 현곤
@@ -3758,7 +3758,7 @@ function move(a, dx, dy, dt, stopOnImpact=false) {
   a.dir = (Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) + 8) % 8;
   a.frame = (a.frame + dt * 12) % 8;
   a._anim = true; // 이번 스텝에 걷기 프레임을 이미 넘김 (update 의 봇 애니메이션 중복 방지)
-  let s = 150 * (a === p && (pet || ultPets.length) ? SKILL_DATA.summoner.passive.speed : 1) * (a === p && p.punchRush ? SKILL_DATA.suit.r.moveMul : 1) * (a === p && a.run > 0 ? character === "runner" ? SKILL_DATA.runner.q.speed : SKILL_DATA.bear.q.speed : 1) * (a === p && a.heal > 0 ? SKILL_DATA.bear.e.moveMul : 1) * (a.slow > 0 ? 0.65 : a.bottleSlow > 0 ? .70 : (a!==p&&character==="yungon"&&p.ygGrill&&p.ygGrill.flight<=0&&p.ygGrill.t>0&&!bossControlImmune(a)&&dist(a,p.ygGrill)<=p.ygGrill.r+bodyR(a)? .85 : 1)) * (a === p && p.hyeGuardT > 0 ? 1.15 : 1) * (a.dash > 0 ? 4 : 1) * (hasGear(a, 0) ? 1.1 : 1) * (a.spd || 1) * (a===p&&character===GC_ID&&p.gcImmune>0 ? SKILL_DATA[GC_ID].r.speed : 1) * (a === p && p.stealth > 0 ? p.stealthSpd || 1 : 1) * dt;
+  let s = 150 * (a === p && (pet || ultPets.length) ? SKILL_DATA.summoner.passive.speed : 1) * (a === p && p.punchRush ? SKILL_DATA.suit.r.moveMul : 1) * (a === p && p.dodgeHasteT > 0 && gearUniqueRun.dodgeHaste ? 1 + gearUniqueRun.dodgeHaste : 1) * (a === p && a.run > 0 ? character === "runner" ? SKILL_DATA.runner.q.speed : SKILL_DATA.bear.q.speed : 1) * (a === p && a.heal > 0 ? SKILL_DATA.bear.e.moveMul : 1) * (a.slow > 0 ? 0.65 : a.bottleSlow > 0 ? .70 : (a!==p&&character==="yungon"&&p.ygGrill&&p.ygGrill.flight<=0&&p.ygGrill.t>0&&!bossControlImmune(a)&&dist(a,p.ygGrill)<=p.ygGrill.r+bodyR(a)? .85 : 1)) * (a === p && p.hyeGuardT > 0 ? 1.15 : 1) * (a.dash > 0 ? 4 : 1) * (hasGear(a, 0) ? 1.1 : 1) * (a.spd || 1) * (a===p&&character===GC_ID&&p.gcImmune>0 ? SKILL_DATA[GC_ID].r.speed : 1) * (a === p && p.stealth > 0 ? p.stealthSpd || 1 : 1) * dt;
   const bearCharge=a===p&&character==="bear"&&a.run>0&&!a.dash&&!a.tackle;
   const rehanCharge=a===p&&character==="soccer"&&!!a.rehanSlide;
   if(a===p&&(stopOnImpact||a.dash>0||a.tackle>0||rehanCharge||bearCharge)){
@@ -6379,9 +6379,12 @@ function hit(a, b, d, o = {}) {
   if (b === p && character === "suit" && a !== p && !o.dot && !o.noDodge && Math.random() < boxerDodgeChance()) {
     p.weave = .24; fx.push({x:p.x,y:p.y-35,t:.6,text:"위빙!",tcol:"#91dbff"});
     const P = SKILL_DATA.suit.passive;
+    if (gearUniqueRun.dodgeGuard) p.dodgeGuardT = 2; // 전용 방어구·신발: 중첩 없이 2초 갱신
+    if (gearUniqueRun.dodgeHaste) p.dodgeHasteT = 2;
     if (elapsed - (p.weaveRefundAt ?? -9) >= P.icd) { p.weaveRefundAt = elapsed; for (const k of ["q", "e"]) p.skcd[k] = Math.max(0, (p.skcd[k] || 0) - P.refund); }
     return;
   }
+  if (b === p && p.dodgeGuardT > 0 && gearUniqueRun.dodgeGuard) d *= 1 - gearUniqueRun.dodgeGuard; // 동기 전용 방어구
   const rawDamage=d;
   let crit = false;
   // 스킬·패시브 수치는 SKILL_DATA (js/data/skills.js)
@@ -6938,7 +6941,7 @@ const SKILL_IMPL = {
   suit: {
     q(S,t){if(p.punchRush)return false;const [x,y]=t?.dir||unitTo(t),ang=Math.atan2(y,x);faceVec(x,y);boxerPunch(ang,1,60);
       const sx=p.x+x*22,sy=p.y+y*22;(p.suitWaves??=[]).push({x:sx,y:sy,sx,sy,vx:x,vy:y,ang,left:S.range-22,S,hit:new Set(),age:0});shake(3);return true;},
-    e(S){p.shadowT=S.dur;fx.push({x:p.x,y:p.y,t:.45,ring:46,shock:true});return true;},
+    e(S){p.shadowT=S.dur+(gearUniqueRun.shadowDur||0);fx.push({x:p.x,y:p.y,t:.45,ring:46,shock:true});return true;},
     r(S){if(p.punchRush)return false;p.punchRush={t:S.dur,tick:0,ang:p.attackAng??0,S,count:0};p.suitWaves=[];return true;},
   },
   summoner: {
@@ -7147,7 +7150,7 @@ function updateSkills(dt) {
   const rate = (p.cdRate || 1)/(1-(p.seasonGear?.cdr||0));
   if (p.skcd) for (const k in p.skcd) p.skcd[k] = Math.max(0, p.skcd[k] - dt * rate); tentChargeSync();
   const wasDrunk=p.hyeGuardT>0;
-  for (const k of ["stealth", "weave", "guardT", "bearGuard", "hyeGuardT", "shadowT"]) p[k] = Math.max(0, (p[k] || 0) - dt);
+  for (const k of ["stealth", "weave", "guardT", "bearGuard", "hyeGuardT", "shadowT", "dodgeGuardT", "dodgeHasteT"]) p[k] = Math.max(0, (p[k] || 0) - dt);
   if(wasDrunk&&!p.hyeGuardT){p.ult=Math.min(1,p.ult+Math.min(.3,(p.drunkHits||0)*.03));p.drunkHits=0;}
   if (p.moveLock && (p.moveLock.t -= dt) <= 0) p.moveLock = null; // 이동형 스킬 방향 고정 끝 → 조이스틱대로
   if (!(p.stealth > 0)) p.ghost = null;
@@ -7179,8 +7182,9 @@ function updateSkills(dt) {
   if(p.punchRush){const U=p.punchRush,S=U.S;U.t-=dt;U.tick-=dt;
     if(p.stun>0){p.punchRush=null;}
     else while(U.tick<=0&&U.count<S.hits){U.tick+=S.tick;U.count++;const fin=U.count===S.hits,ang=U.ang=(U.ang+2.4)%(Math.PI*2);
-      const targets=boxerTargets(ang,S.radius,360).slice(0,S.maxTargets);
-      for(const b of targets){hit(p,b,fin?S.finish:S.dmg,{ult:true,raidSource:"r"});if(fin&&b.hp>0)knock(b,b.x-p.x,b.y-p.y,S.push);}
+      let targets=boxerTargets(ang,S.radius,360);if(U.main&&targets.includes(U.main))targets=[U.main,...targets.filter(b=>b!==U.main)];else U.main=targets[0]||null; // 주 대상: 처음 고른 적 유지 (죽거나 범위 밖이면 가장 가까운 적)
+      targets=targets.slice(0,S.maxTargets);
+      for(let i=0;i<targets.length;i++){const b=targets[i];hit(p,b,i===0?(fin?S.finish:S.dmg):(fin?S.finishSide:S.dmgSide),{ult:true,raidSource:"r"});if(fin&&b.hp>0)knock(b,b.x-p.x,b.y-p.y,S.push);}
       const face=((p.dir||0)*45-90)*Math.PI/180;U.face=face;boxerPunch(face+(U.count%2?.32:-.32),U.count%2,Math.min(S.radius,70));fx.push({x:p.x,y:p.y,t:.14,cone:true,ang,r:S.radius,half:.42});
       if(fin){shake(7);fx.push({x:p.x,y:p.y,t:.5,ring:S.radius,shock:true});fx.push({x:p.x,y:p.y-60,t:.9,text:"피니시!",tcol:"#ffcf76",big:true});}}
     if(p.punchRush&&(U.t<=0||U.count>=S.hits))p.punchRush=null;
@@ -7366,11 +7370,11 @@ const WEAPON_UNIQUE_SLOT_LABEL = { passive: "패시브 강화", q: "1번 스킬 
 // eff: 표시 이름 / mode: mul(배율 +v) · add(수치 +v) / fields: 바꿀 SKILL_DATA 필드 (target: 다른 슬롯 필드일 때)
 // hook: SKILL_DATA 밖 코드에서 wuOn() 으로 적용, base: 표시용 기본값 / unit: % · s(초) · x(배)
 const WEAPON_UNIQUE = {
-  suit: { // 동기 — 2026-11-29 스킬 리워크 반영 임시 연결 (고유 옵션 재설계 대기)
+  suit: { // 동기 — 2026-11-29 리워크 기획 확정 (전설 기준)
     passive: { eff: "회피 확률", mode: "add", fields: ["dodge"], v: 0.03, unit: "%" },
     q: { eff: "충격파 피해량", mode: "mul", fields: ["dmg"], v: 0.15 },
-    e: { eff: "맨손 사거리 증가량", mode: "mul", fields: ["rangeUp"], v: 0.15 },
-    r: { eff: "타격당 피해량", mode: "mul", fields: ["dmg", "finish"], v: 0.15 },
+    e: { eff: "잔상 추가 타격 피해율", mode: "add", fields: ["ghost"], v: 0.10, unit: "%" },
+    r: { eff: "타격당 피해량", mode: "mul", fields: ["dmg", "finish", "dmgSide", "finishSide"], v: 0.15 },
   },
 
   summoner: { // 현곤
@@ -7435,6 +7439,27 @@ const WEAPON_UNIQUE = {
   },
 };
 
+// ===== 전용 방어구(1)·신발(2)·장신구(3) 고유 옵션 (개편 후 전용 장비만, 부위마다 고정 1개) =====
+// 효과 = 전설 기준 × 등급 배율(WEAPON_UNIQUE_GRADE). 반복 발동 시 중첩 없이 지속시간만 갱신. 아직 없는 캐릭터는 "추후 추가"
+const GEAR_UNIQUE = {
+  suit: { // 동기 (2026-11-29 기획 확정)
+    1: { eff: "회피 성공 후 2초간 받는 피해 감소", key: "dodgeGuard", v: 0.08, unit: "%", dur: 2 },
+    2: { eff: "회피 성공 후 2초간 이동속도", key: "dodgeHaste", v: 0.10, unit: "%", dur: 2 },
+    3: { eff: "섀도 복싱 지속시간", key: "shadowDur", v: 0.5, unit: "s" },
+  },
+};
+const GEAR_UNIQUE_SLOT_LABEL = { 1: "전용 방어구 옵션", 2: "전용 신발 옵션", 3: "전용 장신구 옵션" };
+let gearUniqueRun = {}; // 이번 판: { dodgeGuard, dodgeHaste, shadowDur } (등급 배율 적용된 값)
+function gearUniqueDef(it) { return it && it.slot > 0 && it.weaponChar && it.grade < 5 ? GEAR_UNIQUE[it.weaponChar]?.[it.slot] || null : null; }
+function gearUniqueApply() {
+  gearUniqueRun = {};
+  if (!singleRun || typeof seasonData === "undefined") return;
+  for (const id of Object.values(seasonData.equip[character] || {})) {
+    const it = seasonFind(id), D = gearUniqueDef(it);
+    if (D && it.weaponChar === character) gearUniqueRun[D.key] = D.v * weaponUniqueGradeMul(it.grade);
+  }
+}
+
 // ----- 옵션 정하기 (장비 id → 결정적) -----
 function weaponUniqueHash(str) { // FNV-1a 32bit
   let h = 0x811c9dc5;
@@ -7473,6 +7498,9 @@ function wuValueText(D, base, f) {
 }
 // 표시용 정보 (장비 상세·획득·비교·스킬 설명)
 function weaponUniqueInfo(it) {
+  const G = gearUniqueDef(it);
+  if (G) { const f = weaponUniqueGradeMul(it.grade), v = G.v * f;
+    return { ch: it.weaponChar, slot: "gear" + it.slot, f, D: G, label: GEAR_UNIQUE_SLOT_LABEL[it.slot], skill: "", effect: G.eff + " " + (G.unit === "s" ? "+" + wuFmt(v) + "초" : "+" + wuFmt(v * 100) + "%"), note: "", icon: typeof SKILL_ICON_SRC !== "undefined" ? SKILL_ICON_SRC[it.weaponChar]?.passive || "" : "" }; }
   if (!it || it.slot !== 0 || !it.unique || !it.weaponChar) return null;
   const ch = it.weaponChar, slot = it.unique.slot, D = weaponUniqueDef(ch, slot);
   if (!D) return null;
@@ -7489,7 +7517,7 @@ function weaponUniqueInfo(it) {
 }
 function weaponUniqueLine(it) {
   const I = weaponUniqueInfo(it);
-  return I ? I.label + " – " + I.skill + " · " + I.effect : "";
+  return I ? I.label + (I.skill ? " – " + I.skill : "") + " · " + I.effect : "";
 }
 
 // ----- 전투 적용 -----
@@ -7510,6 +7538,7 @@ function wuOn(ch, slot) {
 // 판 시작 (startRound → seasonApplyGear 직후). 장비 능력치가 적용되는 모드(싱글 계열)에서만
 function weaponUniqueApply() {
   weaponUniqueRun = null;
+  gearUniqueApply();
   if (!singleRun) return;
   const it = weaponUniqueEquipped(character);
   if (!it) return;
@@ -11652,7 +11681,7 @@ function weaponUniqueBox(parent, it, opts = {}) {
       if (cur) {
         const c = document.createElement("small");
         c.className = "wu-cur";
-        c.textContent = "현재 무기: " + cur.label + " – " + cur.skill + " · " + cur.effect;
+        c.textContent = (it.slot === 0 ? "현재 무기: " : "현재 장비: ") + cur.label + " – " + cur.skill + " · " + cur.effect;
         txt.append(c);
       }
     }
@@ -12925,7 +12954,7 @@ function showBatchRewards(batch,kind){
  clearTimeout(lootRevealTimer);root.replaceChildren();root.hidden=false;root.style.setProperty("--loot-color","#ffd678");
  const panel=document.createElement("div");panel.className="loot-panel";const title=document.createElement("h3");title.textContent="보상 수령 결과";panel.append(title);
  const list=document.createElement("div");list.className="batch-loot-list";
- for(const it of batch.items){const row=document.createElement("div");row.className="batch-loot-item";row.style.color=SG_COLORS[it.grade];const icon=document.createElement("i");icon.innerHTML=sgArt(it.slot,it.grade);const name=document.createElement("span");name.textContent=seasonName(it);row.append(icon,name);if(it.slot===0&&typeof weaponUniqueShort==="function"){const u=document.createElement("small");u.className="wu-short";u.textContent=weaponUniqueShort(it);name.append(document.createElement("br"),u);}list.append(row);}
+ for(const it of batch.items){const row=document.createElement("div");row.className="batch-loot-item";row.style.color=SG_COLORS[it.grade];const icon=document.createElement("i");icon.innerHTML=sgArt(it.slot,it.grade);const name=document.createElement("span");name.textContent=seasonName(it);row.append(icon,name);if(typeof weaponUniqueShort==="function"&&weaponUniqueShort(it)){const u=document.createElement("small");u.className="wu-short";u.textContent=weaponUniqueShort(it);name.append(document.createElement("br"),u);}list.append(row);}
  if(kind==="raid"&&(batch.shards||batch.stones||batch.gold)){const row=document.createElement("div");row.className="batch-loot-item";if(batch.gold)row.append(raidGoldIcon(batch.gold));row.append(rankLootIcon("shard",batch.shards,"지찬의 냄새나는 조각"),rankLootIcon("stone",batch.stones,"강화석"));list.append(row);}
  panel.append(list);
  const note=document.createElement("div");note.className="loot-note";note.textContent=(kind==="wave"?"신규 장비 "+batch.items.length+"개 지급":(batch.gold?"골드 +"+batch.gold+" / ":"")+"조각 +"+batch.shards+" / 강화석 +"+batch.stones)+" · 수령 확인 "+batch.confirmed+"건"+(batch.errors.length?" · 미확인/실패 "+batch.errors.length+"건 (다시 확인해 주세요)":"");panel.append(note);
@@ -12984,7 +13013,7 @@ function showLootReveal(it,rank){
  const kind=rank===1?"gold":rank<=3?"silver":"bronze",chest=rankLootIcon(kind,1,"장비 상자");chest.querySelector(".rank-loot-count").remove();art.append(chest);
  const name=document.createElement("div");name.className="loot-name";name.textContent="상자 개봉 중…";const note=document.createElement("div");note.className="loot-note";note.textContent="장비 보관함에 지급 완료";
  const btn=document.createElement("button");btn.type="button";btn.className="btn btn-ghost";btn.textContent="건너뛰기";let revealed=false;
- const reveal=()=>{if(revealed)return;revealed=true;clearTimeout(lootRevealTimer);title.textContent="장비 획득!";art.className="loot-art loot-flash";const icon=document.createElement("i");icon.innerHTML=sgArt(it.slot,it.grade);art.replaceChildren(icon);name.textContent=seasonName(it);note.textContent=SG_GRADES[it.grade]+" · 신규 장비 N 표시";if(typeof weaponUniqueBox==="function"&&it.slot===0)weaponUniqueBox(panel,it,{loot:true,before:btn});btn.textContent="확인";try{sfx(it.grade>=3?"victory":"pickup");}catch(e){}};
+ const reveal=()=>{if(revealed)return;revealed=true;clearTimeout(lootRevealTimer);title.textContent="장비 획득!";art.className="loot-art loot-flash";const icon=document.createElement("i");icon.innerHTML=sgArt(it.slot,it.grade);art.replaceChildren(icon);name.textContent=seasonName(it);note.textContent=SG_GRADES[it.grade]+" · 신규 장비 N 표시";if(typeof weaponUniqueBox==="function")weaponUniqueBox(panel,it,{loot:true,before:btn});btn.textContent="확인";try{sfx(it.grade>=3?"victory":"pickup");}catch(e){}};
  btn.onclick=()=>{if(!revealed){reveal();return;}root.hidden=true;clearTimeout(lootRevealTimer);};
  panel.append(title,art,name,note,btn);root.append(panel);btn.focus();lootRevealTimer=setTimeout(reveal,matchMedia("(prefers-reduced-motion: reduce)").matches?0:700);
 }
@@ -14495,7 +14524,11 @@ for(const id of ['modeSingle','modeWave','raidEntry','modePvp'])el(id).onclick=(
 const strategyOpenMode=openModePanel;openModePanel=function(){strategyOpenMode();modePreview(modeChoice);};
 </script><script>
 const SEASON_KEY='battlelab.season2.gear.v1', SG_SLOTS=['무기','방어구','신발','장신구'], SG_ICONS=['⚔','🛡','👟','◈'], SG_GRADES=['일반','고급','희귀','영웅','전설','레이드'], SG_COLORS=['#c0c8d5','#68d18b','#68b2ff','#bd91ff','#ffcf69','#ff797c'], SG_MAIN=['atk','hp','speed','cdr'], SG_STAT={atk:'공격력',hp:'최대 체력',speed:'이동속도',cdr:'쿨타임 감소',crit:'치명타 확률',def:'피해 감소',reload:'공격 충전 속도',ult:'궁극기 충전량'}, SG_BASE=[[3,5,2,2],[6,10,3,4],[10,15,4,6],[15,20,6,8],[18,23,8,10],[25,30,10,12]], SG_RAID_NAMES=['지찬의 황금 닭다리','지찬의 후드티','지찬의 슬리퍼','지찬의 알람시계'];
-function seasonRead(){try{const v=JSON.parse(localStorage.getItem(SEASON_KEY)||'null');if(v&&Array.isArray(v.bag)&&v.equip&&v.best){if(typeof weaponUniqueFixData==='function')weaponUniqueFixData(v);return v;}}catch{}return {gold:0,stones:0,mats:0,shards:0,seq:0,bag:[],equip:{},best:{}};}
+// 장비 저장 읽기: 저장이 있는데 읽기·보정 중 오류가 나도 빈 저장으로 덮어쓰지 않음 (원본은 .bak 에 보관)
+function seasonRead(){let raw=null;try{raw=localStorage.getItem(SEASON_KEY);}catch{}let v=null;try{v=JSON.parse(raw||'null');}catch{}
+ if(v&&Array.isArray(v.bag)&&v.equip&&v.best){v.equip??={};v.best??={};try{if(typeof weaponUniqueFixData==='function')weaponUniqueFixData(v);}catch(e){console.error('weaponUniqueFixData',e);}return v;}
+ if(raw){try{if(!localStorage.getItem(SEASON_KEY+'.bak'))localStorage.setItem(SEASON_KEY+'.bak',raw);}catch{}}
+ return {gold:0,stones:0,mats:0,shards:0,seq:0,bag:[],equip:{},best:{}};}
 let seasonData=seasonRead(),sgChar='suit',sgSlot=0,sgSelected=null,sgView='bag',sgNotice='',sgRosterPage=0,sgBagPage=0;
 for(const it of seasonData.bag){seasonMilestones(it);if(it.slot===0&&!it.weaponChar&&!it.gv){it.weaponChar=seasonOwner(it.id)||'suit';}it.gv??=1;if(typeof weaponUniqueEnsure==='function')weaponUniqueEnsure(it);}seasonWrite();
 function gearNewSync(){const bag=seasonData.bag||[],any=bag.some(x=>x.isNew===true);el("modeGear")?.classList.toggle("gear-has-new",any);el("eoLobbyBtn")?.classList.toggle("gear-has-new",any);el("sgBag")?.classList.toggle("gear-new",any);}
@@ -14550,7 +14583,7 @@ function gearSortRank(it,ch){return it.weaponChar===ch?2:it.weaponChar?0:1;}
 function gearTypeLabel(it,short){const t=gearType(it);return t==='raid'?'레이드':t==='excl'?(DISPLAY_NAMES[it.weaponChar]||it.weaponChar)+(short?'':' 전용'):'공용';}
 function gearExclFace(it,cls){if(!it?.weaponChar)return null;const src=lobbyArt[it.weaponChar]?.face?.src;if(!src)return null;const im=document.createElement('img');im.className=cls;im.src=src;im.alt=DISPLAY_NAMES[it.weaponChar]||'';return im;}
 // 상세 화면 유형 표시: 공용 / ○○ 전용 (초상화·기본 능력치 +10%·고유 옵션) / 레이드
-function gearTypeTag(it){const t=gearType(it),d=document.createElement('div');d.className='sgTypeTag sgType-'+t;const face=gearExclFace(it,'sgTypeFace');if(face)d.append(face);const b=document.createElement('b');b.textContent=t==='raid'?'레이드 장비':t==='excl'?(DISPLAY_NAMES[it.weaponChar]||it.weaponChar)+' 전용 장비':'공용 장비';const sm=document.createElement('small');sm.textContent=t==='raid'?'레이드 제작 장비':t==='excl'?(gearMainMul(it)>1?'기본 능력치 +10% · ':'개편 전 장비 · ')+(it.slot===0?'고유 옵션 포함':'고유 옵션은 추후 추가'):'모든 캐릭터 착용 가능';const col=document.createElement('span');col.className='sgTypeText';col.append(b,sm);d.append(col);return d;}
+function gearTypeTag(it){const t=gearType(it),d=document.createElement('div');d.className='sgTypeTag sgType-'+t;const face=gearExclFace(it,'sgTypeFace');if(face)d.append(face);const b=document.createElement('b');b.textContent=t==='raid'?'레이드 장비':t==='excl'?(DISPLAY_NAMES[it.weaponChar]||it.weaponChar)+' 전용 장비':'공용 장비';const sm=document.createElement('small');sm.textContent=t==='raid'?'레이드 제작 장비':t==='excl'?(gearMainMul(it)>1?'기본 능력치 +10% · ':'개편 전 장비 · ')+(it.slot===0||gearUniqueDef(it)?'고유 옵션 포함':'고유 옵션은 추후 추가'):'모든 캐릭터 착용 가능';const col=document.createElement('span');col.className='sgTypeText';col.append(b,sm);d.append(col);return d;}
 function sgPct(v){return +(v*100).toFixed(1)+'%';}
 function sgButton(label,fn,disabled=false){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.onclick=fn;return b;}
 function sgAct(fn,ok,fail){sgNotice=fn()?ok:fail;sgRender();}
