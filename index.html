@@ -1705,6 +1705,43 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
 #modePanel #raidKillPreview small{font-size:.78em;letter-spacing:0}
 #lobby #eoLobbyBtn{background:linear-gradient(160deg,#344e70,#1c2c43)!important;color:#e4efff!important;border:1px solid #779ac5!important;box-shadow:0 2px 0 #101b2c,inset 0 1px #b6d4ff33!important;border-radius:8px}
 </style><style id="skinStyles">
+/* 업적 (2026-11-29): 모드 선택 화면 메달 버튼 + 업적 창 + 보물상자 */
+#modePanel .mode-new header #modeAchv{position:relative;display:grid;place-items:center}
+#modeAchv svg{width:1.25em;height:1.25em}
+#modeAchv.achv-ready::after{content:"";position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#ff5a4f;box-shadow:0 0 0 2px #0a1a46}
+#achvPanel{z-index:31;background:#070d22c4}
+#achvPanel .achv-card{width:min(92cqw,620px);max-height:94cqh;overflow:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:clamp(5px,1.6cqh,10px);padding:clamp(8px,2.4cqh,16px) clamp(12px,3cqw,20px)}
+#achvPanel header{display:flex;align-items:center;justify-content:space-between}
+#achvPanel h3{margin:0;color:#ffd23f;font-size:clamp(16px,4.6cqh,22px)}
+#achvPanel .achv-goal{display:flex;align-items:center;gap:12px;padding:clamp(5px,1.4cqh,9px) 10px;border-radius:12px;background:#0f1c52;border:2px solid #2f56c4;color:#fff}
+#achvPanel .achv-goal img{width:clamp(44px,13cqh,64px);height:clamp(44px,13cqh,64px);object-fit:contain;border-radius:10px;background:radial-gradient(circle at 50% 60%,#2a4aa8,#0b153f)}
+#achvPanel .achv-goal.locked img{filter:grayscale(.85) brightness(.7)}
+#achvPanel .achv-goal div{flex:1;min-width:0}
+#achvPanel .achv-goal b{display:block;font-size:clamp(13px,3.8cqh,16px)}
+#achvPanel .achv-goal small{color:#a9c4ff;font-size:clamp(11px,3cqh,12px)}
+#achvPanel .achv-bar{height:7px;border-radius:9px;background:#26346b;overflow:hidden;margin-top:4px}
+#achvPanel .achv-bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ffa90f)}
+#achvPanel .achv-goal .achv-count{font-weight:bold;color:#ffd23f;white-space:nowrap}
+#achvPanel .achv-row{display:flex;align-items:center;gap:10px;padding:clamp(4px,1.3cqh,8px) 10px;border-radius:10px;background:#0c1740;border:1px solid #2a4594;color:#fff}
+#achvPanel .achv-row div,#achvPanel .achv-goal div{flex:1;min-width:0;text-align:left}
+#achvPanel .achv-row b{display:block;font-size:clamp(12px,3.6cqh,14px)}
+#achvPanel .achv-row small{color:#a9c4ff;font-size:clamp(11px,3cqh,12px)}
+#achvPanel .achv-row .btn{min-width:0;width:auto;height:auto;font-size:13px;padding:5px 12px;white-space:nowrap;animation:none}
+#achvPanel .achv-row .btn-cta{border:2px solid transparent;color:#3b2700;box-shadow:0 3px 0 var(--bl-gold-edge),0 0 0 2px #fff6 inset}
+#achvPanel .achv-row .btn-cta::after{inset:-4px}
+#achvPanel .achv-row.claimed{opacity:.75}
+#achvPanel .achv-note{margin:0;color:#a9c4ff;font-size:clamp(11px,3cqh,12px)}
+#achvChest{position:absolute;inset:0;display:grid;place-items:center;background:#050a1ccc;z-index:5}
+#achvChest[hidden]{display:none}
+#achvChest .achv-chest-card{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 22px;border-radius:16px;background:#13235f;border:2px solid #ffd23f;color:#fff;min-width:200px;text-align:center}
+#achvChest .achv-chest-art{width:72px;height:72px;display:grid;place-items:center}
+#achvChest .achv-chest-art .rank-loot-icon{transform:scale(1.8)}
+#achvChest .achv-chest-art i svg{width:64px;height:64px}
+#achvChest .achv-chest-art.shake{animation:achvShake .5s ease-in-out}
+@keyframes achvShake{25%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}75%{transform:rotate(-5deg)}}
+#achvChest b{font-size:16px;color:#ffd23f}
+@media (prefers-reduced-motion: reduce){#achvChest .achv-chest-art.shake{animation:none}}
+
 /* 스킨 (2026-11-29): 캐릭터 선택 "스킨" 버튼 + 스킨 창 */
 #lobby .ci-skin:not([hidden]) + .ci-detail { margin-left: 6px; }
 #skinPanel { z-index: 30; background: #070d22c4; }
@@ -14966,6 +15003,172 @@ body.summoner.summonChoose #arena #touch .petBtn[data-i="2"]{right:calc(var(--ed
 #results.raidResult #seasonReward{padding:4px 7px;font-size:clamp(9px,2.7cqh,14px);}
 #results.raidResult #resOnline{font-size:clamp(9px,2.7cqh,14px);}
 </style>
+<script>/* js/game/achievements.js */
+// ===== 업적 → 스킨 획득 (2026-11-29 ChatGPT 기획 확정, "UI 수정 요청" 대화) =====
+// - 업적 달성(done)과 보상 수령(claimed)은 따로 저장. 개별 보상 = 보물상자 (장비 / 골드 / 조각 중 확률로 1개)
+// - 상훈 업적 3개 보상을 모두 수령하면 스트릿 쭈꾸미 스킨 자동 해금 (skinSave.owned 에 영구 기록)
+// - 소급: 상훈 영입만 인정. 웨이브·레이드 기록은 이 업데이트 이후 판만, QA(테스트 모드·qaOnly) 기록 제외
+// - 웨이브: 상훈으로 실제 클리어(진입만은 X) / 레이드: 상훈으로 한 번의 도전 피해량 (누적 X)
+// - 저장: battlelab.achv.v1 = { v:1, done:{id:true}, claimed:{id:true}, best:{id:최고값} } (랭킹·레이드 일일 초기화와 무관)
+// - 미정(기획): 업적 이름 문구, 순차 진행 여부, 알림 연출, 스킨 획득 연출 → 지금은 조건 그대로 표시, 독립 업적, 빨간 점만
+const ACHIEVEMENTS = [
+  { id: "octo_recruit", char: "octo", name: "상훈 영입", desc: "상훈을 영입하기", goal: 1, retro: true },
+  { id: "octo_wave10", char: "octo", name: "상훈으로 10웨이브 클리어", desc: "무한 웨이브에서 상훈으로 10웨이브 이상 클리어", goal: 10 },
+  { id: "octo_raid5000", char: "octo", name: "상훈으로 레이드 피해량 5,000", desc: "월드 레이드 한 번의 도전에서 상훈으로 피해량 5,000 이상", goal: 5000 },
+];
+const ACHV_SKINS = [{ char: "octo", skin: "street", needs: ["octo_recruit", "octo_wave10", "octo_raid5000"] }];
+// 보물상자: kind 확률(%) → 장비(등급 확률) / 골드(범위) / 조각(범위). 2026-11-29 사용자 결정(구성), 수치는 Claude 제안
+const ACHV_CHEST = {
+  kinds: [["gear", 40], ["gold", 40], ["shards", 20]],
+  gearGrade: [20, 35, 30, 12, 3], // 일반 고급 희귀 영웅 전설
+  gold: [1000, 2000],
+  shards: [5, 10],
+};
+const ACHV_KEY = "battlelab.achv.v1";
+function achvLoad() {
+  try { const v = JSON.parse(localStorage.getItem(ACHV_KEY) || "null"); if (v && v.v === 1 && v.done && v.claimed && v.best) return v; } catch (e) {}
+  return { v: 1, done: {}, claimed: {}, best: {} };
+}
+let achvSave = achvLoad();
+function achvWrite() { try { localStorage.setItem(ACHV_KEY, JSON.stringify(achvSave)); return true; } catch (e) { return false; } }
+const achvDef = (id) => ACHIEVEMENTS.find((a) => a.id === id);
+const achvQa = () => !!ROSTER.testMode;
+// 진행도 (표시용 현재값)
+function achvProgress(a) {
+  if (a.id === "octo_recruit") return isRecruited("octo") ? 1 : 0;
+  return Math.min(a.goal, achvSave.best[a.id] || 0);
+}
+function achvRefreshDone() {
+  let changed = false;
+  for (const a of ACHIEVEMENTS) if (!achvSave.done[a.id] && achvProgress(a) >= a.goal) { achvSave.done[a.id] = true; changed = true; }
+  if (changed) achvWrite();
+  achvBadge();
+  return changed;
+}
+function achvRecord(id, value) {
+  if (achvQa() || !(value > 0)) return;
+  if (value > (achvSave.best[id] || 0)) { achvSave.best[id] = value; achvWrite(); }
+  achvRefreshDone();
+}
+// 웨이브 클리어 (checkpointEndless = 실제 클리어 시점). 스토리·레이드·QA 제외
+const _achvCheckpoint = checkpointEndless;
+checkpointEndless = function (R) {
+  _achvCheckpoint.apply(this, arguments);
+  if (R && R.endless && !R.story && !R.raid && !R.qaOnly && character === "octo") achvRecord("octo_wave10", R.lastCleared || 0);
+};
+// 레이드 한 판 피해량 (raidFinish 에서 R.dealt 확정)
+const _achvRaidFinish = raidFinish;
+raidFinish = function () {
+  _achvRaidFinish.apply(this, arguments);
+  const R = singleRun;
+  if (R && R.raid && R.finished && !R.qaOnly && !R.abandoned && character === "octo") achvRecord("octo_raid5000", Math.floor(R.dealt || 0));
+};
+function achvRollChest(roll = Math.random) {
+  const pick = (w) => { let r = roll() * w.reduce((s, x) => s + x, 0); for (let i = 0; i < w.length; i++) { r -= w[i]; if (r < 0) return i; } return w.length - 1; };
+  const kind = ACHV_CHEST.kinds[pick(ACHV_CHEST.kinds.map((k) => k[1]))][0];
+  const range = ([a, b]) => a + Math.floor(roll() * (b - a + 1));
+  if (kind === "gear") { const slot = Math.min(3, Math.floor(roll() * 4)); return { kind, item: seasonItem(slot, pick(ACHV_CHEST.gearGrade), slot === 0 ? "octo" : null) }; }
+  if (kind === "gold") return { kind, amount: Math.round(range(ACHV_CHEST.gold) / 50) * 50 };
+  return { kind, amount: range(ACHV_CHEST.shards) };
+}
+// 보상 수령: 보물상자 1개 열기 → 지급 → 수령 기록 → 스킨 해금 확인. 실패하면 되돌림
+function achvClaim(id) {
+  const a = achvDef(id);
+  if (!a || achvQa() || achvSave.claimed[id]) return null;
+  achvRefreshDone();
+  if (!achvSave.done[id]) return null;
+  const beforeSeason = JSON.stringify(seasonData), beforeAchv = JSON.stringify(achvSave);
+  const got = achvRollChest();
+  if (got.kind === "gear") { got.item.isNew = true; seasonData.bag.push(got.item); }
+  else if (got.kind === "gold") seasonData.gold += got.amount;
+  else seasonData.shards = (seasonData.shards || 0) + got.amount;
+  achvSave.claimed[id] = true;
+  if (!seasonWrite() || !achvWrite()) { seasonData = JSON.parse(beforeSeason); achvSave = JSON.parse(beforeAchv); seasonWrite(); achvWrite(); return null; }
+  got.skins = achvGrantSkins();
+  achvBadge();
+  return got;
+}
+function achvGrantSkins() {
+  const out = [];
+  for (const u of ACHV_SKINS) {
+    if (!u.needs.every((id) => achvSave.claimed[id])) continue;
+    const own = (skinSave.owned[u.char] ||= []);
+    if (!own.includes(u.skin)) { own.push(u.skin); writeSkinSave(); out.push(u); }
+  }
+  return out;
+}
+function achvClaimable() { return !achvQa() && ACHIEVEMENTS.some((a) => achvSave.done[a.id] && !achvSave.claimed[a.id]); }
+function achvBadge() { el("modeAchv")?.classList.toggle("achv-ready", achvClaimable()); }
+// 잠긴 스킨 카드에 표시할 획득 조건
+for (const u of ACHV_SKINS) { const d = SKINS[u.char]?.[u.skin]; if (d) d.unlock = { text: "업적 보상 " + u.needs.length + "개 수령 시 해금 (모드 선택 → 업적)" }; }
+
+// ----- 화면 -----
+(function () {
+  const set = el("modeSettings");
+  if (!set) return;
+  const btn = document.createElement("button");
+  btn.id = "modeAchv"; btn.type = "button"; btn.setAttribute("aria-label", "업적");
+  btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h4l1.5 4L14 2h4l-3.2 7.2A7 7 0 1 1 9.2 9.2Z" fill="#ffd23f" opacity=".35"/><path d="M7 2h4l2 5h-4Z M17 2h-4l-1.2 3 1.6 2.4Z" fill="#7fb0ff"/><circle cx="12" cy="15" r="6" fill="#ffd23f" stroke="#fff6c8" stroke-width="1.2"/><path d="m12 11.6 1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3Z" fill="#b5740d"/></svg>';
+  set.before(btn);
+  const panel = document.createElement("section");
+  panel.id = "achvPanel"; panel.className = "screen"; panel.hidden = true; panel.setAttribute("aria-label", "업적");
+  panel.innerHTML = '<div class="panel achv-card" style="position:relative"><header><h3>업적</h3><button id="achvClose" class="btn btn-ghost" type="button">닫기</button></header><div id="achvList"></div><p id="achvNote" class="achv-note"></p><div id="achvChest" hidden></div></div>';
+  el("modePanel").after(panel);
+  function render() {
+    achvRefreshDone();
+    const list = el("achvList"); list.replaceChildren();
+    for (const u of ACHV_SKINS) {
+      const d = SKINS[u.char]?.[u.skin], owned = (skinSave.owned[u.char] || []).includes(u.skin), n = u.needs.filter((id) => achvSave.claimed[id]).length;
+      const g = document.createElement("div"); g.className = "achv-goal" + (owned ? "" : " locked");
+      const img = document.createElement("img"); img.alt = ""; img.src = d?.icon || d?.face || "";
+      const box = document.createElement("div"), b = document.createElement("b"), sm = document.createElement("small"), bar = document.createElement("div"), fill = document.createElement("i");
+      b.textContent = (d?.name || u.skin) + " 스킨"; sm.textContent = owned ? "획득 완료 · 캐릭터 선택 → 스킨에서 장착" : "아래 업적 보상 " + u.needs.length + "개를 모두 받으면 해금";
+      bar.className = "achv-bar"; fill.style.width = (100 * n / u.needs.length) + "%"; bar.append(fill); box.append(b, sm, bar);
+      const c = document.createElement("span"); c.className = "achv-count"; c.textContent = n + "/" + u.needs.length;
+      g.append(img, box, c); list.append(g);
+      for (const id of u.needs) {
+        const a = achvDef(id), cur = achvProgress(a), done = !!achvSave.done[id], got = !!achvSave.claimed[id];
+        const row = document.createElement("div"); row.className = "achv-row" + (got ? " claimed" : "");
+        const t = document.createElement("div"), tb = document.createElement("b"), ts = document.createElement("small");
+        tb.textContent = a.name; ts.textContent = a.goal > 1 ? (a.id === "octo_raid5000" ? "최고 " : "최고 ") + cur.toLocaleString() + " / " + a.goal.toLocaleString() : (done ? "달성" : "미달성");
+        t.append(tb, ts);
+        const bt = document.createElement("button"); bt.type = "button";
+        if (got) { bt.className = "btn btn-ghost"; bt.textContent = "수령 완료 ✓"; bt.disabled = true; }
+        else if (done && !achvQa()) { bt.className = "btn btn-cta"; bt.textContent = "보물상자 받기"; bt.onclick = () => open(id); }
+        else { bt.className = "btn btn-ghost"; bt.textContent = done ? "QA 모드 수령 불가" : "미달성"; bt.disabled = true; }
+        row.append(t, bt); list.append(row);
+      }
+    }
+    el("achvNote").textContent = achvQa() ? "QA 모드에서는 업적 진행·보상이 기록되지 않아요." : "보물상자: 장비 · 골드 · 지찬의 냄새나는 조각 중 하나가 무작위로 나와요. 웨이브·레이드 기록은 이번 업데이트 이후 판부터 인정돼요.";
+  }
+  function open(id) {
+    sfx("ui_click");
+    const got = achvClaim(id);
+    if (!got) { render(); return; }
+    const box = el("achvChest"); box.replaceChildren(); box.hidden = false;
+    const card = document.createElement("div"); card.className = "achv-chest-card";
+    const art = document.createElement("div"); art.className = "achv-chest-art shake"; art.append(rankLootIcon("gold", 1, "보물상자"));
+    art.querySelector(".rank-loot-count")?.remove();
+    const title = document.createElement("b"), name = document.createElement("div"), ok = document.createElement("button");
+    title.textContent = "보물상자 개봉 중…"; ok.type = "button"; ok.className = "btn btn-ghost"; ok.textContent = "열기";
+    let shown = false;
+    const show = () => {
+      if (shown) return; shown = true; art.className = "achv-chest-art";
+      if (got.kind === "gear") { const i = document.createElement("i"); i.innerHTML = sgArt(got.item.slot, got.item.grade); art.replaceChildren(i); title.textContent = "장비 획득!"; name.textContent = seasonName(got.item) + " (" + SG_GRADES[got.item.grade] + ") · 장비 보관함에 지급"; }
+      else if (got.kind === "gold") { title.textContent = "골드 획득!"; name.textContent = "골드 +" + got.amount.toLocaleString(); }
+      else { const ic = rankLootIcon("shard", got.amount, "지찬의 냄새나는 조각"); art.replaceChildren(ic); title.textContent = "조각 획득!"; name.textContent = "지찬의 냄새나는 조각 +" + got.amount; }
+      if (got.skins.length) name.textContent += " · 🎉 " + got.skins.map((u) => SKINS[u.char][u.skin].name).join(", ") + " 스킨 해금!";
+      ok.textContent = "확인"; sfx(got.skins.length ? "fanfare" : "pickup");
+    };
+    ok.onclick = () => { if (!shown) return show(); box.hidden = true; render(); };
+    card.append(art, title, name, ok); box.append(card); ok.focus();
+    setTimeout(show, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650);
+  }
+  btn.onclick = () => { sfx("ui_click"); panel.hidden = false; el("achvChest").hidden = true; render(); };
+  el("achvClose").onclick = () => { sfx("ui_click"); panel.hidden = true; achvBadge(); };
+  achvRefreshDone();
+})();
+</script>
 </body>
 </html>
 
