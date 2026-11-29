@@ -3118,8 +3118,9 @@ const ENDLESS_BOSSES = {
     basic: [{ k: "barrage", n: 3, spread: 0.38, dmg: 90, repeat: 2, ph: { 2: { repeat: 3 } } }, { k: "blastLine", n: 5, step: 75, dmg: 140, radius: 60, gap: 0.18, ph: { 1: { n: 6 }, 2: { lines: 2 } } }, { k: "curve", dmg: 120 }],
     ult: [{ k: "barrage", n: 3, spread: 0.38, dmg: 160, big: true, blast: 90, repeat: 3 }, { k: "blastLine", n: 6, step: 75, dmg: 160, radius: 65, gap: 0.16, lines: 3 }], adds: ["ranged", "ranged"] },
   // 백곰 연속 점프: 2번째부터 예고 0.85초(30% 이하 0.75초) = 이동속도 150 기준 착지 원(반지름 110) 밖으로 나갈 수 있는 시간. 예전 공통값 0.45/0.315초는 피할 수 없었음 (2026-11-29)
+  // 착지 피해 220 → 150, 2번째 점프부터 ×0.75 (2026-11-29, 의견: 2~3번 맞으면 죽음. W30 기준 한 번에 최대 HP 약 60% → 약 40%)
   bear: { name: "분노의 거대 백곰", tune: { dmg: 1 },
-    basic: [{ k: "slam", dmg: 220, radius: 100, jump: true, times: 2, chainTele: 0.85, chainTeleEnr: 0.75, ph: { 1: { times: 3 }, 2: { times: 4 } } }, { k: "charge", dmg: 240, dist: 360, rest: 1.4 }, { k: "heal", amount: 0.08, dur: 2.5 }],
+    basic: [{ k: "slam", dmg: 150, chainDmg: 0.75, radius: 100, jump: true, times: 2, chainTele: 0.85, chainTeleEnr: 0.75, ph: { 1: { times: 3 }, 2: { times: 4 } } }, { k: "charge", dmg: 240, dist: 360, rest: 1.4 }, { k: "heal", amount: 0.08, dur: 2.5 }],
     ult: [{ k: "shock", dmg: 260, radius: 150, waveDmg: 160, waves: 2, max: 460, speed: 300, width: 30, gaps: 3, ph: { 2: { waves: 3 } } }], adds: ["tank"] },
 };
 
@@ -5849,7 +5850,7 @@ function fireBossPat(a) {
         a.x = sp.x;
         a.y = sp.y;
       }
-      for (const b of [p, ...(pet ? [pet] : []), ...ultPets]) if (dist(a, b) <= P.radius + 10) hit(a, b, P.dmg * m);
+      for (const b of [p, ...(pet ? [pet] : []), ...ultPets]) if (dist(a, b) <= P.radius + 10) hit(a, b, P.dmg * m * (P.chainDmg && (T.left || 1) < (P.times || 1) ? P.chainDmg : 1)); // chainDmg: 연속 2번째부터 피해 배율
       fx.push({ x: a.x, y: a.y, t: 0.45, explosion: true });
       shake(8);
       sfx("hammer", a);
