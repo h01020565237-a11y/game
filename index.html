@@ -15171,20 +15171,16 @@ for (const u of ACHV_SKINS) { const d = SKINS[u.char]?.[u.skin]; if (d) d.unlock
     setTimeout(show, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650);
   }
   // 보물상자 아이콘: 나올 수 있는 보상과 확률 팝업 (ACHV_CHEST 값으로 자동 생성)
-  function chestInfo() {
+  function chestInfo() { // 보물상자 아이콘: 나오는 보상 종류 한 줄 안내 (확률 수치는 표시 안 함)
     sfx("ui_click");
-    const C = ACHV_CHEST, tot = C.kinds.reduce((s, k) => s + k[1], 0), gt = C.gearGrade.reduce((s, x) => s + x, 0), pct = (v, t) => Math.round(1000 * v / t) / 10 + "%";
     const box = el("achvChest"); box.replaceChildren(); box.hidden = false;
-    const card = document.createElement("div"); card.className = "achv-chest-card";
+    const card = document.createElement("div"); card.className = "achv-chest-card info";
+    const head = document.createElement("div"); head.className = "achv-chest-head";
     const art = document.createElement("div"); art.className = "achv-chest-art"; art.append(rankLootIcon("gold", 1, "보물상자")); art.querySelector(".rank-loot-count")?.remove();
-    const title = document.createElement("b"); title.textContent = "보물상자";
-    const sub = document.createElement("small"); sub.textContent = "열면 아래 중 하나를 받아요"; sub.style.color = "#a9c4ff";
-    const tb = document.createElement("table"); tb.className = "achv-odds";
-    const lines = { gear: ["장비", C.gearGrade.map((w, g) => SG_GRADES[g] + " " + pct(w, gt)).join(" · ") + " (무기는 상훈 전용)"], gold: ["골드", C.gold[0].toLocaleString() + " ~ " + C.gold[1].toLocaleString()], shards: ["지찬의 냄새나는 조각", C.shards[0] + " ~ " + C.shards[1] + "개"] };
-    for (const [k, w] of C.kinds) { const tr = tb.insertRow(), a = tr.insertCell(), b = tr.insertCell(), nm = document.createElement("b"), d = document.createElement("small"); nm.textContent = lines[k][0]; nm.style.cssText = "font-size:13px;color:#fff"; d.textContent = lines[k][1]; a.append(nm, d); b.textContent = pct(w, tot); }
+    const title = document.createElement("b"); title.textContent = "보물상자"; head.append(art, title);
+    const line = document.createElement("p"); line.style.cssText = "margin:2px 0 4px;font-size:13px;color:#dbe9ff"; line.textContent = "장비 · 골드 · 지찬의 냄새나는 조각을 확률적으로 획득할 수 있어요.";
     const ok = document.createElement("button"); ok.type = "button"; ok.className = "btn btn-ghost"; ok.textContent = "닫기"; ok.onclick = () => { box.hidden = true; };
-    card.classList.add("info"); const head = document.createElement("div"); head.className = "achv-chest-head"; const ht = document.createElement("div"); ht.style.textAlign = "left"; sub.style.display = "block"; ht.append(title, sub); head.append(art, ht);
-    card.append(head, tb, ok); box.append(card); ok.focus();
+    card.append(head, line, ok); box.append(card); ok.focus();
   }
   btn.onclick = () => { sfx("ui_click"); panel.hidden = false; el("achvChest").hidden = true; render(); };
   el("achvClose").onclick = () => { sfx("ui_click"); panel.hidden = true; achvBadge(); };
