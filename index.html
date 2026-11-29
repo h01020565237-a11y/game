@@ -3352,6 +3352,7 @@ const SOUNDS = {
   sword: { src: "assets/sounds/sword-001.flac", vol: 0.7 },
   hammer: { src: "assets/sounds/hammer-001.flac", vol: 0.8 },
   pistol: { src: "assets/sounds/pistol-001.flac", vol: 0.6 },
+  waterGun: { src: "assets/sounds/water-gun-001.flac", vol: 0.55 }, // 상훈 물총: 촉촉촉 (합성음)
   shotgun: { src: "assets/sounds/shotgun-001.flac", vol: 0.75 },
   sniper: { src: "assets/sounds/sniper-001.flac", vol: 0.8 },
   grenade_throw: { src: "assets/sounds/grenade_throw-001.flac", vol: 0.7 },
@@ -6704,7 +6705,7 @@ function attack(a, x, y) {
       const sd = a === p ? skinDef("octo", skinIdOf("octo")) : null, M = (sd?.mouth || SKINS.octo.base.mouth)[angleToDir(ang)];
       const sx = a.x + Math.cos(ang) * 14, sy = a.y + Math.sin(ang) * 14;
       shots.push({ a, x: sx, y: sy, ox: a.x - 34 + M[0] * 68 / 96 - sx, oy: a.y - 56 + M[1] * 68 / 96 - sy, vx: Math.cos(ang) * B.speed, vy: Math.sin(ang) * B.speed, left: B.range - 14, d: dd, range: B.range, basic: true, hitR: B.width, waterShot: true });
-      sfx("pistol", a);
+      sfx("waterGun", a);
       return;
     }
     if (B.kind === "lob") { // 상훈: 곡사 (벽·강을 넘어감), 착탄 지점 소범위
