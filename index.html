@@ -6485,18 +6485,16 @@ function dropLoot(l) {
   return l;
 }
 // 손해 없이 바로 먹을 수 있는 아이템: 빈손일 때 주무기, 수류탄(3개 미만), 회복(체력이 깎였을 때)
-// 무한 웨이브(플레이어): 무기는 밟기만 해서는 안 들고, 획득 버튼/F 키로만 듦
-function manualWeaponOnly(a) { const R = singleRun; return a === p && !!R?.endless && !R.story && !R.raid; }
 function isFreeLoot(a, l) {
   if (l.type === 9) return a===p && !!singleRun?.raid && (l.id===4||singleRun.items.includes(null));
-  if (l.type === LOOT.weapon) return !a.w && !manualWeaponOnly(a);
+  if (l.type === LOOT.weapon) return !a.w;
   if (l.type === LOOT.grenade) return false;
   if (l.type === LOOT.heal) return a.hp < a.max;
   return FEATURES.accessories && !a.gear.includes(l.id) && a.gear.length < 3;
 }
 // 바꿔야 하는 아이템: 다른 주무기 (액세서리가 켜져 있으면 3칸이 꽉 찼을 때 새 액세서리)
 function isSwapLoot(a, l) {
-  if (l.type === LOOT.weapon) return a.w ? l.id !== a.w : manualWeaponOnly(a);
+  if (l.type === LOOT.weapon) return a.w && l.id !== a.w;
   if (l.type === LOOT.accessory) return FEATURES.accessories && !a.gear.includes(l.id) && a.gear.length >= 3;
   return false;
 }
