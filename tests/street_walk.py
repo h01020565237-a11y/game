@@ -1,6 +1,6 @@
 """스트릿 쭈꾸미 이동 애니메이션 QA: python3 tests/street_walk.py [index.html]
 - 시트: 8방향 × 8프레임, 프레임마다 다리(하단) 픽셀이 실제로 바뀜(팔다리 움직임), 0번 = 대기 자세, 발바닥·크기 기본과 같은 기준
-- 게임: 이동 중 스트릿 시트의 0~7 프레임이 차례로 그려짐, 정지 시 0번, 이동 중 스킬(Q·E·R) 시전 중에도 이동 시트 유지 → 끝난 뒤 계속 재생
+- 게임: 이동 중 스트릿 시트의 0~7 프레임이 차례로 그려짐, 정지 시 이동 시트 대신 대기 시트(tests/street_idle.py), 이동 중 스킬(Q·E·R) 시전 중에도 이동 시트 유지 → 끝난 뒤 계속 재생
 - 두 스킨: 같은 입력에서 이동 거리·충돌 반지름 같음 / 기본 스킨은 기존 시트(sprite-004) 그대로"""
 import pathlib, subprocess, sys
 import numpy as np
@@ -62,7 +62,7 @@ s, base = res['street'], res['base']
 frames = lambda L: [x[0] for x in L if x]
 ok('스트릿: 이동 시트 = assets/skins/octo/street/move.webp', s['sheetSrc'].endswith('assets/skins/octo/street/move.webp'), s['sheetSrc'])
 ok('이동 중: 0~7 프레임 모두 차례로 재생', set(frames(s['walk'])) == set(range(8)) and all(x is not None for x in s['walk']), frames(s['walk'])[:24])
-ok('정지: 대기 자세(0번 프레임)', set(frames(s['idle'][3:])) == {0} and set(frames(s['afterIdle'][3:])) == {0}, (s['idle'], s['afterIdle']))
+ok('정지: 이동 시트는 안 그림 (2026-11-29 대기 시트로 바뀜 → tests/street_idle.py)', all(x is None for x in s['idle'][3:]) and all(x is None for x in s['afterIdle'][3:]), (s['idle'], s['afterIdle']))
 ok('이동 중 Q·E·R 시전: 이동 시트 계속 재생 (시전 자세와 충돌 없음)', all(len(set(frames(s[k]))) >= 4 and None not in s[k] for k in ('duringQ', 'duringE', 'duringR')), {k: frames(s[k]) for k in ('duringQ', 'duringE', 'duringR')})
 ok('스킬 끝난 뒤: 이동 모션 정상 복귀 (반대 방향 행·프레임 재생)', len(set(frames(s['after']))) >= 6 and len(s['dirs']) >= 2, (frames(s['after']), s['dirs']))
 ok('두 스킨: 같은 입력 → 이동 거리·충돌 반지름 같음', abs(s['dist'] - base['dist']) < 1e-6 and s['radius'] == base['radius'], (s['dist'], base['dist'], s['radius'], base['radius']))

@@ -2417,6 +2417,8 @@ const SKINS = {
       // 이동 시트: 2026-11-29 받은 걷기 그림 8방향×8프레임 (tools/street_sheet_import.py, 0번 = 두 발 모은 대기 자세). ChatGPT v0.1 픽셀 시트는 비교용 (QA 설정에서 전환)
       sheet: "assets/skins/octo/street/move.webp",
       sheetV01: "assets/skins/octo/street/move-v01.webp",
+      // 대기 시트: 2026-11-29 받은 대기 그림 8방향×8프레임 (tools/street_idle_import.py). 멈춰 있을 때 숨쉬기 반복, 크기·발 위치는 이동 시트 기준
+      idle: "assets/skins/octo/street/idle.webp", idleFps: 8,
       face: "assets/skins/octo/street/face.webp",
       full: "assets/skins/octo/street/full.webp",
       icon: "assets/skins/octo/street/icon.webp",
@@ -3452,7 +3454,7 @@ function skinImg(src) {
   }
   return im.complete && im.naturalWidth ? im : null;
 }
-for (const k in SKINS) for (const id in SKINS[k]) for (const f of ["sheet", "sheetV01", "face", "full", "icon"]) if (SKINS[k][id][f]) skinImg(SKINS[k][id][f]);
+for (const k in SKINS) for (const id in SKINS[k]) for (const f of ["sheet", "sheetV01", "idle", "face", "full", "icon"]) if (SKINS[k][id][f]) skinImg(SKINS[k][id][f]);
 // 실제로 보일 스킨: 고른 스킨이 있고 쓸 수 있으면 그것, 아니면 기본
 function skinIdOf(k) {
   const want = skinSave.equipped[k];
@@ -3471,6 +3473,11 @@ function playerSheet(k) {
   const d = skinDef(k, skinIdOf(k));
   const im = d && !d.default && skinImg(SKIN_QA.pixelSheet && d.sheetV01 ? d.sheetV01 : d.sheet);
   return im || sheets[k];
+}
+// 플레이어 본인 대기 시트 (스킨에 있을 때만, QA 픽셀판 비교 중에는 안 씀). 없거나 못 불러오면 null → 이동 시트 0번 프레임
+function playerIdleSheet(k) {
+  const d = skinDef(k, skinIdOf(k));
+  return (d && !d.default && d.idle && !SKIN_QA.pixelSheet && skinImg(d.idle)) || null;
 }
 // 초상화·전신: lobbyArt 를 스킨 그림으로 바꿔 끼움 (원본은 따로 보관 → 기본/실패 시 되돌림)
 const skinArtOrig = {};
@@ -9389,6 +9396,15 @@ function renderActor(a, k) {
   }
   let im = k === "bear" && !CHARACTER_ART.bearSheet ? null : a === p ? playerSheet(k) : sheets[k]; // 플레이어 본인만 스킨 이동 시트
   if(k==="fallen_support" && im?.naturalWidth){drawFallenFrame(a,68);return true;}
+  // 스킨 대기 모션: 멈춰 있으면 대기 시트를 반복 재생 (그림 전용, 판정·이동과 무관)
+  if (a === p && !a.moving) {
+    const idle = playerIdleSheet(k);
+    if (idle) {
+      const fps = skinDef(k, skinIdOf(k)).idleFps || 8;
+      g.drawImage(idle, (Math.floor(elapsed * fps) % 8) * 96, (a.dir || 0) * 96, 96, 96, a.x - 34, a.y - 56, 68, 68);
+      return true;
+    }
+  }
   if (im && im.naturalWidth) {
     g.drawImage(im, (a.moving ? Math.floor(a.frame || 0) % 8 : 0) * 96, (a.dir || 0) * 96, 96, 96, a.x - 34, a.y - 56, 68, 68);
     return true;
