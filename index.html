@@ -5906,7 +5906,7 @@ function fireBossPat(a) {
     case "stealth":
       a.hidden = 1.1;
       a.stealth = 1.1;
-      a.ambushDmg = P.dmg * m;
+      a.ambushDmg = P.dmg; // 웨이브 배율(m)은 기습(slam)을 쏠 때 fireBossPat 에서 곱함. 예전엔 여기서도 곱해서 두 번 적용됨 (2026-11-29 버그 수정)
       break;
     case "clones":
       for (let i = 0; i < P.n; i++) {
