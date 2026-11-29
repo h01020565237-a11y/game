@@ -42,7 +42,7 @@ with sync_playwright() as pw:
     bag = {it['id']: it for it in st['bag']}
     ok('소급: 무기 3개 모두 고유 옵션 저장됨, 방어구는 없음', all(bag[i].get('unique', {}).get('slot') in ('passive', 'q', 'e', 'r') for i in ('g3', 'g7', 'g12')) and 'unique' not in bag['g9'], bag)
     g3 = dict(bag['g3']); g3.pop('unique')
-    ok('소급: id·강화·랜덤 옵션·강화 추가 옵션·잠금 보존', g3 == {**OLD['bag'][0]}, (g3, OLD['bag'][0]))
+    ok('소급: id·강화·랜덤 옵션·강화 추가 옵션·잠금 보존', {k: v for k, v in g3.items() if k != 'gv'} == {**OLD['bag'][0]} and g3.get('gv') == 1, (g3, OLD['bag'][0]))
     ok('소급: 장착 상태 보존', st['equip'] == OLD['equip'], st['equip'])
     ok('소급: 이미 있던 옵션은 다시 안 뽑음 (g12 = r)', bag['g12']['unique'] == {'slot': 'r'})
     ok('소급: weaponChar 없는 무기는 기존 규칙대로 착용자(bear)', bag['g7'].get('weaponChar') == 'bear', bag['g7'])

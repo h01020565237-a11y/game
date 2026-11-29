@@ -2524,10 +2524,11 @@ const SKINS = {
 const SKILL_DATA = {
   suit: { // 동기: 민첩형 복서 (DONGI_SKILLSET.md)
     combo: { name: "잽-스트레이트-훅", mults: [1, 1.2, 1.6], reset: 0.9, hookPush: 30 }, // 맨손 기본 공격 3연타 (초기 테스트값)
-    q: { name: "플라잉 원투", cd: 6, dmg: 180, dmg2: 320, range: 200, stun: 0.8, knockdownChance: 0.1, aim: "dir", move: true, preview: "line", width: 44, text: "앞으로 돌진하며 잽 {dmg} + 스트레이트 {dmg2} 피해. 적마다 10% 확률로 0.8초 다운 (보스 면역)" },
-    e: { name: "리버 블로", cd: 9, dmg: 450, radius: 85, range: 85, arc: 150, stun: 0.8, knockdownChance: 0.1, aim: "dir", preview: "cone", text: "앞쪽 복부 훅. 최대 3명에게 {dmg} 피해, 적마다 10% 확률로 0.8초 다운 (보스 면역)" },
-    r: { name: "뎀프시롤", dur: 2.4, tick: 0.15, hits: 16, dmg: 110, dmgSide: 55, radius: 120, arc: 150, stun: 0.8, knockdownChance: 0.1, moveMul: 0.85, aim: "dir", preview: "cone", text: "{dur}초 동안 좌우 위빙과 16연속 훅. 주 대상 {dmg}, 주변 {dmgSide} 피해. 직접 공격 회피율 30%. 적마다 10% 확률로 0.8초 다운 (보스 면역)" },
-    passive: { name: "위빙", dodge: .12, mult: 1, text: "직접 공격을 {dodge%} 확률로 회피. 지속 피해와 레이드 전멸기 제외" },
+    // 2026-11-29 리워크: 회피·연타·중거리 견제형 복서 (Q 충격파 관통 / E 섀도 복싱 강화 / R 360° 뎀프시롤)
+    q: { name: "충격파 스트레이트", cd: 6, dmg: 500, range: 330, pierce: 3, falloff: [1, 0.8, 0.6], speed: 900, width: 26, aim: "dir", preview: "line", text: "주먹에서 충격파 발사. 최대 {pierce}명 관통, {dmg} 피해 (대상별 100%/80%/60%). 장애물에 막힘" },
+    e: { name: "섀도 복싱", cd: 12, dur: 4, ghost: 0.35, rangeUp: 0.6, dodgeUp: 0.10, aim: "none", text: "{dur}초 동안 맨손 기본 공격 사거리 +{rangeUp%}, 잔상이 {ghost%} 피해로 한 번 더 타격. 직접 공격 회피 +{dodgeUp%}p (주운 무기에는 미적용)" },
+    r: { name: "뎀프시롤", dur: 3, tick: 0.125, hits: 24, dmg: 68, finish: 204, radius: 120, maxTargets: 8, push: 70, dodge: 0.40, moveMul: 0.85, aim: "none", text: "{dur}초 동안 이동하며 주변 360°에 {hits}연타 (타격당 {dmg}). 마지막 피니시 훅 {finish} 피해와 넉백 (보스 면역). 직접 공격 회피율 {dodge%}" },
+    passive: { name: "위빙", dodge: .12, mult: 1, refund: 0.5, icd: 1, text: "직접 공격을 {dodge%} 확률로 회피. 회피하면 Q·E 남은 쿨타임 {refund}초 감소 (재발동 {icd}초). 지속 피해와 레이드 전멸기 제외" },
   },
   summoner: { // 현곤
     q: { name: "썬더리 소환", cd: 15, aim: "none", text: "체력이 소진될 때까지 동행. 기본 공격 5회 적중마다 범위 전격 및 감전. 사망·교체 후 15초 재소환 대기" },
@@ -4251,7 +4252,7 @@ function drawSlashTrail(a, pose) {
 function activeSkillMotion(a,k) {
   if (a === p && skinNoCastPose(k)) return null; // 스킨: 기본 외형 시전 자세 시트를 쓰지 않음 (스킨 이동 시트 유지)
   if(a!==p||a.hp<=0)return null;
-  const live=(k==="suit"&&p.punchRush)?{key:"suit-r-dempsey",left:p.punchRush.t,total:p.punchRush.S.dur,dir:angleToDir(p.punchRush.ang)}:(k==="octo"&&p.tentUlt)?{key:"octo-r-tentacles",left:p.tentUlt.t,total:p.tentUlt.S.dur,dir:faceDir(p)}:null;
+  const live=(k==="suit"&&p.punchRush)?{key:"suit-r-dempsey",left:p.punchRush.t,total:p.punchRush.S.dur,dir:p.dir||0}:(k==="octo"&&p.tentUlt)?{key:"octo-r-tentacles",left:p.tentUlt.t,total:p.tentUlt.S.dur,dir:faceDir(p)}:null;
   if(live&&live.left>0&&(k==="suit"||!a.skillMotion||a.skillMotion.key===live.key||elapsed-a.skillMotion.at>=(SKILL_MOTION_DATA[a.skillMotion.key]?.dur||0))){
     const S=SKILL_MOTION_DATA[live.key],im=skillMotionSheets[live.key];
     if(im?.naturalWidth){const phase=Math.max(0,live.total-live.left)%S.dur;return {m:{character:k,key:live.key,dir:live.dir,at:elapsed-phase},S,im};}
@@ -4299,7 +4300,7 @@ function drawActorWithFeel(a, k) {
   }
   const jitter = a.hitT > 0 ? (fxRand() * 2 - 1) * 2.5 : 0;
   g.save();
-  const sway=a===p&&k==="suit"?(p.punchRush?Math.sin(elapsed*Math.PI/SKILL_DATA.suit.r.tick)*9:p.weave>0?Math.sin(p.weave/.24*Math.PI)*9:0):0;
+  const sway=a===p&&k==="suit"?(p.punchRush?Math.sin(elapsed*Math.PI/SKILL_DATA.suit.r.tick)*11:p.weave>0?Math.sin(p.weave/.24*Math.PI)*9:0):0;
   g.translate(jitter + Math.cos(ang) * pose.body-Math.sin(ang)*sway, Math.sin(ang) * pose.body * 0.6+Math.cos(ang)*sway*.6);
   const behind = handPoint(a, k).behind;
   if (behind) drawHeldWeapon(a, k, pose);
@@ -6376,7 +6377,10 @@ function hit(a, b, d, o = {}) {
   }
   // 동기 위빙: 직접 공격 회피. 독/지속 피해와 레이드 필수 회피 패턴 제외.
   if (b === p && character === "suit" && a !== p && !o.dot && !o.noDodge && Math.random() < boxerDodgeChance()) {
-    p.weave = .24; fx.push({x:p.x,y:p.y-35,t:.6,text:"위빙!",tcol:"#91dbff"}); return;
+    p.weave = .24; fx.push({x:p.x,y:p.y-35,t:.6,text:"위빙!",tcol:"#91dbff"});
+    const P = SKILL_DATA.suit.passive;
+    if (elapsed - (p.weaveRefundAt ?? -9) >= P.icd) { p.weaveRefundAt = elapsed; for (const k of ["q", "e"]) p.skcd[k] = Math.max(0, (p.skcd[k] || 0) - P.refund); }
+    return;
   }
   const rawDamage=d;
   let crit = false;
@@ -6447,7 +6451,7 @@ function hit(a, b, d, o = {}) {
   if (b.max && !isMine(b) && isMine(a) && b.hp > 0) {
     stats.damage += real;
     if (b.hp - d <= 0) {stats.kills++;if(character==="runner"&&(!b.endless||b.exp>0))boastGain(b.bossId||b.mob==="boss"?20:b.elite?5:2);}
-    if (!o.ult && !(character === "summoner" && (a===pet || ultPets.includes(a) || (a !== p && a.ult === true)))) chargeUlt(ULT_RULES.overkill ? d : real); // 궁극기 충전 (상자·궁극기 피해 제외)
+    if (!o.ult && !o.noCharge && !(character === "summoner" && (a===pet || ultPets.includes(a) || (a !== p && a.ult === true)))) chargeUlt(ULT_RULES.overkill ? d : real); // 궁극기 충전 (상자·궁극기 피해 제외)
     if (p.steal && real > 0) healActor(p, real * p.steal, true);
     if (character === "fallen_support" && a===p && real>0) healActor(p,real*(.03+.01*wuOn("fallen_support","passive")),true); // 패시브 흡혈 3% (+전용 무기 고유 옵션)
     if (singleRun?.endless) {
@@ -6722,6 +6726,8 @@ function attack(a, x, y) {
     }
     return;
   }
+  const suitShadow = a === p && character === "suit" && a.w === 0 && p.shadowT > 0; // 섀도 복싱: 맨손만 (주운 무기 미적용)
+  if (suitShadow) r *= 1 + SKILL_DATA.suit.e.rangeUp;
   if (a === p && a.w !== 6) fx.push({ x: a.x, y: a.y, t: 0.22, cone: true, ang, r, half: angles[a.w] * Math.PI / 360 });
   if (a.w < 3 || (a===p&&character==="summoner"&&p.hyeGuardT>0)) {
     let inArc = hitTargets(a).filter((b) => { // 휘두른 범위 안이면 은신해도 맞음
@@ -6733,9 +6739,11 @@ function attack(a, x, y) {
     for (const b of inArc) {
       hit(a, b, d, { basic: true });
       if (a === p && character === "suit" && p.comboStep === 2 && a.w === 0) knock(b, b.x - a.x, b.y - a.y, SKILL_DATA.suit.combo.hookPush);
+      if (suitShadow) (p.suitGhosts ??= []).push({ b, d: d * (p.comboMul || 1) * SKILL_DATA.suit.e.ghost, t: 0.09 }); // 잔상: 궁극기 충전·콤보 없음
     }
 
     fx.push({ x: a.x + Math.cos(ang) * r * 0.6, y: a.y + Math.sin(ang) * r * 0.6, t: 0.18, ring: r * 0.55 });
+    if (suitShadow) for (let k2 = 1; k2 <= 3; k2++) fx.push({ x: a.x + Math.cos(ang + (k2 - 2) * .25) * r * (.45 + k2 * .15), y: a.y + Math.sin(ang + (k2 - 2) * .25) * r * (.45 + k2 * .15) - 16, t: .16 + k2 * .04, ring: 9 + k2 * 2, shock: true });
   } else if (a.w === 6) {
     let len = Math.min(r, Math.hypot(x - a.x, y - a.y)), q = { x: a.x + Math.cos(ang) * len, y: a.y + Math.sin(ang) * len };
     shots.push({ a, x: a.x, y: a.y, sx: a.x, sy: a.y, tx: clamp(q.x, 0, W), ty: clamp(q.y, 0, H), t: 0.8, d, gren: true });
@@ -6891,7 +6899,7 @@ function castSkill(slot, aim) {
     if(slot==="e"){skillMotionKey="soccer-e-tackle";if(p.rehanSlide)skillMotionDir=angleToDir(Math.atan2(p.rehanSlide.y,p.rehanSlide.x));}
   }
   if(character==="suit"||character==="octo"){
-    const keys=character==="suit"?{q:"suit-q-one-two",e:"suit-e-liver",r:"suit-r-dempsey"}:{q:"octo-q-ink",e:"octo-e-bind",r:"octo-r-tentacles"};
+    const keys=character==="suit"?{q:"suit-q-one-two",r:"suit-r-dempsey"}:{q:"octo-q-ink",e:"octo-e-bind",r:"octo-r-tentacles"};
     skillMotionKey=keys[slot];
     if(t&&Number.isFinite(t.x)&&Number.isFinite(t.y)&&Math.hypot(t.x-p.x,t.y-p.y)>1)skillMotionDir=angleToDir(Math.atan2(t.y-p.y,t.x-p.x));
     if(character==="suit")skillMotionDir=faceDir(p);
@@ -6928,9 +6936,10 @@ function characterSkill(i, aim) {
 // ----- 캐릭터별 스킬 -----
 const SKILL_IMPL = {
   suit: {
-    q(S,t){if(p.rush||p.punchRush)return false;const [x,y]=t.dir||unitTo(t);faceVec(x,y);p.rush={vx:x,vy:y,left:S.range,S,stage:0,wait:0,target:null,downRolled:new Set()};return true;},
-    e(S,t){if(p.rush||p.punchRush)return false;const [x,y]=unitTo(t),ang=Math.atan2(y,x);faceVec(x,y);const targets=boxerTargets(ang,S.radius,S.arc).slice(0,3);const rolled=new Set();for(const b of targets)boxerSkillHit(b,S.dmg,"e",S,rolled);boxerPunch(ang,1,S.radius);shake(3);return true;},
-    r(S,t){if(p.rush||p.punchRush)return false;const [x,y]=unitTo(t);faceVec(x,y);p.punchRush={t:S.dur,tick:0,ang:Math.atan2(y,x),S,count:0,downRolled:new Set()};return true;},
+    q(S,t){if(p.punchRush)return false;const [x,y]=t?.dir||unitTo(t),ang=Math.atan2(y,x);faceVec(x,y);boxerPunch(ang,1,60);
+      const sx=p.x+x*22,sy=p.y+y*22;(p.suitWaves??=[]).push({x:sx,y:sy,sx,sy,vx:x,vy:y,ang,left:S.range-22,S,hit:new Set(),age:0});shake(3);return true;},
+    e(S){p.shadowT=S.dur;fx.push({x:p.x,y:p.y,t:.45,ring:46,shock:true});return true;},
+    r(S){if(p.punchRush)return false;p.punchRush={t:S.dur,tick:0,ang:p.attackAng??0,S,count:0};p.suitWaves=[];return true;},
   },
   summoner: {
     q(){return hyeCompanion(0);},
@@ -7138,7 +7147,7 @@ function updateSkills(dt) {
   const rate = (p.cdRate || 1)/(1-(p.seasonGear?.cdr||0));
   if (p.skcd) for (const k in p.skcd) p.skcd[k] = Math.max(0, p.skcd[k] - dt * rate); tentChargeSync();
   const wasDrunk=p.hyeGuardT>0;
-  for (const k of ["stealth", "weave", "guardT", "bearGuard", "hyeGuardT"]) p[k] = Math.max(0, (p[k] || 0) - dt);
+  for (const k of ["stealth", "weave", "guardT", "bearGuard", "hyeGuardT", "shadowT"]) p[k] = Math.max(0, (p[k] || 0) - dt);
   if(wasDrunk&&!p.hyeGuardT){p.ult=Math.min(1,p.ult+Math.min(.3,(p.drunkHits||0)*.03));p.drunkHits=0;}
   if (p.moveLock && (p.moveLock.t -= dt) <= 0) p.moveLock = null; // 이동형 스킬 방향 고정 끝 → 조이스틱대로
   if (!(p.stealth > 0)) p.ghost = null;
@@ -7164,23 +7173,17 @@ function updateSkills(dt) {
     p.trailT = 0.4;
     for (const b of bots) if (b.hp > 0 && dist(p, b) < 40) hit(p, b, singleRun.mods.trail);
   }
-  // 복싱 스킬: 돌진 잽 → 짧은 간격 → 스트레이트, 뎀프시롤 16타.
-  if (p.rush) {
-    const R=p.rush,ang=Math.atan2(R.vy,R.vx);
-    if(p.stun>0||p.root>0){p.rush=null;}
-    else if(R.stage===0){
-      const step=Math.min(R.left,850*dt),blockedNow=chargeStep(p,R.vx,R.vy,step);R.left-=step;
-      faceVec(R.vx,R.vy);fx.push({x:p.x,y:p.y,t:.15,trail:true,dir:p.dir,frame:0});
-      const b=boxerTargets(ang,48,120)[0];
-      if(b||R.left<=0||blockedNow){R.target=b||null;R.stage=1;R.wait=.16;if(b)boxerSkillHit(b,R.S.dmg,"q",R.S,R.downRolled);boxerPunch(ang,0,55);}
-    }else if((R.wait-=dt)<=0){
-      const b=boxerTargets(ang,72,120).find(x=>x===R.target)||boxerTargets(ang,72,120)[0];
-      if(b)boxerSkillHit(b,R.S.dmg2,"q",R.S,R.downRolled);boxerPunch(ang,1,75);shake(2);p.rush=null;
-    }
-  }
+  // 동기: Q 충격파 (관통 3명, 100/80/60%, 장애물에 막힘) · E 잔상 추가 타격 · R 360° 뎀프시롤
+  if(p.suitWaves?.length)suitWaveTick(dt);
+  if(p.suitGhosts?.length){for(const G of p.suitGhosts)if((G.t-=dt)<=0&&G.b.hp>0){hit(p,G.b,G.d,{noCharge:true,ghost:true});fx.push({x:G.b.x,y:G.b.y-22,t:.2,ring:14,shock:true});}p.suitGhosts=p.suitGhosts.filter(G=>G.t>0&&G.b.hp>0);}
   if(p.punchRush){const U=p.punchRush,S=U.S;U.t-=dt;U.tick-=dt;
-    while(U.tick<=0&&U.count<S.hits){U.tick+=S.tick;const targets=boxerTargets(U.ang,S.radius,S.arc).slice(0,4);for(let i=0;i<targets.length;i++)boxerSkillHit(targets[i],i?S.dmgSide:S.dmg,"r",S,U.downRolled);boxerPunch(U.ang+(U.count%2?.24:-.24),U.count%2,S.radius);U.count++;}
-    if(U.t<=0)p.punchRush=null;
+    if(p.stun>0){p.punchRush=null;}
+    else while(U.tick<=0&&U.count<S.hits){U.tick+=S.tick;U.count++;const fin=U.count===S.hits,ang=U.ang=(U.ang+2.4)%(Math.PI*2);
+      const targets=boxerTargets(ang,S.radius,360).slice(0,S.maxTargets);
+      for(const b of targets){hit(p,b,fin?S.finish:S.dmg,{ult:true,raidSource:"r"});if(fin&&b.hp>0)knock(b,b.x-p.x,b.y-p.y,S.push);}
+      const face=((p.dir||0)*45-90)*Math.PI/180;U.face=face;boxerPunch(face+(U.count%2?.32:-.32),U.count%2,Math.min(S.radius,70));fx.push({x:p.x,y:p.y,t:.14,cone:true,ang,r:S.radius,half:.42});
+      if(fin){shake(7);fx.push({x:p.x,y:p.y,t:.5,ring:S.radius,shock:true});fx.push({x:p.x,y:p.y-60,t:.9,text:"피니시!",tcol:"#ffcf76",big:true});}}
+    if(p.punchRush&&(U.t<=0||U.count>=S.hits))p.punchRush=null;
   }
   // 은숙 궁극기 영역
   if (p.zoneUlt) {
@@ -7363,12 +7366,13 @@ const WEAPON_UNIQUE_SLOT_LABEL = { passive: "패시브 강화", q: "1번 스킬 
 // eff: 표시 이름 / mode: mul(배율 +v) · add(수치 +v) / fields: 바꿀 SKILL_DATA 필드 (target: 다른 슬롯 필드일 때)
 // hook: SKILL_DATA 밖 코드에서 wuOn() 으로 적용, base: 표시용 기본값 / unit: % · s(초) · x(배)
 const WEAPON_UNIQUE = {
-  suit: { // 동기
+  suit: { // 동기 — 2026-11-29 스킬 리워크 반영 임시 연결 (고유 옵션 재설계 대기)
     passive: { eff: "회피 확률", mode: "add", fields: ["dodge"], v: 0.03, unit: "%" },
-    q: { eff: "피해량", mode: "mul", fields: ["dmg", "dmg2"], v: 0.15 },
-    e: { eff: "공격 범위", mode: "mul", fields: ["radius", "range"], v: 0.15 },
-    r: { eff: "타격당 피해량", mode: "mul", fields: ["dmg", "dmgSide"], v: 0.15 },
+    q: { eff: "충격파 피해량", mode: "mul", fields: ["dmg"], v: 0.15 },
+    e: { eff: "맨손 사거리 증가량", mode: "mul", fields: ["rangeUp"], v: 0.15 },
+    r: { eff: "타격당 피해량", mode: "mul", fields: ["dmg", "finish"], v: 0.15 },
   },
+
   summoner: { // 현곤
     passive: { eff: "일반 동행 소환수 최대 체력", mode: "mul", hook: true, v: 0.15 },
     q: { eff: "썬더리 특수 공격 피해량", mode: "mul", hook: true, v: 0.20 },
@@ -8929,15 +8933,15 @@ function drawUltGround() {
     g.stroke();
     g.restore();
   }
-  if (p.punchRush) { // 동기 펀치 러시 방향
-    const S = p.punchRush.S, ang = p.punchRush.ang, half = S.arc * Math.PI / 360;
+  if (p.punchRush) { // 동기 뎀프시롤: 360° 범위 + 회전하는 타격 방향
+    const U = p.punchRush, S = U.S, k = U.count / S.hits;
     g.save();
-    g.fillStyle = "rgba(255, 210, 63, 0.16)";
-    g.beginPath();
-    g.moveTo(p.x, p.y);
-    g.arc(p.x, p.y, S.radius, ang - half, ang + half);
-    g.closePath();
-    g.fill();
+    g.fillStyle = "rgba(255, 210, 63, 0.12)";
+    g.beginPath(); g.arc(p.x, p.y, S.radius, 0, 7); g.fill();
+    g.strokeStyle = "rgba(255, 210, 63, " + (0.35 + 0.4 * k) + ")"; g.lineWidth = 2 + 3 * k;
+    g.beginPath(); g.arc(p.x, p.y, S.radius, 0, Math.PI * 2 * k); g.stroke();
+    g.fillStyle = "rgba(255, 236, 170, 0.28)";
+    g.beginPath(); g.moveTo(p.x, p.y); g.arc(p.x, p.y, S.radius, U.ang - .45, U.ang + .45); g.closePath(); g.fill();
     g.restore();
   }
   if (p.jump) { // 정용 착지 지점
@@ -9752,6 +9756,7 @@ function draw() {
     if (a === p && p.jumpZ) g.translate(0, -p.jumpZ); // 정용 점프
     if(a===p && p.hyeGuardT>0){g.save();g.strokeStyle="#6bc9ffbb";g.lineWidth=3;g.beginPath();g.ellipse(a.x,a.y-16,24,37,0,0,7);g.stroke();g.restore();}
     if (a === p) drawOctoTentacles(false); // 상훈 촉수: 탈 뒤쪽 뿌리
+    drawSuitGhosts(a);
     drawActorWithFeel(a, a === p ? character : a.visual);
     if (a === p) drawOctoTentacles(true); // 앞쪽 뿌리
     if(a===p&&character==="runner")drawBoastPose();
@@ -9781,6 +9786,7 @@ function draw() {
   for (const c of clones) drawClone(c);
   setText("petHUD", `선택: ${mons[deck[selected]][0]} | Q ${summonCD[deck[selected]].toFixed(1)}초 | E ${swapCD.toFixed(1)}초 | 자동 기술 ${(pet?.skillCD || 0).toFixed(1)}초 | 덱 CD ${deck.map((id, i) => `${i + 1}:${summonCD[id].toFixed(1)}`).join(" / ")} | ${pet ? "소환 유지 " + (Number.isFinite(pet.life)?pet.life.toFixed(1)+"초":"체력 유지") : "미소환"}`);
   if (singleRun && !vis) drawMobShots();
+  if (p.suitWaves) for (const w of p.suitWaves) drawSuitWave(w); // 동기 Q 충격파
   for (let s of shots) {
     if (s.waterShot) { // 물총: 맑은 물방울 + 짧은 물줄기 꼬리
       const wk = Math.max(0, 1 - (s.range - 14 - s.left) / 60); g.save(); g.translate(s.x + (s.ox || 0) * wk, s.y + (s.oy ?? 0) * wk - 18 * (1 - wk)); g.rotate(Math.atan2(s.vy, s.vx));
@@ -10860,7 +10866,7 @@ function syncPassiveChip(D) {
   chip.hidden = false;
   let st = "패시브", on = false;
   if (character === "suit") {
-    on = p.weave > 0 || !!p.punchRush;
+    on = p.weave > 0 || !!p.punchRush || p.shadowT > 0;
     st = "회피 " + Math.round(boxerDodgeChance()*100) + "%";
   } else if (character === "octo") {
     on = (p.sulk || 0) >= 1;
@@ -14557,8 +14563,25 @@ function drawJjukkumiTentacles(f){const u=clamp(1-f.t/.35,0,1),a=Math.sin(Math.P
 
 
 function boxerSkillHit(b,d,key,S,rolled){const hp=b.hp;hit(p,b,d,{ult:key==="r",raidSource:key});if(b.hp>=hp||b.hp<=0||bossControlImmune(b)||rolled.has(b))return;rolled.add(b);if(Math.random()<(S.knockdownChance||.1)){b.stun=Math.max(b.stun||0,S.stun||.8);b.moving=false;fx.push({x:b.x,y:b.y-40,t:.85,text:"DOWN!",tcol:"#ffcf76",big:true});fx.push({x:b.x,y:b.y,t:.35,ring:30,shock:true});}}
-function boxerDodgeChance(){return Math.min(.39,(SKILL_DATA.suit.passive.dodge||.12)+(p.punchRush?.t>0?.18:0));}
+function boxerDodgeChance(){const D=SKILL_DATA.suit,base=D.passive.dodge||.12,e=base+(p.shadowT>0?D.e.dodgeUp:0),r=p.punchRush?.t>0?D.r.dodge:0;return Math.min(.45,Math.max(e,r));} // E·궁극기 회피율은 합산 없이 높은 값
 function boxerTargets(ang,r,arc){return bots.filter(b=>b.hp>0&&canHit(p,b)&&dist(p,b)<=r+bodyR(b)&&angleDiff(Math.atan2(b.y-p.y,b.x-p.x),ang)<=arc*Math.PI/360&&clearLine(p,b)).sort((a,b)=>dist(p,a)-dist(p,b));}
+// 충격파 진행: 구간마다 선분-원 판정, 장애물에 닿으면 소멸, 최대 3명 (100/80/60%)
+function suitWaveTick(dt){for(const w of p.suitWaves){const S=w.S,step=Math.min(w.left,S.speed*dt),ox=w.x,oy=w.y;w.age+=dt;
+  let nx=ox+w.vx*step,ny=oy+w.vy*step;const n=Math.max(1,Math.ceil(step/6));for(let i=1;i<=n;i++){const x=ox+w.vx*step*i/n,y=oy+w.vy*step*i/n;if(blocked(x,y,2)){nx=x;ny=y;w.left=0;w.wall=true;break;}}
+  w.x=nx;w.y=ny;if(!w.wall)w.left-=step;
+  const segL=Math.hypot(nx-ox,ny-oy)||1;
+  const cand=bots.filter(b=>b.hp>0&&!w.hit.has(b)&&canHit(p,b)).map(b=>{const u=clamp(((b.x-ox)*(nx-ox)+(b.y-oy)*(ny-oy))/(segL*segL),0,1);return {b,u,d:Math.hypot(b.x-(ox+(nx-ox)*u),b.y-(oy+(ny-oy)*u))};}).filter(c=>c.d<=S.width+bodyR(c.b)).sort((a,b)=>a.u-b.u);
+  for(const c of cand){if(w.hit.size>=S.pierce)break;const k=w.hit.size;w.hit.add(c.b);hit(p,c.b,S.dmg*S.falloff[k],{raidSource:"q"});fx.push({x:c.b.x,y:c.b.y-20,t:.3,ring:22,shock:true});}
+  if(w.hit.size>=S.pierce)w.left=0;if(w.left<=0)fx.push({x:w.x,y:w.y-18,t:.25,ring:18,shock:true});}
+  p.suitWaves=p.suitWaves.filter(w=>w.left>0);}
+function drawSuitWave(w){const S=w.S,u=Math.min(1,w.age/.08);g.save();g.translate(w.x,w.y-18);g.rotate(w.ang);
+  const tail=Math.min(90,Math.hypot(w.x-w.sx,w.y-w.sy));const gr=g.createLinearGradient(-tail,0,0,0);gr.addColorStop(0,'#9fe2ff00');gr.addColorStop(1,'#d6f3ffcc');
+  g.fillStyle=gr;g.beginPath();g.moveTo(-tail,-4);g.lineTo(0,-S.width*.8*u);g.lineTo(0,S.width*.8*u);g.lineTo(-tail,4);g.closePath();g.fill();
+  g.lineCap='round';for(const [r,lw,c] of [[S.width,7,'#7fd0ffaa'],[S.width*.75,4,'#ffffffee']]){g.strokeStyle=c;g.lineWidth=lw;g.beginPath();g.arc(-r*.55,0,r*u,-1.05,1.05);g.stroke();}
+  g.fillStyle='#ffffffcc';for(let i=0;i<3;i++){g.globalAlpha=.6-i*.18;g.fillRect(-tail*(.3+i*.25),(i-1)*S.width*.45,tail*.25,2);}g.restore();}
+// 섀도 복싱·뎀프시롤 잔상: 몸 그림을 반투명으로 좌우에 겹쳐 그림
+function drawSuitGhosts(a){if(a!==p||character!=="suit"||!(p.shadowT>0||p.punchRush))return;const rush=!!p.punchRush,amp=rush?14:9,ph=elapsed*(rush?16:7);
+  for(const s of [-1,1]){g.save();g.globalAlpha=rush?.3:.22;g.translate(Math.sin(ph)*amp*s,0);drawActorWithFeel(a,"suit");g.restore();}}
 function boxerPunch(ang,side,r){p.attackAng=ang;p.aimT=.2;p.swing={kind:"melee",w:0,t:0,dur:p.punchRush?.t>0?.14:.18};fx.push({x:p.x,y:p.y,t:.16,cone:true,ang,r,half:.48});const x=p.x+Math.cos(ang)*Math.min(r,58),y=p.y+Math.sin(ang)*Math.min(r,58);fx.push({x,y:y-18,t:.28,ring:24,shock:true});for(let i=0;i<3;i++)fx.push({x:x+Math.cos(ang+(i-1)*.48)*12,y:y+Math.sin(ang+(i-1)*.48)*12-15,t:.18,ring:9});}
 SKILL_ICON_SRC.soccer={...SKILL_ICON_SRC.soccer,q:SKILL_ICON_SRC.soccer.e,e:qaSvgIcon("⚽","#268bb5")};
 SKILL_ICON_SRC.suit={...SKILL_ICON_SRC.suit,q:qaSvgIcon("🥊","#c34543"),e:qaSvgIcon("✦","#d98536"),r:qaSvgIcon("∞","#804bc9"),passive:qaSvgIcon("↔","#427bb9")};
