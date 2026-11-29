@@ -15151,7 +15151,7 @@ for (const u of ACHV_SKINS) { const d = SKINS[u.char]?.[u.skin]; if (d) d.unlock
     sfx("ui_click");
     const got = achvClaim(id);
     if (!got) { render(); return; }
-    const box = el("achvChest"); box.replaceChildren(); box.hidden = false;
+    const box = el("achvChest"); box.replaceChildren(); box.hidden = false; delete box.dataset.info;
     const card = document.createElement("div"); card.className = "achv-chest-card";
     const art = document.createElement("div"); art.className = "achv-chest-art shake"; art.append(rankLootIcon("gold", 1, "보물상자"));
     art.querySelector(".rank-loot-count")?.remove();
@@ -15171,16 +15171,20 @@ for (const u of ACHV_SKINS) { const d = SKINS[u.char]?.[u.skin]; if (d) d.unlock
     setTimeout(show, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650);
   }
   // 보물상자 아이콘: 나올 수 있는 보상과 확률 팝업 (ACHV_CHEST 값으로 자동 생성)
-  function chestInfo() { // 보물상자 아이콘: 나오는 보상 종류 한 줄 안내 (확률 수치는 표시 안 함)
+  function chestInfo() { // 보물상자 아이콘: 보상 종류 한 줄 안내. 팝업 안을 누르면 유지, 바깥을 누르면 닫힘
     sfx("ui_click");
-    const box = el("achvChest"); box.replaceChildren(); box.hidden = false;
+    const box = el("achvChest"); box.replaceChildren(); box.hidden = false; box.dataset.info = "1";
     const card = document.createElement("div"); card.className = "achv-chest-card info";
-    const head = document.createElement("div"); head.className = "achv-chest-head";
-    const title = document.createElement("b"); title.textContent = "보물상자"; head.append(title);
-    const line = document.createElement("p"); line.style.cssText = "margin:2px 0 4px;font-size:13px;color:#dbe9ff"; line.textContent = "장비 · 골드 · 지찬의 냄새나는 조각을 확률적으로 획득할 수 있어요.";
-    const ok = document.createElement("button"); ok.type = "button"; ok.className = "btn btn-ghost"; ok.textContent = "닫기"; ok.onclick = () => { box.hidden = true; };
-    card.append(head, line, ok); box.append(card); ok.focus();
+    const line = document.createElement("p"); line.style.cssText = "margin:4px 0;font-size:13px;color:#dbe9ff"; line.textContent = "장비 · 골드 · 지찬의 냄새나는 조각을 확률적으로 획득할 수 있어요.";
+    card.append(line); box.append(card);
   }
+  // 안내 팝업 바깥(업적 창 나머지·배경)을 누르면 닫기. 보상 개봉 팝업은 확인 버튼으로만 닫힘
+  panel.addEventListener("pointerdown", (e) => {
+    const box = el("achvChest");
+    if (box.hidden || !box.dataset.info || e.target.closest(".achv-chest-card")) return;
+    box.hidden = true; delete box.dataset.info;
+    if (e.target.closest(".achv-reward")) e.stopPropagation(); // 다른 상자 아이콘을 누른 경우 그 클릭으로 다시 열림
+  }, true);
   btn.onclick = () => { sfx("ui_click"); panel.hidden = false; el("achvChest").hidden = true; render(); };
   el("achvClose").onclick = () => { sfx("ui_click"); panel.hidden = true; achvBadge(); };
   achvRefreshDone();
