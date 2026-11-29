@@ -423,7 +423,7 @@ body.mobile #touch .stick#mv.on { opacity: 1; }
 #touch button { z-index: 2; }
 #sgInventory .sgExclFace{position:absolute;right:2px;top:2px;width:1.25em;height:1.25em;object-fit:cover;object-position:top;border-radius:50%;border:1px solid #ffcf69;background:#1b2433}
 .sgTypeTag{display:flex;align-items:center;gap:6px;width:100%;padding:3px 6px;border-radius:6px;background:#2a3446;border:1px solid #4a5d7a;box-sizing:border-box;flex-shrink:0}
-.sgTypeTag b{font-size:.92em;white-space:nowrap}.sgTypeTag small{opacity:.8;font-size:.8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sgTypeText{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-width:0;line-height:1.2}.sgTypeTag b{font-size:.92em;white-space:nowrap}.sgTypeTag small{opacity:.8;font-size:.78em;white-space:normal}
 .sgTypeTag.sgType-excl{border-color:#ffcf69;background:#3a3222}.sgTypeTag.sgType-excl b{color:#ffd678}
 .sgTypeTag.sgType-raid{border-color:#ff797c;background:#3a2427}.sgTypeTag.sgType-raid b{color:#ff9a9c}
 .sgTypeFace{width:1.9em;height:1.9em;object-fit:cover;object-position:top;border-radius:50%;border:1px solid #ffcf69;flex-shrink:0}
@@ -9482,6 +9482,8 @@ function setText(id, s) {
 }
 
 function renderActor(a, k) {
+  // 윤곤 이동: 8방향 시트 (행 = 방향 ↑↗→↘↓↙←↖, 8프레임, 11fps, 반전 없음). 발 Y=90 → 대기 시트(발 Y=84)와 맞게 6px 위로
+  if(k==="yungon"&&a.moving&&ygRun8.naturalWidth){const f=Math.floor(elapsed*11)%8;g.drawImage(ygRun8,f*96,((a.dir||0)&7)*96,96,96,a.x-34,a.y-56-6*68/96,68,68);return true;}
   if(k==="yungon"){const im=a.moving?ygRunNew:ygIdleNew;if(im.naturalWidth){const f=Math.floor(a.moving?elapsed*11:elapsed*5)%8;g.save();g.translate(a.x,a.y);if((a.dir||0)>=5)g.scale(-1,1);g.drawImage(im,f*96,0,96,96,-34,-56,68,68);g.restore();return true;}}
   // 곰 Q 질주 전용 시트 (설정에서 켰을 때만)
   if (k === "bear" && a === p && p.run > 0 && CHARACTER_ART.bearSprint && bearSprintImg.naturalWidth) {
@@ -14536,7 +14538,7 @@ function gearSortRank(it,ch){return it.weaponChar===ch?2:it.weaponChar?0:1;}
 function gearTypeLabel(it,short){const t=gearType(it);return t==='raid'?'레이드':t==='excl'?(DISPLAY_NAMES[it.weaponChar]||it.weaponChar)+(short?'':' 전용'):'공용';}
 function gearExclFace(it,cls){if(!it?.weaponChar)return null;const src=lobbyArt[it.weaponChar]?.face?.src;if(!src)return null;const im=document.createElement('img');im.className=cls;im.src=src;im.alt=DISPLAY_NAMES[it.weaponChar]||'';return im;}
 // 상세 화면 유형 표시: 공용 / ○○ 전용 (초상화·기본 능력치 +10%·고유 옵션) / 레이드
-function gearTypeTag(it){const t=gearType(it),d=document.createElement('div');d.className='sgTypeTag sgType-'+t;const face=gearExclFace(it,'sgTypeFace');if(face)d.append(face);const b=document.createElement('b');b.textContent=t==='raid'?'레이드 장비':t==='excl'?(DISPLAY_NAMES[it.weaponChar]||it.weaponChar)+' 전용 장비':'공용 장비';const sm=document.createElement('small');sm.textContent=t==='raid'?'레이드 제작 장비':t==='excl'?'기본 능력치 +10% · '+(it.slot===0?'전용 고유 옵션':'전용 고유 옵션 추후 추가'):'모든 캐릭터 착용 가능';d.append(b,sm);return d;}
+function gearTypeTag(it){const t=gearType(it),d=document.createElement('div');d.className='sgTypeTag sgType-'+t;const face=gearExclFace(it,'sgTypeFace');if(face)d.append(face);const b=document.createElement('b');b.textContent=t==='raid'?'레이드 장비':t==='excl'?(DISPLAY_NAMES[it.weaponChar]||it.weaponChar)+' 전용 장비':'공용 장비';const sm=document.createElement('small');sm.textContent=t==='raid'?'레이드 제작 장비':t==='excl'?'기본 능력치 +10% · '+(it.slot===0?'고유 옵션 포함':'고유 옵션은 추후 추가'):'모든 캐릭터 착용 가능';const col=document.createElement('span');col.className='sgTypeText';col.append(b,sm);d.append(col);return d;}
 function sgPct(v){return +(v*100).toFixed(1)+'%';}
 function sgButton(label,fn,disabled=false){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.onclick=fn;return b;}
 function sgAct(fn,ok,fail){sgNotice=fn()?ok:fail;sgRender();}
@@ -14819,7 +14821,7 @@ if(lobbyArt.gyeongchan)lobbyArt.gyeongchan.face=loadImage("assets/characters/gye
 DISPLAY_NAMES.yungon='윤곤';CHARACTER_STATS.yungon={hp:2800,speed:1,sight:370,defense:0,attack:1};
 SKILL_DATA.yungon={basic:{name:'꼬치 투척',kind:'orb',dmg:120,range:270,speed:650,width:15,reload:.8},q:{name:'뜨거우니 조심하세요!',aim:'dir',preview:'cone',range:155,radius:155,arc:80,dmg:350,cd:8,text:'전방 화염 {dmg} 피해, 3초간 초당 50 화상'},e:{name:'이건 서비스입니다!',aim:'none',cd:12,dur:6,text:'체력 10% 회복 · 6초간 공격력 +15%, 이동속도 +10%'},r:{name:'어이쿠! 나베가!',aim:'point',preview:'circle',range:240,radius:120,dmg:300,dur:4,text:'지정 위치에 끓는 나베 국물 · 4초간 초당 {dmg} 피해 · 이동속도 15% 감소'},passive:{name:'성실한 사장님',every:5,count:3,text:'스킬 {every}회 사용 후 다음 기본 공격에서 꼬치 {count}발 (발당 60%)'}};
 const yd=SKILL_DATA.yungon;CHARACTER_INFO.yungon={name:'윤곤',role:'광역 지속 피해 · 자기 강화',intro:'형님들, 제대로 대접하겠습니다!',skills:[yd.q,yd.e].map(s=>[s.name,s.text]),ult:[yd.r.name,yd.r.text],passive:skillText(yd.passive)};
-LOBBY_ORDER.push('yungon');lobbyArt.yungon={face:loadImage(YG+'face.webp'),full:loadImage(YG+'full.webp')};sheets.yungon=loadImage(YG+'sprite.webp');const ygIdleNew=loadImage(YG+'idle-new.webp'),ygRunNew=loadImage(YG+'run-new.webp');
+LOBBY_ORDER.push('yungon');lobbyArt.yungon={face:loadImage(YG+'face.webp'),full:loadImage(YG+'full.webp')};sheets.yungon=loadImage(YG+'sprite.webp');const ygIdleNew=loadImage(YG+'idle-new.webp'),ygRunNew=loadImage(YG+'run-new.webp'),ygRun8=loadImage(YG+'run-8dir.webp');
 SKILL_ICON_SRC.yungon=Object.fromEntries(['q','e','r','passive','basic'].map(k=>[k,YG+k+'.webp']));
 const ygOpt=document.createElement('option');ygOpt.value='yungon';ygOpt.textContent='윤곤';el('character').append(ygOpt);
 function ygBurn(b){b.ygBurn={left:3,next:1,spread:false};}
