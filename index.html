@@ -2477,6 +2477,8 @@ const SKINS = {
       name: "기본 상훈", default: true, tentacle: "base", tentW: 8,
       // 빨간 쭈꾸미 전신 탈: 후드 양옆 목 높이에서 다리가 나옴 (sprite-004 실측)
       ring: [[62, 51, 18.7], [56, 49, 19.6], [54.5, 49, 20.8], [50.5, 51, 21.7], [52.5, 50, 17.4], [56.5, 49, 20.8], [53, 47, 20.4], [53.5, 47, 19.1]],
+      // 물총 발사 지점: 탈 입 (96칸 기준, 방향 0~7). 뒷모습(0·1·7)은 탈 꼭대기/옆
+      mouth: [[60, 14], [75, 23], [75, 23], [70, 23], [57.5, 23], [43, 22], [33, 20], [33, 15]],
     },
     street: {
       name: "스트릿 상훈", tentacle: "street", tentW: 9,
@@ -2491,6 +2493,7 @@ const SKINS = {
       icon: "assets/skins/octo/street/icon.webp",
       noCastPose: true, // 기존 시전 자세 시트(빨간 상훈 그림)는 안 씀
       ring: [[50.5, 39, 15.7], [46.5, 36, 16.2], [44.0, 39, 17], [48.0, 37, 21.2], [47.5, 36, 22.1], [46.0, 36, 21.2], [51.5, 37, 16.2], [49.5, 37, 16.2]],
+      mouth: [[47, 14], [66, 15], [64, 15], [61, 17], [48, 19], [37, 18], [31, 16], [34, 16]],
       unlock: { text: "획득 조건 미정" },
     },
   },
@@ -6697,7 +6700,10 @@ function attack(a, x, y) {
     }
     if (B.kind === "water") { // 상훈: 물총 — 물방울 투사체 1발 (맞으면 물보라)
       a.attackAng = ang;
-      shots.push({ a, x: a.x + Math.cos(ang) * 14, y: a.y + Math.sin(ang) * 14, vx: Math.cos(ang) * B.speed, vy: Math.sin(ang) * B.speed, left: B.range - 14, d: dd, range: B.range, basic: true, hitR: B.width, waterShot: true });
+      // 쭈꾸미 탈 입에서 발사: 그림만 입에서 시작해 60px 안에 실제 탄도로 합쳐짐 (판정은 스킨과 무관하게 동일)
+      const sd = a === p ? skinDef("octo", skinIdOf("octo")) : null, M = (sd?.mouth || SKINS.octo.base.mouth)[angleToDir(ang)];
+      const sx = a.x + Math.cos(ang) * 14, sy = a.y + Math.sin(ang) * 14;
+      shots.push({ a, x: sx, y: sy, ox: a.x - 34 + M[0] * 68 / 96 - sx, oy: a.y - 56 + M[1] * 68 / 96 - sy, vx: Math.cos(ang) * B.speed, vy: Math.sin(ang) * B.speed, left: B.range - 14, d: dd, range: B.range, basic: true, hitR: B.width, waterShot: true });
       sfx("pistol", a);
       return;
     }
@@ -9768,7 +9774,7 @@ function draw() {
   if (singleRun && !vis) drawMobShots();
   for (let s of shots) {
     if (s.waterShot) { // 물총: 맑은 물방울 + 짧은 물줄기 꼬리
-      g.save(); g.translate(s.x, s.y - 18); g.rotate(Math.atan2(s.vy, s.vx));
+      const wk = Math.max(0, 1 - (s.range - 14 - s.left) / 60); g.save(); g.translate(s.x + (s.ox || 0) * wk, s.y + (s.oy ?? 0) * wk - 18 * (1 - wk)); g.rotate(Math.atan2(s.vy, s.vx));
       const tl = g.createLinearGradient(-30, 0, 0, 0); tl.addColorStop(0, "#8fd8ff00"); tl.addColorStop(1, "#8fd8ffaa");
       g.fillStyle = tl; g.beginPath(); g.moveTo(-30, 0); g.lineTo(-2, -4); g.lineTo(-2, 4); g.closePath(); g.fill();
       g.fillStyle = "#bfe9ffee"; g.strokeStyle = "#4aa8e8"; g.lineWidth = 1.5;
