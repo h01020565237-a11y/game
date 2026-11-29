@@ -1724,6 +1724,14 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
 /* 스킨 카드의 장착 버튼: 로비 큰 진행 버튼(btn-cta) 크기 대신 옆 "장착 중" 버튼과 같은 크기 (색만 금색 유지) */
 #skinPanel .skin-item .btn-cta { height: auto; border: 2px solid transparent; gap: 0; color: #3b2700; box-shadow: 0 3px 0 var(--bl-gold-edge), 0 0 0 2px #fff6 inset; animation: none; }
 #skinPanel .skin-item .btn-cta::after { inset: -4px; }
+/* 스킨 창이 폰 가로 화면(높이 약 360)에서도 스크롤 없이 한 화면에 (2026-11-29): 그림 칸 높이를 화면 높이에 맞춤, 여백 축소 */
+#skinPanel .skin-card { gap: clamp(4px, 1.6cqh, 10px); padding: clamp(8px, 2.4cqh, 18px) clamp(12px, 3cqw, 20px); }
+#skinPanel .skin-list { grid-template-columns: repeat(auto-fill, minmax(min(150px, 40cqw), 1fr)); gap: clamp(6px, 1.8cqh, 10px); }
+#skinPanel .skin-item { gap: 2px; padding: clamp(5px, 1.4cqh, 8px); }
+#skinPanel .sk-art { aspect-ratio: auto; height: clamp(90px, 42cqh, 240px); }
+#skinPanel .skin-item .btn { padding: clamp(3px, 1cqh, 6px); }
+#skinPanel h3 { font-size: clamp(16px, 4.6cqh, 24px); }
+#skinPanel .skin-note, #skinPanel .skin-qa { font-size: clamp(11px, 3cqh, 12px); }
 #skinPanel .skin-qa { color: #ffd23f; font-size: 12px; }
 #skinPanel .skin-note { margin: 0; color: #a9c4ff; font-size: 12px; }
 </style>
