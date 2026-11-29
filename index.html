@@ -15204,13 +15204,13 @@ for (const u of ACHV_SKINS) { const d = SKINS[u.char]?.[u.skin]; if (d) d.unlock
     const kick = document.createElement("small"); kick.textContent = "NEW SKIN";
     const h = document.createElement("h3"); h.textContent = "스킨 획득!";
     const art = document.createElement("div"); art.className = "sg-art"; const img = document.createElement("img"); img.alt = d.name; img.src = d.full; img.draggable = false; art.append(img);
-    const nm = document.createElement("b"); nm.textContent = d.name; const ds = document.createElement("p"); ds.textContent = d.desc || "";
+    const nm = document.createElement("b"); nm.textContent = d.name;
     const row = document.createElement("div"); row.className = "sg-btns";
     const now = document.createElement("button"); now.type = "button"; now.className = "btn btn-cta"; now.textContent = "지금 장착";
     const later = document.createElement("button"); later.type = "button"; later.className = "btn btn-ghost"; later.textContent = "나중에";
     now.onclick = () => { sfx("ui_click"); equipSkin(u.char, u.skin); now.textContent = "장착 완료"; now.disabled = true; setTimeout(() => { sc.hidden = true; }, 500); };
     later.onclick = () => { sfx("ui_click"); sc.hidden = true; };
-    row.append(later, now); card.append(kick, h, art, nm, ds, row); sc.append(card); now.focus();
+    row.append(later, now); card.append(kick, h, art, nm, row); sc.append(card); now.focus();
     sfx("fanfare");
   }
   // 안내 팝업 바깥(업적 창 나머지·배경)을 누르면 닫기. 보상 개봉 팝업은 확인 버튼으로만 닫힘
