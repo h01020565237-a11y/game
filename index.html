@@ -1726,10 +1726,11 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
 #achvPanel .achv-row div,#achvPanel .achv-goal div{flex:1;min-width:0;text-align:left}
 #achvPanel .achv-row b{display:block;font-size:clamp(12px,3.6cqh,14px)}
 #achvPanel .achv-row small{color:#a9c4ff;font-size:clamp(11px,3cqh,12px)}
-#achvPanel .achv-row .btn{min-width:0;width:auto;height:auto;font-size:13px;padding:5px 12px;white-space:nowrap;animation:none}
+#achvPanel .achv-row .btn{min-width:7.6em;width:auto;justify-content:center;height:auto;font-size:13px;padding:5px 12px;white-space:nowrap;animation:none}
 #achvPanel .achv-row .btn-cta{border:2px solid transparent;color:#3b2700;box-shadow:0 3px 0 var(--bl-gold-edge),0 0 0 2px #fff6 inset}
 #achvPanel .achv-row .btn-cta::after{inset:-4px}
 #achvPanel .achv-row.claimed{opacity:.75}
+#achvPanel .achv-reward{flex:none;display:grid;place-items:center;width:clamp(30px,9cqh,40px);height:clamp(30px,9cqh,40px)}#achvPanel .achv-reward .rank-loot-icon{width:100%;height:100%}#achvPanel .achv-reward .rank-loot-icon svg{width:100%;height:100%}#achvPanel .achv-reward.got{filter:grayscale(.8) brightness(.7)}#achvPanel .achv-reward.ready{filter:drop-shadow(0 0 6px #ffd23f)}
 #achvPanel .achv-note{margin:0;color:#a9c4ff;font-size:clamp(11px,3cqh,12px)}
 #achvChest{position:absolute;inset:0;display:grid;place-items:center;background:#050a1ccc;z-index:5}
 #achvChest[hidden]{display:none}
@@ -15134,9 +15135,11 @@ for (const u of ACHV_SKINS) { const d = SKINS[u.char]?.[u.skin]; if (d) d.unlock
         t.append(tb, ts);
         const bt = document.createElement("button"); bt.type = "button";
         if (got) { bt.className = "btn btn-ghost"; bt.textContent = "수령 완료 ✓"; bt.disabled = true; }
-        else if (done && !achvQa()) { bt.className = "btn btn-cta"; bt.textContent = "보물상자 받기"; bt.onclick = () => open(id); }
+        else if (done && !achvQa()) { bt.className = "btn btn-cta"; bt.textContent = "보상 받기"; bt.onclick = () => open(id); }
         else { bt.className = "btn btn-ghost"; bt.textContent = done ? "QA 모드 수령 불가" : "미달성"; bt.disabled = true; }
-        row.append(t, bt); list.append(row);
+        const rw = document.createElement("span"); rw.className = "achv-reward" + (got ? " got" : done ? " ready" : "");
+        const chest = rankLootIcon("gold", 1, "보물상자"); chest.querySelector(".rank-loot-count")?.remove(); rw.append(chest);
+        row.append(t, rw, bt); list.append(row);
       }
     }
     el("achvNote").textContent = achvQa() ? "QA 모드에서는 업적 진행·보상이 기록되지 않아요." : "보물상자: 장비 · 골드 · 지찬의 냄새나는 조각 중 하나가 무작위로 나와요. 웨이브·레이드 기록은 이번 업데이트 이후 판부터 인정돼요.";
