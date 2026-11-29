@@ -20,11 +20,12 @@ leg_motion, foot, height = [], [], []
 for r in range(8):
     cells = [S[r * 96:(r + 1) * 96, c * 96:(c + 1) * 96] for c in range(8)]
     leg_motion.append(max(np.abs(cells[c][62:92, :, 3] - cells[0][62:92, :, 3]).mean() for c in range(1, 8)))
-    a0 = cells[0][..., 3] > 40
-    ys = np.where(a0.any(1))[0]
-    foot.append(int(ys.max())); height.append(int(ys.max() - ys.min()))
+    b, h = [], []
+    for c in cells:
+        ys = np.where((c[..., 3] > 40).any(1))[0]; b.append(int(ys.max())); h.append(int(ys.max() - ys.min()))
+    foot.append(max(b)); height.append(int(np.median(h)))
 ok('모든 방향: 프레임마다 다리 부분이 실제로 움직임 (하단 30px 알파 변화)', min(leg_motion) > 4, [round(x, 1) for x in leg_motion])
-ok('발바닥 y=89 · 높이 77±1 (모든 방향 같은 기준)', set(foot) == {89} and set(height) <= {76, 77, 78}, (foot, height))
+ok('발바닥 y=89 · 키(중앙값) 77±1 (모든 방향 같은 기준)', set(foot) == {89} and set(height) <= {76, 77, 78}, (foot, height))
 changed = subprocess.run(['git', 'diff', '--name-only', 'HEAD', '--', 'assets/characters/sprite-004.webp'], capture_output=True, text=True).stdout.strip()
 ok('기본 빨간 쭈꾸미 시트(sprite-004) 변경 없음', changed == '')
 
