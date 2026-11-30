@@ -80,7 +80,7 @@ function nextWaypoint(from, to, r) {
 const qs = new URLSearchParams(location.search);
 function kstDow(now) { return new Date((now || Date.now()) + 9 * 3600e3).getUTCDay(); }
 function localBossId() {
-  const f = qs.get('raidBoss'); if (f === 'jiyoung') return JY.id; if (f === 'jichan') return 'jichan-1';
+  const h = (location.hash || '').replace('#', ''); const f = qs.get('raidBoss') || (h === 'raid-jiyoung' ? 'jiyoung' : h === 'raid-jichan' ? 'jichan' : null); if (f === 'jiyoung') return JY.id; if (f === 'jichan') return 'jichan-1';
   return [2, 4, 6].includes(kstDow()) ? JY.id : 'jichan-1';
 }
 function todayBossId() { return ROSTER.testMode ? localBossId() : (raidOnlineState?.raidId || 'jichan-1'); }
