@@ -3747,6 +3747,7 @@ function chargeStep(a,vx,vy,step,passEnemies=false){const n=Math.max(1,Math.ceil
  }a.x=x;a.y=y;}return false;}
 function move(a, dx, dy, dt, stopOnImpact=false) {
   if(a===p&&character==="yungon"&&p.ygBuff>0)dt*=1.1;
+  if(a===p&&character==="jiyoung"&&p.jyBeam)dt*=SKILL_DATA.jiyoung.r.moveMul; // 지영 R 으으! 발사 중 이동속도 50%
   if(a!==p&&singleRun?.ygRage)dt*=[1,1.1,1.25,1.4][singleRun.ygRage];
   if(a===p&&singleRun?.raid&&singleRun.energy>0)dt*=1.2;
   if (a.stun > 0 || a.root > 0 || (a === p && p.jump)) { // 기절·이동불가(촉수 함정)·점프 중
@@ -6363,7 +6364,7 @@ function hit(a, b, d, o = {}) {
   if(singleRun&&!singleRun.raid&&(singleRun.story||!singleRun.endless)&&a?.mob&&!isMine(a)&&isMine(b)){const boss=a.mob==="boss"||a.bossId;d*=boss?.75:.70;if(singleRun.story&&singleRun.id==="gyeongsu"&&!boss)d*=.85;}
   if(a===p&&character==="yungon"&&p.ygBuff>0)d*=1.15;
   if(b===p&&a!==p&&singleRun?.ygRage)d*=[1,1.2,1.5,2][singleRun.ygRage];
-  if(b.raidBoss && singleRun?.raid && isMine(a)){const R=singleRun;if(R.finished||Date.now()>=R.deadline)return;const slot=o.raidSource||R.castSource;const allowed={suit:["slam","e"],summoner:["change","e"],octo:["gas","q"],stripe:["change","e"],soccer:["slam","e"],bear:["slam","q"],runner:["ultimate","e"],support:["ultimate","q"],fallen_support:["ultimate","q"],gyeongchan:["slam","e"]}[character];if(a===p&&allowed&&b.raidTele?.kind===allowed[0]&&slot===allowed[1]&&!(b.counterUntil>elapsed)){b.counterUntil=elapsed+15;raidRest(b,2,"COUNTER! · 받는 피해 +50%");b.counterRest=true;}d*= (b.raidRest>0?(b.counterRest?1.5:2):1)*(a===p&&o.rangedWeapon===true?1.2:1);}
+  if(b.raidBoss && singleRun?.raid && isMine(a)){const R=singleRun;if(R.finished||Date.now()>=R.deadline)return;const slot=o.raidSource||R.castSource;const allowed={suit:["slam","e"],summoner:["change","e"],octo:["gas","q"],stripe:["change","e"],soccer:["slam","e"],bear:["slam","q"],runner:["ultimate","e"],support:["ultimate","q"],fallen_support:["ultimate","q"],gyeongchan:["slam","e"]}[character];if(a===p&&allowed&&b.raidTele?.kind===allowed[0]&&slot===allowed[1]&&!(b.counterUntil>elapsed)){b.counterUntil=elapsed+15;raidRest(b,2,"COUNTER! · 받는 피해 +50%");b.counterRest=true;}d*= (b.raidRest>0?(b.counterRest?1.5:2):1)*(a===p&&(b.jyBoss?o.meleeWeapon===true:o.rangedWeapon===true)?1.2:1);/* 지찬: 권총·샷건·저격총 +20% / 지영: 맨손·검·망치 기본 공격 +20% */}
   if(b===p&&singleRun?.raid&&o.raidPoison&&singleRun.deodorant>0)return;
   if (b.broken || b.gcImmune>0) return; // 이미 부서진 상자 (같은 프레임 중복 타격 → 드롭 중복 방지)
   if (b === p && (god || (character==="gyeongchan" && p.gcImmune>0))) return;
@@ -6418,6 +6419,9 @@ function hit(a, b, d, o = {}) {
   if (isMine(a) && p.seasonGear) {d*=1+p.seasonGear.atk;if(b.max&&!o.dot&&p.seasonGear.crit>0&&Math.random()<p.seasonGear.crit){d*=1.5;crit=true;}}
   if(b===p&&p.seasonGear)d*=1-p.seasonGear.def;
   if (b === p && p.takeMul) d *= p.takeMul;
+  // 지영 E 수면: 직접 피해 감소 + 맞으면 반격 예약 (지속 피해 제외) / 패시브 귀찮아: 5초간 공격 안 하면 다음 공격 ×1.3 (궁극기 제외, 같은 순간의 다중 타격은 1회로)
+  if (b === p && character === "jiyoung" && p.jySleep > 0 && !o.dot) { d *= 1 - SKILL_DATA.jiyoung.e.reduce; p.jySleepHit = true; }
+  if (a === p && character === "jiyoung" && b.max && !o.dot && !o.ult) { const P = SKILL_DATA.jiyoung.passive; if ((p.jyIdle || 0) >= P.full || p.jyLazyAt === elapsed) { d *= P.mult; if (p.jyLazyAt !== elapsed) fx.push({ x: p.x, y: p.y - 70, t: .7, text: "귀찮아… 한 방!", tcol: "#d7b3ff", big: true }); p.jyLazyAt = elapsed; } p.jyIdle = 0; }
   if (b === p) d *= 1 - (p.baseDefense || 0);
   d *= hasGear(b, 1) ? 0.9 : 1;
   if (b === p) {
@@ -6436,6 +6440,8 @@ function hit(a, b, d, o = {}) {
   // 무한 생존 보스: 현곤 보스는 소환한 적이 살아 있는 동안 받는 피해 감소
   if (b.bossId && ENDLESS_BOSSES[b.bossId].dmgTakenWithAdds && bots.some((x) => x !== b && x.hp > 0 && !x.bossId)) d *= ENDLESS_BOSSES[b.bossId].dmgTakenWithAdds;
   if(b===p && rawDamage>0 && singleRun?.endless){d=Math.max(rawDamage*.5,d,1);if(p.curse?.curse_def>0)d+=(Math.max(0,rawDamage-d))*.4;}
+  // 지영 레이드: 수면 보호막이 먼저 막음. 보호막 피해는 보스 HP·기여도에 들어가지 않음 (궁극기 충전만)
+  if (b.jyBoss && b.jyShield > 0 && isMine(a) && d > 0) { const s = Math.min(b.jyShield, d); b.jyShield -= s; d -= s; if (!o.ult && !o.noCharge) chargeUlt(s); if (b.jyShield <= 0 && typeof jyShieldBreak === "function") jyShieldBreak(b); if (d <= 0) return; }
   // 은숙 카드: 보호막이 먼저 막음
   const shieldBefore=b===p?(p.shield||0):0;
   if (b === p && p.shield > 0) {
@@ -6673,6 +6679,7 @@ function throwGrenade(){return false;}
 function attack(a, x, y) {
   if(a===p&&p.rehanSlide)return false;
   if(a===p&&character==="gyeongchan"&&p.gcImmune>0)return false;
+  if(a===p&&character==="jiyoung"&&p.jySleep>0)return false; // 지영 E 수면 중 공격 불가
   if (a===p && singleRun?.secretBoss && singleRun.phase==="intro") return;
   if (a.stun > 0) return;
   if (a.cd > 0) return;
@@ -6743,7 +6750,7 @@ function attack(a, x, y) {
     const cap = WEAPON_RULES[a.w]?.maxTargets; // 검·망치: 가까운 대상 최대 2명
     if (cap) inArc = inArc.sort((u, v) => dist(a, u) - dist(a, v)).slice(0, cap);
     for (const b of inArc) {
-      hit(a, b, d, { basic: true });
+      hit(a, b, d, { basic: true, meleeWeapon: true });
       if (a === p && character === "suit" && p.comboStep === 2 && a.w === 0) knock(b, b.x - a.x, b.y - a.y, SKILL_DATA.suit.combo.hookPush);
       if (suitShadow) (p.suitGhosts ??= []).push({ b, d: d * (p.comboMul || 1) * SKILL_DATA.suit.e.ghost, t: 0.09 }); // 잔상: 궁극기 충전·콤보 없음
     }
@@ -6877,7 +6884,7 @@ function sulkMul() {
 
 function castSkill(slot, aim) {
   if(p.rehanSlide)return false;
-  if (over || p.hp <= 0 || p.stun > 0 || p.jump || (character==="gyeongchan" && p.gcImmune>0) || (singleRun?.secretBoss && singleRun.phase==="intro")) return false;
+  if (over || p.hp <= 0 || p.stun > 0 || p.jump || (character==="gyeongchan" && p.gcImmune>0) || (character==="jiyoung" && p.jySleep>0) || (singleRun?.secretBoss && singleRun.phase==="intro")) return false;
   if (slot === "dash") return castDash(aim);
   const S0 = skillOf(slot), S = slot === "r" && !singleRun && S0?.pvp ? { ...S0, ...S0.pvp } : S0; // 배틀로얄 전용 궁극기 수치(있으면)
   if (!S) return false;
@@ -7150,6 +7157,7 @@ function bearRunContact(){
 function updateSkills(dt) {
   if(character==="yungon")ygTick(dt);
   if(character==="gyeongchan")tickGC(dt);
+  if(character==="jiyoung"&&typeof tickJY==="function")tickJY(dt);
   const rate = (p.cdRate || 1)/(1-(p.seasonGear?.cdr||0));
   if (p.skcd) for (const k in p.skcd) p.skcd[k] = Math.max(0, p.skcd[k] - dt * rate); tentChargeSync();
   const wasDrunk=p.hyeGuardT>0;
@@ -9817,6 +9825,7 @@ function draw() {
   for (const pt of [...(pet ? [pet] : []), ...ultPets]) drawPetActor(pt);
   drawBoastMembers();
   ygDraw();
+  if (character === "jiyoung" && typeof jyDrawPlayer === "function") jyDrawPlayer();
   drawBlades();
   for (const c of clones) drawClone(c);
   setText("petHUD", `선택: ${mons[deck[selected]][0]} | Q ${summonCD[deck[selected]].toFixed(1)}초 | E ${swapCD.toFixed(1)}초 | 자동 기술 ${(pet?.skillCD || 0).toFixed(1)}초 | 덱 CD ${deck.map((id, i) => `${i + 1}:${summonCD[id].toFixed(1)}`).join(" / ")} | ${pet ? "소환 유지 " + (Number.isFinite(pet.life)?pet.life.toFixed(1)+"초":"체력 유지") : "미소환"}`);
@@ -12891,10 +12900,10 @@ async function rewardTake(r,batch=null){
    seasonData=seasonRead();const day=r.day,ledger=seasonData.raidKillGoldReceipts??={};
    if(ledger[day]){r.claimState="claimed";return null;}
    if(!seasonData.raidKillPending?.[day])throw Error("토벌 보상 확인 필요");
-   const before=JSON.stringify(seasonData);const K=RAID_KILL_BONUS;ledger[day]=true;seasonData.gold+=K.gold;seasonData.shards+=K.shards;seasonData.stones+=K.stones;
+   const before=JSON.stringify(seasonData);const K=RAID_KILL_BONUS,jy=seasonData.raidKillPending[day]==='jiyoung';ledger[day]=true;seasonData.gold+=K.gold;if(jy)seasonData.sleepyShards=(seasonData.sleepyShards||0)+K.shards;else seasonData.shards+=K.shards;seasonData.stones+=K.stones;
    if(!seasonWrite()){seasonData=JSON.parse(before);throw Error("토벌 보상 저장 실패");}
-   r.claimState="claimed";if(batch){batch.gold=(batch.gold||0)+K.gold;batch.shards+=K.shards;batch.stones+=K.stones;}
-   return "토벌 보상: 골드 +"+K.gold.toLocaleString()+" / 조각 +"+K.shards+" / 강화석 +"+K.stones;
+   r.claimState="claimed";if(batch){batch.gold=(batch.gold||0)+K.gold;if(jy)batch.sleepy=(batch.sleepy||0)+K.shards;else batch.shards+=K.shards;batch.stones+=K.stones;}
+   return "토벌 보상: 골드 +"+K.gold.toLocaleString()+" / "+(jy?"지영의 졸린 조각":"조각")+" +"+K.shards+" / 강화석 +"+K.stones;
   }
   const auth={playerId:profile.playerId,token:profile.token,rewardId:r.id};
   const grant=await rankPost({action:"reward_claim",...auth});
@@ -12961,7 +12970,7 @@ function showBatchRewards(batch,kind){
  const panel=document.createElement("div");panel.className="loot-panel";const title=document.createElement("h3");title.textContent="보상 수령 결과";panel.append(title);
  const list=document.createElement("div");list.className="batch-loot-list";
  for(const it of batch.items){const row=document.createElement("div");row.className="batch-loot-item";row.style.color=SG_COLORS[it.grade];const icon=document.createElement("i");icon.innerHTML=sgArt(it.slot,it.grade);const name=document.createElement("span");name.textContent=seasonName(it);row.append(icon,name);if(typeof weaponUniqueShort==="function"&&weaponUniqueShort(it)){const u=document.createElement("small");u.className="wu-short";u.textContent=weaponUniqueShort(it);name.append(document.createElement("br"),u);}list.append(row);}
- if(kind==="raid"&&(batch.shards||batch.stones||batch.gold)){const row=document.createElement("div");row.className="batch-loot-item";if(batch.gold)row.append(raidGoldIcon(batch.gold));row.append(rankLootIcon("shard",batch.shards,"지찬의 냄새나는 조각"),rankLootIcon("stone",batch.stones,"강화석"));list.append(row);}
+ if(kind==="raid"&&(batch.shards||batch.stones||batch.gold||batch.sleepy)){const row=document.createElement("div");row.className="batch-loot-item";if(batch.gold)row.append(raidGoldIcon(batch.gold));if(batch.shards||!batch.sleepy)row.append(rankLootIcon("shard",batch.shards,"지찬의 냄새나는 조각"));if(batch.sleepy)row.append(rankLootIcon("sleepy",batch.sleepy,"지영의 졸린 조각"));row.append(rankLootIcon("stone",batch.stones,"강화석"));list.append(row);}
  panel.append(list);
  const note=document.createElement("div");note.className="loot-note";note.textContent=(kind==="wave"?"신규 장비 "+batch.items.length+"개 지급":(batch.gold?"골드 +"+batch.gold+" / ":"")+"조각 +"+batch.shards+" / 강화석 +"+batch.stones)+" · 수령 확인 "+batch.confirmed+"건"+(batch.errors.length?" · 미확인/실패 "+batch.errors.length+"건 (다시 확인해 주세요)":"");panel.append(note);
  const btn=document.createElement("button");btn.type="button";btn.className="btn btn-ghost";btn.textContent="확인";btn.onclick=()=>{root.hidden=true;};panel.append(btn);root.append(panel);btn.focus();
@@ -13005,7 +13014,9 @@ function rankLootIcon(kind,count,label){
  const e=document.createElement("span");e.className="rank-loot-icon "+kind;e.title=label+" "+count+"개";e.setAttribute("role","img");e.setAttribute("aria-label",e.title);
  const shapes={
  shard:'<path d="M8 22 15 6 30 10 34 21 21 35 9 31Z" fill="#b66a3d" stroke="#ffd194" stroke-width="1.5"/><path d="m15 6 6 14 9-10-9 25-12-4 12-11Z" fill="#e8a66a"/><path d="m21 20 13 1-13 14Z" fill="#8b452b"/>',
- stone:'<path d="m20 3 14 12-5 17-15 3L5 19 12 8Z" fill="#63b9e7" stroke="#d0f0ff" stroke-width="1.5"/><path d="m20 3-6 17 20-5-5 17-15 3 0-15-9-1Z" fill="#97dbff"/><path d="m14 20 15 12-15 3Z" fill="#347da9"/>'
+ stone:'<path d="m20 3 14 12-5 17-15 3L5 19 12 8Z" fill="#63b9e7" stroke="#d0f0ff" stroke-width="1.5"/><path d="m20 3-6 17 20-5-5 17-15 3 0-15-9-1Z" fill="#97dbff"/><path d="m14 20 15 12-15 3Z" fill="#347da9"/>',
+ // 지영의 졸린 조각 (2026-12-01): 보라 조각 + 졸음 Z
+ sleepy:'<path d="M8 22 15 6 30 10 34 21 21 35 9 31Z" fill="#7b4fb8" stroke="#e2c8ff" stroke-width="1.5"/><path d="m15 6 6 14 9-10-9 25-12-4 12-11Z" fill="#a77ee0"/><path d="m21 20 13 1-13 14Z" fill="#53308a"/><path d="M24 4h8l-8 8h8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>'
  };
  const metal=kind==="gold"?"#e8bd58":kind==="silver"?"#b9cbdc":"#ba8052";
  const art=shapes[kind]||'<path d="M5 17V12Q5 7 10 7h20q5 0 5 5v5" fill="'+metal+'" stroke="#f5e4b9" stroke-width="1.4"/><rect x="4" y="17" width="32" height="17" rx="3" fill="#68452e" stroke="'+metal+'" stroke-width="2"/><path d="M9 7v27M31 7v27M4 17h32" stroke="'+metal+'" stroke-width="3"/><rect x="17" y="16" width="7" height="9" rx="1" fill="'+metal+'" stroke="#f5e4b9"/><path d="M20.5 19v3" stroke="#473521" stroke-width="1.5"/>';
@@ -14522,6 +14533,194 @@ for(let i=0;i<2;i++){const btn=el('raidSlot'+i);let gesture=null;btn.addEventLis
 addEventListener('keydown',e=>{if(!e.repeat&&singleRun?.raid&&!over&&['Digit4','Digit5'].includes(e.code)){e.preventDefault();raidUse(e.code==='Digit4'?0:1);}});
 
 </script>
+<script>/* ===== 월드 레이드 보스 지영 (2026-12-01) =====
+ 요일 교대(KST): 월·수·금·일 지찬, 화·목·토 지영. 온라인은 서버 상태(raidId/boss)를 따르고, 서버가 예전 버전이면 항상 지찬.
+ 수치: ChatGPT 기획서 + 사용자 확정(보호막 5,000 / 기여도는 보스 HP 피해만 / 무방비 3초). 판정·수치는 JY_BOSS 한 곳에서만 바꿀 것 */
+const JY_BOSS={
+ spd:.65,spdRage:.85,r:48,
+ basic:{dmg:350,dmgRage:450,range:160,cd:1.5,cdRage:1.2,wind:.35,arc:Math.PI/3},
+ dashi:{cd:7,cdRage:5,tele:.8,teleRage:.6,range:240,rangeRage:280,arc:Math.PI/3,dmg:900,dmgRage:1200,push:90,first:4},
+ sleep:{first:25,every:35,everyRage:30,dur:5,shield:5000,bonus:10000,expose:3},
+ beam:{tele:1.5,teleRage:1.2,hits:5,hitsRage:6,dmg:450,dmgRage:600,len:800,width:180,widthRage:220,gap:.3},
+};
+// 화단 4개 (맵 중앙 기준 대칭, 파괴 불가, 이동·빔 차단). 보스 몸(반경 48) 기준 통로 폭 ≥ 225
+const JY_BEDS=[[235,180,170,95],[715,180,170,95],[235,500,170,95],[715,500,170,95]];
+const JY_MAP={id:'jiyoung_raid',width:1120,height:760,playerSpawn:[560,640],bossSpawn:[560,340],walls:[[0,0,1120,24],[0,736,1120,24],[0,0,24,760],[1096,0,24,760],...JY_BEDS],bushes:[],background:'assets/raid/jiyoung/map.webp'};
+const JY_CRATES=[[110,110],[1010,110],[110,650],[1010,650],[560,110],[560,680],[110,390],[1010,390]];
+const JY_ART={walk:loadImage('assets/raid/jiyoung/walk.webp'),skills:loadImage('assets/raid/jiyoung/skills.webp'),banner:'assets/raid/jiyoung/banner.webp',face:'assets/raid/jiyoung/face.webp'};
+let jyBossOverride=null; // QA 전용: 'jichan' | 'jiyoung' (null 이면 요일·서버 기준)
+function raidBossForDay(day){const w=new Date(day+'T12:00:00+09:00').getUTCDay();return w===2||w===4||w===6?'jiyoung':'jichan';}
+function raidBossKey(){
+ if(jyBossOverride)return jyBossOverride;
+ if(singleRun?.raid&&singleRun.bossKey)return singleRun.bossKey;
+ const v=typeof raidOnlineState!=='undefined'?raidOnlineState:null;
+ if(v&&!ROSTER.testMode&&v.day===raidDay())return v.boss||(v.raidId==='jiyoung-1'?'jiyoung':'jichan');
+ return raidBossForDay(raidDay());
+}
+const jyV=(o,k)=>singleRun?.boss?.jy?.rage&&o[k+'Rage']!=null?o[k+'Rage']:o[k];
+function jyAngDelta(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b));}
+// 선분 (ax,ay)→(bx,by) 이 사각형과 만나는지 (Liang–Barsky)
+function jySegRect(ax,ay,bx,by,q){let t0=0,t1=1;const dx=bx-ax,dy=by-ay;for(const [pp,qq] of [[-dx,ax-q[0]],[dx,q[0]+q[2]-ax],[-dy,ay-q[1]],[dy,q[1]+q[3]-ay]]){if(pp===0){if(qq<0)return false;continue;}const r=qq/pp;if(pp<0){if(r>t1)return false;if(r>t0)t0=r;}else{if(r<t0)return false;if(r<t1)t1=r;}}return true;}
+function jyHull(P){P=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];for(const q of P){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q);}for(const q of P.reverse()){while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q);}return lo.slice(0,-1).concat(up.slice(0,-1));}
+function jyCovered(b,q){return JY_BEDS.some(r=>jySegRect(b.x,b.y,q.x,q.y,r));}
+function jyBeamHits(b,s,q){const ux=Math.cos(s.ang),uy=Math.sin(s.ang),rx=q.x-b.x,ry=q.y-b.y,along=rx*ux+ry*uy,perp=Math.abs(rx*uy-ry*ux);return along>=0&&along<=JY_BOSS.beam.len&&perp<=s.w/2+(q.r||16)&&!jyCovered(b,q);}
+function jySetup(R){
+ const b=R.boss,J=JY_BOSS;setActiveMap(JY_MAP);p.x=JY_MAP.playerSpawn[0];p.y=JY_MAP.playerSpawn[1];b.x=JY_MAP.bossSpawn[0];b.y=JY_MAP.bossSpawn[1];
+ Object.assign(b,{jyBoss:true,spd:J.spd,r:J.r,raidCD:0,raidTele:null,raidRest:0,jyShield:0,jyShieldMax:J.sleep.shield,
+  jy:{t:0,basicCD:1.5,dashiCD:J.dashi.first,nextSleep:J.sleep.first,rage:false,tele:null,sleep:0,expose:0,beam:null,anim:null}});
+ boxes=JY_CRATES.map(([x,y])=>({x,y,hp:500,raidBox:true,school:true}));
+ R.banner='지영 레이드 시작! · 화단 뒤로 빔을 피하세요';R.bannerT=2.4;
+ const face=el('raidBossFace');if(face)face.src=JY_ART.face;
+ resetNav();
+}
+function jyStartTele(b,kind){const J=JY_BOSS,S=b.jy,ang=Math.atan2(p.y-b.y,p.x-b.x);
+ if(kind==='basic')S.tele={kind,t:J.basic.wind,dur:J.basic.wind,ang};
+ if(kind==='dashi'){const t=jyV(J.dashi,'tele');S.tele={kind,t,dur:t,ang,range:jyV(J.dashi,'range')};raidSay('따쉬!');}
+ if(kind==='beam'){const t=jyV(J.beam,'tele');S.tele={kind,t,dur:t,ang,w:jyV(J.beam,'width'),n:jyV(J.beam,'hits'),dmg:jyV(J.beam,'dmg')};raidSay(S.rage?'으으!! (폭주) · 화단 뒤로!':'으으! · 화단 뒤로 숨으세요!');singleRun.bannerT=t;}
+}
+function jyShieldBreak(b){const R=singleRun,S=b.jy,J=JY_BOSS;if(!S||!(S.sleep>0))return;S.sleep=0;b.jyShield=0;
+ // 파괴 보너스: 보스 최대 HP 0.5% (10,000) 고정 피해 → 보스 HP·기여도에 포함 (장비 배율 미적용)
+ const real=Math.min(J.sleep.bonus,Math.max(0,b.hp));b.hp-=real;stats.damage+=real;if(R.damageBy)R.damageBy.other=(R.damageBy.other||0)+real;
+ S.expose=J.sleep.expose;S.anim=null;fx.push({x:b.x,y:b.y-150,t:1.1,text:'보호막 파괴! -'+real.toLocaleString(),tcol:'#9fe2ff',big:true});fx.push({x:b.x,y:b.y,t:.6,ring:120});shake(6);raidSay('보호막 파괴! · 3초 무방비');}
+function jyTick(dt){
+ const R=singleRun,b=R.boss,J=JY_BOSS,S=b.jy;if(R.finished)return;
+ clearBossControl(b);R.timer=Math.max(0,Math.min(R.timer-dt,(R.deadline-Date.now())/1000));if(R.timer<=0)return;
+ R.bannerT=Math.max(0,R.bannerT-dt);if(R.impact)R.impact.t-=dt;for(const k of ['deodorant','energy','fan'])R[k]=Math.max(0,R[k]-dt);R.drops-=dt;if(R.drops<=0){raidDrop();R.drops=18;}
+ if(b.hp<=0||p.hp<=0)return;
+ S.t+=dt;S.basicCD-=dt;S.dashiCD-=dt;if(S.anim){S.anim.t+=dt;if(S.anim.t>=S.anim.dur)S.anim=null;}
+ // 폭주 전환 (체력 30% 이하, 1회): 진행 중 패턴은 그대로 마치고 다음 패턴부터 폭주 수치. 수면·궁극 패턴과 겹치지 않게 연출만
+ if(!S.rage&&b.hp/b.max<=.3){S.rage=true;b.spd=J.spdRage;S.nextSleep=Math.min(S.nextSleep,S.t+J.sleep.everyRage);if(!S.sleep&&!S.beam&&!S.tele&&!S.expose)S.anim={row:6,t:0,dur:.9};raidSay('지영 폭주!');}
+ // 1) 궁극 빔 발사 중 (최우선)
+ if(S.beam){const s=S.beam;s.t+=dt;while(s.count<s.n&&s.t>=s.count*J.beam.gap){s.count++;if(jyBeamHits(b,s,p))hit(b,p,s.dmg,{noDodge:true});}if(s.count>=s.n&&s.t>=s.n*J.beam.gap+.15){S.beam=null;S.basicCD=Math.max(S.basicCD,1);S.dashiCD=Math.max(S.dashiCD,2);}return;}
+ // 2) 수면 (보호막). 깨지지 않고 끝나면 즉시 으으!
+ if(S.sleep>0){S.sleep-=dt;if(S.sleep<=0){S.sleep=0;if(b.jyShield>0){b.jyShield=0;jyStartTele(b,'beam');}}return;}
+ if(S.expose>0){S.expose=Math.max(0,S.expose-dt);return;}
+ // 3) 예고 중인 기술
+ if(S.tele){const a=S.tele;a.t-=dt;if(a.t>0)return;S.tele=null;
+  if(a.kind==='basic'){if(dist(b,p)<=J.basic.range+(p.r||16)&&Math.abs(jyAngDelta(Math.atan2(p.y-b.y,p.x-b.x),a.ang))<=J.basic.arc)hit(b,p,jyV(J.basic,'dmg'));S.basicCD=jyV(J.basic,'cd');S.anim={row:0,t:0,dur:.3,from:4};}
+  if(a.kind==='dashi'){if(dist(b,p)<=a.range+(p.r||16)&&Math.abs(jyAngDelta(Math.atan2(p.y-b.y,p.x-b.x),a.ang))<=J.dashi.arc){hit(b,p,jyV(J.dashi,'dmg'));knock(p,p.x-b.x,p.y-b.y,J.dashi.push);}R.impact={kind:'dashi',x:b.x,y:b.y,t:.4,ang:a.ang,range:a.range};shake(4);S.dashiCD=jyV(J.dashi,'cd');S.basicCD=Math.max(S.basicCD,.6);S.anim={row:1,t:0,dur:.4,from:4};}
+  if(a.kind==='beam'){S.beam={ang:a.ang,w:a.w,n:a.n,dmg:a.dmg,t:0,count:0};shake(5);}
+  return;}
+ if(S.anim)return;
+ if(b.stun>0||b.boastFearT>0)return;
+ // 4) 다음 패턴: 수면 최우선 → 따쉬 → 기본 공격 → 추적
+ if(S.t>=S.nextSleep){S.sleep=J.sleep.dur;b.jyShield=J.sleep.shield;b.jyShieldMax=J.sleep.shield;S.nextSleep=S.t+jyV(J.sleep,'every');b.moving=false;raidSay('좀 잘게… · 5초 안에 보호막 5,000을 깨세요!');R.bannerT=2.2;return;}
+ const d=dist(b,p);
+ if(S.dashiCD<=0&&d<=jyV(J.dashi,'range')+40&&!playerHidden()){jyStartTele(b,'dashi');b.moving=false;return;}
+ if(S.basicCD<=0&&d<=J.basic.range+(p.r||16)-10&&!playerHidden()){jyStartTele(b,'basic');b.moving=false;return;}
+ if(d>110&&!playerHidden())steer(b,p.x,p.y,dt);else b.moving=false;
+}
+function jyDrawDanger(){
+ const R=singleRun,b=R.boss,S=b.jy;g.save();
+ if(R.fan>0){g.fillStyle='#75cbff20';g.strokeStyle='#94eaff';g.beginPath();g.arc(p.x,p.y,135,0,7);g.fill();g.stroke();}
+ if(R.impact?.t>0&&R.impact.kind==='dashi'){const f=R.impact,u=1-f.t/.4;g.globalAlpha=(1-u)*.7;g.fillStyle='#ffd2f6';g.beginPath();g.moveTo(f.x,f.y);g.arc(f.x,f.y,f.range*(.6+.4*u),f.ang-JY_BOSS.dashi.arc,f.ang+JY_BOSS.dashi.arc);g.closePath();g.fill();g.globalAlpha=1;}
+ const a=S?.tele;
+ if(a&&(a.kind==='basic'||a.kind==='dashi')){const r=a.kind==='basic'?JY_BOSS.basic.range:a.range,arc=a.kind==='basic'?JY_BOSS.basic.arc:JY_BOSS.dashi.arc,q=1-a.t/a.dur;g.fillStyle=a.kind==='basic'?'#f4415130':'#f4415148';g.strokeStyle='#ff7a70';g.lineWidth=3;g.beginPath();g.moveTo(b.x,b.y);g.arc(b.x,b.y,r,a.ang-arc,a.ang+arc);g.closePath();g.fill();g.stroke();g.fillStyle='#ff5b5b55';g.beginPath();g.moveTo(b.x,b.y);g.arc(b.x,b.y,r*q,a.ang-arc,a.ang+arc);g.closePath();g.fill();}
+ const beam=S?.beam||(a?.kind==='beam'?a:null);
+ if(beam){const len=JY_BOSS.beam.len,w=beam.w,on=!!S.beam;g.save();g.translate(b.x,b.y);g.rotate(beam.ang);
+  if(!on){const q=1-a.t/a.dur;g.fillStyle='#a63cff33';g.strokeStyle='#e08bff';g.lineWidth=3;g.setLineDash([12,8]);g.fillRect(0,-w/2,len,w);g.strokeRect(0,-w/2,len,w);g.setLineDash([]);g.fillStyle='#c55cff40';g.fillRect(0,-w/2,len*q,w);}
+  else{const fl=.75+.25*Math.sin(elapsed*40);const gr=g.createLinearGradient(0,-w/2,0,w/2);gr.addColorStop(0,'#7d1fd000');gr.addColorStop(.25,'#b04dffcc');gr.addColorStop(.5,'#fff2ff');gr.addColorStop(.75,'#b04dffcc');gr.addColorStop(1,'#7d1fd000');g.globalAlpha=fl;g.fillStyle=gr;g.fillRect(0,-w/2,len,w);g.globalAlpha=1;g.strokeStyle='#ffffffcc';g.lineWidth=4;for(const s of [-1,1]){g.beginPath();g.moveTo(10,s*w*.35);g.lineTo(70,-s*w*.35);g.stroke();}}
+  g.restore();
+  // 화단이 막는 그림자: 빔 축 방향으로 화단 뒤쪽을 어둡게 (판정과 같은 규칙을 눈으로 확인)
+  if(on){g.fillStyle='#14062066';for(const r of JY_BEDS){const cx=r[0]+r[2]/2,cy=r[1]+r[3]/2,ux=Math.cos(beam.ang),uy=Math.sin(beam.ang);if((cx-b.x)*ux+(cy-b.y)*uy<0||Math.abs((cx-b.x)*uy-(cy-b.y)*ux)>beam.w/2+Math.hypot(r[2],r[3])/2)continue;const pts=[[r[0],r[1]],[r[0]+r[2],r[1]],[r[0]+r[2],r[1]+r[3]],[r[0],r[1]+r[3]]];const far=pts.map(([x,y])=>{const ang=Math.atan2(y-b.y,x-b.x);return [x+Math.cos(ang)*900,y+Math.sin(ang)*900];});const hull=jyHull(pts.concat(far));g.beginPath();hull.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();}}
+ }
+ if(R.aim){g.strokeStyle='#ffe0a0';g.setLineDash([5,5]);g.beginPath();g.moveTo(p.x,p.y);g.lineTo(R.aim.x,R.aim.y);g.stroke();g.setLineDash([]);}
+ g.restore();
+}
+function jyDrawBoss(b){
+ if(b.hp<=0)return;const S=b.jy||{},a=S.tele,J=JY_BOSS;g.save();g.translate(b.x,b.y);
+ g.fillStyle='#20162c99';g.beginPath();g.ellipse(0,8,95,30,0,0,7);g.fill();
+ g.strokeStyle=S.rage?'#ff5bd6':'#ff535b';g.lineWidth=3;g.shadowColor=S.rage?'#ff4fe0':'#ff3650';g.shadowBlur=12;g.beginPath();g.ellipse(0,0,54,25,0,0,7);g.stroke();g.shadowBlur=0;
+ // 스프라이트 고르기: 기술 시트(칸 256, 발 y=230, 키 160, 정면) 행 0 기본 1 따쉬 2 수면 3 무방비 4 으으 5 피격 6 폭주 7 쓰러짐 / 걷기 시트(칸 192, 발 y=180)
+ let row=-1,f=0,flip=false;const sk=JY_ART.skills;
+ if(sk.naturalWidth){
+  if(S.beam){row=4;f=4+Math.floor(elapsed*10)%3;}
+  else if(a?.kind==='beam'){row=4;f=Math.min(3,Math.floor((1-a.t/a.dur)*4));}
+  else if(S.sleep>0){const es=J.sleep.dur-S.sleep;row=2;f=es<.6?Math.floor(es/.2):3+Math.floor(elapsed*5)%4;}
+  else if(S.expose>0){row=3;f=1+Math.floor(elapsed*6)%6;}
+  else if(a?.kind==='basic'||a?.kind==='dashi'){row=a.kind==='basic'?0:1;f=Math.min(3,Math.floor((1-a.t/a.dur)*4));flip=Math.cos(a.ang)<0;}
+  else if(S.anim){row=S.anim.row;const from=S.anim.from||0;f=Math.min(6,from+Math.floor(S.anim.t/S.anim.dur*(7-from)));}
+ }
+ const H=215,k=H/160;g.shadowColor=S.rage?'#f37bdf':'#9c6ce9';g.shadowBlur=S.rage?18:8;
+ if(row>=0){const D=256*k;g.save();if(flip)g.scale(-1,1);g.drawImage(sk,f*256,row*256,256,256,-D/2,-230*k+12,D,D);g.restore();}
+ else if(JY_ART.walk.naturalWidth){const mv=Math.hypot(b.x-(b._jyX??b.x),b.y-(b._jyY??b.y))>.01,dir=mv||b._jyMoved?(b.dir||0)&7:4,D=192*k;if(mv)b._jyMoved=true;g.drawImage(JY_ART.walk,(mv?Math.floor(elapsed*10)%8:0)*192,dir*192,192,192,-D/2,-180*k+12,D,D);}
+ else{g.fillStyle='#8c6f5d';g.beginPath();g.ellipse(0,-90,45,95,0,0,7);g.fill();}
+ b._jyX=b.x;b._jyY=b.y;g.shadowBlur=0;
+ // 수면 보호막 (파란 구체 + 내구도 막대)
+ if(b.jyShield>0){const q=b.jyShield/b.jyShieldMax;g.save();const gr=g.createRadialGradient(0,-95,20,0,-95,125);gr.addColorStop(0,'#5fc8ff10');gr.addColorStop(.8,'#53b8ff40');gr.addColorStop(1,'#a8e6ffa0');g.fillStyle=gr;g.beginPath();g.ellipse(0,-95,105,128,0,0,7);g.fill();g.strokeStyle='#bff0ff';g.lineWidth=3;g.globalAlpha=.6+.3*Math.sin(elapsed*6);g.stroke();g.globalAlpha=1;
+  g.fillStyle='#0d1b2bcc';g.fillRect(-70,-246,140,14);g.fillStyle='#5fd0ff';g.fillRect(-68,-244,136*q,10);g.font='bold 12px sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText('보호막 '+Math.ceil(b.jyShield).toLocaleString()+' · '+Math.max(0,S.sleep).toFixed(1)+'초',0,-252);g.restore();}
+ g.font='bold 15px sans-serif';g.textAlign='center';g.fillStyle=S.rage?'#ffb0f0':'#ffdcad';g.fillText(S.expose>0?'💫 무방비 '+S.expose.toFixed(1)+'초':S.rage?'지영 · 폭주':'지영',0,40);
+ if(S.sleep>0){g.fillStyle='#a9e0ff';g.font='bold 22px sans-serif';g.fillText('Z z z',62,-200-Math.sin(elapsed*3)*7);}
+ g.restore();
+}
+// ----- 기존 레이드 함수에 지영 분기 연결 (지찬 경로는 그대로) -----
+const jyBaseRaidSetup=raidSetup;raidSetup=function(){const R=singleRun;if(R?.raid&&!R.bossKey)R.bossKey=raidBossKey();const face=el('raidBossFace');if(face&&R?.bossKey!=='jiyoung')face.src='assets/ui/image-001.webp';jyBaseRaidSetup();if(singleRun?.raid&&singleRun.bossKey==='jiyoung'&&singleRun.boss)jySetup(singleRun);};
+const jyBaseRaidTick=raidTick;raidTick=function(dt){return singleRun?.bossKey==='jiyoung'?jyTick(dt):jyBaseRaidTick(dt);};
+const jyBaseRaidDrawBoss=raidDrawBoss;raidDrawBoss=function(b){return b.jyBoss?jyDrawBoss(b):jyBaseRaidDrawBoss(b);};
+const jyBaseRaidDrawDanger=raidDrawDanger;raidDrawDanger=function(){return singleRun?.bossKey==='jiyoung'?jyDrawDanger():jyBaseRaidDrawDanger();};
+const jyBaseRaidUse=raidUse;raidUse=function(i,at){const R=singleRun;if(R?.bossKey==='jiyoung'){const id=R.items?.[i];if(id===2){raidSay('지영은 치킨 안 먹어… 귀찮대');return false;}if(id===0){raidSay('지영 레이드엔 독가스가 없어요');return false;}}return jyBaseRaidUse(i,at);};
+const jyBaseRaidHud=raidHud;raidHud=function(){jyBaseRaidHud();const R=singleRun;if(!R?.raid||R.finished)return;const u=el('raidUltWarning');if(!u)return;const sm=u.querySelector('small'),st=u.querySelector('strong'),sp=u.querySelector('span');
+ if(R.bossKey!=='jiyoung'){if(sm&&sm.textContent!=='⚠ 지찬의 궁극기!'){sm.textContent='⚠ 지찬의 궁극기!';st.textContent='「다 나가!!」';sp.textContent='안전지대로 이동하세요!';}return;}
+ const b=R.boss,S=b.jy||{};setText('bossName',`지영 · ${S.rage?'폭주':'일반'} · ${Math.ceil(Math.max(0,b.hp)).toLocaleString()} / ${RAID_MAX.toLocaleString()}`);
+ const a=S.tele?.kind==='beam'?S.tele:null;u.hidden=!a;document.body.classList.toggle('raidUltActive',!u.hidden);if(a){sm.textContent='⚠ 지영의 궁극기!';st.textContent='「으으!」';sp.textContent='화단 뒤로 숨으세요!';u.querySelector('b').textContent=Math.max(0,a.t).toFixed(1)+'초';el('waveBanner').hidden=true;}
+ for(let i=0;i<2;i++){const x=el('raidSlot'+i),id=R.items[i];if(x&&(id===2||id===0||id===3))x.disabled=true;}};
+const jyBaseRaidResult=raidResult;raidResult=function(){jyBaseRaidResult();const R=singleRun;if(R?.bossKey==='jiyoung'&&R.boss)el('resTitle').textContent=R.boss.hp<=0?'지영 토벌 성공!':'레이드 종료 · 로컬 테스트';};
+// modePreview·raidUpdateMenu 는 뒤쪽 스크립트에서 정의·재정의됨 → 모든 스크립트가 끝난 뒤 가장 바깥에서 감쌈
+addEventListener('DOMContentLoaded',()=>{
+ const baseMode=modePreview;modePreview=function(k){baseMode(k);jyModeArt(k);jyMaybePlayRecruit();};
+ if(typeof raidUpdateMenu==='function'){const baseMenu=raidUpdateMenu;raidUpdateMenu=function(){baseMenu();jyModeArt(modeChoice);};}
+ const baseLobby=renderLobbyInfo;renderLobbyInfo=function(){baseLobby();if(lobbyMode==='raid'&&raidBossKey()==='jiyoung'){const t=el('lobbyModeTag');if(t)t.textContent=t.textContent.replace('지찬','지영');}};
+});
+function jyModeArt(k){if(k!=='raid')return;const jy=raidBossKey()==='jiyoung',art=el('modeHeroArt');if(jy){if(!art.src.endsWith(JY_ART.banner))art.src=JY_ART.banner;el('modeHead').textContent='지영';el('modeDesc').textContent='맨손·검·망치 피해 +20% · 제작 재료 획득';}else if(art.src.endsWith(JY_ART.banner)){art.src=raidAttackArt.src;el('modeHead').textContent='지찬';}art.classList.toggle('jy-banner',jy);if(typeof raidKillPreview==='function'&&el('raidKillPreview'))raidKillPreview(typeof raidOnlineState!=='undefined'?raidOnlineState:null);}
+// ----- 지영 영입: 지영 토벌 성공 + 그날 피해 1,000 이상 (서버 판정) → 최초 1회 컷신 후 영입. 컷신 스킵해도 영입 유지 -----
+function jyQueueRecruit(day){if(typeof singleSave==='undefined'||singleSave.recruited.includes('jiyoung')||singleSave.jyRecruitDay)return;singleSave.jyRecruitDay=day;writeSingleSave();}
+function jyGrantRecruit(){if(!singleSave.recruited.includes('jiyoung'))singleSave.recruited.push('jiyoung');singleSave.jyRecruitDay=null;writeSingleSave();ROSTER.unlocked=singleSave.recruited.slice();}
+function jyMaybePlayRecruit(){if(typeof singleSave==='undefined'||!singleSave.jyRecruitDay||singleSave.recruited.includes('jiyoung')||singleRun||!el('cutscene')?.hidden)return;jyGrantRecruit();if(typeof playCutscene==='function'&&RECRUIT_STORIES[JY_RECRUIT_ID])playCutscene(JY_RECRUIT_ID,()=>{if(typeof refreshQaUi==='function')refreshQaUi();});}
+const JY_RECRUIT_ID='jiyoung_raid';
+// 지영 영입 컷신: 오사카 테마파크 츄러스 줄 사건 (그림에 일본어·으으! 말풍선 포함). 음성은 기존 컷신과 같은 방식(CUTSCENE_VOICES)
+RECRUIT_STORIES[JY_RECRUIT_ID]={name:'지영',title:'츄러스 줄 사건',reward:'jiyoung',label:[196,35],scenes:[
+ {img:'assets/cutscenes/jiyoung-cs-1.webp',size:[823,301],t:3.2,motion:'pan',bgm:'play',cover:true,unlock:false,sfx:[[0,'street']],voice:[[.3,'hyeongon','와! 테마파크다!',null],[1.7,'jiyoung','…사람 너무 많아.',null]]},
+ {img:'assets/cutscenes/jiyoung-cs-2.webp',size:[824,301],t:3,motion:'pan',bgm:'play',cover:true,unlock:false,sfx:[[0,'paper']],voice:[[.3,'donggi','츄러스 파는 데가 어디지…?',null]]},
+ {img:'assets/cutscenes/jiyoung-cs-3.webp',size:[823,283],t:3,motion:'zoom',bgm:'stop',cover:true,unlock:false,sfx:[[0,'pop']],voice:[[.3,'tourist','ここは列ですか？',null]]},
+ {img:'assets/cutscenes/jiyoung-cs-4.webp',size:[824,283],t:2.4,motion:'zoom',bgm:'stop',cover:true,unlock:false,sfx:[[0,'awkward']],voice:[[.4,'jiyoung','…뭐라는 거야?',null]]},
+ {img:'assets/cutscenes/jiyoung-cs-5.webp',size:[823,322],t:2.2,motion:'shake',bgm:'stop',cover:true,unlock:false,sfx:[[0,'impact']],voice:[[.2,'jiyoung','으으!',null]]},
+ {img:'assets/cutscenes/jiyoung-cs-6.webp',size:[824,322],t:3.2,motion:'still',bgm:'stop',cover:true,unlock:true,sfx:[[0,'fanfare']],voice:[[.5,'jiyoung','일본어 모른다니까!',null]]},
+]};
+// ===== 플레이어 캐릭터 지영 (2026-12-01) =====
+// 능력치: 사용자 확정 (체력 2,900 / 기본 공격 = 기존 맨손 100·사거리·공속 동일 / 이동 0.98 / 피해 감소 0%). 스킬 Lv.1만 (게임에 스킬 레벨 시스템 없음)
+// sight(시야)는 기획에 없어 중간값 350 (임시)
+DISPLAY_NAMES.jiyoung='지영';CHARACTER_STATS.jiyoung={hp:2900,speed:.98,sight:350,defense:0,attack:1};
+SKILL_DATA.jiyoung={
+ q:{name:'따쉬!',cd:7,dmg:550,range:210,radius:210,arc:60,maxTargets:4,stunChance:.2,stun:.8,aim:'dir',preview:'cone',text:'전방 손날치기와 초승달 충격파. 최대 {maxTargets}명 {dmg} 피해, {stunChance%} 확률로 {stun}초 기절'},
+ e:{name:'아, 잠 좀 자자!',cd:12,dur:1,reduce:.7,dmg:600,radius:200,maxTargets:6,push:70,heal:.10,aim:'none',text:'{dur}초 수면, 받는 직접 피해 -{reduce%}. 맞으면 즉시 깨어나 반경 {radius} 최대 {maxTargets}명 {dmg} 피해·넉백. 끝나면 최대 HP {heal%} 회복'},
+ r:{name:'으으!',dur:1.5,tick:.15,hits:10,dmg:180,range:600,width:130,maxTargets:8,moveMul:.5,aim:'dir',preview:'line',text:'X자 에너지 빔 {dur}초, {tick}초마다 {dmg} 피해 ({hits}회, 대상당 최대 1,800). 최대 {maxTargets}명 관통, 장애물에 막힘. 발사 중 이동속도 50%, 방향 고정'},
+ passive:{name:'귀찮아…',full:5,mult:1.3,text:'공격하지 않으면 1초마다 20% 충전. 가득 차면 다음 공격(기본 공격·Q·E) 피해 ×{mult}, 궁극기 제외'},
+};
+CHARACTER_INFO.jiyoung={name:'지영',role:'근접 브루저 · 귀차니즘',skills:[['따쉬!','전방 손날 550 · 최대 4명 · 20% 기절'],['아, 잠 좀 자자!','1초 수면 · 맞으면 반격 600 · HP 10% 회복']],ult:['으으!','X자 관통 빔 180×10'],passive:'5초 동안 공격 안 하면 다음 공격 ×1.3'};
+SKILL_ICON_SRC.jiyoung={q:'assets/icons/jiyoung-q.webp',e:'assets/icons/jiyoung-e.webp',r:'assets/icons/jiyoung-r.webp',passive:'assets/icons/jiyoung-passive.webp'};
+sheets.jiyoung=loadImage('assets/characters/jiyoung-walk.webp');
+lobbyArt.jiyoung={face:loadImage('assets/characters/jiyoung-face.webp'),full:loadImage('assets/characters/jiyoung-full.webp')};
+LOBBY_ORDER.push('jiyoung');{const o=document.createElement('option');o.value='jiyoung';o.textContent='지영';document.querySelector('#character').append(o);}
+if(typeof CUTSCENE_VOICES!=='undefined'){CUTSCENE_VOICES.jiyoung={name:'지영',pitch:1.15,rate:1,gender:'f',prefer:[]};CUTSCENE_VOICES.tourist={name:'관광객',pitch:.95,rate:1,gender:'m',prefer:[]};}
+function jyPlayerTargets(S,ang,fn){return bots.filter(b=>b.hp>0&&canHit(p,b)&&fn(b)&&clearLine(p,b)).sort((a,b)=>dist(p,a)-dist(p,b)).slice(0,S.maxTargets);}
+SKILL_IMPL.jiyoung={
+ q(S,t){const [x,y]=t?.dir||unitTo(t),ang=Math.atan2(y,x),half=S.arc*Math.PI/180;faceVec(x,y);
+  for(const b of jyPlayerTargets(S,ang,b=>dist(p,b)<=S.range+bodyR(b)&&Math.abs(jyAngDelta(Math.atan2(b.y-p.y,b.x-p.x),ang))<=half)){hit(p,b,S.dmg,{raidSource:'q'});if(!bossControlImmune(b)&&Math.random()<S.stunChance)b.stun=Math.max(b.stun||0,S.stun);}
+  fx.push({x:p.x,y:p.y,t:.28,cone:true,ang,r:S.range,half});fx.push({x:p.x,y:p.y-60,t:.6,text:'따쉬!',tcol:'#ffd6f4',big:true});shake(3);return true;},
+ e(S){p.jySleep=S.dur;p.jySleepHit=false;p.root=Math.max(p.root||0,S.dur);fx.push({x:p.x+18,y:p.y-60,t:1,text:'Zzz',tcol:'#a9e0ff',big:true});return true;},
+ r(S,t){const [x,y]=t?.dir||unitTo(t);faceVec(x,y);p.jyBeam={ang:Math.atan2(y,x),t:0,count:0,S};return true;},
+};
+function jyWake(S,counter){p.jySleep=0;p.root=0;if(counter){for(const b of jyPlayerTargets(S,0,b=>dist(p,b)<=S.radius+bodyR(b))){hit(p,b,S.dmg,{raidSource:'e'});if(!bossControlImmune(b))knock(b,b.x-p.x,b.y-p.y,S.push);}fx.push({x:p.x,y:p.y,t:.5,ring:S.radius});fx.push({x:p.x,y:p.y-64,t:.8,text:'아, 잠 좀 자자!!',tcol:'#ffb3c8',big:true});shake(4);}
+ const h=p.max*S.heal;p.hp=Math.min(p.max,p.hp+h);fx.push({x:p.x,y:p.y-40,t:.7,text:'+'+Math.round(h),tcol:'#8dff9a'});}
+function tickJY(dt){p.jyIdle=(p.jyIdle||0)+dt;const E=SKILL_DATA.jiyoung.e;
+ if(p.jySleep>0){if(p.jySleepHit)jyWake(E,true);else{p.jySleep-=dt;if(p.jySleep<=0)jyWake(E,false);}}
+ const s=p.jyBeam;if(!s)return;const S=s.S;s.t+=dt;const ux=Math.cos(s.ang),uy=Math.sin(s.ang);
+ while(s.count<S.hits&&s.t>=s.count*S.tick){s.count++;for(const b of bots.filter(b=>{if(b.hp<=0||!canHit(p,b))return false;const rx=b.x-p.x,ry=b.y-p.y,al=rx*ux+ry*uy;return al>=0&&al<=S.range&&Math.abs(rx*uy-ry*ux)<=S.width/2+bodyR(b)&&clearLine(p,b);}).sort((a,b)=>dist(p,a)-dist(p,b)).slice(0,S.maxTargets))hit(p,b,S.dmg,{ult:true,raidSource:'r'});}
+ if(s.t>=S.dur)p.jyBeam=null;}
+function jyDrawPlayer(){const s=p.jyBeam;if(s){const S=s.S,w=S.width,fl=.7+.3*Math.sin(elapsed*40);g.save();g.translate(p.x,p.y-20);g.rotate(s.ang);const gr=g.createLinearGradient(0,-w/2,0,w/2);gr.addColorStop(0,'#7d1fd000');gr.addColorStop(.3,'#b04dffbb');gr.addColorStop(.5,'#fff2ff');gr.addColorStop(.7,'#b04dffbb');gr.addColorStop(1,'#7d1fd000');g.globalAlpha=fl;g.fillStyle=gr;g.fillRect(14,-w/2,S.range,w);g.globalAlpha=1;g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.moveTo(4,-16);g.lineTo(30,16);g.moveTo(4,16);g.lineTo(30,-16);g.stroke();g.restore();}
+ if(p.jySleep>0){g.save();g.fillStyle='#a9e0ff';g.font='bold 16px sans-serif';g.textAlign='center';g.fillText('Z z',p.x+20,p.y-62-Math.sin(elapsed*4)*4);g.restore();}
+ const P=SKILL_DATA.jiyoung.passive,q=Math.min(1,(p.jyIdle||0)/P.full);g.save();g.strokeStyle=q>=1?'#e2a6ff':'#7b5aa088';g.lineWidth=3;g.beginPath();g.arc(p.x,p.y+6,22,-Math.PI/2,-Math.PI/2+q*Math.PI*2);g.stroke();g.restore();}
+</script>
 <script>
 
 function raidDamageSource(a,o={}){return o.raidSource||(o.ult||a?.ult||a?.clone?'r':a!==p?'pet':singleRun?.castSource|| (o.basic?'basic':'other'));}
@@ -14656,7 +14855,7 @@ async function raidCreditDaily(v,id){
  raidRewardMark(v);return true;
 }
 let raidDailyToastTimer;
-function raidAcceptState(v){if(!v||v.raidId!=='jichan-1'||v.dailyVersion!==2||!Number.isInteger(v.maxHP)||v.maxHP<=0||!Array.isArray(v.contributors))throw new Error('레이드 서버를 최신 일일 레이드 코드로 배포해 주세요.');RAID_MAX=v.maxHP;ygRaidKillBonus(v);raidOnlineState=v;raidRewardMark(v);return v;}
+function raidAcceptState(v){if(!v||!['jichan-1','jiyoung-1'].includes(v.raidId)||v.dailyVersion!==2||!Number.isInteger(v.maxHP)||v.maxHP<=0||!Array.isArray(v.contributors))throw new Error('레이드 서버를 최신 일일 레이드 코드로 배포해 주세요.');RAID_MAX=v.maxHP;ygRaidKillBonus(v);raidOnlineState=v;raidRewardMark(v);return v;}
 raidState=function(qa=ROSTER.testMode){return qa?raidLocalState(true):(raidOnlineState||{damage:0,attempts:0,contributors:[],myDamage:0});};
 raidConsume=function(qa){if(qa)return raidLocalConsume(true);return singleRun?.serverStart?.state||null;};
 function raidUpdateMenu(){if(modeChoice!=='raid'||el('modePanel').hidden||ROSTER.testMode)return;const v=raidOnlineState;el('modeRaidNum').textContent=v?v.remainingHP.toLocaleString()+' / '+RAID_MAX.toLocaleString():'서버 확인 중';el('modeRaidFill').style.width=(v?100*v.remainingHP/RAID_MAX:0)+'%';const b=el('modeDetails').querySelectorAll('b');if(b.length===3){b[0].textContent=v?(RAID_LIMIT-v.attempts)+'/3':'—';b[2].textContent=v?v.myDamage.toLocaleString():'—';}const done=v!=null&&v.remainingHP!=null&&Number(v.remainingHP)<=0;el('modeGo').textContent=done?'토벌 완료':!v?'서버 확인 중':'레이드 도전';el('modeGo').disabled=!v||done||v.attempts>=RAID_LIMIT;el('modeRaidHP').querySelector('small').textContent=done?'토벌 완료':'공유 보스 체력';raidKillPreview(v);}
@@ -14689,7 +14888,7 @@ el('resResend').onclick=function(){if(singleRun?.raid&&!singleRun.qaOnly)return 
 el('resRankBtn').onclick=function(){if(singleRun?.raid)return openRaidContrib();return raidOldRankBtn();};
 let raidBoardView='today';
 function raidRankPreview(q,i){const rank=q.rank||i+1;if(q.damage<1000)return [0,0];return rank===1?[15,5]:rank===2?[12,4]:rank===3?[10,3]:rank<=5?[7,2]:[5,1];}
-function raidDrawDailyBoard(v){el("raidContrib").classList.add("rc-with-rewards");el("raidContrib").querySelector(".rc-reward-head").hidden=false;const root=el("raidContribRows"),note=el("raidContribNote"),me=profile?.playerId,old=raidBoardView==="yesterday",rewards=raidBoardView==="rewards";root.replaceChildren();el("raidContrib").classList.toggle("raid-rewards-view",rewards);el("raidContrib").querySelector(".rc-cols").hidden=rewards;el("raidBoardRewards").classList.toggle("active",rewards);raidRewardMark(v);if(rewards){el("raidBoardToday").classList.remove("active");el("raidBoardYesterday").classList.remove("active");note.textContent="";const summary=document.createElement("div");summary.className="raid-reward-summary";const schedule=document.createElement("span");schedule.textContent="매일 00:00 정산";const count=document.createElement("strong");count.textContent="미수령 "+raidPendingRewards(v).length+"개";summary.append(schedule,count);const pending=raidPendingRewards(v);if(pending.length>=2)summary.append(batchButton(pending,"raid",()=>{if(!el("raidContrib").hidden&&raidBoardView==="rewards")raidDrawDailyBoard(v);}));root.append(summary);for(const r of raidAllRewards(v).slice().sort((a,b)=>String(b.day).localeCompare(String(a.day)))){const can=rewardCanClaim(r);const rewardRow=rewardInboxRow(root,(r.id.startsWith("kill:")?"토벌 성공 보상":"기여도 "+r.rank+"위")+" · "+r.day,"",can?(r.claimState==="reserved"?"이어서 수령":"받기"):rewardStateLabel(r),can?async btn=>{if(rewardBatchBusy)return;btn.disabled=true;try{await raidCreditDaily(v,r.id);raidDrawDailyBoard(v);}catch(e){btn.disabled=false;note.textContent=({REWARD_OTHER_DEVICE:"다른 기기에서 수령 중",REWARD_LEGACY_HOLD:"기존 보상 확인 필요"})[e.message]||e.message;}}:null);const loot=document.createElement("div");loot.className="raid-inbox-icons";if(r.gold)loot.append(raidGoldIcon(r.gold));loot.append(rankLootIcon("shard",r.shards,"지찬의 냄새나는 조각"),rankLootIcon("stone",r.stones,"강화석"));rewardRow.firstElementChild.append(loot);if(rewardBatchBusy)rewardRow.querySelectorAll("button").forEach(b=>b.disabled=true);}if(!raidAllRewards(v).length){const empty=document.createElement("div");empty.className="raid-reward-empty";const icons=document.createElement("div");icons.className="rank-reward-cell";for(const [kind,label] of [["shard","지찬의 냄새나는 조각"],["stone","강화석"]]){const icon=rankLootIcon(kind,0,label);icon.querySelector(".rank-loot-count").remove();icons.append(icon);}const title=document.createElement("strong");title.textContent="받을 보상이 없어요";const detail=document.createElement("small");detail.textContent="레이드 기여도에 따른 보상은 정산 이후 이곳에서 받을 수 있어요.";empty.append(icons,title,detail);root.append(empty);}return;}const rows=old?v.previousContributors||[]:v.contributors||[];
+function raidDrawDailyBoard(v){el("raidContrib").classList.add("rc-with-rewards");el("raidContrib").querySelector(".rc-reward-head").hidden=false;const root=el("raidContribRows"),note=el("raidContribNote"),me=profile?.playerId,old=raidBoardView==="yesterday",rewards=raidBoardView==="rewards";root.replaceChildren();el("raidContrib").classList.toggle("raid-rewards-view",rewards);el("raidContrib").querySelector(".rc-cols").hidden=rewards;el("raidBoardRewards").classList.toggle("active",rewards);raidRewardMark(v);if(rewards){el("raidBoardToday").classList.remove("active");el("raidBoardYesterday").classList.remove("active");note.textContent="";const summary=document.createElement("div");summary.className="raid-reward-summary";const schedule=document.createElement("span");schedule.textContent="매일 00:00 정산";const count=document.createElement("strong");count.textContent="미수령 "+raidPendingRewards(v).length+"개";summary.append(schedule,count);const pending=raidPendingRewards(v);if(pending.length>=2)summary.append(batchButton(pending,"raid",()=>{if(!el("raidContrib").hidden&&raidBoardView==="rewards")raidDrawDailyBoard(v);}));root.append(summary);for(const r of raidAllRewards(v).slice().sort((a,b)=>String(b.day).localeCompare(String(a.day)))){const can=rewardCanClaim(r);const rewardRow=rewardInboxRow(root,(r.id.startsWith("kill:")?"토벌 성공 보상":"기여도 "+r.rank+"위")+" · "+r.day,"",can?(r.claimState==="reserved"?"이어서 수령":"받기"):rewardStateLabel(r),can?async btn=>{if(rewardBatchBusy)return;btn.disabled=true;try{await raidCreditDaily(v,r.id);raidDrawDailyBoard(v);}catch(e){btn.disabled=false;note.textContent=({REWARD_OTHER_DEVICE:"다른 기기에서 수령 중",REWARD_LEGACY_HOLD:"기존 보상 확인 필요"})[e.message]||e.message;}}:null);const loot=document.createElement("div");loot.className="raid-inbox-icons";if(r.gold)loot.append(raidGoldIcon(r.gold));loot.append(r.boss==='jiyoung'?rankLootIcon("sleepy",r.shards,"지영의 졸린 조각"):rankLootIcon("shard",r.shards,"지찬의 냄새나는 조각"),rankLootIcon("stone",r.stones,"강화석"));rewardRow.firstElementChild.append(loot);if(rewardBatchBusy)rewardRow.querySelectorAll("button").forEach(b=>b.disabled=true);}if(!raidAllRewards(v).length){const empty=document.createElement("div");empty.className="raid-reward-empty";const icons=document.createElement("div");icons.className="rank-reward-cell";for(const [kind,label] of [["shard","지찬의 냄새나는 조각"],["stone","강화석"]]){const icon=rankLootIcon(kind,0,label);icon.querySelector(".rank-loot-count").remove();icons.append(icon);}const title=document.createElement("strong");title.textContent="받을 보상이 없어요";const detail=document.createElement("small");detail.textContent="레이드 기여도에 따른 보상은 정산 이후 이곳에서 받을 수 있어요.";empty.append(icons,title,detail);root.append(empty);}return;}const rows=old?v.previousContributors||[]:v.contributors||[];
   for(const [i,q] of rows.entries()){const row=document.createElement('div');row.className='rc-row'+(q.id===me?' mine':'');const rank=document.createElement('strong');rank.textContent=String(q.rank||i+1);const person=document.createElement('div');person.className='rc-person';const name=document.createElement('span');name.textContent=q.name;person.append(name);const dmg=document.createElement('strong');dmg.textContent=q.damage.toLocaleString();const rewardCell=document.createElement("div");rewardCell.className="rc-reward-cell";const [shards,stones]=raidRankPreview(q,i);rewardCell.append(rankLootIcon("shard",shards,"지찬의 냄새나는 조각"),rankLootIcon("stone",stones,"강화석"));row.append(rank,person,dmg,rewardCell);root.append(row);}
   if(!rows.length)root.textContent='기록된 참여자가 없어요.';
   alignRankScroll(el('raidContrib'),root);
@@ -14921,15 +15120,18 @@ const ygSync=syncPassiveChip;syncPassiveChip=function(D){ygSync(D);if(character=
 function ygBossSeparate(){const b=singleRun?.boss;if(!b||b.hp<=0||!p||p.hp<=0)return;const r=(b.r||16)+(p.r||16);if(dist(p,b)>=r)return;const a=Math.atan2(p.y-b.y,p.x-b.x);for(let i=0;i<16;i++){const angle=a+(i===0?0:(i%2?1:-1)*Math.ceil(i/2)*Math.PI/8),x=b.x+Math.cos(angle)*(r+1),y=b.y+Math.sin(angle)*(r+1);if(x<18||x>W-18||y<18||y>H-18||blocked(x,y,p.r||16)||terrain(x,y,p.r||16)||nearBox(x,y,(p.r||16)+14))continue;p.x=x;p.y=y;return;}}
 function ygRaidKillBonus(v){
  const days=[];if(v.remainingHP===0&&v.myDamage>=1000)days.push(v.day);
- if(v.previousContributors?.reduce((n,q)=>n+q.damage,0)>=RAID_MAX&&v.previousContributors.some(q=>q.id===profile?.playerId&&q.damage>=1000))days.push(v.previousDay);
+ if(v.previousContributors?.reduce((n,q)=>n+q.damage,0)>=(v.previousMaxHP||RAID_MAX)&&v.previousContributors.some(q=>q.id===profile?.playerId&&q.damage>=1000))days.push(v.previousDay);
  const ledger=seasonData.raidKillGoldReceipts??={},pending=seasonData.raidKillPending??={};
+ // 날짜별 보스 기록: true(예전 기록) = 지찬, "jiyoung" = 지영 (토벌 보상 조각 종류·지영 영입 판정)
+ const bossOf=d=>d===v.day?(v.boss||'jichan'):(v.previousBoss||'jichan');
+ for(const d of days)if(bossOf(d)==='jiyoung'&&typeof jyQueueRecruit==='function')jyQueueRecruit(d);
  const added=days.filter(d=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!ledger[d]&&!pending[d]);
- if(!added.length)return;for(const d of added)pending[d]=true;
+ if(!added.length)return;for(const d of added)pending[d]=bossOf(d)==='jiyoung'?'jiyoung':true;
  if(!seasonWrite()){for(const d of added)delete pending[d];throw Error("토벌 보상 저장 실패");}
 }
-function raidKillRows(){return Object.keys(seasonData.raidKillPending||{}).map(day=>({id:"kill:"+day,day,gold:RAID_KILL_BONUS.gold,shards:RAID_KILL_BONUS.shards,stones:RAID_KILL_BONUS.stones,claimState:seasonData.raidKillGoldReceipts?.[day]?"claimed":"available"}));}
+function raidKillRows(){return Object.keys(seasonData.raidKillPending||{}).map(day=>({id:"kill:"+day,day,boss:seasonData.raidKillPending[day]==='jiyoung'?'jiyoung':'jichan',gold:RAID_KILL_BONUS.gold,shards:RAID_KILL_BONUS.shards,stones:RAID_KILL_BONUS.stones,claimState:seasonData.raidKillGoldReceipts?.[day]?"claimed":"available"}));}
 function raidGoldIcon(n){const e=document.createElement("span");e.className="rank-loot-icon kill-gold-icon";e.title="골드 "+n;e.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#b77a18" stroke="#ffe29a" stroke-width="2"/><circle cx="20" cy="18" r="11" fill="#edb842"/><text x="20" y="23" text-anchor="middle" font-size="15" font-weight="bold" fill="#87550e">G</text></svg>';const c=document.createElement("b");c.className="rank-loot-count";c.textContent=n;e.append(c);return e;}
-function raidKillPreview(v){let e=el("raidKillPreview");if(!e){e=document.createElement("div");e.id="raidKillPreview";el("modeRaidHP").before(e);}e.replaceChildren();const t=document.createElement("strong");t.textContent="토벌 성공 보상";e.append(t,raidGoldIcon(RAID_KILL_BONUS.gold),rankLootIcon("shard",RAID_KILL_BONUS.shards,"지찬의 냄새나는 조각"),rankLootIcon("stone",RAID_KILL_BONUS.stones,"강화석"));const label=document.createElement("small");label.textContent=v?.remainingHP!=null&&Number(v.remainingHP)<=0?"토벌 완료":"누적 피해 1,000 이상";e.append(label);e.hidden=modeChoice!=="raid";}
+function raidKillPreview(v){let e=el("raidKillPreview");if(!e){e=document.createElement("div");e.id="raidKillPreview";el("modeRaidHP").before(e);}e.replaceChildren();const t=document.createElement("strong");t.textContent="토벌 성공 보상";e.append(t,raidGoldIcon(RAID_KILL_BONUS.gold),typeof raidBossKey==='function'&&raidBossKey()==='jiyoung'?rankLootIcon("sleepy",RAID_KILL_BONUS.shards,"지영의 졸린 조각"):rankLootIcon("shard",RAID_KILL_BONUS.shards,"지찬의 냄새나는 조각"),rankLootIcon("stone",RAID_KILL_BONUS.stones,"강화석"));const label=document.createElement("small");label.textContent=v?.remainingHP!=null&&Number(v.remainingHP)<=0?"토벌 완료":"누적 피해 1,000 이상";e.append(label);e.hidden=modeChoice!=="raid";}
 
 
 function ygRaidGold(d){return d>=100000?800:d>=70000?600:d>=40000?500:d>=20000?400:d>=10000?300:d>=5000?200:d>=1000?100:0;}

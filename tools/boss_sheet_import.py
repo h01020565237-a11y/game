@@ -10,7 +10,8 @@ import numpy as np, cv2
 from PIL import Image
 
 SKILLS = "--skills" in sys.argv  # 기술 시트: 앉기·눕기 프레임이 있어 시트 전체에 한 배율(각 행 0번 = 선 자세 기준), 칸 256 (발 y=230, 선 키 160)
-args = [a for a in sys.argv[1:] if a != "--skills"]
+COLS = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--cols=")), 8)  # 받은 그림의 한 행 프레임 수 (출력 시트는 항상 8칸, 남는 칸은 마지막 프레임 반복)
+args = [a for a in sys.argv[1:] if a != "--skills" and not a.startswith("--cols=")]
 SRC, OUT = args[0], args[1]
 PREVIEW = args[2] if len(args) > 2 else None
 CELL, FOOT, HEIGHT, CX = (256, 230, 160, 128) if SKILLS else (192, 180, 160, 96)
@@ -95,10 +96,10 @@ for k in (7, 5, 3, 1):  # 붙어 있는 캐릭터(누운 자세 등)가 하나�
     fat = cv2.dilate(fg0, np.ones((k, k), np.uint8))
     n, lab, st, cen = cv2.connectedComponentsWithStats(fat, 8)
     order = sorted(range(1, n), key=lambda i: -st[i, cv2.CC_STAT_AREA])
-    big, small = order[:N * N], order[N * N:]
-    if len(big) == N * N and st[big[-1], cv2.CC_STAT_AREA] > 0.15 * st[big[0], cv2.CC_STAT_AREA]: break
+    big, small = order[:N * COLS], order[N * COLS:]
+    if len(big) == N * COLS and st[big[-1], cv2.CC_STAT_AREA] > 0.15 * st[big[0], cv2.CC_STAT_AREA]: break
 else:
-    raise SystemExit(f"캐릭터 덩어리를 {N * N}개로 나누지 못함")
+    raise SystemExit(f"캐릭터 덩어리를 {N * COLS}개로 나누지 못함")
 box = {i: [st[i, 0], st[i, 1], st[i, 0] + st[i, 2], st[i, 1] + st[i, 3]] for i in big}
 for j in small:  # 작은 조각은 가장 가까운 캐릭터에 붙임 (너무 멀면 버림)
     if st[j, cv2.CC_STAT_AREA] < 40: continue
@@ -107,9 +108,9 @@ for j in small:  # 작은 조각은 가장 가까운 캐릭터에 붙임 (너무
         b = box[i]; b[0] = min(b[0], st[j, 0]); b[1] = min(b[1], st[j, 1])
         b[2] = max(b[2], st[j, 0] + st[j, 2]); b[3] = max(b[3], st[j, 1] + st[j, 3])
 ys_sorted = sorted(big, key=lambda i: cen[i][1])
-cells = [[None] * N for _ in range(N)]
+cells = [[None] * COLS for _ in range(N)]
 for r in range(N):
-    row = sorted(ys_sorted[r * N:(r + 1) * N], key=lambda i: cen[i][0])
+    row = sorted(ys_sorted[r * COLS:(r + 1) * COLS], key=lambda i: cen[i][0])
     for c, i in enumerate(row):
         x0, y0, x1, y1 = box[i]
         keep = np.isin(lab, [i]).astype(np.uint8)
@@ -124,9 +125,9 @@ for r in range(N):
 
 S = CELL * N
 sheet = np.zeros((S, S, 4), np.uint8)
-ALLBOX = [[None] * N for _ in range(N)]
+ALLBOX = [[None] * COLS for _ in range(N)]
 for r in range(N):
-    for c in range(N):
+    for c in range(COLS):
         a = cells[r][c][..., 3] > 100
         ys, xs = np.where(a.any(1))[0], np.where(a.any(0))[0]
         ALLBOX[r][c] = (ys.min(), ys.max(), xs.min(), xs.max())
@@ -143,13 +144,14 @@ for r in range(N):
         cx = float(np.mean([(b[2] + b[3]) / 2 for b in boxes]))
         s = HEIGHT / hgt
     for c in range(N):
-        cell = cells[r][c].copy()
+        sc = min(c, COLS - 1)
+        cell = cells[r][sc].copy()
         pm = cell.copy(); pm[..., :3] *= pm[..., 3:4] / 255
         h, w = pm.shape[:2]
         small = cv2.resize(pm, (round(w * s), round(h * s)), interpolation=cv2.INTER_AREA)
-        ccx = cx if cx is not None else (boxes[c][2] + boxes[c][3]) / 2
+        ccx = cx if cx is not None else (boxes[sc][2] + boxes[sc][3]) / 2
         # 칸마다 잘라낸 위치가 달라 행 공통 바닥선은 의미 없음 → 프레임마다 발 맨 아래를 바닥선에
-        M = np.float32([[1, 0, CX - ccx * s], [0, 1, FOOT - boxes[c][1] * s]])
+        M = np.float32([[1, 0, CX - ccx * s], [0, 1, FOOT - boxes[sc][1] * s]])
         out = cv2.warpAffine(small, M, (CELL, CELL), flags=cv2.INTER_LINEAR)
         al = out[..., 3:4]
         rgb = np.clip(out[..., :3] * 255 / np.maximum(al, 1e-3), 0, 255)
