@@ -12859,11 +12859,11 @@ syncNickUI();
 
 // ----- 랭킹 화면 -----
 const RANK_TAB_NAMES = { all: "전체" };
-let rankTab = "all", rankAnim = null;
+let rankTab = "period", rankAnim = null;
 let wavePeriodState=null,wavePeriodSeq=0,wavePeriodError="";
 function buildRankTabs() {
   const box=el("rankTabs");box.replaceChildren();
-  for(const [key,name] of [["all","역대 최고"],["period","기간 랭킹"],["rewards","보상"+(wavePending().length?" "+wavePending().length:"")]]){
+  for(const [key,name] of [["period","기간 랭킹"],["all","역대 최고"],["rewards","보상"+(wavePending().length?" "+wavePending().length:"")]]){
     const b=document.createElement("button");b.type="button";b.className="rank-tab"+(rankTab===key?" on":"");b.textContent=name;b.setAttribute("role","tab");b.setAttribute("aria-selected",String(rankTab===key));
     b.onclick=()=>{rankTab=key;buildRankTabs();loadRanking(true);};box.append(b);
   }
@@ -13113,7 +13113,7 @@ async function loadRanking(force) {
 let rankPausedGame = false;
 async function openRanking(tab) {
   const auto=tab==="auto";
-  rankTab = auto&&wavePending().length?"rewards":["period","rewards"].includes(tab)?tab:"all";
+  rankTab = auto&&wavePending().length?"rewards":["all","rewards"].includes(tab)?tab:"period";
   buildRankTabs();
   syncNickUI();
   el("rankPanel").hidden = false;
