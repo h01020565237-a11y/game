@@ -99,7 +99,7 @@ window.jyRaid = { JY, JY_MAP, COVERS, xbeamTest, losBlocked, todayBossId, localB
 /* ---------------- 이미지 ---------------- */
 const IMG = {};
 const L = (k, src) => { IMG[k] = loadImage(src); };
-['idle', 'chop', 'sleep', 'groggy', 'xbeam', 'rage'].forEach(k => L('jy_' + k, 'assets/raid/jiyoung/' + k + '.webp'));
+['idle', 'chop', 'sleep', 'groggy', 'xbeam', 'rage', 'wake'].forEach(k => L('jy_' + k, 'assets/raid/jiyoung/' + k + '.webp'));
 L('jy_walk', 'assets/raid/jiyoung/walk_8dir_192.webp'); L('jy_walk_rage', 'assets/raid/jiyoung/walk_rage_8dir_192.webp'); L('jc_walk', 'assets/raid/jichan/walk_8dir_192.webp');
 ['gas', 'slam', 'change', 'sleep', 'ultimate'].forEach(k => L('jc_' + k, 'assets/raid/jichan/' + k + '_5f.webp'));
 const ok = i => i && i.naturalWidth > 0;
@@ -107,7 +107,7 @@ const ok = i => i && i.naturalWidth > 0;
 const SP = {
   jcWalk: { cell: 192, s: 0.85 * 2, ax: 96, ay: 354 / 2 },
   jcSkill: { cell: 384, s: 0.85, ax: 192, ay: 351 },
-  jyWalk: { cell: 192, s: 0.80 * 2, ax: 96, ay: 359 / 2 },
+  jyWalk: { cell: 192, s: 0.80 * 2, ax: 96, ay: 360 / 2 },   // V4 일반·폭주 공통 발 앵커 (192,360)
   jyPose: { w: 640, h: 544, s: 0.56, ax: 320, ay: 514 },
 };
 const dir8 = (dx, dy) => ((Math.round((Math.atan2(dy, dx) + Math.PI / 2) / (Math.PI / 4)) % 8) + 8) % 8; // 0=N … 7=NW
@@ -162,7 +162,7 @@ function drawJyBoss(b) {
   g.fillStyle = '#20162c99'; g.beginPath(); g.ellipse(0, 18, 80, 24, 0, 0, 7); g.fill();
   let drawn = false;
   if (an === 'walk') drawn = drawCell(rageSheet ? IMG.jy_walk_rage : IMG.jy_walk, SP.jyWalk, dir8(Math.cos(s.face), Math.sin(s.face)), b.moving ? Math.floor(elapsed * 9) % 8 : 0, 0, 18);
-  else if (an === 'wake') { const k = Math.min(1, s.t / JY.wakeT); drawn = drawPose('sleep', 0, 18, 1 - k); drawPose('idle', 0, 18, k, 0.85 + 0.15 * k); } // 전용 기상 포즈 미제작
+  else if (an === 'wake') { const k = Math.min(1, s.t / 0.12); drawn = drawPose('wake', 0, 18, k); if (k < 1) drawPose('sleep', 0, 18, 1 - k); } // V4 전용 기상 포즈 (0.12초 페이드)
   else drawn = drawPose(an === 'dead' ? 'groggy' : an, 0, 18, an === 'dead' ? .6 : 1);
   if (!drawn) { g.fillStyle = '#b9849a'; g.beginPath(); g.ellipse(0, -80, 55, 95, 0, 0, 7); g.fill(); }
   if (s.shield) { const pul = .5 + .5 * Math.sin(elapsed * 5); g.beginPath(); g.ellipse(0, -60, 160, 115, 0, 0, 7); g.fillStyle = `rgba(80,160,255,${.18 + .1 * pul})`; g.fill(); g.lineWidth = 4; g.strokeStyle = `rgba(140,210,255,${.6 + .3 * pul})`; g.stroke();
@@ -345,7 +345,6 @@ raidHud = function () {
 const baseLobby = renderLobbyInfo;
 renderLobbyInfo = function () { baseLobby(); if (lobbyMode === 'raid' && bossName() === '지영') { const t = el('lobbyModeTag'); if (t) t.textContent = t.textContent.replace('지찬', '지영'); } };
 const BANNER = 'assets/raid/jiyoung/banner.webp';
-(function () { const st = document.createElement('style'); st.textContent = '[data-active-mode=raid] .mode-hero>img.jy-banner{width:100%;height:100%;top:0;right:0;left:0;object-fit:cover;object-position:28% 50%;border-radius:inherit}'; document.head.append(st); })();
 function applyRaidBanner() {
   const img = el('modeHeroArt'); if (!img) return;
   const on = modeChoice === 'raid' && bossName() === '지영';
