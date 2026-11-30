@@ -102,6 +102,7 @@ const L = (k, src) => { IMG[k] = loadImage(src); };
 ['idle', 'chop', 'sleep', 'groggy', 'xbeam', 'rage', 'wake'].forEach(k => L('jy_' + k, 'assets/raid/jiyoung/' + k + '.webp'));
 L('jy_walk', 'assets/raid/jiyoung/walk_8dir_192.webp'); L('jy_walk_rage', 'assets/raid/jiyoung/walk_rage_8dir_192.webp'); L('jc_walk', 'assets/raid/jichan/walk_8dir_192.webp');
 ['gas', 'slam', 'change', 'sleep', 'ultimate'].forEach(k => L('jc_' + k, 'assets/raid/jichan/' + k + '_5f.webp'));
+L('jc_slam6', 'assets/raid/jichan/slam6.webp');   // 아 귀찮아!! 6프레임 (보라 오라·보라 눈, 칸 512×384, 발 351)
 const ok = i => i && i.naturalWidth > 0;
 // 화면상 서 있는 키 ≈ 258px (기존 지찬 drawImage 높이). 상태별 앵커 (지찬 이동 354, 스킬 351 / 지영 이동 359, 포즈 514)
 const SP = {
@@ -135,12 +136,18 @@ function jichanArt(b) {
   }
   b.jcRestStart = null;
   if (b.raidRest > 0) return false;                     // 카운터·치킨 휴식: 기존 찌그러짐 연출 유지
-  if (a && a.kind && front) { const q = 1 - Math.max(0, Math.min(1, a.t / a.dur)); return drawSkill(a.kind, q < 0.35 ? 0 : q < 0.7 ? 1 : 2, b, d === 5); }
-  if (R?.impact?.t > 0 && front && R.impact.kind) { const u = 1 - R.impact.t / 0.65; return drawSkill(R.impact.kind, u < 0.6 ? 3 : 4, b, d === 5); }
+  if (a && a.kind && front) { const q = 1 - Math.max(0, Math.min(1, a.t / a.dur)); const six = a.kind === 'slam' && ok(IMG.jc_slam6); return drawSkill(a.kind, six ? (q < 0.5 ? 0 : 1) : (q < 0.35 ? 0 : q < 0.7 ? 1 : 2), b, d === 5); }
+  if (R?.impact?.t > 0 && front && R.impact.kind) { const u = 1 - R.impact.t / 0.65; const six = R.impact.kind === 'slam' && ok(IMG.jc_slam6); return drawSkill(R.impact.kind, six ? (u < 0.3 ? 2 : u < 0.65 ? 3 : 4) : (u < 0.6 ? 3 : 4), b, d === 5); }
   const moving = b.moving && !(a) && !(b.raidRest > 0);
   return drawCell(IMG.jc_walk, SP.jcWalk, d, moving ? Math.floor(elapsed * 9) % 8 : 0, 0, 18);
 }
-function drawSkill(kind, f, b, flip) { const im = IMG['jc_' + kind]; if (!ok(im)) return false; return drawCell(im, SP.jcSkill, 0, f, 0, 18, flip); }
+// 아 귀찮아!!: 6프레임 시트가 있으면 사용. 예고 중 0→1, 판정 순간 이후 2→3→4 (타이밍·판정은 기존 그대로)
+function drawSlam6(stage, f, flip) {
+  const im = IMG.jc_slam6; if (!ok(im)) return false; const s = 0.86, cw = 512, ch = 384;
+  g.save(); g.translate(0, 18); if (flip) g.scale(-1, 1); g.drawImage(im, f * cw, 0, cw, ch, -256 * s, -351 * s, cw * s, ch * s); g.restore(); return true;
+}
+function drawSkill(kind, f, b, flip) {
+  if (kind === 'slam' && ok(IMG.jc_slam6)) return drawSlam6(0, f, flip); const im = IMG['jc_' + kind]; if (!ok(im)) return false; return drawCell(im, SP.jcSkill, 0, f, 0, 18, flip); }
 
 /* ---------------- 지영: 그리기 ---------------- */
 function jyBossAnim(b) {
