@@ -3813,7 +3813,7 @@ function fitCanvas() {
   document.body.classList.toggle("rot", rot);
   if (mobile) {
     const sw = rot ? window.innerHeight : window.innerWidth, sh = rot ? window.innerWidth : window.innerHeight;
-    vh = activeMap.id === "jichan_raid" ? 630 : MOBILE_VIEW_H;
+    vh = (activeMap.id === "jichan_raid" || activeMap.id === "jiyoung_raid") ? 630 : MOBILE_VIEW_H;
     const playH = Math.max(1, sh - 34);
     vw = Math.round(clamp(vh * sw / playH, 480, W));
     k = clamp(sh * (window.devicePixelRatio || 1) / vh, 1, 2);
@@ -14667,7 +14667,7 @@ const raidOldGuide=el('modeGuide').onclick;el('modeGuide').onclick=function(){ra
 const raidChooseMode=chooseMode;chooseMode=function(k){raidLobbyMessage="";raidChooseMode(k);if(k==='raid'&&!ROSTER.testMode)raidRefresh().catch(()=>{});};
 startRaid=async function(k){if(ROSTER.testMode)return raidLocalStart(k);if(raidOnlineState?.remainingHP!=null&&Number(raidOnlineState.remainingHP)<=0){el('lobbyErr').textContent='오늘 토벌 완료';return;}if(raidBusy||!canPlay(k))return;raidBusy=true;raidLobbyMessage='';const err=el('lobbyErr');err.textContent='서버에 도전 신청 중…';el('lobbyPlayText').textContent='서버에 도전 신청 중…';try{const a=await raidAuth();if(raidPending())await raidFlushPending();if(raidPending())throw new Error('이전 결과를 먼저 전송해 주세요.');if(!raidRequest||raidRequest.character!==k)raidRequest={attemptId:uuid(),character:k,at:Date.now()};const data=await rankPost({action:'raid_start',...a,attemptId:raidRequest.attemptId,character:k});raidStatusSeq++;if(!data.attemptId||!Number.isFinite(data.startedHP)||!data.state)throw new Error('입장 응답 형식 오류');raidAcceptState(data.state);if(!document.body.classList.contains('lobbyOpen')||lobbyMode!=='raid'||lobbySel!==k){err.textContent='도전이 예약되었지만 화면이 변경되었어요. 도전 횟수는 사용됐어요.';return;}deck=lobbyDeck.slice();singleRun={id:'jichan_raid',raid:true,qaOnly:false,weapon:0,serverStart:data};el('singlePanel').hidden=true;document.querySelector('#character').value=k;raidEnterBattle(k);raidRequest=null;err.textContent='';}catch(e){console.error('Raid entry error',e);if(singleRun?.raid&&!singleRun.finished){singleRun=null;raidHide();document.body.classList.add('lobbyOpen');} raidLobbyMessage=err.textContent=({RAID_RESET_SOON:'자정 초기화 직전이에요. 00:00 이후 도전해 주세요.',RAID_DAILY_LIMIT:'오늘 도전 기회를 모두 사용했어요.',RAID_DEFEATED:'이미 토벌된 보스예요.',ATTEMPT_CLOSED:'이전 도전이 만료됐어요. 다시 눌러 주세요.'})[e.message]||e.message;if(['RAID_DAILY_LIMIT','RAID_DEFEATED','ATTEMPT_CLOSED'].includes(e.message))raidRequest=null;alert('레이드 입장 실패: '+raidLobbyMessage);}finally{raidBusy=false;if(document.body.classList.contains('lobbyOpen'))renderLobbyInfo();}};
 function raidCreditReceipt(data){const ledger=seasonData.raidReceipts??={};if(Object.prototype.hasOwnProperty.call(ledger,data.attemptId))return;const gold=ygRaidGold(data.credited);ledger[data.attemptId]=data.shards;seasonData.shards+=data.shards;seasonData.gold+=gold;if(!seasonWrite()){delete ledger[data.attemptId];seasonData.shards-=data.shards;seasonData.gold-=gold;throw new Error('보상을 저장하지 못했어요. 다시 시도해 주세요.');}}
-async function raidFlushPending(){if(raidSending)return raidSending;const pending=raidPending();if(!pending)return null;const key=raidPendingKey();raidSending=(async()=>{const a=await raidAuth();const data=await rankPost({action:'raid_submit',...a,attemptId:pending.attemptId,damage:pending.damage});raidStatusSeq++;raidAcceptState(data.state);raidCreditReceipt(data);localStorage.removeItem(key);return data;})();try{return await raidSending;}finally{raidSending=null;}}
+async function raidFlushPending(){if(raidSending)return raidSending;const pending=raidPending();if(!pending)return null;const key=raidPendingKey();raidSending=(async()=>{const a=await raidAuth();const data=await rankPost({action:'raid_submit',...a,attemptId:pending.attemptId,damage:pending.damage,shieldDamage:Math.max(0,Math.floor(Number(pending.shieldDamage)||0))});raidStatusSeq++;raidAcceptState(data.state);raidCreditReceipt(data);localStorage.removeItem(key);return data;})();try{return await raidSending;}finally{raidSending=null;}}
 function raidAbandon(){
   const R=singleRun;
   if(!R?.raid||R.finished)return;
@@ -15336,6 +15336,7 @@ for (const u of ACHV_SKINS) { const d = SKINS[u.char]?.[u.skin]; if (d) d.unlock
   achvRefreshDone();
 })();
 </script>
+<script src="js/jiyoung-raid.js"></script>
 </body>
 </html>
 
