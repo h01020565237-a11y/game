@@ -4,15 +4,10 @@ const USER_HEADERS = ['playerId','tokenHash','nickname','nicknameKey','createdAt
 const SCORE_HEADERS = ['playerId','character','wave','time','level','kills','updatedAt'];
 const RANKING_EPOCH = 'season2-1127';
 const RAID_ID = 'jichan-1', RAID_MAX_HP = 3000000, RAID_DAILY_LIMIT = 3; // 2026-11-30 지찬 체력 100만 → 300만
-// 2026-11-30 지영 레이드 (claude-dev 테스트). 스크립트 속성 JIYOUNG_RAID_FROM(yyyy-MM-dd)을 넣기 전까지는 매일 지찬만 (라이브 동작 불변)
-const JIYOUNG_RAID_ID = 'jiyoung-1', RAID_IDS = [RAID_ID, JIYOUNG_RAID_ID];
-const RAID_HP = {'jichan-1': RAID_MAX_HP, 'jiyoung-1': 3000000}; // 지영 최대 HP 테스트값 (지찬 토벌 기록 기준 확정 필요)
-const JIYOUNG_SHIELD_ATTEMPT_CAP = 6 * 3000; // 1회 도전(180초)당 보호막 최대 6회 × 내구도 3000 (테스트값과 함께 조정)
-function raidBossFor_(day){const from=PropertiesService.getScriptProperties().getProperty('JIYOUNG_RAID_FROM');if(!from||day<from)return RAID_ID;const dow=new Date(day+'T12:00:00+09:00').getUTCDay();return [2,4,6].includes(dow)?JIYOUNG_RAID_ID:RAID_ID;}
 const RAID_BOSS_HEADERS = ['raidId','maxHP','remainingHP','updatedAt'];
 const RAID_REWARD_HEADERS = ['rewardId','dayKST','playerId','rank','damage','shards','stones','killBonus','settledAt'];
 const RAID_CONTRIB_HEADERS = ['raidId','playerId','nickname','character','damage','updatedAt'];
-const RAID_ATTEMPT_HEADERS = ['attemptId','raidId','playerId','dayKST','character','startedAt','startHP','finishedAt','reportedDamage','creditedDamage','shards','killed','shieldDamage']; // 13번째 열: 지영 보호막 기여도 (기존 행은 빈 칸 = 0)
+const RAID_ATTEMPT_HEADERS = ['attemptId','raidId','playerId','dayKST','character','startedAt','startHP','finishedAt','reportedDamage','creditedDamage','shards','killed'];
 function setupRanking() {
   const lock=LockService.getScriptLock(); lock.waitLock(10000);
   try {
@@ -53,7 +48,7 @@ function raidRowDay_(v){return v instanceof Date?Utilities.formatDate(v,'Asia/Se
 function raidYesterday_(day){const d=new Date(day+'T12:00:00+09:00');return Utilities.formatDate(new Date(d.getTime()-86400000),'Asia/Seoul','yyyy-MM-dd');}
 function raidTotals_(records,names){
   const totals=new Map();let damage=0;
-  for(const r of records){if(!r[7])continue;const d=Number(r[9])||0,sd=Number(r[12])||0;if(d<=0&&sd<=0)continue;damage+=Math.max(0,d);const id=String(r[2]);const q=totals.get(id)||{id,name:names.get(id)||'Player',character:r[4],damage:0};q.damage+=Math.max(0,d)+sd;q.character=r[4];totals.set(id,q);}
+  for(const r of records){if(!r[7])continue;const d=Number(r[9])||0;if(d<=0)continue;damage+=d;const id=String(r[2]);const q=totals.get(id)||{id,name:names.get(id)||'Player',character:r[4],damage:0};q.damage+=d;q.character=r[4];totals.set(id,q);}
   const contributors=[...totals.values()].sort((a,b)=>b.damage-a.damage||a.id.localeCompare(b.id));
   contributors.forEach((q,i)=>q.rank=i&&q.damage===contributors[i-1].damage?contributors[i-1].rank:i+1);
   return {damage,contributors};
@@ -82,16 +77,15 @@ function raidSettle_(db,all,names,day){
 }
 function raidSnapshot_(db,playerId){
   const day=raidDay_(),names=new Map(rows_(db.getSheetByName('Users')).map(r=>[String(r[0]),String(r[2])]));
-  const all=rows_(db.getSheetByName('RaidAttempts')).filter(r=>RAID_IDS.includes(r[1]));
-  const boss=raidBossFor_(day),maxHP=RAID_HP[boss],prevDay=raidYesterday_(day),prevBoss=raidBossFor_(prevDay),prevMax=RAID_HP[prevBoss];
-  const current=all.filter(r=>raidRowDay_(r[3])===day&&r[1]===boss),t=raidTotals_(current,names),prev=raidTotals_(all.filter(r=>raidRowDay_(r[3])===prevDay&&r[1]===prevBoss),names);
+  const all=rows_(db.getSheetByName('RaidAttempts')).filter(r=>r[1]===RAID_ID);
+  const current=all.filter(r=>raidRowDay_(r[3])===day),t=raidTotals_(current,names),prevDay=raidYesterday_(day),prev=raidTotals_(all.filter(r=>raidRowDay_(r[3])===prevDay),names);
   const rewards=raidSettle_(db,all,names,day).filter(r=>playerId&&String(r[2])===playerId).map(r=>({id:String(r[0]),day:raidRowDay_(r[1]),rank:Number(r[3]),damage:Number(r[4]),shards:Number(r[5]),stones:Number(r[6]),killBonus:Number(r[7]),settledAt:new Date(r[8]).getTime()}));
-  return {raidId:boss,dailyVersion:2,maxHP:maxHP,damage:t.damage,remainingHP:Math.max(0,maxHP-t.damage),previousRaidId:prevBoss,previousMaxHP:prevMax,previousKilled:prev.damage>=prevMax,day,attempts:current.filter(r=>r[2]===playerId).length,contributors:t.contributors,myDamage:t.contributors.find(q=>q.id===playerId)?.damage||0,previousDay:prevDay,previousContributors:prev.contributors,rewards};
+  return {raidId:RAID_ID,dailyVersion:2,maxHP:RAID_MAX_HP,damage:t.damage,remainingHP:Math.max(0,RAID_MAX_HP-t.damage),day,attempts:current.filter(r=>r[2]===playerId).length,contributors:t.contributors,myDamage:t.contributors.find(q=>q.id===playerId)?.damage||0,previousDay:prevDay,previousContributors:prev.contributors,rewards};
 }
 // Optional manual refresh; date rollover is always enforced on the next server request.
 function refreshDailyRaid(){const lock=LockService.getScriptLock();lock.waitLock(10000);try{const db=db_();raidPublish_(db,raidSnapshot_(db,''));SpreadsheetApp.flush();}finally{lock.releaseLock();}}
 // The attempts ledger is authoritative. These two sheets are human-readable projections.
-function raidMirror_(db,state){const now=new Date(),bs=db.getSheetByName('RaidBoss'),cs=db.getSheetByName('RaidContributions');bs.getRange(2,1,1,4).setValues([[state.raidId,state.maxHP,state.remainingHP,now]]);if(cs.getLastRow()>1)cs.getRange(2,1,cs.getLastRow()-1,RAID_CONTRIB_HEADERS.length).clearContent();if(state.contributors.length)cs.getRange(2,1,state.contributors.length,6).setValues(state.contributors.map(q=>[state.raidId,q.id,q.name,q.character,q.damage,now]));}
+function raidMirror_(db,state){const now=new Date(),bs=db.getSheetByName('RaidBoss'),cs=db.getSheetByName('RaidContributions');bs.getRange(2,1,1,4).setValues([[RAID_ID,RAID_MAX_HP,state.remainingHP,now]]);if(cs.getLastRow()>1)cs.getRange(2,1,cs.getLastRow()-1,RAID_CONTRIB_HEADERS.length).clearContent();if(state.contributors.length)cs.getRange(2,1,state.contributors.length,6).setValues(state.contributors.map(q=>[RAID_ID,q.id,q.name,q.character,q.damage,now]));}
 function raidPublish_(db,state){try{raidMirror_(db,state);}catch(e){console.error(e);}return state;}
 function raidShards_(d,killed){return (d<=0?0:d<1000?1:d<5000?2:d<10000?3:d<20000?4:d<30000?5:6);}
 function raidAction_(db,b){
@@ -100,24 +94,22 @@ function raidAction_(db,b){
   if(b.action==='raid_status')return {ok:true,state};
   if(typeof b.attemptId!=='string'||!/^[a-f0-9-]{36}$/i.test(b.attemptId))return fail_('INVALID_ATTEMPT');
   const i=all.findIndex(r=>r[0]===b.attemptId),r=all[i];
-  if(r&&(r[2]!==b.playerId||!RAID_IDS.includes(r[1])))return fail_('ATTEMPT_AUTH_FAILED');
+  if(r&&(r[2]!==b.playerId||r[1]!==RAID_ID))return fail_('ATTEMPT_AUTH_FAILED');
   if(b.action==='raid_start'){
     if(!CHARACTERS.includes(b.character))return fail_('INVALID_CHARACTER');
-    if(r){if(raidRowDay_(r[3])!==state.day||r[1]!==state.raidId||r[4]!==b.character||r[7]||Date.now()-new Date(r[5]).getTime()>180000)return fail_('ATTEMPT_CLOSED');return {ok:true,attemptId:r[0],startedHP:Number(r[6]),state};}
+    if(r){if(raidRowDay_(r[3])!==state.day||r[4]!==b.character||r[7]||Date.now()-new Date(r[5]).getTime()>180000)return fail_('ATTEMPT_CLOSED');return {ok:true,attemptId:r[0],startedHP:Number(r[6]),state};}
     if(state.remainingHP<=0)return fail_('RAID_DEFEATED');if(state.attempts>=RAID_DAILY_LIMIT)return fail_('RAID_DAILY_LIMIT');
     const day=state.day;const hhmm=Utilities.formatDate(new Date(),'Asia/Seoul','HHmm');if(hhmm>='2357'||raidDay_()!==day)return fail_('RAID_RESET_SOON');sh.getRange(sh.getLastRow()+1,4).setNumberFormat('@');
-    sh.appendRow([b.attemptId,state.raidId,b.playerId,day,b.character,new Date(),state.remainingHP,'','','','','','']);SpreadsheetApp.flush();
+    sh.appendRow([b.attemptId,RAID_ID,b.playerId,day,b.character,new Date(),state.remainingHP,'','','','','']);SpreadsheetApp.flush();
     return {ok:true,attemptId:b.attemptId,startedHP:state.remainingHP,state:Object.assign({},state,{attempts:state.attempts+1})};
   }
   if(b.action!=='raid_submit')return fail_('UNKNOWN_ACTION');if(!r)return fail_('ATTEMPT_NOT_FOUND');
   if(r[7])return {ok:true,attemptId:r[0],credited:Number(r[9]),shards:Number(r[10]),killed:r[11]===true,state:raidPublish_(db,state)};
-  if(raidRowDay_(r[3])!==state.day||raidDay_()!==state.day||r[1]!==state.raidId){return {ok:true,attemptId:r[0],credited:0,shards:0,killed:false,expired:true,state:raidPublish_(db,raidSnapshot_(db,b.playerId))};}
+  if(raidRowDay_(r[3])!==state.day||raidDay_()!==state.day){return {ok:true,attemptId:r[0],credited:0,shards:0,killed:false,expired:true,state:raidPublish_(db,raidSnapshot_(db,b.playerId))};}
   if(!int_(b.damage,0,Number(r[6])))return fail_('INVALID_DAMAGE');
-  const shieldCap=r[1]===JIYOUNG_RAID_ID?JIYOUNG_SHIELD_ATTEMPT_CAP:0,shieldDamage=b.shieldDamage==null?0:b.shieldDamage;
-  if(!int_(shieldDamage,0,shieldCap))return fail_('INVALID_SHIELD_DAMAGE'); // 보호막 피해는 기여도 전용 — 공유 HP 차감 없음
   // Same-day retries only; previously committed receipts remain recoverable after midnight.
   const credited=Math.min(b.damage,state.remainingHP),killed=credited>0&&credited===state.remainingHP,shards=raidShards_(credited,killed);
-  sh.getRange(i+2,8,1,6).setValues([[new Date(),b.damage,credited,shards,killed,shieldDamage]]);SpreadsheetApp.flush();
+  sh.getRange(i+2,8,1,5).setValues([[new Date(),b.damage,credited,shards,killed]]);SpreadsheetApp.flush();
   return {ok:true,attemptId:r[0],credited,shards,killed,state:raidPublish_(db,raidSnapshot_(db,b.playerId))};
 }
 function doGet(e){try{const p=(e&&e.parameter)||{};if(!p.action||p.action==='health'){db_();return json_({ok:true,service:'juyeop-ranking',version:3});}const db=db_();if(p.action==='raid_board'){const lock=LockService.getScriptLock();lock.waitLock(10000);try{return json_({ok:true,state:raidSnapshot_(db,'')});}finally{lock.releaseLock();}}
