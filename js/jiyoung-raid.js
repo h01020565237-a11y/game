@@ -85,6 +85,15 @@ function localBossId() {
 }
 function todayBossId() { return ROSTER.testMode ? localBossId() : (raidOnlineState?.raidId || 'jichan-1'); }
 const isJy = R => !!(R && R.raid && R.bossId === JY.id);
+// 미리보기(테스트) 주소에서는 자동 QA 모드: 라이브 서버에 도전·기여·보상 기록이 남지 않게 한다. 라이브 주소(github.io)는 영향 없음
+const PREVIEW = /(^|\.)githack\.com$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) || location.protocol === 'file:';
+if (PREVIEW && typeof setQaUnlock === 'function') {
+  try { setQaUnlock(true); if (typeof refreshQaUi === 'function') refreshQaUi(); } catch (e) { console.warn(e); }
+  const tag = document.createElement('div');
+  tag.textContent = 'TEST BUILD · QA 로컬 모드 (서버 기록 없음) · 보스: ' + (localBossId() === JY.id ? '지영' : '지찬');
+  tag.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:99999;background:#c22;color:#fff;font:700 11px sans-serif;padding:2px 8px;border-radius:9px;pointer-events:none';
+  document.body.append(tag);
+}
 window.jyRaid = { JY, JY_MAP, COVERS, xbeamTest, losBlocked, todayBossId, localBossId };
 
 /* ---------------- 이미지 ---------------- */
