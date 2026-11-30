@@ -14426,8 +14426,8 @@ if (/KAKAOTALK/i.test(navigator.userAgent)) {
 </script>
 <script>
 /* Jichan asynchronous raid: local-only prototype; no shared server writes */
-// 월드 레이드 지찬 체력: 2026-11-30 100만 → 300만. 온라인은 서버 maxHP 를 따름 (서버·게임 배포 순서와 무관하게 동작)
-let RAID_MAX=3000000;
+// 월드 레이드 지찬 체력: 2026-11-30 100만 → 300만 → 200만. 온라인은 서버 maxHP 를 따름 (서버·게임 배포 순서와 무관하게 동작)
+let RAID_MAX=2000000;
 // 레이드 토벌(처치) 보너스: 2026-11-30 골드 1,000·조각 5·강화석 3 → 골드 2,000·조각 10·강화석 5 (체력 300만 상향과 함께)
 const RAID_KILL_BONUS={gold:2000,shards:10,stones:5}; const RAID_KEY='battlelab.raid.local.season2';
 const RAID_ICON_URIS=['assets/icons/skill-008.png', 'assets/icons/skill-009.png', 'assets/icons/skill-010.png', 'assets/icons/skill-011.png', 'assets/icons/skill-012.png', 'assets/icons/skill-013.png'];const raidIcons=RAID_ICON_URIS.map(src=>{const i=new Image();i.src=src;return i;});

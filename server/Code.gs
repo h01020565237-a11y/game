@@ -3,7 +3,7 @@ const CHARACTERS = ['suit','summoner','support','runner','octo','stripe','soccer
 const USER_HEADERS = ['playerId','tokenHash','nickname','nicknameKey','createdAt'];
 const SCORE_HEADERS = ['playerId','character','wave','time','level','kills','updatedAt'];
 const RANKING_EPOCH = 'season2-1127';
-const RAID_ID = 'jichan-1', RAID_MAX_HP = 3000000, RAID_DAILY_LIMIT = 3; // 2026-11-30 지찬 체력 100만 → 300만
+const RAID_ID = 'jichan-1', RAID_MAX_HP = 2000000, RAID_DAILY_LIMIT = 3; // 2026-11-30 지찬 체력 100만 → 300만 → 200만
 const RAID_BOSS_HEADERS = ['raidId','maxHP','remainingHP','updatedAt'];
 const RAID_REWARD_HEADERS = ['rewardId','dayKST','playerId','rank','damage','shards','stones','killBonus','settledAt'];
 const RAID_CONTRIB_HEADERS = ['raidId','playerId','nickname','character','damage','updatedAt'];
