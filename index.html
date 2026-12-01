@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261201-jiyoung-cutscene-3">
+  <meta name="juyeop-live-version" content="20261202-recruit-theater-1">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261201-jiyoung-cutscene-3";
+const VERSION="20261202-recruit-theater-1";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -2028,8 +2028,8 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
       <div class="panel single-card">
         <div class="single-head"><h3>싱글 모드 · 스토리</h3></div>
         <div id="missionList" class="mission-list"></div>
-        <h4>스토리 극장</h4>
-        <div id="theaterList" class="theater-list"></div>
+        <button id="theaterOpen" class="btn btn-gold" type="button">▶ 영입 스토리</button>
+        <div id="theaterList" class="theater-list" hidden></div>
       </div>
     </section>
 
@@ -12726,7 +12726,7 @@ function showShot(s) {
 function endCutscene() {
   clearTimeout(csTimer);
   if (cs.story) csCloseStory();
-  if (csId && (csId !== "jaehan" || singleSave.recruited.includes("soccer")) && (csId!==GC_MISSION || (isRecruited(GC_ID)&&!singleRun?.qaOnly)) && !singleSave.seen[csId]) {
+  if (!window.recruitTheaterReplay && csId && (csId !== "jaehan" || singleSave.recruited.includes("soccer")) && (csId!==GC_MISSION || (isRecruited(GC_ID)&&!singleRun?.qaOnly)) && !singleSave.seen[csId]) {
     singleSave.seen[csId] = true;
     writeSingleSave();
   }
@@ -15866,3 +15866,34 @@ body.qaWaveActive #touch #pickBtn.qaSoccer .w-ico:before,#touch #atk.qaSoccer .w
 body.qaWaveActive #touch #pickBtn.qaSoccer .w-ico,#touch #atk.qaSoccer .w-ico,#qaWeaponMenu .qaBallIcon{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22a%22%20cx%3D%2232%25%22%20cy%3D%2225%25%22%3E%3Cstop%20stop-color%3D%22%23ffffb0%22%2F%3E%3Cstop%20offset%3D%22.6%22%20stop-color%3D%22%23f4f328%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23a3a50a%22%2F%3E%3C%2FradialGradient%3E%3CclipPath%20id%3D%22c%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2230%22%2F%3E%3C%2FclipPath%3E%3C%2Fdefs%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2230%22%20fill%3D%22url%28%23a%29%22%20stroke%3D%22%23fff5a2%22%20stroke-width%3D%222%22%2F%3E%3Cg%20clip-path%3D%22url%28%23c%29%22%3E%3Cg%20fill%3D%22%2351317b%22%3E%3Cpath%20d%3D%22M23%203l20%203-6%209-6-2-5%209-7-4zM58%2020l8%2016-12%2010-4-11-10-5%203-7zM33%2049l12-2%206%2013-17%207-9-10zM3%2021l10%206%203%2013-11%209-8-12z%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M6%2015l16%208M49%207l-9%2013M54%2051l-9-9M13%2054l10-10%22%20stroke%3D%22%23cf2379%22%20stroke-width%3D%224%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M31%2015l10%2015-8%2017-17-9%205-15z%22%20fill%3D%22none%22%20stroke%3D%22%238e8e16%22%20stroke-width%3D%221.3%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center/contain no-repeat!important;}
 body.qaWaveActive #touch #atk .w-ico{width:56%!important;height:56%!important;}
 </style>
+
+<style>
+#theaterOpen{width:100%;margin-top:8px;min-height:36px}
+#theaterList[hidden],#recruitTheater[hidden],#fallenReplay[hidden]{display:none!important}
+#recruitTheater,#fallenReplay{position:absolute;inset:0;z-index:1100;background:#07101de8;display:grid;place-items:center;color:#eef5ff}
+#recruitTheater .rt-panel{width:min(84%,640px);max-height:90%;display:flex;flex-direction:column;gap:8px;padding:14px;box-sizing:border-box;border:1px solid #b89758;border-radius:16px;background:linear-gradient(145deg,#293b56,#131f31);box-shadow:0 14px 44px #0008}
+.rt-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.rt-head h3{margin:0;color:#ffe0a0;font-size:clamp(17px,4cqh,24px)}
+.rt-note{font-size:12px;color:#adbed7}.rt-scroll{overflow:auto;min-height:0;display:flex;flex-direction:column;gap:6px}
+.rt-row{display:flex;align-items:center;gap:9px;padding:5px 8px;background:#101c30;border:1px solid #455a79;border-radius:9px}.rt-row img{width:42px;height:42px;object-fit:contain;border-radius:6px;background:#26364e}#recruitTheater .rt-copy{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;text-align:left;position:relative;padding:2px 4px;height:auto}#recruitTheater .rt-copy b,#recruitTheater .rt-copy small{display:block;position:static!important;inset:auto!important;transform:none!important;margin:0!important;padding:0!important;width:auto!important;height:auto!important;line-height:1.25!important;text-align:left!important;white-space:normal;overflow-wrap:anywhere}#recruitTheater .rt-copy b{font-size:clamp(13px,3.5cqh,17px);color:#f3f7ff}#recruitTheater .rt-copy small{color:#b7c7df;font-size:clamp(10px,2.5cqh,13px)}#recruitTheater .rt-row{min-height:54px;box-sizing:border-box;flex-shrink:0}#recruitTheater .rt-scroll{scrollbar-width:thin;scrollbar-color:#60718c #18263c}#recruitTheater .rt-panel{max-height:88%;min-height:0}#recruitTheater .rt-note{text-align:left}.rt-row button{flex:none}
+#fallenReplay{z-index:1200;background:#100b19}#fallenReplay img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}#fallenReplay .fr-top{position:absolute;top:3%;left:3%;right:3%;display:flex;justify-content:space-between;align-items:center}#fallenReplay .fr-end{position:absolute;bottom:4%;left:0;right:0;text-align:center;text-shadow:0 2px 5px #000;font-weight:700}
+</style><script>
+(()=>{
+const root=document.createElement('section');root.id='recruitTheater';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','영입 스토리');
+root.innerHTML='<div class="rt-panel"><div class="rt-head"><h3>영입 스토리</h3><button class="btn btn-ghost" id="rtClose">닫기 ✕</button></div><div class="rt-note">지금까지 영입한 캐릭터의 이야기를 다시 감상하세요.</div><div class="rt-scroll" id="rtRows"></div></div>';
+el('arena').append(root);
+const fallen=document.createElement('section');fallen.id='fallenReplay';fallen.hidden=true;fallen.innerHTML='<img alt="타락한 은숙 스토리"><div class="fr-top"><span id="frCount"></span><button class="btn btn-ghost" id="frSkip">SKIP</button></div><div class="fr-end" id="frEnd"></div>';el('arena').append(fallen);
+let timer=0, replayingYun=false;
+const back=()=>{window.recruitTheaterReplay=false;root.hidden=false;render();};
+function fallenPlay(){const frames=Array.from({length:6},(_,i)=>NEW_ART['cut'+i]).concat(lobbyArt.fallen_support.full.src);let i=0;const done=()=>{clearTimeout(timer);fallen.hidden=true;back();};const step=()=>{fallen.querySelector('img').src=frames[i];el('frCount').textContent=(i+1)+' / '+frames.length;el('frEnd').textContent=i===6?'타락한 은숙 영입 완료 · 친구를 버린 자':'';el('frSkip').textContent=i===6?'확인':'SKIP';el('frSkip').onclick=done;timer=setTimeout(()=>{if(++i<frames.length)step();else done();},i===6?3500:2500);};fallen.hidden=false;step();}
+const eoFinishBase=eoFinishScene;eoFinishScene=function(){if(replayingYun){clearTimeout(eoSceneTimer);eoScene.hidden=true;replayingYun=false;back();return;}return eoFinishBase();};
+function play(entry){root.hidden=true;window.recruitTheaterReplay=true;sfx('ui_click');if(entry.key==='fallen_support')return fallenPlay();if(entry.key==='yungon'){replayingYun=true;return eoShowScene(0);}try{playCutscene(entry.id,back);}catch(e){console.error(e);back();}}
+function render(){const rows=el('rtRows');rows.replaceChildren();const all=[],keys=new Set();const add=(key,id,title)=>{if(!key||keys.has(key))return;keys.add(key);all.push({key,id,title});};
+for(const ms of SINGLE_MISSIONS){const st=RECRUIT_STORIES[ms.id]||CUTSCENES[ms.id];if(st)add(ms.reward,ms.id,st.title);}
+for(const [id,st] of Object.entries(RECRUIT_STORIES)){if(st.reward&&st.reward!=='jiyoung')add(st.reward,id,st.title);}
+add('fallen_support',null,'친구를 버린 자');add('yungon',null,'답답해서 내가 뛴다!!');add('jiyoung',JY_RECRUIT_ID,RECRUIT_STORIES[JY_RECRUIT_ID].title);
+for(const entry of all){const owned=singleSave.recruited.includes(entry.key)||(entry.key==='yungon'&&eoClaimed());if(!owned)continue;const row=document.createElement('div');row.className='rt-row';const art=lobbyArt[entry.key]?.face?.src;if(art){const img=document.createElement('img');img.src=art;img.alt='';row.append(img);}const copy=document.createElement('div');copy.className='rt-copy';const name=document.createElement('b');name.textContent=DISPLAY_NAMES[entry.key]||entry.key;const subtitle=document.createElement('small');subtitle.textContent=entry.title;copy.append(name,subtitle);const b=document.createElement('button');b.className='btn btn-ghost';b.textContent='▶ 재생';b.onclick=()=>play(entry);row.append(copy,b);rows.append(row);}
+if(!rows.children.length){const empty=document.createElement('p');empty.textContent='캐릭터를 영입하면 스토리를 다시 볼 수 있어요.';rows.append(empty);}}
+el('theaterOpen').onclick=()=>{render();root.hidden=false;sfx('ui_click');};el('rtClose').onclick=()=>{root.hidden=true;sfx('ui_click');};root.addEventListener('click',e=>{if(e.target===root)root.hidden=true;});
+const baseJy=jyPlayClaimedRecruit;jyPlayClaimedRecruit=function(){if(singleSave.seen[JY_RECRUIT_ID])return;return baseJy();};
+})();
+</script>
