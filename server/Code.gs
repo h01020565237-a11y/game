@@ -79,10 +79,10 @@ function raidSettle_(db,all,names,day){
   if(added.length){const row=sh.getLastRow()+1;sh.getRange(row,2,added.length,1).setNumberFormat('@');sh.getRange(row,1,added.length,RAID_REWARD_HEADERS.length).setValues(added);SpreadsheetApp.flush();}
   return existing.concat(added);
 }
-function raidSnapshot_(db,playerId){
-  const day=raidDay_(),names=new Map(rows_(db.getSheetByName('Users')).map(r=>[String(r[0]),String(r[2])]));
+function raidSnapshot_(db,playerId,attemptRows=null,userRows=null){
+  const day=raidDay_(),names=new Map((userRows||rows_(db.getSheetByName('Users'))).map(r=>[String(r[0]),String(r[2])]));
   // 날짜별 보스: 그날 보스의 기록만 그날 집계 (지찬·지영 기록이 섞이지 않음). 정산은 두 보스 기록 모두 날짜별로
-  const rid=raidIdFor_(day),maxHP=raidMaxHP_(rid),all=rows_(db.getSheetByName('RaidAttempts')).filter(r=>!!RAID_BOSSES[r[1]]);
+  const rid=raidIdFor_(day),maxHP=raidMaxHP_(rid),all=(attemptRows||rows_(db.getSheetByName('RaidAttempts'))).filter(r=>!!RAID_BOSSES[r[1]]);
   const prevDay=raidYesterday_(day),prevRid=raidIdFor_(prevDay);
   const current=all.filter(r=>r[1]===rid&&raidRowDay_(r[3])===day),t=raidTotals_(current,names),prev=raidTotals_(all.filter(r=>r[1]===prevRid&&raidRowDay_(r[3])===prevDay),names);
   const rewards=raidSettle_(db,all,names,day).filter(r=>playerId&&String(r[2])===playerId).map(r=>({id:String(r[0]),day:raidRowDay_(r[1]),rank:Number(r[3]),damage:Number(r[4]),shards:Number(r[5]),stones:Number(r[6]),killBonus:Number(r[7]),settledAt:new Date(r[8]).getTime()}));
@@ -94,9 +94,9 @@ function refreshDailyRaid(){const lock=LockService.getScriptLock();lock.waitLock
 function raidMirror_(db,state){const now=new Date(),bs=db.getSheetByName('RaidBoss'),cs=db.getSheetByName('RaidContributions');bs.getRange(2,1,1,4).setValues([[state.raidId,state.maxHP,state.remainingHP,now]]);if(cs.getLastRow()>1)cs.getRange(2,1,cs.getLastRow()-1,RAID_CONTRIB_HEADERS.length).clearContent();if(state.contributors.length)cs.getRange(2,1,state.contributors.length,6).setValues(state.contributors.map(q=>[state.raidId,q.id,q.name,q.character,q.damage,now]));}
 function raidPublish_(db,state){try{raidMirror_(db,state);}catch(e){console.error(e);}return state;}
 function raidShards_(d,killed){return (d<=0?0:d<1000?1:d<5000?2:d<10000?3:d<20000?4:d<30000?5:6);}
-function raidAction_(db,b){
+function raidAction_(db,b,userRows=null){
   const sh=db.getSheetByName('RaidAttempts');if(!sh)return fail_('RAID_NOT_SETUP');
-  const all=rows_(sh),state=raidSnapshot_(db,b.playerId);
+  const all=rows_(sh),state=raidSnapshot_(db,b.playerId,all,userRows);
   if(b.action==='raid_status')return {ok:true,state};
   if(typeof b.attemptId!=='string'||!/^[a-f0-9-]{36}$/i.test(b.attemptId))return fail_('INVALID_ATTEMPT');
   const i=all.findIndex(r=>r[0]===b.attemptId),r=all[i];
@@ -135,7 +135,7 @@ function doPost(e){let b;try{b=JSON.parse(e.postData.contents);}catch(err){retur
     if(b.action==='wave_period_status'){
       const v=wavePeriodStatus_(db,b.playerId);rewardImportLegacy_(db,b,v.rewards);v.rewards=rewardDecorate_(db,b,v.rewards);return json_(v);
     }
-    const out=raidAction_(db,b);if(out.ok&&out.state){rewardImportLegacy_(db,b,out.state.rewards);out.state.rewards=rewardDecorate_(db,b,out.state.rewards);}return json_(out);
+    const out=raidAction_(db,b,users);if(out.ok&&out.state){rewardImportLegacy_(db,b,out.state.rewards);out.state.rewards=rewardDecorate_(db,b,out.state.rewards);}return json_(out);
   }
   if(b.action!=='submit')return json_(fail_('UNKNOWN_ACTION'));if(!user)return json_(fail_('NOT_REGISTERED'));const epoch=PropertiesService.getScriptProperties().getProperty('RANKING_EPOCH');if(epoch&&b.rankingEpoch!==epoch)return json_(fail_('RANKING_VERSION_EXPIRED'));if(!CHARACTERS.includes(b.character)||!int_(b.wave,1,10000)||!int_(b.time,0,864000)||!int_(b.level,1,100000)||!int_(b.kills,0,10000000))return json_(fail_('INVALID_SCORE'));
   wavePeriodRecord_(db,b);
@@ -199,7 +199,8 @@ function rewardSources_(db,playerId){
   return w.concat(r);
 }
 function rewardLookup_(db,playerId,id){
-  return rewardSources_(db,playerId).find(r=>r.id===id)||null;
+  const rewards=id.startsWith('daily:')?raidSnapshot_(db,playerId).rewards:id.startsWith('wave:')?wavePeriodStatus_(db,playerId).rewards:[];
+  return rewards.find(r=>r.id===id)||null;
 }
 function rewardWasLegacy_(r){const cutoff=Number(PropertiesService.getScriptProperties().getProperty('REWARD_CLAIM_CUTOVER'));const t=Number(r.settledAt);return !Number.isFinite(t)||t<=0||t<cutoff;}
 function rewardOld_(r){return rewardWasLegacy_(r)&&PropertiesService.getScriptProperties().getProperty('REWARD_LEGACY_APPROVED:'+r.id)!=='1';}
