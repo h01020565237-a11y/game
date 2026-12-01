@@ -14539,9 +14539,11 @@ addEventListener('keydown',e=>{if(!e.repeat&&singleRun?.raid&&!over&&['Digit4','
 const JY_BOSS={
  spd:.65,spdRage:.85,r:48,
  basic:{dmg:350,dmgRage:450,range:160,cd:1.5,cdRage:1.2,wind:.35,arc:Math.PI/3},
- dashi:{cd:7,cdRage:5,tele:2,teleRage:1.7,/* 2026-12-01 회피 QA: 가장 느린 정용(133.5px/s)+반응 0.3초 기준 최소 1.19/1.33초 → 여유안 2.0/1.7 */range:240,rangeRage:280,arc:Math.PI/3,dmg:900,dmgRage:1200,push:90,first:4},
- sleep:{first:25,every:35,everyRage:30,dur:5,shield:5000,bonus:10000,expose:3},
- beam:{tele:1.5,teleRage:1.2,hits:5,hitsRage:6,dmg:450,dmgRage:600,len:800,width:180,widthRage:220,gap:.3},
+ // 2026-12-01 최종 권장 테스트 수치 적용 (회피 QA: 가장 느린 정용 133.5px/s + 반응 0.3초 기준 따쉬 최소 1.19/1.33초 → 2.0/1.7)
+ dashi:{cd:8,cdRage:7,tele:2,teleRage:1.7,lag:1.2,lagRage:1,range:240,rangeRage:280,arc:Math.PI/3,dmg:900,dmgRage:1200,push:90,first:4},
+ sleep:{first:25,every:30,everyRage:30,dur:8,shield:10000,bonus:10000,expose:5},
+ beam:{tele:3,teleRage:2.5,hits:5,hitsRage:6,dmg:450,dmgRage:600,len:800,width:260,widthRage:340,gap:.5,lag:2,lagRage:1.5}, // 지속 2.5/3초 = 0.5초 × 5/6회
+ minGap:1, // 스킬(기본 공격 포함) 사이 최소 행동 간격
 };
 // 화단 4개 (맵 중앙 기준 대칭, 파괴 불가, 이동·빔 차단). 보스 몸(반경 48) 기준 통로 폭 ≥ 225
 const JY_BEDS=[[235,180,170,95],[715,180,170,95],[235,500,170,95],[715,500,170,95]];
@@ -14591,20 +14593,21 @@ function jyTick(dt){
  // 폭주 전환 (체력 30% 이하, 1회): 진행 중 패턴은 그대로 마치고 다음 패턴부터 폭주 수치. 수면·궁극 패턴과 겹치지 않게 연출만
  if(!S.rage&&b.hp/b.max<=.3){S.rage=true;b.spd=J.spdRage;S.nextSleep=Math.min(S.nextSleep,S.t+J.sleep.everyRage);if(!S.sleep&&!S.beam&&!S.tele&&!S.expose)S.anim={row:6,t:0,dur:.9};raidSay('지영 폭주!');}
  // 1) 궁극 빔 발사 중 (최우선)
- if(S.beam){const s=S.beam;s.t+=dt;while(s.count<s.n&&s.t>=s.count*J.beam.gap){s.count++;if(jyBeamHits(b,s,p))hit(b,p,s.dmg,{noDodge:true});}if(s.count>=s.n&&s.t>=s.n*J.beam.gap+.15){S.beam=null;S.basicCD=Math.max(S.basicCD,1);S.dashiCD=Math.max(S.dashiCD,2);}return;}
+ if(S.beam){const s=S.beam;s.t+=dt;while(s.count<s.n&&s.t>=s.count*J.beam.gap){s.count++;if(jyBeamHits(b,s,p))hit(b,p,s.dmg,{noDodge:true});}if(s.count>=s.n&&s.t>=s.n*J.beam.gap){S.beam=null;S.lag=Math.max(J.minGap,jyV(J.beam,'lag'));S.dashiCD=Math.max(S.dashiCD,2);}return;}
  // 2) 수면 (보호막). 깨지지 않고 끝나면 즉시 으으!
  if(S.sleep>0){S.sleep-=dt;if(S.sleep<=0){S.sleep=0;if(b.jyShield>0){b.jyShield=0;jyStartTele(b,'beam');}}return;}
  if(S.expose>0){S.expose=Math.max(0,S.expose-dt);return;}
  // 3) 예고 중인 기술
  if(S.tele){const a=S.tele;a.t-=dt;if(a.t>0)return;S.tele=null;
-  if(a.kind==='basic'){if(dist(b,p)<=J.basic.range+(p.r||16)&&Math.abs(jyAngDelta(Math.atan2(p.y-b.y,p.x-b.x),a.ang))<=J.basic.arc)hit(b,p,jyV(J.basic,'dmg'));S.basicCD=jyV(J.basic,'cd');S.anim={row:0,t:0,dur:.3,from:4};}
-  if(a.kind==='dashi'){if(dist(b,p)<=a.range+(p.r||16)&&Math.abs(jyAngDelta(Math.atan2(p.y-b.y,p.x-b.x),a.ang))<=J.dashi.arc){hit(b,p,jyV(J.dashi,'dmg'));knock(p,p.x-b.x,p.y-b.y,J.dashi.push);}R.impact={kind:'dashi',x:b.x,y:b.y,t:.4,ang:a.ang,range:a.range};shake(4);S.dashiCD=jyV(J.dashi,'cd');S.basicCD=Math.max(S.basicCD,.6);S.anim={row:1,t:0,dur:.4,from:4};}
+  if(a.kind==='basic'){if(dist(b,p)<=J.basic.range+(p.r||16)&&Math.abs(jyAngDelta(Math.atan2(p.y-b.y,p.x-b.x),a.ang))<=J.basic.arc)hit(b,p,jyV(J.basic,'dmg'));S.basicCD=jyV(J.basic,'cd');S.anim={row:0,t:0,dur:.3,from:4};S.lag=J.minGap;}
+  if(a.kind==='dashi'){if(dist(b,p)<=a.range+(p.r||16)&&Math.abs(jyAngDelta(Math.atan2(p.y-b.y,p.x-b.x),a.ang))<=J.dashi.arc){hit(b,p,jyV(J.dashi,'dmg'));knock(p,p.x-b.x,p.y-b.y,J.dashi.push);}R.impact={kind:'dashi',x:b.x,y:b.y,t:.4,ang:a.ang,range:a.range};shake(4);S.dashiCD=jyV(J.dashi,'cd');S.basicCD=Math.max(S.basicCD,.6);S.anim={row:1,t:0,dur:.4,from:4};S.lag=Math.max(J.minGap,jyV(J.dashi,'lag'));}
   if(a.kind==='beam'){S.beam={ang:a.ang,w:a.w,n:a.n,dmg:a.dmg,t:0,count:0};shake(5);}
   return;}
  if(S.anim)return;
+ if(S.lag>0){S.lag-=dt;b.moving=false;return;} // 후딜·최소 행동 간격
  if(b.stun>0||b.boastFearT>0)return;
  // 4) 다음 패턴: 수면 최우선 → 따쉬 → 기본 공격 → 추적
- if(S.t>=S.nextSleep){S.sleep=J.sleep.dur;b.jyShield=J.sleep.shield;b.jyShieldMax=J.sleep.shield;S.nextSleep=S.t+jyV(J.sleep,'every');b.moving=false;raidSay('좀 잘게… · 5초 안에 보호막 5,000을 깨세요!');R.bannerT=2.2;return;}
+ if(S.t>=S.nextSleep){S.sleep=J.sleep.dur;b.jyShield=J.sleep.shield;b.jyShieldMax=J.sleep.shield;S.nextSleep=S.t+jyV(J.sleep,'every');b.moving=false;raidSay(`좀 잘게… · ${J.sleep.dur}초 안에 보호막 ${J.sleep.shield.toLocaleString()}을 깨세요!`);R.bannerT=2.2;return;}
  const d=dist(b,p);
  if(S.dashiCD<=0&&d<=jyV(J.dashi,'range')+40&&!playerHidden()){jyStartTele(b,'dashi');b.moving=false;return;}
  if(S.basicCD<=0&&d<=J.basic.range+(p.r||16)-10&&!playerHidden()){jyStartTele(b,'basic');b.moving=false;return;}
