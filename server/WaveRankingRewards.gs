@@ -10,10 +10,16 @@ const WPR_GEAR_CHARS=['suit','summoner','support','runner','octo','stripe','bear
 function wprHash_(str){let h=0x811c9dc5;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}h^=h>>>16;h=Math.imul(h,0x45d9f3b)>>>0;h^=h>>>16;return h>>>0;}
 function wprGearOwner_(id){const a=wprHash_('battlelab.gearOwner.v1|'+id),b=wprHash_('battlelab.gearOwnerChar.v1|'+id);return (a%100000)/100000<0.25?WPR_GEAR_CHARS[b%WPR_GEAR_CHARS.length]:'';}
 const WPR_WEIGHTS=[[5,20,40,28,7],[10,25,35,25,5],[15,30,30,22,3]];
-function wavePeriodKey_(now){
+function wavePeriodBaseKey_(now){
  const k=new Date(now.getTime()+9*3600000),d=k.getUTCDay();
  k.setUTCHours(0,0,0,0);k.setUTCDate(k.getUTCDate()-(d<4?d:d-4));
  return k.toISOString().slice(0,10);
+}
+// 2026-12-01 웨이브 시즌 조기 초기화: WAVE_PERIOD_FLOOR(다음 기간 시작일)보다 이른 기간은 그 기간으로 합침
+// → 조기 정산한 기간은 '끝난 기간'이 되어 기존 규칙으로 정산되고, 초기화 후 기록은 다음 기간에 들어감
+function wavePeriodKey_(now){
+ const k=wavePeriodBaseKey_(now),f=PropertiesService.getScriptProperties().getProperty('WAVE_PERIOD_FLOOR');
+ return f&&k<f?f:k;
 }
 function wavePeriodSheets_(db){
  ensureSheet_(db,'WavePeriodRecords',WPR_HEADERS);

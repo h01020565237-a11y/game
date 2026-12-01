@@ -12168,10 +12168,10 @@ addEventListener("resize", () => {
 // - 기록 등록 실패 → battlelab.rankQueue 에 보관, 다음 기회(랭킹 열기·결과 화면·게임 시작)에 재전송
 // - QA 테스트(전체 해금) 판과 싱글 미션 기록은 온라인 등록 안 함
 const PROFILE_KEY = "battlelab.profile";
-// 웨이브 랭킹 시즌 초기화 (전투 개편): 이 시각부터 새 시즌 기록만 등록·집계. 이전 시즌 대기열은 보내지 않음
-// 서버 server/WaveSeasonReset.gs 의 WSR_CUTOFF·WSR_NEW_EPOCH 와 반드시 같은 값
-const WAVE_RESET_AT = Date.parse("2026-12-03T00:00:00+09:00"), WAVE_EPOCH_OLD = "season2-1127", WAVE_EPOCH_NEW = "season3-1203";
-const rankEpoch = () => (Date.now() >= WAVE_RESET_AT ? WAVE_EPOCH_NEW : WAVE_EPOCH_OLD);
+// 웨이브 랭킹 시즌 초기화 (2026-12-01 전투 개편): 새 시즌 기록만 등록·집계. 이전 시즌 대기열(season2-1127)은 보내지 않음
+// 서버 server/WaveSeasonReset.gs 의 WSR_NEW_EPOCH 와 반드시 같은 값. 서버 초기화 실행 후에 배포할 것
+const WAVE_EPOCH_NEW = "season3-1201";
+const rankEpoch = () => WAVE_EPOCH_NEW;
 const rankQueueKey = () => "battlelab.rankQueue." + rankEpoch();
 function uuid() {
   if (crypto.randomUUID) return crypto.randomUUID();
@@ -14836,9 +14836,9 @@ function seasonRead(){let raw=null;try{raw=localStorage.getItem(SEASON_KEY);}cat
  return {gold:0,stones:0,mats:0,shards:0,seq:0,bag:[],equip:{},best:{}};}
 let seasonData=seasonRead(),sgChar='suit',sgSlot=0,sgSelected=null,sgView='bag',sgNotice='',sgRosterPage=0,sgBagPage=0;
 for(const it of seasonData.bag){seasonMilestones(it);if(it.slot===0&&!it.weaponChar&&!it.gv){it.weaponChar=seasonOwner(it.id)||'suit';}it.gv??=1;if(typeof weaponUniqueEnsure==='function')weaponUniqueEnsure(it);}seasonWrite();
-// 시즌 초기화 시각이 지나면 개인 최고 웨이브(best)만 한 번 비움. 장비·골드·재화·강화 등 나머지 저장은 그대로
-function waveSeasonBestReset(){if(Date.now()<WAVE_RESET_AT||seasonData.bestEpoch===WAVE_EPOCH_NEW)return;const old=seasonData.best;seasonData.best={};seasonData.bestEpoch=WAVE_EPOCH_NEW;if(!seasonWrite()){seasonData.best=old;delete seasonData.bestEpoch;return;}endlessSave.best={};writeEndlessSave();}
-waveSeasonBestReset();setInterval(waveSeasonBestReset,60000);
+// 새 시즌 첫 실행 때 개인 최고 웨이브(best)만 한 번 비움. 장비·골드·재화·강화 등 나머지 저장은 그대로
+function waveSeasonBestReset(){if(seasonData.bestEpoch===WAVE_EPOCH_NEW)return;const old=seasonData.best;seasonData.best={};seasonData.bestEpoch=WAVE_EPOCH_NEW;if(!seasonWrite()){seasonData.best=old;delete seasonData.bestEpoch;return;}endlessSave.best={};writeEndlessSave();}
+waveSeasonBestReset();
 function gearNewSync(){const bag=seasonData.bag||[],any=bag.some(x=>x.isNew===true);el("modeGear")?.classList.toggle("gear-has-new",any);el("eoLobbyBtn")?.classList.toggle("gear-has-new",any);el("sgBag")?.classList.toggle("gear-new",any);}
 function gearSeen(it){if(!it?.isNew)return;it.isNew=false;if(!seasonWrite())it.isNew=true;}
 function seasonWrite(){try{localStorage.setItem(SEASON_KEY,JSON.stringify(seasonData));gearNewSync();return true;}catch{return false;}}
@@ -15129,7 +15129,7 @@ body.mobile #nickPopup .nick-card .btn{min-height:28px;height:auto;padding:5px 9
 <script>
 (()=>{
 const root=document.getElementById('saveTransfer'), field=document.getElementById('stText'), status=document.getElementById('stStatus');
-const keys=['battlelab.profile','battlelab.single','battlelab.endless','battlelab.season2.gear.v1','battlelab.audio','battlelab.raid.local.season2','battlelab.rankQueue.season2-1127','battlelab.rankQueue.season3-1203'];
+const keys=['battlelab.profile','battlelab.single','battlelab.endless','battlelab.season2.gear.v1','battlelab.audio','battlelab.raid.local.season2','battlelab.rankQueue.season2-1127','battlelab.rankQueue.season3-1201'];
 function permitted(k,id){return keys.includes(k)||k==='battlelab.raid.pending.v2.'+id;}
 function backup(){const p=JSON.parse(localStorage.getItem(keys[0])||'null');if(!p?.nickname||!p.playerId||!p.token)throw Error('기존 계정이 등록된 게임에서 내보내 주세요.');const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(permitted(k,p.playerId))data[k]=localStorage.getItem(k);}return JSON.stringify({format:'juyeop-save-v1',data});}
 function report(e){status.textContent=e.message||String(e);}
