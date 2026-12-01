@@ -86,7 +86,28 @@ function raidSnapshot_(db,playerId){
   const prevDay=raidYesterday_(day),prevRid=raidIdFor_(prevDay);
   const current=all.filter(r=>r[1]===rid&&raidRowDay_(r[3])===day),t=raidTotals_(current,names),prev=raidTotals_(all.filter(r=>r[1]===prevRid&&raidRowDay_(r[3])===prevDay),names);
   const rewards=raidSettle_(db,all,names,day).filter(r=>playerId&&String(r[2])===playerId).map(r=>({id:String(r[0]),day:raidRowDay_(r[1]),rank:Number(r[3]),damage:Number(r[4]),shards:Number(r[5]),stones:Number(r[6]),killBonus:Number(r[7]),settledAt:new Date(r[8]).getTime()}));
-  return {raidId:rid,boss:RAID_BOSSES[rid].boss,dailyVersion:2,maxHP,damage:t.damage,remainingHP:Math.max(0,maxHP-t.damage),day,attempts:current.filter(r=>r[2]===playerId).length,contributors:t.contributors,myDamage:t.contributors.find(q=>q.id===playerId)?.damage||0,previousDay:prevDay,previousRaidId:prevRid,previousBoss:RAID_BOSSES[prevRid].boss,previousMaxHP:raidMaxHP_(prevRid),previousContributors:prev.contributors,rewards};
+  // 참여 횟수 초기화(관리자 지급)가 있으면 그 시각 이후 입장만 횟수로 셈. 피해·기여도·보스 체력은 기존 기록 그대로
+  const resetAt=raidAttemptResetAt_(day,rid);
+  return {raidId:rid,boss:RAID_BOSSES[rid].boss,dailyVersion:2,maxHP,damage:t.damage,remainingHP:Math.max(0,maxHP-t.damage),day,attempts:current.filter(r=>r[2]===playerId&&new Date(r[5]).getTime()>resetAt).length,contributors:t.contributors,myDamage:t.contributors.find(q=>q.id===playerId)?.damage||0,previousDay:prevDay,previousRaidId:prevRid,previousBoss:RAID_BOSSES[prevRid].boss,previousMaxHP:raidMaxHP_(prevRid),previousContributors:prev.contributors,rewards};
+}
+function raidAttemptResetKey_(day,rid){return 'RAID_ATTEMPT_RESET:'+day+':'+rid;}
+function raidAttemptResetAt_(day,rid){const v=Number(PropertiesService.getScriptProperties().getProperty(raidAttemptResetKey_(day,rid)));return Number.isFinite(v)&&v>0?v:0;}
+// ADMIN ONLY (편집기에서 1회 실행): 2026-12-01 지영 기본 공격 밸런스 패치 보상 — 오늘 지영 참여 횟수 초기화.
+// RaidAttempts 행은 지우지 않음 → 누적 피해·기여도·보스 체력·보상 기록 유지. 다른 날짜·지찬 레이드는 키가 달라 영향 없음.
+// 스크립트 속성에 실행 시각을 기록하므로 여러 번 실행해도 두 번째부터는 아무것도 바꾸지 않음.
+function grantJiyoungRetry20261201(){
+  const DAY='2026-12-01',RID='jiyoung-1';
+  const lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+    const props=PropertiesService.getScriptProperties(),key=raidAttemptResetKey_(DAY,RID);
+    if(props.getProperty(key)){console.log('이미 실행됨 ('+new Date(Number(props.getProperty(key))).toISOString()+'). 변경 없음.');return;}
+    if(raidDay_()!==DAY)throw new Error('오늘(KST)이 '+DAY+'가 아님: '+raidDay_()+' — 실행 중단');
+    if(raidIdFor_(DAY)!==RID)throw new Error(DAY+' 보스가 '+RID+'가 아님 — 실행 중단');
+    const db=db_(),all=rows_(db.getSheetByName('RaidAttempts')).filter(r=>r[1]===RID&&raidRowDay_(r[3])===DAY);
+    props.setProperty(key,String(Date.now()));
+    console.log('지영 참여 횟수 초기화 완료: 대상 '+new Set(all.map(r=>String(r[2]))).size+'명, 기존 입장 '+all.length+'건(피해 기록 유지).');
+    raidPublish_(db,raidSnapshot_(db,''));SpreadsheetApp.flush();
+  }finally{lock.releaseLock();}
 }
 // Optional manual refresh; date rollover is always enforced on the next server request.
 function refreshDailyRaid(){const lock=LockService.getScriptLock();lock.waitLock(10000);try{const db=db_();raidPublish_(db,raidSnapshot_(db,''));SpreadsheetApp.flush();}finally{lock.releaseLock();}}
