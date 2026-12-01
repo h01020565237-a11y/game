@@ -6325,9 +6325,10 @@ function endlessOnHurt(d) {
 
 // ----- 기록 -----
 function checkpointEndless(R) {
-  R.lastCleared=R.wave;if(R.qaOnly||ROSTER.testMode)return;seasonWaveReward(R);
+  waveSeasonBestReset();R.lastCleared=R.wave;if(R.qaOnly||ROSTER.testMode)return;seasonWaveReward(R);
 }
 function endlessRecord() {
+  waveSeasonBestReset();
   const R = singleRun, ch = character, time = Math.round(elapsed);
   const prev = endlessSave.best[ch], wave = R.lastCleared || 0;
   const rec={wave,time,level:R.level,kills:R.kills};
@@ -12166,7 +12167,12 @@ addEventListener("resize", () => {
 // - 서버 연결 실패해도 게임은 그대로: 닉네임은 기기에 저장(registered:false)해 두고 나중에 등록 재시도
 // - 기록 등록 실패 → battlelab.rankQueue 에 보관, 다음 기회(랭킹 열기·결과 화면·게임 시작)에 재전송
 // - QA 테스트(전체 해금) 판과 싱글 미션 기록은 온라인 등록 안 함
-const PROFILE_KEY = "battlelab.profile", RANK_QUEUE_KEY = "battlelab.rankQueue.season2-1127";
+const PROFILE_KEY = "battlelab.profile";
+// 웨이브 랭킹 시즌 초기화 (전투 개편): 이 시각부터 새 시즌 기록만 등록·집계. 이전 시즌 대기열은 보내지 않음
+// 서버 server/WaveSeasonReset.gs 의 WSR_CUTOFF·WSR_NEW_EPOCH 와 반드시 같은 값
+const WAVE_RESET_AT = Date.parse("2026-12-03T00:00:00+09:00"), WAVE_EPOCH_OLD = "season2-1127", WAVE_EPOCH_NEW = "season3-1203";
+const rankEpoch = () => (Date.now() >= WAVE_RESET_AT ? WAVE_EPOCH_NEW : WAVE_EPOCH_OLD);
+const rankQueueKey = () => "battlelab.rankQueue." + rankEpoch();
 function uuid() {
   if (crypto.randomUUID) return crypto.randomUUID();
   const b = crypto.getRandomValues(new Uint8Array(16));
@@ -12301,14 +12307,14 @@ async function fetchRanking(ch, force) {
 // ----- 기록 등록 (실패 시 대기열) -----
 function rankQueue() {
   try {
-    return JSON.parse(localStorage.getItem(RANK_QUEUE_KEY)) || [];
+    return JSON.parse(localStorage.getItem(rankQueueKey())) || [];
   } catch (e) {
     return [];
   }
 }
 function setRankQueue(q) {
   try {
-    localStorage.setItem(RANK_QUEUE_KEY, JSON.stringify(q.slice(-20)));
+    localStorage.setItem(rankQueueKey(), JSON.stringify(q.slice(-20)));
   } catch (e) {}
 }
 // 웨이브 판 종료 시 (QA·싱글 제외). 같은 캐릭터는 더 좋은 기록만 남김
@@ -12327,7 +12333,7 @@ async function flushRankQueue() {
     if (!profile.registered) await registerNickname(profile.nickname); // 오프라인으로 시작했던 닉네임 등록
     for (const rec of rankQueue()) {
       try {
-        await rankPost({ action: "submit", rankingEpoch: "season2-1127", playerId: profile.playerId, token: profile.token, character: rec.character, wave: rec.wave, time: rec.time, level: rec.level, kills: rec.kills });
+        await rankPost({ action: "submit", rankingEpoch: rankEpoch(), playerId: profile.playerId, token: profile.token, character: rec.character, wave: rec.wave, time: rec.time, level: rec.level, kills: rec.kills });
       } catch(e) {
         if(rec.character!=="fallen_support") throw e;
         err=e.message; continue; // 서버가 신규 ID를 거부하더라도 다른 캐릭터 기록은 전송
@@ -14818,7 +14824,7 @@ function raidDamageSource(a,o={}){return o.raidSource||(o.ult||a?.ult||a?.clone?
 function renderRaidBreakdown(R){const root=el('raidBreakdown');root.hidden=false;el('results').classList.add('raidResult');const total=R.dealt||0,by=R.damageBy||{};const labels={basic:'기본 공격',q:'Q · '+(SKILL_DATA[character]?.q?.name||'1번 스킬'),e:'E · '+(SKILL_DATA[character]?.e?.name||'2번 스킬'),r:'R · '+(SKILL_DATA[character]?.r?.name||'궁극기'),pet:'일반 소환수',other:'기타'};root.replaceChildren();const title=document.createElement('b');title.textContent='피해량 상세 · 보스에게 실제로 입힌 피해';root.append(title);for(const [k,label] of Object.entries(labels)){const n=by[k]||0;if(['pet','other'].includes(k)&&!n)continue;const row=document.createElement('div');row.className='raid-stat-row';const name=document.createElement('span');name.textContent=label+(R.casts&&k in R.casts?' · '+R.casts[k]+'회 사용':'');const bar=document.createElement('i');const fill=document.createElement('em');fill.style.width=(total?Math.min(100,n/total*100):0)+'%';bar.append(fill);const num=document.createElement('b');num.textContent=Math.round(n).toLocaleString()+' ('+(total?n/total*100:0).toFixed(1)+'%)';row.append(name,bar,num);root.append(row);}}
 const MODE_LAUNCH_ART={"single": "assets/ui/image-004.webp", "wave": "assets/ui/image-005.webp", "pvp": "assets/ui/image-006.webp"};let modeChoice='single';const modeLabels={single:['STORY','스토리 모드','추억의 학교에서 친구들과의 이야기를 만나고 새로운 동료를 영입하세요.','스토리 미션'],wave:['ENDLESS','무한 웨이브','끝없이 밀려오는 적을 돌파하고 장비를 모아 더 높은 웨이브에 도전하세요.','캐릭터 선택'],raid:['WORLD RAID','지찬','권총·샷건·저격총 피해 +20% · 제작 재료 획득','레이드 준비'],pvp:['COMING SOON','PvP','친구들과 실력을 겨루는 대전 콘텐츠를 준비 중입니다.','준비 중']};
 function appendModeExtraButton(root,label,fn,disabled=false){const wrap=document.createElement('div');wrap.className='mode-extra-btn';wrap.style.gridColumn='1 / -1';const btn=document.createElement('button');btn.type='button';btn.className='btn '+(disabled?'btn-ghost':'btn-gold');btn.textContent=label;btn.disabled=!!disabled;if(fn)btn.onclick=fn;btn.style.width='100%';wrap.append(btn);root.append(wrap);}
-function modePreview(k){modeChoice=k;for(const id of ['modeSingle','modeWave','raidEntry','modePvp']){const b=el(id);b.classList.toggle('selected',b.dataset.mode===k);b.setAttribute('aria-pressed',String(b.dataset.mode===k));}const a=modeLabels[k];el('modeKicker').textContent=a[0];el('modeHead').textContent=a[1];el('modeDesc').textContent=a[2];el('modeGo').textContent=a[3];el('modeGo').disabled=k==='pvp';el('modeGear').hidden=true;el('modeHeroArt').src=k==='raid'?raidAttackArt.src:MODE_LAUNCH_ART[k];const v=raidState();el('modeRaidHP').hidden=k!=='raid';el('modeRaidFill').style.width=(100*(RAID_MAX-v.damage)/RAID_MAX)+'%';el('modeRaidNum').textContent=(RAID_MAX-v.damage).toLocaleString()+' / '+RAID_MAX.toLocaleString();const d=el('modeDetails');d.replaceChildren();const rows=k==='raid'?[['오늘의 도전',Math.max(0,RAID_LIMIT-v.attempts)+'/3'],['제한 시간','03:00'],['나의 누적 피해',v.damage.toLocaleString()]]:k==='single'?[['영입 완료',singleSave.recruited.filter(x=>x!=='fallen_support').length+'/9'],['주요 보상','캐릭터 영입'],['진행 방식','싱글 미션']]:k==='wave'?[['시즌 2 개인 최고','W'+Math.max(0,...Object.values(seasonData.best).map(r=>r.wave||0))],['주요 보상','장비 · 재화'],['성장 방식','강화 카드']]:[['콘텐츠 상태','준비 중'],['플레이 방식','대전 예정']];for(const [key,val] of rows){const c=document.createElement('div');const sm=document.createElement('small');sm.textContent=key;const b=document.createElement('b');b.textContent=val;c.append(sm,b);d.append(c);}const rank=el('modeLocalRank');rank.hidden=!['wave','raid'].includes(k);rank.disabled=false;rank.textContent=k==='raid'?'기여도':'시즌 1 랭킹';rank.onclick=k==='wave'?()=>{sfx('ui_click');openRanking('auto');}:k==='raid'?()=>{sfx('ui_click');openRaidContrib();}:null;el('raidContrib').hidden=true;el('modeScreenTitle').textContent=k==='raid'?'⚔ 월드 레이드':k==='wave'?'⚔ 무한 웨이브':k==='single'?'▣ 스토리 모드':'PvP';el('modeScreenTitle').closest('.mode-new').dataset.activeMode=k;if(k==='raid'){el('modeRaidNum').textContent=(RAID_MAX-v.damage).toLocaleString()+' / '+RAID_MAX.toLocaleString()+' ('+(100*(RAID_MAX-v.damage)/RAID_MAX).toFixed(1)+'%)';el('modeGo').textContent='레이드 도전';el('modeKicker').textContent='월드 레이드';}el('modeGuide').textContent=k==='raid'?'공략 안내':'모드 안내';}
+function modePreview(k){modeChoice=k;for(const id of ['modeSingle','modeWave','raidEntry','modePvp']){const b=el(id);b.classList.toggle('selected',b.dataset.mode===k);b.setAttribute('aria-pressed',String(b.dataset.mode===k));}const a=modeLabels[k];el('modeKicker').textContent=a[0];el('modeHead').textContent=a[1];el('modeDesc').textContent=a[2];el('modeGo').textContent=a[3];el('modeGo').disabled=k==='pvp';el('modeGear').hidden=true;el('modeHeroArt').src=k==='raid'?raidAttackArt.src:MODE_LAUNCH_ART[k];const v=raidState();el('modeRaidHP').hidden=k!=='raid';el('modeRaidFill').style.width=(100*(RAID_MAX-v.damage)/RAID_MAX)+'%';el('modeRaidNum').textContent=(RAID_MAX-v.damage).toLocaleString()+' / '+RAID_MAX.toLocaleString();const d=el('modeDetails');d.replaceChildren();const rows=k==='raid'?[['오늘의 도전',Math.max(0,RAID_LIMIT-v.attempts)+'/3'],['제한 시간','03:00'],['나의 누적 피해',v.damage.toLocaleString()]]:k==='single'?[['영입 완료',singleSave.recruited.filter(x=>x!=='fallen_support').length+'/9'],['주요 보상','캐릭터 영입'],['진행 방식','싱글 미션']]:k==='wave'?[['개인 최고','W'+Math.max(0,...Object.values(seasonData.best).map(r=>r.wave||0))],['주요 보상','장비 · 재화'],['성장 방식','강화 카드']]:[['콘텐츠 상태','준비 중'],['플레이 방식','대전 예정']];for(const [key,val] of rows){const c=document.createElement('div');const sm=document.createElement('small');sm.textContent=key;const b=document.createElement('b');b.textContent=val;c.append(sm,b);d.append(c);}const rank=el('modeLocalRank');rank.hidden=!['wave','raid'].includes(k);rank.disabled=false;rank.textContent=k==='raid'?'기여도':'시즌 1 랭킹';rank.onclick=k==='wave'?()=>{sfx('ui_click');openRanking('auto');}:k==='raid'?()=>{sfx('ui_click');openRaidContrib();}:null;el('raidContrib').hidden=true;el('modeScreenTitle').textContent=k==='raid'?'⚔ 월드 레이드':k==='wave'?'⚔ 무한 웨이브':k==='single'?'▣ 스토리 모드':'PvP';el('modeScreenTitle').closest('.mode-new').dataset.activeMode=k;if(k==='raid'){el('modeRaidNum').textContent=(RAID_MAX-v.damage).toLocaleString()+' / '+RAID_MAX.toLocaleString()+' ('+(100*(RAID_MAX-v.damage)/RAID_MAX).toFixed(1)+'%)';el('modeGo').textContent='레이드 도전';el('modeKicker').textContent='월드 레이드';}el('modeGuide').textContent=k==='raid'?'공략 안내':'모드 안내';}
 for(const id of ['modeSingle','modeWave','raidEntry','modePvp'])el(id).onclick=()=>{sfx('ui_click');modePreview(el(id).dataset.mode);};el('modeGo').onclick=()=>{if(modeChoice==='raid'&&!ROSTER.testMode&&(!raidOnlineState||raidOnlineState.remainingHP<=0||raidOnlineState.attempts>=RAID_LIMIT))return;chooseMode(modeChoice);};el('modeHome').onclick=()=>{closeModePanels();document.body.classList.remove('modeOpen');el('title').hidden=false;document.body.classList.add('titleOpen');};el('modeGuide').onclick=()=>{sfx('ui_click');const guides={single:'스토리 미션을 클리어하면 동료를 영입할 수 있어요.',wave:'적 처치와 웨이브 클리어로 장비·골드·강화석·제작 재료를 획득하세요.',raid:'하루 3회 · 1회 3분 · 권총/샷건/저격총 피해 +20% · 온라인 공유 미연동',pvp:'대전 콘텐츠는 아직 이용할 수 없어요.'};el('modeDesc').textContent=guides[modeChoice];};
 const strategyOpenMode=openModePanel;openModePanel=function(){strategyOpenMode();modePreview(modeChoice);};
 </script><script>
@@ -14830,6 +14836,9 @@ function seasonRead(){let raw=null;try{raw=localStorage.getItem(SEASON_KEY);}cat
  return {gold:0,stones:0,mats:0,shards:0,seq:0,bag:[],equip:{},best:{}};}
 let seasonData=seasonRead(),sgChar='suit',sgSlot=0,sgSelected=null,sgView='bag',sgNotice='',sgRosterPage=0,sgBagPage=0;
 for(const it of seasonData.bag){seasonMilestones(it);if(it.slot===0&&!it.weaponChar&&!it.gv){it.weaponChar=seasonOwner(it.id)||'suit';}it.gv??=1;if(typeof weaponUniqueEnsure==='function')weaponUniqueEnsure(it);}seasonWrite();
+// 시즌 초기화 시각이 지나면 개인 최고 웨이브(best)만 한 번 비움. 장비·골드·재화·강화 등 나머지 저장은 그대로
+function waveSeasonBestReset(){if(Date.now()<WAVE_RESET_AT||seasonData.bestEpoch===WAVE_EPOCH_NEW)return;const old=seasonData.best;seasonData.best={};seasonData.bestEpoch=WAVE_EPOCH_NEW;if(!seasonWrite()){seasonData.best=old;delete seasonData.bestEpoch;return;}endlessSave.best={};writeEndlessSave();}
+waveSeasonBestReset();setInterval(waveSeasonBestReset,60000);
 function gearNewSync(){const bag=seasonData.bag||[],any=bag.some(x=>x.isNew===true);el("modeGear")?.classList.toggle("gear-has-new",any);el("eoLobbyBtn")?.classList.toggle("gear-has-new",any);el("sgBag")?.classList.toggle("gear-new",any);}
 function gearSeen(it){if(!it?.isNew)return;it.isNew=false;if(!seasonWrite())it.isNew=true;}
 function seasonWrite(){try{localStorage.setItem(SEASON_KEY,JSON.stringify(seasonData));gearNewSync();return true;}catch{return false;}}
@@ -15120,7 +15129,7 @@ body.mobile #nickPopup .nick-card .btn{min-height:28px;height:auto;padding:5px 9
 <script>
 (()=>{
 const root=document.getElementById('saveTransfer'), field=document.getElementById('stText'), status=document.getElementById('stStatus');
-const keys=['battlelab.profile','battlelab.single','battlelab.endless','battlelab.season2.gear.v1','battlelab.audio','battlelab.raid.local.season2','battlelab.rankQueue.season2-1127'];
+const keys=['battlelab.profile','battlelab.single','battlelab.endless','battlelab.season2.gear.v1','battlelab.audio','battlelab.raid.local.season2','battlelab.rankQueue.season2-1127','battlelab.rankQueue.season3-1203'];
 function permitted(k,id){return keys.includes(k)||k==='battlelab.raid.pending.v2.'+id;}
 function backup(){const p=JSON.parse(localStorage.getItem(keys[0])||'null');if(!p?.nickname||!p.playerId||!p.token)throw Error('기존 계정이 등록된 게임에서 내보내 주세요.');const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(permitted(k,p.playerId))data[k]=localStorage.getItem(k);}return JSON.stringify({format:'juyeop-save-v1',data});}
 function report(e){status.textContent=e.message||String(e);}

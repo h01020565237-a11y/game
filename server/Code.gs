@@ -137,7 +137,7 @@ function doPost(e){let b;try{b=JSON.parse(e.postData.contents);}catch(err){retur
     }
     const out=raidAction_(db,b,users);if(out.ok&&out.state){rewardImportLegacy_(db,b,out.state.rewards);out.state.rewards=rewardDecorate_(db,b,out.state.rewards);}return json_(out);
   }
-  if(b.action!=='submit')return json_(fail_('UNKNOWN_ACTION'));if(!user)return json_(fail_('NOT_REGISTERED'));const epoch=PropertiesService.getScriptProperties().getProperty('RANKING_EPOCH');if(epoch&&b.rankingEpoch!==epoch)return json_(fail_('RANKING_VERSION_EXPIRED'));if(!CHARACTERS.includes(b.character)||!int_(b.wave,1,10000)||!int_(b.time,0,864000)||!int_(b.level,1,100000)||!int_(b.kills,0,10000000))return json_(fail_('INVALID_SCORE'));
+  if(b.action!=='submit')return json_(fail_('UNKNOWN_ACTION'));if(!user)return json_(fail_('NOT_REGISTERED'));if(wsrResetPending_())return json_(fail_('RANKING_RESET_PENDING'));const epoch=PropertiesService.getScriptProperties().getProperty('RANKING_EPOCH');if(epoch&&b.rankingEpoch!==epoch)return json_(fail_('RANKING_VERSION_EXPIRED'));if(!CHARACTERS.includes(b.character)||!int_(b.wave,1,10000)||!int_(b.time,0,864000)||!int_(b.level,1,100000)||!int_(b.kills,0,10000000))return json_(fail_('INVALID_SCORE'));
   wavePeriodRecord_(db,b);
   const scores=rows_(rs),ri=scores.findIndex(r=>r[0]===b.playerId&&r[1]===b.character),prev=ri<0?null:record_(scores[ri]),better=!prev||cmp_(b,prev)<0;if(better){const row=[b.playerId,b.character,b.wave,b.time,b.level,b.kills,new Date()];if(ri<0)rs.appendRow(row);else rs.getRange(ri+2,1,1,row.length).setValues([row]);}return json_({ok:true,newBest:better});
 }catch(err){console.error(err);return json_(fail_('SERVER_ERROR'));}finally{try{SpreadsheetApp.flush();}finally{if(lock.hasLock())lock.releaseLock();}}}
