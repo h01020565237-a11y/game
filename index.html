@@ -14539,7 +14539,7 @@ addEventListener('keydown',e=>{if(!e.repeat&&singleRun?.raid&&!over&&['Digit4','
 const JY_BOSS={
  spd:.65,spdRage:.85,r:48,
  basic:{dmg:350,dmgRage:450,range:160,cd:1.5,cdRage:1.2,wind:.35,arc:Math.PI/3},
- dashi:{cd:7,cdRage:5,tele:.8,teleRage:.6,range:240,rangeRage:280,arc:Math.PI/3,dmg:900,dmgRage:1200,push:90,first:4},
+ dashi:{cd:7,cdRage:5,tele:2,teleRage:1.7,/* 2026-12-01 회피 QA: 가장 느린 정용(133.5px/s)+반응 0.3초 기준 최소 1.19/1.33초 → 여유안 2.0/1.7 */range:240,rangeRage:280,arc:Math.PI/3,dmg:900,dmgRage:1200,push:90,first:4},
  sleep:{first:25,every:35,everyRage:30,dur:5,shield:5000,bonus:10000,expose:3},
  beam:{tele:1.5,teleRage:1.2,hits:5,hitsRage:6,dmg:450,dmgRage:600,len:800,width:180,widthRage:220,gap:.3},
 };
@@ -14671,7 +14671,7 @@ addEventListener('DOMContentLoaded',()=>{
  if(typeof raidUpdateMenu==='function'){const baseMenu=raidUpdateMenu;raidUpdateMenu=function(){baseMenu();jyModeArt(modeChoice);};}
  const baseLobby=renderLobbyInfo;renderLobbyInfo=function(){baseLobby();if(lobbyMode==='raid'&&raidBossKey()==='jiyoung'){const t=el('lobbyModeTag');if(t)t.textContent=t.textContent.replace('지찬','지영');}};
 });
-function jyModeArt(k){if(k!=='raid')return;const jy=raidBossKey()==='jiyoung',art=el('modeHeroArt');if(jy){if(!art.src.endsWith(JY_ART.banner))art.src=JY_ART.banner;el('modeHead').textContent='지영';el('modeDesc').textContent='맨손·검·망치 피해 +20% · 제작 재료 획득';}else if(art.src.endsWith(JY_ART.banner)){art.src=raidAttackArt.src;el('modeHead').textContent='지찬';}art.classList.toggle('jy-banner',jy);if(typeof raidKillPreview==='function'&&el('raidKillPreview'))raidKillPreview(typeof raidOnlineState!=='undefined'?raidOnlineState:null);}
+function jyModeArt(k){if(k!=='raid')return;const jy=raidBossKey()==='jiyoung',art=el('modeHeroArt');if(jy){if(!art.src.endsWith(JY_ART.banner))art.src=JY_ART.banner;el('modeHead').textContent='지영';el('modeDesc').textContent='맨손·검·망치 피해 +20% · 제작 재료 획득';}else if(art.src.endsWith(JY_ART.banner)){art.src=raidAttackArt.src;el('modeHead').textContent='지찬';}art.classList.toggle('jy-banner',jy);art.parentElement?.classList.toggle('jy-hero',jy);if(typeof raidKillPreview==='function'&&el('raidKillPreview'))raidKillPreview(typeof raidOnlineState!=='undefined'?raidOnlineState:null);}
 // ----- 지영 영입: 지영 토벌 성공 + 그날 피해 1,000 이상 (서버 판정) → 최초 1회 컷신 후 영입. 컷신 스킵해도 영입 유지 -----
 function jyQueueRecruit(day){if(typeof singleSave==='undefined'||singleSave.recruited.includes('jiyoung')||singleSave.jyRecruitDay)return;singleSave.jyRecruitDay=day;writeSingleSave();}
 function jyGrantRecruit(){if(!singleSave.recruited.includes('jiyoung'))singleSave.recruited.push('jiyoung');singleSave.jyRecruitDay=null;writeSingleSave();ROSTER.unlocked=singleSave.recruited.slice();}
@@ -15252,6 +15252,9 @@ body.mobile.raidActive #raidItems button{width:calc(var(--A)*.78)!important;heig
 #eodalbam.inline14 .eoBoard:before{content:'';position:absolute;left:0;top:0;width:4%;height:10%;background:linear-gradient(125deg,#4c2b17,#28170e);z-index:1;border-radius:0 0 7px 0;pointer-events:none}
 #arena #eodalbam.inline14 .eoBoard button:not(:disabled):after{content:'';position:absolute;inset:-4px 0;pointer-events:auto}
 #modePanel #modeHeroArt[hidden]{display:none!important}
+/* 지영 레이드 배너: 테마파크 배경 + 캐릭터를 조금 왼쪽으로 (2026-12-01) */
+#modePanel .mode-hero.jy-hero{background:linear-gradient(90deg,#1b1430f2 0%,#1b1430c0 34%,#1b143040 62%,#1b143010 100%),url(assets/raid/jiyoung/banner-bg.webp) 70% center/cover no-repeat}
+#modePanel .mode-hero>img.jy-banner{right:6%}
 #modePanel .mode-new[data-active-mode=pvp] #modeRaidHP{display:none!important}
 #modePanel #eoModeBtn.selected,#modePanel #eoModeBtn.selected:hover{background:linear-gradient(100deg,#e1b65532,#a5843510);border:1px solid #e6be6675;color:#ffe5a0;box-shadow:inset 3px 0 #ffd069,0 0 15px #ffd06909}#modePanel #eoModeBtn.selected small{color:#e6c983}</style><script>
 (function(){
