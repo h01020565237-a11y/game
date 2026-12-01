@@ -4865,6 +4865,8 @@ function loadSingleSave() {
   return defaultSingleSave();
 }
 let singleSave = loadSingleSave();
+// QA only: simulate all recruitment in memory; writes remain isolated.
+singleSave.recruited = [...new Set([...singleSave.recruited, ...Object.keys(DISPLAY_NAMES), "suit","summoner","support","runner","octo","stripe","soccer","bear","fallen_support","gyeongchan","yungon","jiyoung"])];
 function writeSingleSave() {
   try {
     localStorage.setItem(SINGLE_SAVE_KEY, JSON.stringify(singleSave));
@@ -15877,7 +15879,7 @@ body.qaWaveActive #touch #atk .w-ico{width:56%!important;height:56%!important;}
 </style><script>
 (()=>{
 const root=document.createElement('section');root.id='recruitTheater';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','영입 스토리');
-root.innerHTML='<div class="rt-panel"><div class="rt-head"><h3>영입 스토리</h3><button class="btn btn-ghost" id="rtClose">닫기 ✕</button></div><div class="rt-note">지금까지 영입한 캐릭터의 이야기를 다시 감상하세요.</div><label class="rt-note"><input id="rtPreview" type="checkbox"> QA: 미영입 컷신도 표시 (저장 변경 없음)</label><div class="rt-scroll" id="rtRows"></div></div>';
+root.innerHTML='<div class="rt-panel"><div class="rt-head"><h3>영입 스토리</h3><button class="btn btn-ghost" id="rtClose">닫기 ✕</button></div><div class="rt-note">지금까지 영입한 캐릭터의 이야기를 다시 감상하세요.</div><label class="rt-note" hidden><input id="rtPreview" type="checkbox" checked> QA 전체 영입</label><div class="rt-scroll" id="rtRows"></div></div>';
 el('arena').append(root);
 const fallen=document.createElement('section');fallen.id='fallenReplay';fallen.hidden=true;fallen.innerHTML='<img alt="타락한 은숙 스토리"><div class="fr-top"><span id="frCount"></span><button class="btn btn-ghost" id="frSkip">SKIP</button></div><div class="fr-end" id="frEnd"></div>';el('arena').append(fallen);
 let timer=0, replayingYun=false;
@@ -15889,7 +15891,7 @@ function render(){const preview=el('rtPreview').checked,rows=el('rtRows');rows.r
 for(const ms of SINGLE_MISSIONS){const st=RECRUIT_STORIES[ms.id]||CUTSCENES[ms.id];if(st)add(ms.reward,ms.id,st.title);}
 for(const [id,st] of Object.entries(RECRUIT_STORIES)){if(st.reward&&st.reward!=='jiyoung')add(st.reward,id,st.title);}
 add('fallen_support',null,'친구를 버린 자');add('yungon',null,'답답해서 내가 뛴다!!');add('jiyoung',JY_RECRUIT_ID,RECRUIT_STORIES[JY_RECRUIT_ID].title);
-for(const entry of all){const owned=singleSave.recruited.includes(entry.key)||(entry.key==='yungon'&&eoClaimed());if(!owned&&!preview)continue;const row=document.createElement('div');row.className='rt-row';const art=lobbyArt[entry.key]?.face?.src;if(art){const img=document.createElement('img');img.src=art;img.alt='';row.append(img);}const copy=document.createElement('div');copy.className='rt-copy';const name=document.createElement('b');name.textContent=DISPLAY_NAMES[entry.key]||entry.key;const subtitle=document.createElement('small');subtitle.textContent=entry.title+(!owned?' · QA 미영입':'');copy.append(name,subtitle);const b=document.createElement('button');b.className='btn btn-ghost';b.textContent='▶ 재생';b.onclick=()=>play(entry);row.append(copy,b);rows.append(row);}
+for(const entry of all){const owned=ROSTER.testMode||singleSave.recruited.includes(entry.key)||(entry.key==='yungon'&&eoClaimed());if(!owned&&!preview)continue;const row=document.createElement('div');row.className='rt-row';const art=lobbyArt[entry.key]?.face?.src;if(art){const img=document.createElement('img');img.src=art;img.alt='';row.append(img);}const copy=document.createElement('div');copy.className='rt-copy';const name=document.createElement('b');name.textContent=DISPLAY_NAMES[entry.key]||entry.key;const subtitle=document.createElement('small');subtitle.textContent=entry.title+(!owned?' · QA 미영입':'');copy.append(name,subtitle);const b=document.createElement('button');b.className='btn btn-ghost';b.textContent='▶ 재생';b.onclick=()=>play(entry);row.append(copy,b);rows.append(row);}
 if(!rows.children.length){const empty=document.createElement('p');empty.textContent='캐릭터를 영입하면 스토리를 다시 볼 수 있어요.';rows.append(empty);}}
 el('theaterOpen').onclick=()=>{render();root.hidden=false;sfx('ui_click');};el('rtClose').onclick=()=>{root.hidden=true;sfx('ui_click');};root.addEventListener('click',e=>{if(e.target===root)root.hidden=true;});el('rtPreview').onchange=render;
 const baseJy=jyPlayClaimedRecruit;jyPlayClaimedRecruit=function(){if(singleSave.seen[JY_RECRUIT_ID])return;return baseJy();};
