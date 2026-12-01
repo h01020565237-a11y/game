@@ -280,3 +280,20 @@ function releaseVerifiedLegacyReward_(rewardId){
 
 
 
+
+
+// ADMIN ONLY: run once from the Apps Script editor. No public API route.
+function grantTongkwiShards20261201(){
+  const lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+    const db=db_(), users=rows_(db.getSheetByName('Users'));
+    const matches=users.filter(r=>String(r[2]).normalize('NFKC').trim()==='통퀴');
+    if(matches.length!==1)throw new Error('EXPECTED_ONE_TONGKWI_ACCOUNT: '+matches.length);
+    const id=String(matches[0][0]),rewardId='daily:admin:2026-12-01:tongkwi-shards100:'+id;
+    const sh=db.getSheetByName('RaidDailyRewards');
+    if(!sh)throw new Error('RAID_NOT_SETUP');
+    if(rows_(sh).some(r=>String(r[0])===rewardId)){console.log('이미 지급 등록됨');return;}
+    sh.appendRow([rewardId,'2026-12-01',id,0,0,100,0,0,new Date()]);
+    SpreadsheetApp.flush();console.log('통퀴: 조각 100개 보상 등록 완료');
+  }finally{lock.releaseLock();}
+}
