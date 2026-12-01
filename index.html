@@ -14631,7 +14631,7 @@ addEventListener('keydown',e=>{if(!e.repeat&&singleRun?.raid&&!over&&['Digit4','
  수치: ChatGPT 기획서 + 사용자 확정(보호막 5,000 / 기여도는 보스 HP 피해만 / 무방비 3초). 판정·수치는 JY_BOSS 한 곳에서만 바꿀 것 */
 const JY_BOSS={
  spd:.65,spdRage:.85,r:48,
- basic:{dmg:350,dmgRage:450,range:160,cd:1.5,cdRage:1.2,wind:.35,arc:Math.PI/3},
+ basic:{dmg:350,dmgRage:450,range:160,cd:1.5,cdRage:1.2,wind:1,windRage:.8,arc:Math.PI/4},
  // 2026-12-01 최종 권장 테스트 수치 적용 (회피 QA: 가장 느린 정용 133.5px/s + 반응 0.3초 기준 따쉬 최소 1.19/1.33초 → 2.0/1.7)
  dashi:{cd:8,cdRage:7,tele:2,teleRage:1.7,lag:1.2,lagRage:1,range:240,rangeRage:280,arc:Math.PI/3,dmg:900,dmgRage:1200,push:90,first:4},
  sleep:{first:25,every:30,everyRage:30,dur:8,shield:10000,bonus:10000,expose:5},
@@ -14669,7 +14669,7 @@ function jySetup(R){
  resetNav();
 }
 function jyStartTele(b,kind){const J=JY_BOSS,S=b.jy,ang=Math.atan2(p.y-b.y,p.x-b.x);
- if(kind==='basic')S.tele={kind,t:J.basic.wind,dur:J.basic.wind,ang};
+ if(kind==='basic'){const t=jyV(J.basic,'wind');S.tele={kind,t,dur:t,ang};}
  if(kind==='dashi'){const t=jyV(J.dashi,'tele');S.tele={kind,t,dur:t,ang,range:jyV(J.dashi,'range')};raidSay('따쉬!');}
  if(kind==='beam'){const t=jyV(J.beam,'tele');S.tele={kind,t,dur:t,ang,w:jyV(J.beam,'width'),n:jyV(J.beam,'hits'),dmg:jyV(J.beam,'dmg')};raidSay(S.rage?'으으!! (폭주) · 화단 뒤로!':'으으! · 화단 뒤로 숨으세요!');singleRun.bannerT=t;}
 }
@@ -14692,7 +14692,7 @@ function jyTick(dt){
  if(S.expose>0){S.expose=Math.max(0,S.expose-dt);return;}
  // 3) 예고 중인 기술
  if(S.tele){const a=S.tele;a.t-=dt;if(a.t>0)return;S.tele=null;
-  if(a.kind==='basic'){if(dist(b,p)<=J.basic.range+(p.r||16)&&Math.abs(jyAngDelta(Math.atan2(p.y-b.y,p.x-b.x),a.ang))<=J.basic.arc)hit(b,p,jyV(J.basic,'dmg'));S.basicCD=jyV(J.basic,'cd');S.anim={row:0,t:0,dur:.3,from:4};S.lag=J.minGap;}
+  if(a.kind==='basic'){if(dist(b,p)<=J.basic.range&&Math.abs(jyAngDelta(Math.atan2(p.y-b.y,p.x-b.x),a.ang))<=J.basic.arc)hit(b,p,jyV(J.basic,'dmg'));S.basicCD=jyV(J.basic,'cd');S.anim={row:0,t:0,dur:.3,from:4};S.lag=J.minGap;}
   if(a.kind==='dashi'){if(dist(b,p)<=a.range+(p.r||16)&&Math.abs(jyAngDelta(Math.atan2(p.y-b.y,p.x-b.x),a.ang))<=J.dashi.arc){hit(b,p,jyV(J.dashi,'dmg'));knock(p,p.x-b.x,p.y-b.y,J.dashi.push);}R.impact={kind:'dashi',x:b.x,y:b.y,t:.4,ang:a.ang,range:a.range};shake(4);S.dashiCD=jyV(J.dashi,'cd');S.basicCD=Math.max(S.basicCD,.6);S.anim={row:1,t:0,dur:.4,from:4};S.lag=Math.max(J.minGap,jyV(J.dashi,'lag'));}
   if(a.kind==='beam'){S.beam={ang:a.ang,w:a.w,n:a.n,dmg:a.dmg,t:0,count:0};shake(5);}
   return;}
@@ -14703,7 +14703,7 @@ function jyTick(dt){
  if(S.t>=S.nextSleep){S.sleep=J.sleep.dur;b.jyShield=J.sleep.shield;b.jyShieldMax=J.sleep.shield;S.nextSleep=S.t+jyV(J.sleep,'every');b.moving=false;raidSay(`좀 잘게… · ${J.sleep.dur}초 안에 보호막 ${J.sleep.shield.toLocaleString()}을 깨세요!`);R.bannerT=2.2;return;}
  const d=dist(b,p);
  if(S.dashiCD<=0&&d<=jyV(J.dashi,'range')+40&&!playerHidden()){jyStartTele(b,'dashi');b.moving=false;return;}
- if(S.basicCD<=0&&d<=J.basic.range+(p.r||16)-10&&!playerHidden()){jyStartTele(b,'basic');b.moving=false;return;}
+ if(S.basicCD<=0&&d<=J.basic.range-10&&!playerHidden()){jyStartTele(b,'basic');b.moving=false;return;}
  if(d>110&&!playerHidden())steer(b,p.x,p.y,dt);else b.moving=false;
 }
 function jyDrawDanger(){
