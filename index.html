@@ -1816,7 +1816,7 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
 .batch-loot-item .wu-short{font-size:10.5px;color:#ffe9a8;opacity:.9}
 #skillTip small{white-space:pre-line}
 </style>
-</head>
+<style id="waveqa-ui">#qaWeaponMenu{position:absolute;right:calc(var(--edge,12px) + var(--small,42px) + 9px);bottom:calc(var(--floor,12px) + var(--big,70px) + 7px);width:min(210px,34%);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:7px;background:#101b33f5;border:2px solid #f6ce79;border-radius:12px;z-index:15;pointer-events:auto;box-sizing:border-box;line-height:1.2}#qaWeaponMenu[hidden],body.lobbyOpen #qaWeaponMenu,body.titleOpen #qaWeaponMenu,body.paused #qaWeaponMenu{display:none!important}#touch #qaWeaponMenu button{position:static!important;width:100%!important;height:auto!important;min-height:40px;aspect-ratio:auto!important;border-radius:7px!important;font-size:clamp(10px,2.5cqh,15px);margin:0;white-space:normal;background:#293f70;box-shadow:none}#touch #qaWeaponMenu button.active{border-color:#ffdc72;background:#76562b}body.qaWaveActive #touch #pickBtn.show{animation:none;clip-path:none!important}body.qaWaveActive #touch #pickBtn .nm{font-size:10px;white-space:nowrap;color:#fff3b3;background:#111a2ddd;padding:2px 4px;border-radius:4px;}body.qaWaveActive #touch #pickBtn .w-ico{background-image:var(--wicon);}body.qaWaveActive #touch #pickBtn.qaFist .w-ico:before{content:"✊";display:block;font-size:24px;text-align:center;}body.qaWaveActive #touch #pickBtn .nm{display:none!important}body.qaWaveActive #touch #pickBtn.qaSoccer .w-ico:before,#touch #atk.qaSoccer .w-ico:before{content:"⚽";display:block;font-size:24px;text-align:center} </style></head>
 <body class="lobbyOpen">
   <div id="rotateHint">휴대폰을 가로로 돌려 주세요 ↻</div>
   <h2>Battle Lab</h2>
@@ -1849,12 +1849,12 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
       <!-- 플로팅 조이스틱: 왼쪽 영역 어디든 누른 자리에 조이스틱이 생김 (버튼 위에서 시작한 터치는 제외) -->
       <div id="mvZone" aria-hidden="true"></div>
       <div class="stick" id="mv"><i></i><span>이동</span></div>
-      <button id="atk" aria-label="공격"><i class="w-ico" aria-hidden="true"></i><span id="atkCd" class="cdt"></span><span id="atkAmmo" class="ammo"></span><kbd>클릭</kbd></button>
+      <button id="atk" aria-label="공격"><i class="w-ico" aria-hidden="true"></i><span id="atkCd" class="cdt"></span><span id="atkAmmo" class="ammo"></span><span id="qaAttackLevel" hidden></span><kbd>클릭</kbd></button>
       <button id="dashBtn" class="skb small" aria-label="대시"><i class="sk-ico" aria-hidden="true"></i><span class="cdt"></span><kbd>Space</kbd></button>
       <button id="summonBtn" class="skb" aria-label="스킬 1"><i class="sk-ico" aria-hidden="true"></i><span class="cdt"></span><kbd>Q</kbd></button>
       <button id="bearHeal" class="skb" style="display:none" aria-label="스킬 2"><i class="sk-ico" aria-hidden="true"></i><span class="cdt"></span><span id="tentChargeHud" hidden></span><kbd>E</kbd></button>
       <button id="ultBtn" class="skb ult" aria-label="궁극기"><i class="sk-ico" aria-hidden="true"></i><span id="ultLabel" class="cdt">0%</span><kbd>X</kbd></button>
-      <button id="pickBtn" aria-label="무기 교체" aria-hidden="true"><i class="w-ico" aria-hidden="true"></i><b class="swap-arrow" aria-hidden="true">⇄</b><span id="pickName" class="nm"></span><kbd>F</kbd></button>
+      <div id="qaWeaponMenu" hidden aria-label="보유 무기"></div><button id="pickBtn" aria-label="무기 교체" aria-hidden="true"><i class="w-ico" aria-hidden="true"></i><b class="swap-arrow" aria-hidden="true">⇄</b><span id="pickName" class="nm"></span><kbd>F</kbd></button>
       <div id="passiveChip" class="passive-chip" aria-label="패시브"><i class="sk-ico" aria-hidden="true"></i><span class="pv-txt"><b id="passiveName"></b><small id="passiveState">패시브</small></span></div>
       <button class="petBtn" data-i="0" aria-label="포켓몬 1"></button>
       <button class="petBtn" data-i="1" aria-label="포켓몬 2"></button>
@@ -3676,6 +3676,7 @@ function playerPiercing(){
   return p.dash>0||!!p.jump||(character==="bear"&&p.run>0&&!p.tackle)||(character==="soccer"&&!!p.rehanSlide);
 }
 function enemyPlayerBlocked(a,x,y,r){
+  if(qaWave()&&!bossControlImmune(a))return false;
   return a!==p&&!a.playerPath&&p.hp>0&&!isMine(a)&&bots.includes(a)&&!a.charge&&!(a.dashLeft>0)&&!a.waveDash&&bodyStepBlocked(a,x,y,r,p);
 }
 function solidBossAt(a,x,y,r){
@@ -3683,12 +3684,12 @@ function solidBossAt(a,x,y,r){
   return bots.some(b=>b!==a&&b.hp>0&&bossControlImmune(b)&&bodyStepBlocked(a,x,y,r,b));
 }
 function solidEnemyAt(a,x,y,r,passEnemies=false){
-  if(passEnemies||(a!==p&&!a.playerPath))return false;
+  if(qaWave()||passEnemies||(a!==p&&!a.playerPath))return false;
   return bots.some(b=>b!==a&&b.hp>0&&!bossControlImmune(b)&&canHit(p,b)&&bodyStepBlocked(a,x,y,r,b));
 }
 function playerBodyRecovery(){
   if(!p||p.hp<=0||playerPiercing())return;
-  const r=p.r||16, live=bots.filter(b=>b.hp>0&&!isMine(b));
+  const r=p.r||16, live=bots.filter(b=>b.hp>0&&!isMine(b)&&(!qaWave()||bossControlImmune(b)));
   const overlap=(x,y)=>{let sum=0;for(const b of live){const depth=r+(b.r||16)-Math.hypot(x-b.x,y-b.y);if(depth>0)sum+=depth*depth;}return sum;};
   const start=overlap(p.x,p.y);if(start<.0625)return;
   const clear=(x,y)=>x>=r+2&&y>=r+2&&x<=W-r-2&&y<=H-r-2&&!terrain(x,y,r)&&!blocked(x,y,r)&&!nearBox(x,y,r+14);
@@ -3748,7 +3749,7 @@ function chargeStep(a,vx,vy,step,passEnemies=false){const n=Math.max(1,Math.ceil
 function move(a, dx, dy, dt, stopOnImpact=false) {
   if(a===p&&character==="yungon"&&p.ygBuff>0)dt*=1.1;
   if(a===p&&character==="jiyoung"&&p.jyBeam)dt*=SKILL_DATA.jiyoung.r.moveMul; // 지영 R 으으! 발사 중 이동속도 50%
-  if(a!==p&&singleRun?.ygRage)dt*=[1,1.1,1.25,1.4][singleRun.ygRage];
+  if(a!==p&&singleRun?.ygRage)dt*=(qaWave()?1.15:[1,1.1,1.25,1.4][singleRun.ygRage]);
   if(a===p&&singleRun?.raid&&singleRun.energy>0)dt*=1.2;
   if (a.stun > 0 || a.root > 0 || (a === p && p.jump)) { // 기절·이동불가(촉수 함정)·점프 중
     a.moving = false;
@@ -5219,10 +5220,11 @@ function snapshotEndlessSkills(ch) {
 }
 
 function beginEndless(ch,startWave=1) {
-  singleRun = { id: "endless", endless: true, char: ch, startWave, qaOnly: ROSTER.testMode };
+  singleRun = { id: "endless", endless: true, char: ch, startWave:1, qaOnly:ROSTER.testMode, qaWeapons:{0:{lv:1,ammo:3,reload:0,reloadTarget:0}} };
 }
 function setupEndless() {
   const R = singleRun;
+  if(qaWave()){R.qaWeapons={0:{lv:1,ammo:3,reload:0,reloadTarget:0}};R.startWave=1;}
   snapshotEndlessSkills(character);
   R.gearReward={gold:0,stones:0,mats:0,items:[],pendingItems:[],last:0};
   setupPokemonRun();
@@ -5259,7 +5261,15 @@ function waveScale(W) {
   const f=singleRun?.endless&&!singleRun.story?seasonDifficulty(W):[1,1];
   return { hp: Math.pow(S.hp, W - 1)*f[0], atk: Math.pow(S.atk, W - 1)*f[1], spd: Math.min(S.spdMax, 1 + S.spdPer * (W - 1)) };
 }
+function qaWave(){return !!(singleRun?.endless&&!singleRun.story&&!singleRun.raid);}
+function qaEliteWave(R=singleRun){return R?.wave%5===3;}
+function qaRangedKind(k){return ["ranged","thrower","support","summoner","pk_pika","pk_char","pk_squirt"].includes(k)||!!CURSE_DEFS[k];}
+function qaRangedFull(R){return bots.filter(b=>b.hp>0&&(b.curseKind||qaRangedKind(b.mob))).length>=(qaEliteWave(R)?6:15);}
+function qaSpawnSlotAvailable(R){const group=Math.floor((R.wave-1)/5),total=qaEliteWave(R)?Math.max(1,Math.round(R.plan/4)):Math.min(6,group),cap=qaEliteWave(R)?Math.min(4,Math.max(1,Math.ceil(total/2))):group<=2?1:group<=5?2:3;return R.plan-R.spawned>total-(R.qaEliteSpawned||0)||bots.filter(b=>b.hp>0&&b.elite).length<cap;}
 function waveSpec(W) {
+  const spec=originalWaveSpec(W); if(!qaWave()||spec.boss)return spec; const elite=qaEliteWave({wave:W});return {...spec,count:elite?Math.max(2,Math.round(spec.count*.35)):spec.count,kind:elite?"elite":"horde",kinds:elite?["tank","assassin","support","summoner","ranged","melee"]:spec.kinds};
+}
+function originalWaveSpec(W) {
   if (singleRun?.story) return storyWaveSpec(W);
   if (W % ENDLESS.bossEvery === 0) return { boss: true };
   if (W < ENDLESS_WAVES.length && ENDLESS_WAVES[W]) {const spec=ENDLESS_WAVES[W];return W<=4?{...spec,count:[0,8,10,14,18][W]}:spec;}
@@ -5300,9 +5310,11 @@ function startEndlessFight() {
   R.stageTime = S.time || ENDLESS.normalTime; R.timer = R.stageTime; R.fightElapsed=0; R.primaryKills=0;
   R.plan = S.count;
   R.spawned = 0;
+  R.qaEliteSpawned=0;
   R.spawnT = 0;
   R.wavePX=p.x; R.wavePY=p.y; R.waveVX=R.waveVY=0;
   R.banner = timedWard(R) ? `${S.stage.label} · ${R.timer}초 보호` : `${R.story?S.stage.label:"W"+R.wave} · 모든 적 처치`;
+  if(qaWave())R.banner=`W${R.wave} · ${qaEliteWave(R)?"정예전":"물량전"}`;
   R.bannerT = 1.6;
 }
 
@@ -5338,7 +5350,7 @@ function endlessSpawnPoint() {
 function waveMobDifficulty(R = singleRun) {
   const w = R?.wave || 1;
   if (!R?.endless || R.story || R.spec?.boss || R.phase !== "fight") return null;
-  return { rate: 1 + Math.min(.5, Math.max(0, (w - 5) * .02)), dash: w >= 6, ranged: w >= 11, flank: w >= 16, spread: w >= 21 };
+  return { rate: 1 + Math.min(qaWave()?(qaEliteWave(R)?.25:.15):.5, Math.max(0, (w - 5) * .02)), dash: w >= 6, ranged: w >= 11, flank: w >= 16, spread: w >= 21 };
 }
 function waveEnemyCD(a, cd) { return cd / (a.waveAI?.rate || 1) * (singleRun?.story&&!singleRun.raid?1.20:1); }
 // Fixed direction, preview ends before terrain, exactly the same swept collision during movement.
@@ -5391,7 +5403,7 @@ function makeEnemy(kind, at, opts = {}) {
   let base = ENEMY_TYPES[kind], elite = false;
   if (kind === "elite") {
     elite = true;
-    const pool = ENDLESS_ALL_KINDS.filter((k) => k !== "elite");
+    const pool = ENDLESS_ALL_KINDS.filter((k) => k !== "elite"&&(!qaWave()||!qaRangedFull(R)||!qaRangedKind(k)));
     kind = pool[Math.floor(Math.random() * pool.length)];
     base = ENEMY_TYPES[kind];
   }
@@ -5399,7 +5411,8 @@ function makeEnemy(kind, at, opts = {}) {
   const a = actor(q.x, q.y);
   const waveHP={melee:1200,ranged:950,mobile:1000,tank:2800,thrower:1000,assassin:1100,support:1200,summoner:1400};
   const rebalance = R.endless && !R.story && !R.spec?.boss && waveHP[kind] != null;
-  const hp = (rebalance ? waveHP[kind] * Math.pow(1.07, R.wave-1)*seasonDifficulty(R.wave)[0] : base.hp * sc.hp) * (elite ? E.hpMul : 1);
+  let hp = (rebalance ? waveHP[kind] * Math.pow(1.07, R.wave-1)*seasonDifficulty(R.wave)[0] : base.hp * sc.hp) * (elite ? E.hpMul : 1);
+  if(qaWave()&&!R.spec?.boss){const q=qaEliteWave(R),f=seasonDifficulty(R.wave);hp=(waveHP[kind]||base.hp)*Math.pow(1.06,R.wave-1)*f[0]*(q?1.5:.8)*(elite?2.5:1);sc.atk=Math.pow(q?1.06:1.05,R.wave-1)*f[1]*(q?1.1:.75);}
   Object.assign(a, {
     mob: kind, endless: true, elite, hp, max: hp, spd: base.spd * sc.spd, dmg: base.dmg * sc.atk * (elite ? E.dmgMul : 1),
     r: base.r * (elite ? 1.2 : 1), exp: opts.noExp ? 0 : elite ? E.exp : base.exp, atkT: 0.5 + Math.random(), spawnT: 0.6, deadT: 0,
@@ -5431,15 +5444,16 @@ function contactDamage(dt) {
   for (const a of bots) {
     if (a.hp <= 0 || !a.mob || a.spawnT > 0 || a.stun > 0 || a.boastFearT>0 || a.stealth > 0) continue;
     if (dist(a, p) > (a.r || 16) + (p.r || 16) + 3) continue;
-    p.contactT = C.interval;
-    hit(a, p, (a.dmg || 20) * C.mul, { contact: true });
+    p.contactT = qaWave()?1:C.interval;
+    hit(a, p, (a.dmg || 20) * (qaWave()?.20:C.mul), { contact: true });
     return;
   }
 }
 function updateEndless(dt) {
   const R = singleRun;
-  if(!R.story&&!R.raid&&['fight','boss'].includes(R.phase)){R.ygWaveTime=(R.ygWaveTime||0)+dt;const base=R.wave<=5?60:R.wave<=10?70:R.wave<=20?80:90;const stage=R.ygWaveTime>=base+60?3:R.ygWaveTime>=base+30?2:R.ygWaveTime>=base?1:0;if(stage>(R.ygRage||0)){R.ygRage=stage;R.banner='몬스터 광폭화 '+stage+'단계!';R.bannerT=2;sfx('zone_warning');}else if(Math.floor(R.ygWaveTime)===base+stage*30-10&&R.ygWarn!==stage){R.ygWarn=stage;R.banner='10초 후 광폭화!';R.bannerT=2;}}
+  if(qaWave()&&['fight','boss'].includes(R.phase)){R.ygWaveTime=(R.ygWaveTime||0)+dt;const base=R.spec?.boss?180:120;if(R.ygWaveTime>=base&&!R.ygRage){R.ygRage=1;R.banner='몬스터 광폭화!';R.bannerT=2;sfx('zone_warning');}else if(R.ygWaveTime>=base-10&&R.ygWaveTime<base&&R.ygWarn!==1){R.ygWarn=1;R.banner='10초 후 광폭화!';R.bannerT=2;}}
 
+  if(qaWave())for(const b of bots){const f=b.qaBleed;if(!f||b.hp<=0)continue;f.t-=dt;f.next-=dt;if(f.next<=0){f.next+=1;hit(p,b,f.d,{dot:true});}if(f.t<=0)b.qaBleed=null;}
   if (R.story) updateStory(dt);
   if(R.failReason||p.hp<=0||R.phase==="intro")return;
   if(R.boss && R.boss.hp<=0) gameTimers.length=0;
@@ -5458,16 +5472,22 @@ function updateEndless(dt) {
       R.wavePX=p.x;R.wavePY=p.y;
     }
     const alive = bots.filter((b) => b.hp > 0).length;
-    if (R.spawned < R.plan && R.spawnT <= 0 && alive < waveAliveCap(R)) {
+    if (R.spawned < R.plan && (R.spawnT <= 0 || (qaWave()&&alive<=3)) && alive < waveAliveCap(R) && (!qaWave()||qaSpawnSlotAvailable(R))) {
       const kinds = R.spec.kinds === "all" ? ENDLESS_ALL_KINDS : R.spec.kinds;
       let k = kinds[Math.floor(Math.random() * kinds.length)];
       const diff=waveMobDifficulty(R);
       if(diff?.ranged && Math.random()<.20) k=Math.random()<.65?"ranged":"thrower";
       if (k === "elite" && Math.random() > ELITE_SHARE * kinds.length) k = kinds.find((x) => x !== "elite") || "melee";
-      k=chooseCurseKind(R,k);
+      if(qaWave()){
+        const group=Math.floor((R.wave-1)/5),total=qaEliteWave(R)?Math.max(1,Math.round(R.plan/4)):Math.min(6,group),cap=qaEliteWave(R)?Math.min(4,Math.max(1,Math.ceil(total/2))):group<=2?1:group<=5?2:3;
+        const due=Math.floor((R.spawned+1)*total/R.plan)>(R.qaEliteSpawned||0)||R.plan-R.spawned<=total-(R.qaEliteSpawned||0);
+        if(due&&(R.qaEliteSpawned||0)<total&&bots.filter(b=>b.hp>0&&b.elite).length<cap){k="elite";R.qaEliteSpawned++;}
+        else {if(k==="elite")k="melee";k=chooseCurseKind(R,k);if(k==="support"&&bots.filter(b=>b.hp>0&&b.mob==="support").length>=2)k="melee";}
+      }else k=chooseCurseKind(R,k);
+      if(qaWave()&&qaRangedFull(R)&&qaRangedKind(k))k="melee";
       const e = makeEnemy(k); e.primarySpawn=true;
       R.spawned++;
-      R.spawnT = timedWard(R) ? R.stageTime*.92/R.plan : Math.min(R.story ? .9 : ([0,1.5,1.35,1.2,1.1][R.wave]||.9), R.stageTime*.92/R.plan);
+      R.spawnT = timedWard(R) ? R.stageTime*.92/R.plan : Math.min(R.story ? .9 : (qaWave()&&R.wave<=4?.8:([0,1.5,1.35,1.2,1.1][R.wave]||.9)), R.stageTime*.92/R.plan);
     }
     // Completion is checked after all AI and projectiles this frame.
   }
@@ -5485,6 +5505,7 @@ function updateEndless(dt) {
     if (bossControlImmune(a)) clearBossControl(a);
     if(a.waveDash && (a.stun>0 || a.root>0 || (a.waveDash.t>0 && !visible(a,p)))) a.waveDash=null;
     if(a.bossId===GC_ID&&a.gcImmune>0){gcBossAI(a,dt);continue;}
+    if(qaWave()&&qaAttackTick(a,dt))continue;
     if (a.stun > 0) continue;
     if(a.boastFearT>0){boastFlee(a,dt);continue;}
     if(a.waveDash && waveDashTick(a,dt)) continue;
@@ -5511,9 +5532,9 @@ function onEndlessDeath(a) {
   gainExp(a.exp);
   if (Math.random() < ENDLESS.dropHeal.chance) dropLoot({ x: a.x, y: a.y, type: LOOT.heal, id: 0, amount: ENDLESS.dropHeal.amount });
   // 1차 QA 임시 확률: 일반 16%, 엘리트 30%. 보스 및 영입 미션 제외(보스 직후 아이템 정리).
-  if (!R.story && !a.bossId && Math.random() < (a.elite ? .30 : .16)) {
-    const weights = [1,1,1,1,1,3,3,3,3,3,2,2,2,4,4,5];
-    dropLoot({x:a.x+12,y:a.y,type:LOOT.weapon,id:weights[Math.floor(Math.random()*weights.length)]});
+  if (!R.story && !a.bossId && Math.random() < (a.elite ? .20 : .06)) {
+    const weights = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,2,2,2,2,2,2,2,3,3,3,3,3,3,3,4,4,4,4,4,4,4,5,5,5,5,5,5,5].filter(w=>(R.qaWeapons?.[w]?.lv||0)<QA_WEAPON_MAX);
+    if(weights.length)dropLoot({x:a.x+12,y:a.y,type:LOOT.weapon,id:weights[Math.floor(Math.random()*weights.length)]});else dropLoot({x:a.x+12,y:a.y,type:LOOT.heal,id:0,amount:.1});
   }
 }
 function gainExp(n) {} // legacy ranking schema: level remains 1
@@ -5544,11 +5565,13 @@ function endEndlessWave(boss) {
   hazards = [];
   for (const l of loot.slice()) {
     if (l.type === LOOT.heal) healActor(p, p.max * (l.amount ?? HEAL.ratio));
+    else if(qaWave()&&l.type===LOOT.weapon)qaWeaponGain(l.id);
     else if (R.story && l.type === LOOT.weapon && !p.w) p.w = l.id; // 무한 웨이브에서는 미획득 무기 자동 장착 금지
   }
   loot = [];
   healActor(p, p.max * (boss ? ENDLESS.heal.boss : ENDLESS.heal.clear));
-  R.cardQueue.unshift(boss ? "legend" : "normal"); // 클리어 카드 먼저, 레벨 업 카드는 그 뒤
+  R.cardQueue.unshift(boss ? "legend" : "normal");
+  if(qaWave()&&(boss||(qaEliteWave(R)&&(R.wave===3||Math.random()<.30)))&&[0,1,2,3,4,5].some(w=>(R.qaWeapons?.[w]?.lv||0)<QA_WEAPON_MAX))R.cardQueue.push("qaWeapon"); // 클리어 카드 먼저, 레벨 업 카드는 그 뒤
   R.boss = null;
   R.banner = boss ? `W${R.wave} 보스 처치!` : `W${R.wave} 클리어!`;
   R.bannerT = 1.4;
@@ -5606,6 +5629,25 @@ function enemyRangedPosition(a,T,dt,d){
   return see;
 }
 
+function qaStartAttack(a,target){
+ const T=ENEMY_TYPES[a.mob];if(!T||!target)return;
+ const ranged=["ranged","support","summoner","thrower","pk_pika","pk_char","pk_squirt"].includes(a.mob);
+ const times={melee:[.8,.4],mobile:[.5,.3],tank:[1.2,.8],assassin:[.6,.5],ranged:[.8,.4],thrower:[1,.6],support:[.8,.4],summoner:[.8,.4],minion:[.8,.4]};
+ const pair=times[a.mob]||[.8,.4],dur=a.elite?Math.max(1,pair[0]):pair[0],rest=a.elite?Math.max(.7,pair[1]):pair[1];
+ const ang=Math.atan2(target.y-a.y,target.x-a.x);a.qaAttack={t:dur,dur,rest,ang,ranged,tx:target.x,ty:target.y,range:T.range+(ranged?0:16),x:a.x,y:a.y};a.atkT=Math.max(dur+rest,waveEnemyCD(a,T.cd||1.2)*(.85+Math.random()*.3));a.moving=false;faceTo(a,target.x,target.y);
+}
+function qaAttackTick(a,dt){
+ if(!qaWave())return false;
+ if(a.qaRest>0){a.qaRest=Math.max(0,a.qaRest-dt);a.atkT-=dt;a.moving=false;return true;}
+ const q=a.qaAttack;if(!q)return false;
+ if(a.stun>0||a.boastFearT>0||Math.hypot(a.x-q.x,a.y-q.y)>25){a.qaAttack=null;a.qaRest=.2;return false;}
+ q.t-=dt;a.atkT-=dt;a.moving=false;if(q.t>0)return true;
+ a.qaAttack=null;a.qaRest=q.rest;a.atkAnim=.3;const T=ENEMY_TYPES[a.mob];
+ if(q.ranged){if(a.mob==="thrower"||T.attack==="flame"){for(const b of [p,...petList()])if(b.hp>0&&dist(b,{x:q.tx,y:q.ty})<=(T.lob?.radius||55)+10)hit(a,b,a.dmg);fx.push({x:q.tx,y:q.ty,t:.35,ring:T.lob?.radius||55});}
+ else{const n=a.waveAI?.spread&&a.mob==="ranged"?2:1;for(let i=0;i<n;i++){const v=q.ang+(n===2?(i? .09:-.09):0),spd=T.shot||220;mobShots.push({x:a.x,y:a.y-14,vx:Math.cos(v)*spd,vy:Math.sin(v)*spd,left:T.range+80,d:a.dmg*(n===2?.6:1),a,r:7,color:"#c77dff"});}sfx("pistol",a);}}
+ else{for(const b of [p,...petList()]){if(b.hp<=0||!clearLine(a,b))continue;const d=dist(a,b),v=Math.atan2(b.y-a.y,b.x-a.x);if(a.mob==="tank"?d<=65:d<=q.range&&Math.abs(Math.atan2(Math.sin(v-q.ang),Math.cos(v-q.ang)))<=Math.PI/3)hit(a,b,a.dmg);}}
+ return true;
+}
 function enemyAI(a, dt) {
   const T = ENEMY_TYPES[a.mob], d = dist(a, p), A=a.waveAI;
   a.atkT -= dt*(singleRun?.ygRage?[1,1,1.1,1.25][singleRun.ygRage]:1);
@@ -5627,6 +5669,7 @@ function enemyAI(a, dt) {
   switch (a.mob) {
     case "pk_pika": case "pk_char": case "pk_squirt": { // 현곤 보스의 포켓몬: 피카츄 번개탄 / 파이리 화염(예고 원) / 꼬부기 물대포(밀침)
       if (keepAway() && enemyShotClear(a,p) && dist(a,p)<=T.range && a.atkT <= 0) {
+        if(qaWave()){qaStartAttack(a,p);return;}
         a.atkT = waveEnemyCD(a,T.cd) * (0.85 + Math.random() * 0.3);
         a.atkAnim = 0.35;
         if (T.attack === "flame") hazards.push({ x: p.x, y: p.y, r: T.lob.radius, t: T.lob.tele, dur: T.lob.tele, dmg: a.dmg, a, color: "255, 110, 40" });
@@ -5637,6 +5680,7 @@ function enemyAI(a, dt) {
     }
     case "ranged": {
       if (keepAway() && enemyShotClear(a,p) && dist(a,p)<=T.range && a.atkT <= 0) {
+        if(qaWave()){qaStartAttack(a,p);return;}
         a.atkT = waveEnemyCD(a,T.cd) * (0.85 + Math.random() * 0.3);
         if(A?.spread){shoot(T.shot*1.08,a.dmg*.6,{aimOffset:-.09});shoot(T.shot*1.08,a.dmg*.6,{aimOffset:.09});}
         else shoot(T.shot*(A?.ranged?1.12:1),a.dmg);
@@ -5646,6 +5690,7 @@ function enemyAI(a, dt) {
     }
     case "thrower": { // 플레이어 위치에 예고 원 → 터짐
       if (keepAway() && enemyShotClear(a,p) && dist(a,p)<=T.range && a.atkT <= 0) {
+        if(qaWave()){qaStartAttack(a,p);return;}
         a.atkT = waveEnemyCD(a,T.cd);
         a.atkAnim = 0.3;
         const tx=A?.flank?clamp(p.x+(singleRun.waveVX||0)*.3,20,W-20):p.x;
@@ -5665,6 +5710,7 @@ function enemyAI(a, dt) {
           fx.push({x:b.x,y:b.y,t:.65,text:"+"+Math.round(got),tcol:"#84ffad"});}
       }
       if (keepAway() && enemyShotClear(a,p) && dist(a,p)<=T.range && a.atkT <= 0) {
+        if(qaWave()){qaStartAttack(a,p);return;}
         a.atkT = waveEnemyCD(a,T.cd);
         shoot(220, a.dmg);
       }
@@ -5683,6 +5729,7 @@ function enemyAI(a, dt) {
         }
       }
       if (keepAway() && enemyShotClear(a,p) && dist(a,p)<=T.range && a.atkT <= 0) {
+        if(qaWave()){qaStartAttack(a,p);return;}
         a.atkT = waveEnemyCD(a,T.cd);
         shoot(220, a.dmg);
       }
@@ -5721,7 +5768,8 @@ function enemyAI(a, dt) {
     a.moving = false;
     faceTo(a, p.x, p.y);
     if (a.atkT <= 0) {
-      a.atkT = waveEnemyCD(a,T.cd);
+      if(qaWave()){qaStartAttack(a,p);return;}
+        a.atkT = waveEnemyCD(a,T.cd);
       a.atkAnim = 0.3;
       if (a.mob === "tank") { // 탱커: 작은 범위 내려찍기
         hazards.push({ x: a.x, y: a.y, r: 55, t: 0.45, dur: 0.45, dmg: a.dmg, a, color: "255, 120, 80" });
@@ -5778,7 +5826,7 @@ function spawnEndlessBoss() {
  q=spots.sort((a,b)=>dist(b,p)-dist(a,p))[0]||q;
  }
  if (!q || Math.hypot(q.x - p.x, q.y - p.y) < 220) q = spawnPoint(300);
-  const a = actor(q.x, q.y), hp = B.hp * sc.hp;
+  const a = actor(q.x, q.y), hp = B.hp * sc.hp * (qaWave()?Math.pow(1.08/1.10,R.wave-1):1);
   Object.assign(a, {
     mob: "boss", endless: true, bossId: id, hp, max: hp, spd: B.spd * sc.spd, dmgMul: sc.atk, r: B.r, exp: ENEMY_TYPES.boss?.exp ?? 200,
     atkT: 1, spawnT: 0, deadT: 0, visual: id, seed: Math.random() * 100, look: { scale: B.scale, aura: 1 },
@@ -6146,6 +6194,7 @@ function cardCount(id) {
 }
 function cardEligible(c) {
   const R = singleRun;
+  if(qaWave()&&c.id==="sight"||!qaWave()&&c.id==="qa_crit")return false;
   if (c.only && c.only !== character) return false;
   if(CARD_LIMITS[c.id]!==undefined && (R.cardTotals?.[c.id]||0)>=CARD_LIMITS[c.id]-1e-7)return false;
   if (cardCount(c.id) >= c.cap) return false;
@@ -6158,6 +6207,7 @@ function rollRarity() {
   return r < P.legend ? "legend" : r < P.legend + P.rare ? "rare" : "common";
 }
 function drawEndlessCards(mode) {
+  if(qaWave()&&mode==="qaWeapon"){const ids=[0,1,2,3,4,5].filter(w=>(singleRun.qaWeapons?.[w]?.lv||0)<QA_WEAPON_MAX);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}return ids.slice(0,3).map(w=>({rarity:"rare",card:{id:"qa_weapon_"+w,name:qaWeaponName(w),icon:["✊","⚔️","🔨","🔫","💥","🎯"][w],cat:"무기",tiers:{rare:1},cap:QA_WEAPON_MAX,text:"획득 또는 강화 +1"}}));}
   const pool = ENDLESS_CARDS.filter(cardEligible), out = [];
   for (let i = 0; i < 3; i++) {
     const want = mode === "legend" ? (Math.random()<.25?"legend":"rare") : rollRarity();
@@ -6198,6 +6248,7 @@ function cardText(c, v) {
   return c.text.replace("{v%}", fmtNum(v * 100) + "%").replace("{v}", fmtNum(v));
 }
 function applyEndlessCard(c, v) {
+  if(qaWave()&&c.id.startsWith("qa_weapon_")){qaWeaponGain(Number(c.id.slice(10)));return;}
   if(c.id.startsWith("yg_evo_")){const S=SKILL_DATA.yungon[c.id.slice(7)];S.evolved=true;if(c.id==="yg_evo_q"){S.radius*=1.25;S.range*=1.25;}return;}
   const R = singleRun, D = SKILL_DATA[character], M = R.mods, B = R.blades;
   if(CARD_LIMITS[c.id]!==undefined){applyCappedCard(c,v);return;}
@@ -6274,9 +6325,10 @@ function endlessOnHurt(d) {
 
 // ----- 기록 -----
 function checkpointEndless(R) {
-  R.lastCleared=R.wave;if(R.qaOnly||ROSTER.testMode)return;seasonWaveReward(R);
+  waveSeasonBestReset();R.lastCleared=R.wave;if(R.qaOnly||ROSTER.testMode)return;seasonWaveReward(R);
 }
 function endlessRecord() {
+  waveSeasonBestReset();
   const R = singleRun, ch = character, time = Math.round(elapsed);
   const prev = endlessSave.best[ch], wave = R.lastCleared || 0;
   const rec={wave,time,level:R.level,kills:R.kills};
@@ -6310,7 +6362,7 @@ onkeydown = (e) => {
   }
   if (e.code === "Escape") return; // Esc = 일시정지 메뉴 (js/ui/lobby.js)
   if (e.code === "KeyR" && !singleRun?.raid) reset();
-  if (e.code === "KeyF" && !over) pickup(p, isSwapLoot);
+  if (e.code === "KeyF" && !over) {if(qaWave())qaToggleWeapons();else pickup(p,isSwapLoot);}
   if (e.code.startsWith("Arrow")) e.preventDefault();
 };
 onkeyup = (e) => keys[e.code] = false;
@@ -6363,7 +6415,7 @@ function hit(a, b, d, o = {}) {
   if(b!==p&&b.owner===p&&b.summonGuardUntil>elapsed&&!isMine(a))return;
   if(singleRun&&!singleRun.raid&&(singleRun.story||!singleRun.endless)&&a?.mob&&!isMine(a)&&isMine(b)){const boss=a.mob==="boss"||a.bossId;d*=boss?.75:.70;if(singleRun.story&&singleRun.id==="gyeongsu"&&!boss)d*=.85;}
   if(a===p&&character==="yungon"&&p.ygBuff>0)d*=1.15;
-  if(b===p&&a!==p&&singleRun?.ygRage)d*=[1,1.2,1.5,2][singleRun.ygRage];
+  if(b===p&&a!==p&&singleRun?.ygRage)d*=(qaWave()?(a.bossId&&a.hp/a.max<=.3?1.25:1.4):[1,1.2,1.5,2][singleRun.ygRage]);
   if(b.raidBoss && singleRun?.raid && isMine(a)){const R=singleRun;if(R.finished||Date.now()>=R.deadline)return;const slot=o.raidSource||R.castSource;const allowed={suit:["slam","e"],summoner:["change","e"],octo:["gas","q"],stripe:["change","e"],soccer:["slam","e"],bear:["slam","q"],runner:["ultimate","e"],support:["ultimate","q"],fallen_support:["ultimate","q"],gyeongchan:["slam","e"]}[character];if(a===p&&allowed&&b.raidTele?.kind===allowed[0]&&slot===allowed[1]&&!(b.counterUntil>elapsed)){b.counterUntil=elapsed+15;raidRest(b,2,"COUNTER! · 받는 피해 +50%");b.counterRest=true;}d*= (b.raidRest>0?(b.counterRest?1.5:2):1)*(a===p&&(b.jyBoss?o.meleeWeapon===true:o.rangedWeapon===true)?1.2:1);/* 지찬: 권총·샷건·저격총 +20% / 지영: 맨손·검·망치 기본 공격 +20% */}
   if(b===p&&singleRun?.raid&&o.raidPoison&&singleRun.deodorant>0)return;
   if (b.broken || b.gcImmune>0) return; // 이미 부서진 상자 (같은 프레임 중복 타격 → 드롭 중복 방지)
@@ -6415,8 +6467,10 @@ function hit(a, b, d, o = {}) {
   if(b.boastWeakT>0)d*=1+(b.boastWeak||.25);
   if (a.atkMul) d *= a.atkMul; // 현곤 궁극기 포켓몬
   // 싱글 강화 카드 (이번 판의 p 에만 있는 값. 배틀로얄에서는 없음 → 1)
-  if (isMine(a) && p.dmgMul) d *= p.dmgMul;
-  if (isMine(a) && p.seasonGear) {d*=1+p.seasonGear.atk;if(b.max&&!o.dot&&p.seasonGear.crit>0&&Math.random()<p.seasonGear.crit){d*=1.5;crit=true;}}
+  if(qaWave()&&a===p&&o.basic&&o.qaW!==undefined){const w=o.qaW??0,lv=o.qaLv??qaWeaponLv(w),weak={melee:[1,4],ranged:[5],mobile:[1,4],tank:[2,5],thrower:[5],assassin:[2,4],support:[1],summoner:[4]};const weakHit=b.max&&!b.bossId&&(weak[b.curseKind?"curse":b.mob]|| (b.curseKind?[5]:[])).includes(w);const bonus=qaWeaponBonus(w,lv)+(weakHit?.2:0)+(w===5&&(b.elite||b.bossId)?.25:0)+(w===0&&lv>=5?.2:0);d*= (p.dmgMul||1)+bonus;if(weakHit)fx.push({x:b.x,y:b.y-28,t:.45,text:"약점",tcol:"#ffdd73"});}
+  else if (isMine(a) && p.dmgMul) d *= p.dmgMul;
+  if (isMine(a) && p.seasonGear) {d*=1+p.seasonGear.atk;if(b.max&&!o.dot&&(p.seasonGear.crit+(qaWave()?p.qaCrit||0:0))>0&&Math.random()<(qaWave()?Math.min(.45,p.seasonGear.crit+(p.qaCrit||0)):p.seasonGear.crit)){d*=1.5;crit=true;}}
+  if(qaWave()&&isMine(a)&&!p.seasonGear&&b.max&&!o.dot&&Math.random()<(p.qaCrit||0)){d*=1.5;crit=true;}
   if(b===p&&p.seasonGear)d*=1-p.seasonGear.def;
   if (b === p && p.takeMul) d *= p.takeMul;
   // 지영 E 수면: 직접 피해 감소 + 맞으면 반격 예약 (지속 피해 제외) / 패시브 귀찮아: 5초간 공격 안 하면 다음 공격 ×1.3 (궁극기 제외, 같은 순간의 다중 타격은 1회로)
@@ -6501,22 +6555,22 @@ function hit(a, b, d, o = {}) {
 }
 // 아이템 떨어뜨리기: 모두 수명(CHEST_RULES.lootLife)을 가짐 → 안 주우면 사라짐
 function dropLoot(l) {
-  if(l.type===LOOT.grenade||(l.type===LOOT.weapon&&!MAIN_WEAPONS.includes(l.id)))return null;
-  l.life = CHEST_RULES.lootLife;
+  if(l.type===LOOT.grenade||(l.type===LOOT.weapon&&!MAIN_WEAPONS.includes(l.id)&&!(qaWave()&&l.id===0)))return null;
+  l.life = qaWave()&&l.type===LOOT.weapon?15:CHEST_RULES.lootLife;
   loot.push(l);
   return l;
 }
 // 손해 없이 바로 먹을 수 있는 아이템: 빈손일 때 주무기, 수류탄(3개 미만), 회복(체력이 깎였을 때)
 function isFreeLoot(a, l) {
   if (l.type === 9) return a===p && !!singleRun?.raid && (l.id===4||singleRun.items.includes(null));
-  if (l.type === LOOT.weapon) return !a.w;
+  if (l.type === LOOT.weapon) return qaWave()&&a===p?true:!a.w;
   if (l.type === LOOT.grenade) return false;
   if (l.type === LOOT.heal) return a.hp < a.max;
   return FEATURES.accessories && !a.gear.includes(l.id) && a.gear.length < 3;
 }
 // 바꿔야 하는 아이템: 다른 주무기 (액세서리가 켜져 있으면 3칸이 꽉 찼을 때 새 액세서리)
 function isSwapLoot(a, l) {
-  if (l.type === LOOT.weapon) return a.w && l.id !== a.w;
+  if (l.type === LOOT.weapon) return qaWave()&&a===p?false:a.w && l.id !== a.w;
   if (l.type === LOOT.accessory) return FEATURES.accessories && !a.gear.includes(l.id) && a.gear.length >= 3;
   return false;
 }
@@ -6526,7 +6580,7 @@ function isUsefulLoot(a, l) {
 }
 function lootName(l) {
   if(l.type===9)return RAID_ITEMS[l.id]?.name||"레이드 아이템";
-  return l.type === LOOT.weapon ? weapons[l.id][0] : l.type === LOOT.grenade ? "수류탄" : l.type === LOOT.heal ? "회복약" : gear[l.id];
+  return l.type === LOOT.weapon ? (qaWave()&&l.id===0?"고유 공격 강화":weapons[l.id][0]) : l.type === LOOT.grenade ? "수류탄" : l.type === LOOT.heal ? "회복약" : gear[l.id];
 }
 function nearLoot(a, pred) {
   return minBy(loot.filter((x) => !x.taken && (x.readyAt === undefined || elapsed >= x.readyAt) && dist(a, x) < 48 && (!pred || pred(a, x))), (x) => dist(a, x));
@@ -6538,6 +6592,7 @@ function pickup(a, pred = isUsefulLoot) {
   if(l.type===9){if(a!==p||!singleRun?.raid)return;const i=singleRun.items.indexOf(null);if(l.id===4)p.ult=Math.min(1,p.ult+.3);else{if(i<0)return;singleRun.items[i]=l.id;}l.taken=true;loot=loot.filter(x=>x!==l);sfx("pickup",p);return;}
   l.taken = true; // 같은 프레임 중복 획득 방지
   if (l.type === LOOT.weapon) {
+    if(qaWave()&&a===p){qaWeaponGain(l.id);loot=loot.filter(x=>x!==l);sfx("pickup",a);return;}
     if (a.w) dropLoot({ x: l.x + 20, y: l.y, type: LOOT.weapon, id: a.w });
     const progress = a.ammo < AMMO.max ? clamp(a.reload / (a.reloadTarget || reloadTime(a)), 0, .9999) : 0;
     a.w = l.id;
@@ -6650,16 +6705,25 @@ function basicOf(a) {
   if (a !== p || a.w !== 0) return null;
   const D = SKILL_DATA[character];
   if(character==="summoner")return null;
+  if(qaWave()&&character==="soccer")return {name:"축구공 슈팅",kind:"soccer",dmg:260,reload:.6,range:230*(qaWeaponLv(0)>=4?1.1:1),speed:650,width:9};
   return D && D.basic || null;
 }
+const QA_WEAPON_STATS=[["고유 공격",220,.5,80],["검",380,.6,120],["망치",850,1.3,100],["권총",650,.9,150],["샷건",300,1.3,170],["저격총",1500,2,380]];
+const QA_WEAPON_MAX=5;
+function qaWeaponLv(w){return singleRun?.qaWeapons?.[w]?.lv||1;}
+function qaWeaponName(w){return w===0?"고유 공격":w===4?"산탄총":weapons[w][0];}
+function qaWeaponStat(a){return qaWave()&&a===p?QA_WEAPON_STATS[a.w]||weapons[a.w]:weapons[a.w];}
+function qaWeaponGain(w){const R=singleRun;if(!qaWave()||!R.qaWeapons||w<0||w>5)return;const prev=R.qaWeapons[w];if(prev){prev.lv=Math.min(QA_WEAPON_MAX,prev.lv+1);}else R.qaWeapons[w]={lv:1,ammo:3,reload:0,reloadTarget:0};notice=qaWeaponName(w)+" Lv."+R.qaWeapons[w].lv;nt=2;fx.push({x:p.x,y:p.y-55,t:1.2,text:notice,tcol:"#ffdb69"});}
+function qaWeaponSwitch(w){const R=singleRun;if(!qaWave()||!R.qaWeapons?.[w]||p.w===w||over||R.phase==="cards")return;const old=R.qaWeapons[p.w];if(old)Object.assign(old,{ammo:p.ammo,reload:p.reload,reloadTarget:p.reloadTarget});const x=R.qaWeapons[w];p.w=w;p.ammo=x.ammo;p.reload=x.reload;p.reloadTarget=x.reloadTarget;p.cd=Math.max(p.cd||0,.25);if(typeof releaseAttack==="function")releaseAttack(false);}
+function qaWeaponBonus(w,lv){return (lv>=2?.15:0)+(lv>=5&&w===3?.15:0);}
 function attackRange(a) {
   const B = basicOf(a);
-  return B ? B.range : weapons[a.w][3];
+  return B ? B.range : qaWeaponStat(a)[3]*(qaWave()&&a===p?((a.w===5&&qaWeaponLv(5)>=4||a.w===1&&qaWeaponLv(1)>=3)?1.15:a.w===0&&qaWeaponLv(0)>=4?1.1:1):1);
 }
 function reloadTime(a) {
   const B = basicOf(a);
-  if (B) return B.reload * (hasGear(a, 4) ? 0.9 : 1) * (a.reloadMul || 1)/(1+(a.seasonGear?.reload||0));
-  return weapons[a.w][2] * (hasGear(a, 4) ? 0.9 : 1) * (a.reloadMul || 1)/(1+(a.seasonGear?.reload||0));
+  if (B) return B.reload * (hasGear(a, 4) ? 0.9 : 1) * (a.reloadMul || 1)/(1+(a.seasonGear?.reload||0)+(qaWave()&&a===p&&qaWeaponLv(0)>=3?.15:0));
+  return qaWeaponStat(a)[2] * (hasGear(a, 4) ? 0.9 : 1) * (a.reloadMul || 1)/(1+(a.seasonGear?.reload||0)+(qaWave()&&a===p?((a.w===0&&qaWeaponLv(0)>=3?.15:0)+([3,4].includes(a.w)&&qaWeaponLv(a.w)>=3?.15:0)+(a.w===1&&qaWeaponLv(1)>=5?.2:0)+(a.w===3&&qaWeaponLv(3)>=4?.1:0)):0));
 }
 function updateAmmo(a, dt) {
   if (a.ammo >= AMMO.max) { a.reload = 0; a.reloadTarget = 0; return; }
@@ -6686,7 +6750,8 @@ function attack(a, x, y) {
   if (a.ammo !== undefined && a.ammo < 1) return; // 탄창이 비었으면 충전될 때까지 대기
   a.reveal = Math.max(a.reveal || 0, BUSH_RULES.attackReveal);
   if (a === p) p.stealth = 0;
-  let [name, d, cd, r] = weapons[a.w];
+  let [name, d, cd, r] = qaWeaponStat(a);
+  if(qaWave()&&a===p)r=attackRange(a);
   if(a===p&&character==="summoner"&&p.hyeGuardT>0){d=220;r=100;}
   if (a === p) d *= p.weaponMul || 1;
   // 동기: 맨손 3연타 콤보(잽-스트레이트-훅), 카운터 게이지가 가득이면 이번 공격이 카운터 펀치
@@ -6715,42 +6780,44 @@ function attack(a, x, y) {
   a.attackAng = ang;
   const B = basicOf(a);
   if (B) { // 캐릭터 고유 원거리 기본 공격
-    const dd = B.dmg * (hasGear(a, 2) ? 1.15 : 1);
+    const dd = (B.kind==="soccer"?B.dmg:qaWave()?Math.max(B.dmg,B.reload*435):B.dmg) * (hasGear(a, 2) ? 1.15 : 1);
+    if(B.kind==="soccer"){a.skillMotion={character:"soccer",key:"soccer-r-shot",dir:angleToDir(ang),at:elapsed};shots.push({a,x:a.x,y:a.y,vx:Math.cos(ang)*B.speed,vy:Math.sin(ang)*B.speed,left:B.range,d:dd,range:B.range,basic:true,qaW:0,qaLv:qaWeaponLv(0),hitR:B.width,soccer:true,footBall:true});return;}
     if(a===p&&character==='yungon'){
       const P=SKILL_DATA.yungon.passive, ready=(p.ygCount||0)>=P.every,n=ready?P.count:1;
       if(ready)p.ygCount=0;
       p.skillMotion={character:"yungon",key:"yungon-basic",dir:angleToDir(ang),at:elapsed};
-      for(let i=0;i<n;i++){const v=ang+(i-(n-1)/2)*.12;shots.push({a,x:a.x,y:a.y,vx:Math.cos(v)*B.speed,vy:Math.sin(v)*B.speed,left:B.range,d:dd*(ready?.6+.15*wuOn("yungon","passive"):1),range:B.range,basic:true,hitR:B.width,ygShot:true});}a.cd=Math.max(a.cd,.8);return;
+      for(let i=0;i<n;i++){const v=ang+(i-(n-1)/2)*.12;shots.push({a,x:a.x,y:a.y,vx:Math.cos(v)*B.speed,vy:Math.sin(v)*B.speed,left:B.range,d:dd*(ready?.6+.15*wuOn("yungon","passive"):1),range:B.range,basic:true,qaW:qaWave()?0:undefined,qaLv:qaWeaponLv(0),hitR:B.width,ygShot:true});}a.cd=Math.max(a.cd,.8);return;
     }
     if (B.kind === "water") { // 상훈: 물총 — 물방울 투사체 1발 (맞으면 물보라)
       a.attackAng = ang;
       // 쭈꾸미 탈 입에서 발사: 그림만 입에서 시작해 60px 안에 실제 탄도로 합쳐짐 (판정은 스킨과 무관하게 동일)
       const sd = a === p ? skinDef("octo", skinIdOf("octo")) : null, M = (sd?.mouth || SKINS.octo.base.mouth)[angleToDir(ang)];
       const sx = a.x + Math.cos(ang) * 14, sy = a.y + Math.sin(ang) * 14;
-      shots.push({ a, x: sx, y: sy, ox: a.x - 34 + M[0] * 68 / 96 - sx, oy: a.y - 56 + M[1] * 68 / 96 - sy, vx: Math.cos(ang) * B.speed, vy: Math.sin(ang) * B.speed, left: B.range - 14, d: dd, range: B.range, basic: true, hitR: B.width, waterShot: true });
+      shots.push({ a, x: sx, y: sy, ox: a.x - 34 + M[0] * 68 / 96 - sx, oy: a.y - 56 + M[1] * 68 / 96 - sy, vx: Math.cos(ang) * B.speed, vy: Math.sin(ang) * B.speed, left: B.range - 14, d: dd, range: B.range, basic: true, qaW:qaWave()&&a===p?a.w:undefined,qaLv:qaWeaponLv(a.w), hitR: B.width, waterShot: true });
       sfx("waterGun", a);
       return;
     }
     if (B.kind === "lob") { // 상훈: 곡사 (벽·강을 넘어감), 착탄 지점 소범위
       const len = Math.min(B.range, Math.max(30, Math.hypot(x - a.x, y - a.y)));
-      shots.push({ a, x: a.x, y: a.y, sx: a.x, sy: a.y, tx: clamp(a.x + Math.cos(ang) * len, 0, W), ty: clamp(a.y + Math.sin(ang) * len, 0, H), t: B.flight, flight: B.flight, octo: 3, d: dd, S: B, basic: true });
+      shots.push({ a, x: a.x, y: a.y, sx: a.x, sy: a.y, tx: clamp(a.x + Math.cos(ang) * len, 0, W), ty: clamp(a.y + Math.sin(ang) * len, 0, H), t: B.flight, flight: B.flight, octo: 3, d: dd, S: B, basic: true,qaW:qaWave()?0:undefined,qaLv:qaWeaponLv(0) });
     } else { // 은숙: 직선 빛 구체 (벽에 막힘, 단일 대상)
-      shots.push({ a, x: a.x, y: a.y, vx: Math.cos(ang) * B.speed, vy: Math.sin(ang) * B.speed, left: B.range, d: dd, range: B.range, basic: true, orb: true, hitR: B.width });
+      shots.push({ a, x: a.x, y: a.y, vx: Math.cos(ang) * B.speed, vy: Math.sin(ang) * B.speed, left: B.range, d: dd, range: B.range, basic: true, qaW:qaWave()&&a===p?a.w:undefined,qaLv:qaWeaponLv(a.w), orb: true, hitR: B.width });
     }
     return;
   }
   const suitShadow = a === p && character === "suit" && a.w === 0 && p.shadowT > 0; // 섀도 복싱: 맨손만 (주운 무기 미적용)
   if (suitShadow) r *= 1 + SKILL_DATA.suit.e.rangeUp;
-  if (a === p && a.w !== 6) fx.push({ x: a.x, y: a.y, t: 0.22, cone: true, ang, r, half: angles[a.w] * Math.PI / 360 });
+  if (a === p && a.w !== 6) fx.push({ x: a.x, y: a.y, t: 0.22, cone: true, ang, r, half: angles[a.w] * Math.PI / 360 * (qaWave()&&a===p&&[1,2].includes(a.w)&&qaWeaponLv(a.w)>=4?1.15:1) });
   if (a.w < 3 || (a===p&&character==="summoner"&&p.hyeGuardT>0)) {
     let inArc = hitTargets(a).filter((b) => { // 휘두른 범위 안이면 은신해도 맞음
       let delta = Math.atan2(Math.sin(Math.atan2(b.y - a.y, b.x - a.x) - ang), Math.cos(Math.atan2(b.y - a.y, b.x - a.x) - ang));
-      return dist(a, b) <= r+bodyR(b) && Math.abs(delta) <= angles[a.w] * Math.PI / 360 && clearLine(a, b);
+      return dist(a, b) <= r+bodyR(b) && Math.abs(delta) <= angles[a.w] * Math.PI / 360 * (qaWave()&&a===p&&[1,2].includes(a.w)&&qaWeaponLv(a.w)>=4?1.15:1) && clearLine(a, b);
     });
-    const cap = WEAPON_RULES[a.w]?.maxTargets; // 검·망치: 가까운 대상 최대 2명
+    const cap = qaWave()&&a===p?3:WEAPON_RULES[a.w]?.maxTargets; // 검·망치: 가까운 대상 최대 2명
     if (cap) inArc = inArc.sort((u, v) => dist(a, u) - dist(a, v)).slice(0, cap);
     for (const b of inArc) {
-      hit(a, b, d, { basic: true, meleeWeapon: true });
+      hit(a, b, d, { basic: true, meleeWeapon: true,qaW:qaWave()&&a===p?a.w:undefined,qaLv:qaWeaponLv(a.w) });
+      if(qaWave()&&a===p&&a.w===2&&b.max&&!bossControlImmune(b)){knock(b,b.x-a.x,b.y-a.y,qaWeaponLv(2)>=3?40:25);if(qaWeaponLv(2)>=5&&!(b.qaStunUntil>elapsed)&&Math.random()<.2){b.stun=Math.max(b.stun||0,.45);b.qaStunUntil=elapsed+2.45;}}
       if (a === p && character === "suit" && p.comboStep === 2 && a.w === 0) knock(b, b.x - a.x, b.y - a.y, SKILL_DATA.suit.combo.hookPush);
       if (suitShadow) (p.suitGhosts ??= []).push({ b, d: d * (p.comboMul || 1) * SKILL_DATA.suit.e.ghost, t: 0.09 }); // 잔상: 궁극기 충전·콤보 없음
     }
@@ -6762,10 +6829,10 @@ function attack(a, x, y) {
     shots.push({ a, x: a.x, y: a.y, sx: a.x, sy: a.y, tx: clamp(q.x, 0, W), ty: clamp(q.y, 0, H), t: 0.8, d, gren: true });
   } else {
     // 샷건: 탄환 5발(탄환별 피해·거리 감쇠 그대로). 한 번 쏠 때 맞는 적은 최대 maxTargets 명 (먼저 맞는 = 가까운 적부터)
-    const vol = a.w === 4 ? { hit: new Set(), max: WEAPON_RULES[4]?.maxTargets || 5 } : null;
-    for (let i = 0; i < (a.w === 4 ? 5 : 1); i++) {
-      let v = ang + (a.w === 4 ? (i - 2) * Math.PI / 12 : 0);
-      shots.push({ a, x: a.x, y: a.y, vx: Math.cos(v) * 650, vy: Math.sin(v) * 650, left: r, d: d * (a === p && p.counterNow ? SKILL_DATA.suit.passive.mult : 1), shotgun: a.w === 4, sniperHits: (a.w===3||a.w===5)?new Set():null, gunMax:a.w===3?2:3, vol, range: r, basic: true, rangedWeapon:true });
+    const vol = a.w === 4 ? { hit: new Set(), max: WEAPON_RULES[4]?.maxTargets || 5,qaPellets:new Map() } : null;
+    for (let i = 0; i < (a.w === 4 ? (qaWave()&&qaWeaponLv(4)>=5?6:5) : 1); i++) {
+      let v = ang + (a.w === 4 ? (i - (qaWave()&&qaWeaponLv(4)>=5?2.5:2)) * Math.PI / (qaWave()&&qaWeaponLv(4)>=4?15:12) : 0);
+      shots.push({ a, x: a.x, y: a.y, vx: Math.cos(v) * 650, vy: Math.sin(v) * 650, left: r, d: d * (a === p && p.counterNow ? SKILL_DATA.suit.passive.mult : 1), shotgun: a.w === 4, sniperHits: (a.w===3||a.w===5)?new Set():null, gunMax:a.w===3?2:qaWave()&&qaWeaponLv(5)>=5?4:3, vol, range: r, basic: true, qaW:qaWave()&&a===p?a.w:undefined,qaLv:qaWeaponLv(a.w), rangedWeapon:true });
     }
   }
   if (a === p) p.counterNow = false; // 카운터는 이번 공격 한 번만
@@ -8144,7 +8211,7 @@ function update(dt) {
           s.sx = s.tx;
           s.sy = s.ty;
         } else if (s.octo === 3) { // 상훈 기본 공격: 착탄 지점 소범위 (은신 여부와 상관없이 맞음)
-          for (const b of [...bots, ...boxes]) if (b.hp > 0 && dist(b, { x: s.tx, y: s.ty }) <= s.S.radius + (b.max?(b.r||16):0) && canHit(s.a, b)) hit(s.a, b, s.d, { basic: true });
+          for (const b of [...bots, ...boxes]) if (b.hp > 0 && dist(b, { x: s.tx, y: s.ty }) <= s.S.radius + (b.max?(b.r||16):0) && canHit(s.a, b)) hit(s.a, b, s.d, { basic: true,qaW:s.qaW,qaLv:s.qaLv });
           fx.push({ x: s.tx, y: s.ty, t: 0.4, inkBurst: true, small: true });
           s.dead = true;
         } else if (s.octo === 1) {
@@ -8266,12 +8333,13 @@ function update(dt) {
       if (b) {
         if (s.vol) s.vol.hit.add(b);
         if(s.sniperHits)s.sniperHits.add(b);
-        hit(s.a, b, s.d * (s.shotgun ? 0.60 + 0.40 * clamp(s.left / s.range, 0, 1) : 1), { ult: s.ult, basic: s.basic, raidSource:s.raidSource, rangedWeapon:s.rangedWeapon===true });
+        hit(s.a, b, s.d * (s.shotgun ? 0.60 + 0.40 * clamp(s.left / s.range, 0, 1) : 1), { ult: s.ult, basic: s.basic, raidSource:s.raidSource, rangedWeapon:s.rangedWeapon===true,qaW:s.qaW,qaLv:s.qaLv });
+        if(qaWave()&&s.a===p&&s.shotgun&&s.vol&&b.max&&b.hp>0){const n=(s.vol.qaPellets.get(b)||0)+1;s.vol.qaPellets.set(b,n);if(n===3)b.qaBleed={t:3,next:b.qaBleed?.next??1,d:s.d*.4*(b.bossId?.5:1)};}
         if(s.boastHeart){s.boastHit.add(b);if(!bossControlImmune(b)){b.stun=Math.max(b.stun||0,s.charm);b.boastCharmT=Math.max(b.boastCharmT||0,s.charm);fx.push({x:b.x,y:b.y,t:.65,text:"♥ 매혹",tcol:"#ff93cb"});}}
         if (s.slow && b.max && !bossControlImmune(b)) b.slow = Math.max(b.slow || 0, s.slow);
         if(s.fallenSlow&&b.max&&!bossControlImmune(b))b.bottleSlow=Math.max(b.bottleSlow||0,s.fallenSlow);
         if (s.fallenWeak && b.max) {b.fallenWeakT=Math.max(b.fallenWeakT||0,s.fallenWeak);fx.push({x:b.x,y:b.y,t:.4,dur:.4,fallenImpact:true});}
-        if(s.sniperHits&&s.sniperHits.size<s.gunMax&&!bossControlImmune(b)){s.d*=s.sniperHits.size===1?.8:.75;}else s.dead = true;
+        if(s.sniperHits&&s.sniperHits.size<s.gunMax&&!bossControlImmune(b)){s.d*=s.qaW===5&&s.qaLv>=3?(s.sniperHits.size===1?.9:s.sniperHits.size===2?(.7/.9):(.5/.7)):(s.sniperHits.size===1?.8:.75);}else s.dead = true;
       }
     }
   }
@@ -8578,6 +8646,8 @@ function drawInkMissStatus(a){
  g.strokeStyle="#eec3ff";g.lineWidth=2;g.beginPath();g.arc(0,0,r+2,-Math.PI/2,-Math.PI/2+2*Math.PI*Math.min(1,a.miss/(a.inkMissDuration||SKILL_DATA.octo.q.missDur)));g.stroke();g.restore();
 }
 function drawMob(a) {
+  if(qaWave()&&a.qaAttack&&a.hp>0&&!(a.stealth>0)){const q=a.qaAttack,T=ENEMY_TYPES[a.mob];g.save();g.strokeStyle="#ffca64";g.fillStyle="rgba(255,166,60,.20)";g.lineWidth=2;g.beginPath();if(a.mob==="thrower"||T.attack==="flame")g.arc(q.tx,q.ty,T.lob?.radius||55,0,Math.PI*2);else if(a.mob==="tank")g.arc(a.x,a.y,65,0,Math.PI*2);else if(q.ranged){g.moveTo(a.x,a.y);g.lineTo(a.x+Math.cos(q.ang)*q.range,a.y+Math.sin(q.ang)*q.range);}else{g.moveTo(a.x,a.y);g.arc(a.x,a.y,q.range,q.ang-Math.PI/3,q.ang+Math.PI/3);g.closePath();}g.fill();g.stroke();g.fillStyle="#ffca64";g.fillRect(a.x-13,a.y-48,26*(1-q.t/q.dur),3);g.restore();}
+
   if(singleRun?.ygRage&&a.hp>0){g.save();g.strokeStyle=["","#ffad55","#ff594c","#d92148"][singleRun.ygRage];g.lineWidth=2;g.beginPath();g.ellipse(a.x,a.y,22+bodyR(a),12,0,0,Math.PI*2);g.stroke();g.restore();}
   if(a.raidBoss){raidDrawBoss(a);return;}
   if (a.stealth > 0 && a.hp > 0) return; // 은신한 적: 내 화면에서 완전히 안 보임 (근접 감지 ! 만)
@@ -8591,7 +8661,7 @@ function drawMob(a) {
   if(a.curseKind && drawCurseMob(a,alpha,s))return;
   const sh = a.bossId==="fallen_support" ? sheets.fallen_support : a.bossId===GC_ID ? sheets[GC_ID] : corruptSheet(a.visual);
   if (!sh) return drawMobShape(a);
-  const w = 68 * s * (0.7 + 0.3 * appear) * (a.atkAnim > 0 ? 1.08 : 1);
+  const w = 68 * s * (0.7 + 0.3 * appear) * (a.qaAttack?.t>0?.93+.07*(1-a.qaAttack.t/a.qaAttack.dur):a.atkAnim>0?1.08:1);
   const fx0 = (a.moving ? Math.floor(a.frame || 0) % 8 : 0) * 96, fy0 = (a.dir || 0) * 96;
   const x = a.x - w / 2, y = a.y - w * (56 / 68);
   g.save();
@@ -8656,12 +8726,14 @@ function drawBossTele(a) {
   }
   g.restore();
 }
+function qaDrawFootball(x,y,r,enemy=false){g.save();g.translate(x,y);g.rotate(elapsed*18);g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.clip();const gr=g.createRadialGradient(-r*.35,-r*.4,0,0,0,r*1.15);gr.addColorStop(0,enemy?"#ff9a86":"#ffff9b");gr.addColorStop(.55,enemy?"#ff343c":"#edf321");gr.addColorStop(1,enemy?"#9d1328":"#a7a909");g.fillStyle=gr;g.fillRect(-r,-r,2*r,2*r);for(let i=0;i<5;i++){g.save();g.rotate(i*Math.PI*2/5);g.fillStyle=enemy?"#301a43":"#49316e";g.beginPath();g.moveTo(-r*.13,-r*.9);g.lineTo(r*.48,-r*.65);g.lineTo(r*.23,-r*.22);g.lineTo(r*.09,-r*.6);g.closePath();g.fill();g.strokeStyle=enemy?"#ffad9f":"#e83187";g.lineWidth=r*.14;g.beginPath();g.moveTo(-r*.3,-r*.85);g.lineTo(r*.02,-r*.55);g.lineTo(r*.36,-r*.83);g.stroke();g.restore();}g.restore();g.save();g.strokeStyle=enemy?"#722133":"#777825";g.lineWidth=1;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.stroke();g.restore();}
 function drawMobShots() {
   for (const s of mobShots) {
     g.fillStyle = "#0004";
     g.beginPath();
     g.ellipse(s.x, s.y + 18, s.r, s.r * 0.4, 0, 0, 7);
     g.fill();
+    if(qaWave()&&s.a?.bossId==="soccer"){qaDrawFootball(s.x,s.y,s.r,true);continue;}
     if (s.heart) {
       drawHeart(s.x, s.y, s.r);
       continue;
@@ -9779,7 +9851,7 @@ function draw() {
   if (!vis) drawDangerLayer(false);
   if (singleRun?.ward) drawStoryWard();
   if (singleRun) for (const a of bots) if (a.mob && a.hp <= 0 && mobShown(a)) drawMob(a); // 쓰러지는 중
-  for (let a of [p, ...bots].filter((a2) => a2.hp > 0 && (a2 === p || (a2.mob ? mobShown(a2) : visible(p, a2)))).sort((a2, b) => a2.y - b.y)) {
+  for (let a of [p, ...bots].filter((a2) => a2.hp > 0 && (a2 === p || (a2.mob ? mobShown(a2) : visible(p, a2)))).sort((a2, b) => qaWave()&&(a2===p||b===p)?(a2===p?1:-1):a2.y - b.y)) {
     if (a.mob) {
       drawMob(a);
       if(!(a.stealth>0))drawInkMissStatus(a);
@@ -9832,6 +9904,7 @@ function draw() {
   if (singleRun && !vis) drawMobShots();
   if (p.suitWaves) for (const w of p.suitWaves) drawSuitWave(w); // 동기 Q 충격파
   for (let s of shots) {
+    if(qaWave()&&s.soccer){qaDrawFootball(s.x,s.y-(s.footBall?5:15),s.big?12:9,!isMine(s.a));continue;}
     if (s.waterShot) { // 물총: 맑은 물방울 + 짧은 물줄기 꼬리
       const wk = Math.max(0, 1 - (s.range - 14 - s.left) / 60); g.save(); g.translate(s.x + (s.ox || 0) * wk, s.y + (s.oy ?? 0) * wk - 18 * (1 - wk)); g.rotate(Math.atan2(s.vy, s.vx));
       const tl = g.createLinearGradient(-30, 0, 0, 0); tl.addColorStop(0, "#8fd8ff00"); tl.addColorStop(1, "#8fd8ffaa");
@@ -10841,7 +10914,7 @@ function checkHoldAttack() {
 skillButton(document.querySelector("#dashBtn"), "dash"); // 공통 대시: 이동형 스킬 조작 공유
 document.querySelector("#pickBtn").onpointerdown = (e) => {
   e.preventDefault();
-  if (!over) pickup(p, isSwapLoot);
+  if (!over) {if(qaWave())qaToggleWeapons();else pickup(p,isSwapLoot);}
 };
 document.querySelector("#mobileToggle").onclick = () => {
   document.body.classList.toggle("mobile");
@@ -10927,6 +11000,12 @@ document.addEventListener("pointerdown",e=>{const b=e.target.closest?.("#touch b
 for(const ev of ["pointerup","pointercancel","lostpointercapture"])document.addEventListener(ev,e=>{const b=qaPressed.get(e.pointerId);if(b)b.classList.remove("qa-pressed");qaPressed.delete(e.pointerId);},true);
 window.addEventListener("blur",()=>{for(const b of qaPressed.values())b.classList.remove("qa-pressed");qaPressed.clear();});
 document.addEventListener("animationend",e=>{if(e.animationName==="qa-pulse")e.target.classList.remove("qa-pulse");},true);
+document.addEventListener("pointerdown",e=>{const m=el("qaWeaponMenu");if(m&&!m.hidden&&!e.target.closest?.("#qaWeaponMenu,#pickBtn"))m.hidden=true;},true);
+function qaToggleWeapons(){const m=el("qaWeaponMenu");if(!m||!qaWave()||over||singleRun.phase==="cards")return;m.hidden=!m.hidden;if(!m.hidden)qaSyncWeapons(true);}
+function qaSyncWeapons(force=false){const R=singleRun;if(!qaWave()||!R.qaWeapons)return;document.body.classList.add("qaWaveActive");const pick=el("pickBtn"),m=el("qaWeaponMenu");if(!m)return;pick.classList.add("show");pick.setAttribute("aria-hidden","false");const key=Object.entries(R.qaWeapons).map(([w,z])=>w+":"+z.lv).join("|")+"/"+p.w;
+ if(pick._k!==key||force){pick._k=key;pick.style.setProperty("--wicon",p.w?`url("${weaponIcons[p.w].src}")`:"none");setText("pickName",qaWeaponName(p.w)+" Lv."+qaWeaponLv(p.w));pick.classList.toggle("qaFist",p.w===0);pick.classList.toggle("qaSoccer",p.w===0&&character==="soccer");m.replaceChildren();m.style.setProperty("--qaCols",Math.min(3,Object.keys(R.qaWeapons).length));for(const [w,z] of Object.entries(R.qaWeapons)){const id=+w,b=document.createElement("button");b.type="button";b.className=id===p.w?"active":"";b.setAttribute("aria-label",qaWeaponName(id)+" Lv."+z.lv);b.setAttribute("aria-pressed",String(id===p.w));b.title=qaWeaponName(id);const ico=document.createElement("span");ico.className="qaMenuIcon";if(id&&weaponIcons[id]?.src){const im=document.createElement("img");im.src=weaponIcons[id].src;im.alt="";ico.append(im);}else if(character==="soccer"){ico.classList.add("qaBallIcon");}else ico.textContent="✊";const lv=document.createElement("small");lv.textContent="Lv."+z.lv;b.append(ico,lv);b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();qaWeaponSwitch(id);m.hidden=true;};b.onclick=e=>{if(e.detail===0){qaWeaponSwitch(id);m.hidden=true;}};m.append(b);}}
+ if(over||R.phase==="cards"||document.body.classList.contains("paused")||document.body.classList.contains("lobbyOpen"))m.hidden=true;
+}
 function touchHUD() {
   checkHoldAttack();
   tickSkillAim();
@@ -10936,10 +11015,11 @@ function touchHUD() {
     atkBtn._w = wKey;
     const art = WEAPON_ART[p.w];
     atkBtn.style.setProperty("--wicon", art ? `url("${weaponIcons[p.w].src}")` : "none");
-    atkBtn.classList.toggle("fist", !art);
+    atkBtn.classList.toggle("fist", !art);atkBtn.classList.toggle("qaSoccer",qaWave()&&p.w===0&&character==="soccer");
     atkBtn.dataset.w = basicOf(p)?.name || weapons[p.w][0];
   }
-  setText("atkAmmo", ammoText(p));
+  setText("atkAmmo", qaWave()?`${p.ammo}/${AMMO.max}`:ammoText(p));
+  const qaLvTag=el("qaAttackLevel");if(qaLvTag){qaLvTag.hidden=!qaWave();if(qaWave())qaLvTag.textContent="Lv."+qaWeaponLv(p.w);}
   if (character !== "summoner" || !ultReady()) document.body.classList.remove("summonChoose");
   if (character === "summoner") for (let i = 0; i < 3; i++) {
     const id=deck[i],btn=petBtns[i],live=ultPets.some(pt=>pt.id===id),wait=ultReady()?0:1;
@@ -10986,6 +11066,8 @@ function touchHUD() {
   // 패시브: 조작 버튼이 아닌 상태 표시
   syncPassiveChip(D);
   // 무기 교체 버튼: 바꿀 수 있는 무기 위에 있을 때만 (금빛 팝 등장 / 페이드 사라짐). 자리는 고정이라 다른 버튼이 안 흔들림
+  if(qaWave()) {qaSyncWeapons();return;}
+  const menu=el("qaWeaponMenu");if(menu)menu.hidden=true;document.body.classList.remove("qaWaveActive");
   let swapL = nearLoot(p, isSwapLoot), pick = el("pickBtn");
   const sKey = swapL ? swapL.type + ":" + swapL.id : "";
   if (pick._k !== sKey) {
@@ -12085,7 +12167,12 @@ addEventListener("resize", () => {
 // - 서버 연결 실패해도 게임은 그대로: 닉네임은 기기에 저장(registered:false)해 두고 나중에 등록 재시도
 // - 기록 등록 실패 → battlelab.rankQueue 에 보관, 다음 기회(랭킹 열기·결과 화면·게임 시작)에 재전송
 // - QA 테스트(전체 해금) 판과 싱글 미션 기록은 온라인 등록 안 함
-const PROFILE_KEY = "battlelab.profile", RANK_QUEUE_KEY = "battlelab.rankQueue.season2-1127";
+const PROFILE_KEY = "battlelab.profile";
+// 웨이브 랭킹 시즌 초기화 (2026-12-01 전투 개편): 새 시즌 기록만 등록·집계. 이전 시즌 대기열(season2-1127)은 보내지 않음
+// 서버 server/WaveSeasonReset.gs 의 WSR_NEW_EPOCH 와 반드시 같은 값. 서버 초기화 실행 후에 배포할 것
+const WAVE_EPOCH_NEW = "season3-1201";
+const rankEpoch = () => WAVE_EPOCH_NEW;
+const rankQueueKey = () => "battlelab.rankQueue." + rankEpoch();
 function uuid() {
   if (crypto.randomUUID) return crypto.randomUUID();
   const b = crypto.getRandomValues(new Uint8Array(16));
@@ -12220,14 +12307,14 @@ async function fetchRanking(ch, force) {
 // ----- 기록 등록 (실패 시 대기열) -----
 function rankQueue() {
   try {
-    return JSON.parse(localStorage.getItem(RANK_QUEUE_KEY)) || [];
+    return JSON.parse(localStorage.getItem(rankQueueKey())) || [];
   } catch (e) {
     return [];
   }
 }
 function setRankQueue(q) {
   try {
-    localStorage.setItem(RANK_QUEUE_KEY, JSON.stringify(q.slice(-20)));
+    localStorage.setItem(rankQueueKey(), JSON.stringify(q.slice(-20)));
   } catch (e) {}
 }
 // 웨이브 판 종료 시 (QA·싱글 제외). 같은 캐릭터는 더 좋은 기록만 남김
@@ -12246,7 +12333,7 @@ async function flushRankQueue() {
     if (!profile.registered) await registerNickname(profile.nickname); // 오프라인으로 시작했던 닉네임 등록
     for (const rec of rankQueue()) {
       try {
-        await rankPost({ action: "submit", rankingEpoch: "season2-1127", playerId: profile.playerId, token: profile.token, character: rec.character, wave: rec.wave, time: rec.time, level: rec.level, kills: rec.kills });
+        await rankPost({ action: "submit", rankingEpoch: rankEpoch(), playerId: profile.playerId, token: profile.token, character: rec.character, wave: rec.wave, time: rec.time, level: rec.level, kills: rec.kills });
       } catch(e) {
         if(rec.character!=="fallen_support") throw e;
         err=e.message; continue; // 서버가 신규 ID를 거부하더라도 다른 캐릭터 기록은 전송
@@ -12896,6 +12983,9 @@ async function rewardTake(r,batch=null){
  if(!navigator.locks?.request)throw new Error("안전한 보상 수령을 지원하는 최신 브라우저에서 다시 시도해 주세요.");
  rewardLocalBusy.add(r.id);
  try{return await navigator.locks.request("battlelab.reward.claim.v2",async()=>{
+  if(r.id==="recruit:jiyoung"){
+   const granted=jyGrantRecruit();r.claimState="claimed";if(granted&&batch)batch.jiyoung=true;return granted?"지영 영입 완료":null;
+  }
   if(r.id.startsWith("kill:")){
    seasonData=seasonRead();const day=r.day,ledger=seasonData.raidKillGoldReceipts??={};
    if(ledger[day]){r.claimState="claimed";return null;}
@@ -12971,9 +13061,10 @@ function showBatchRewards(batch,kind){
  const list=document.createElement("div");list.className="batch-loot-list";
  for(const it of batch.items){const row=document.createElement("div");row.className="batch-loot-item";row.style.color=SG_COLORS[it.grade];const icon=document.createElement("i");icon.innerHTML=sgArt(it.slot,it.grade);const name=document.createElement("span");name.textContent=seasonName(it);row.append(icon,name);if(typeof weaponUniqueShort==="function"&&weaponUniqueShort(it)){const u=document.createElement("small");u.className="wu-short";u.textContent=weaponUniqueShort(it);name.append(document.createElement("br"),u);}list.append(row);}
  if(kind==="raid"&&(batch.shards||batch.stones||batch.gold||batch.sleepy)){const row=document.createElement("div");row.className="batch-loot-item";if(batch.gold)row.append(raidGoldIcon(batch.gold));if(batch.shards||!batch.sleepy)row.append(rankLootIcon("shard",batch.shards,"지찬의 냄새나는 조각"));if(batch.sleepy)row.append(rankLootIcon("sleepy",batch.sleepy,"지영의 졸린 조각"));row.append(rankLootIcon("stone",batch.stones,"강화석"));list.append(row);}
+ if(batch.jiyoung){const row=document.createElement("div");row.className="batch-loot-item";const img=document.createElement("img");img.src="assets/characters/jiyoung-face.webp";img.alt="지영";img.style.cssText="width:40px;height:40px;object-fit:contain";row.append(img,document.createTextNode("지영 캐릭터 영입"));list.append(row);}
  panel.append(list);
  const note=document.createElement("div");note.className="loot-note";note.textContent=(kind==="wave"?"신규 장비 "+batch.items.length+"개 지급":(batch.gold?"골드 +"+batch.gold+" / ":"")+"조각 +"+batch.shards+" / 강화석 +"+batch.stones)+" · 수령 확인 "+batch.confirmed+"건"+(batch.errors.length?" · 미확인/실패 "+batch.errors.length+"건 (다시 확인해 주세요)":"");panel.append(note);
- const btn=document.createElement("button");btn.type="button";btn.className="btn btn-ghost";btn.textContent="확인";btn.onclick=()=>{root.hidden=true;};panel.append(btn);root.append(panel);btn.focus();
+ const btn=document.createElement("button");btn.type="button";btn.className="btn btn-ghost";btn.textContent="확인";btn.onclick=()=>{root.hidden=true;if(batch.jiyoung)jyPlayClaimedRecruit();};panel.append(btn);root.append(panel);btn.focus();
 }
 function wavePeriodBox(){
  const root=el("waveRewardBox"),pending=wavePending();root.replaceChildren();root.hidden=rankTab!=="rewards";
@@ -13252,7 +13343,7 @@ function renderEndlessList() {
     box.append(b);
   }
 }
-function seasonResumeWave(k){return Math.max(1,Math.floor(seasonData.best[k]?.wave||0)-5);}
+function seasonResumeWave(k){return 1;}
 function startEndless(k,chosen) {
   const resume=seasonResumeWave(k);
   if(chosen===undefined && resume>1){showWaveStart(k,resume);return;}
@@ -13281,7 +13372,7 @@ function updateEndlessHUD() {
   const remaining=bots.filter(b=>b.hp>0).length+(R.phase==="fight"?Math.max(0,R.plan-R.spawned):0);
   setText("aliveNum",String(remaining));
   el("aliveHud").firstChild.textContent = "적 ";
-  setText("zoneHud", R.story ? storyHudText() : R.spec?.boss ? `W${R.wave} 보스` : `W${R.wave} · ${fmtTime(Math.floor(R.phase==="fight"?R.fightElapsed||0:0))}`);
+  setText("zoneHud", R.story ? storyHudText() : R.spec?.boss ? `W${R.wave} 보스` : `W${R.wave} ${qaEliteWave(R)?"정예":"물량"} · ${fmtTime(Math.floor(R.phase==="fight"?R.fightElapsed||0:0))}`);
   const eh=el("expHud"),show=R.phase==="fight"&&!timedWard(R);eh.hidden=!show;eh.classList.remove("boss");if(show){setText("expLv",`${Math.min(R.plan,R.primaryKills||0)}/${R.plan}`);el("expFill").style.width=(100*Math.min(R.plan,R.primaryKills||0)/Math.max(1,R.plan)).toFixed(1)+"%";}
   updateCurseHud();
   // 보스 체력
@@ -13306,7 +13397,7 @@ function updateEndlessHUD() {
 }
 function renderEndlessCards() {
   const R = singleRun, row = el("cardsRow");
-  el("cardsTitle").textContent = (R.resumeCardActive?`생략 웨이브 강화 · ${R.resumeCards+1}장 남음 · `:"")+(R.cardRarity === "legend" ? "희귀·전설 카드 1장 선택" : "강화 카드 1장 선택");
+  el("cardsTitle").textContent = (R.resumeCardActive?`생략 웨이브 강화 · ${R.resumeCards+1}장 남음 · `:"")+(R.cardRarity === "qaWeapon"?"무기 획득·강화 1개 선택":R.cardRarity === "legend" ? "희귀·전설 카드 1장 선택" : "강화 카드 1장 선택");
   row.innerHTML = "";
   let edit=el("pkCardDeckBtn");if(!edit){edit=document.createElement("button");edit.id="pkCardDeckBtn";edit.className="btn btn-gold";edit.textContent="포켓몬 편성";edit.onclick=pkOpenDeck;row.parentNode.append(edit);}edit.hidden=!pkCanEdit();
   R.cards.forEach(({ card, rarity }, i) => {
@@ -14006,8 +14097,8 @@ for(const [id,D] of Object.entries(CURSE_DEFS)) ENEMY_TYPES[id]={name:D.name,vis
 const CURSE_ART=Object.fromEntries(Object.keys(CURSE_DEFS).map(k=>[k,loadImage(NEW_ART[k])]));
 const FALLEN_MOTIONS=Object.fromEntries(["attack","q","e","r","hit","death"].map(k=>[k,loadImage(NEW_ART[k])]));
 function timedWard(R){return !!(R?.story && R.id==="eunsuk" && R.ward && !R.secretBoss && !R.spec?.boss);}
-function waveAliveCap(R){if(!R||R.story||R.spec?.boss)return ENDLESS.maxAlive;const w=R.wave;if(w<=4)return [0,5,7,9,12][w];return w>=30?50:w>=25?46:w>=20?42:w>=16?38:w>=12?34:w>=8?30:w>=5?28:24;}
-function chooseCurseKind(R,k){if(R.story||R.spec?.boss||R.wave<8)return k;const w=R.wave,cap=w>=30?7:w>=25?6:w>=20?5:w>=16?4:w>=12?3:2,ratio=w>=30?.25:w>=20?.20:w>=16?.15:w>=12?.10:.05;if(bots.filter(b=>b.hp>0&&b.curseKind).length>=cap||Math.random()>=ratio)return k;const pool=Object.keys(CURSE_DEFS).filter(id=>w>=CURSE_DEFS[id].minWave);return pool[Math.floor(Math.random()*pool.length)]||k;}
+function waveAliveCap(R){if(qaWave()&&R&&!R.spec?.boss){const w=R.wave;return qaEliteWave(R)?(w<=5?6:w<=10?8:w<=15?10:12):(w<=5?12:w<=10?20:w<=15?28:36);}if(!R||R.story||R.spec?.boss)return ENDLESS.maxAlive;const w=R.wave;if(w<=4)return [0,5,7,9,12][w];return w>=30?50:w>=25?46:w>=20?42:w>=16?38:w>=12?34:w>=8?30:w>=5?28:24;}
+function chooseCurseKind(R,k){if(R.story||R.spec?.boss||R.wave<8)return k;const w=R.wave,cap=Math.min(qaWave()&&!qaEliteWave(R)?4:7,w>=30?7:w>=25?6:w>=20?5:w>=16?4:w>=12?3:2),ratio=Math.min(qaWave()&&!qaEliteWave(R)?.15:1,w>=30?.25:w>=20?.20:w>=16?.15:w>=12?.10:.05);if(bots.filter(b=>b.hp>0&&b.curseKind).length>=cap||Math.random()>=ratio)return k;const pool=Object.keys(CURSE_DEFS).filter(id=>w>=CURSE_DEFS[id].minWave);return pool[Math.floor(Math.random()*pool.length)]||k;}
 function curseAI(a,dt){const D=CURSE_DEFS[a.curseKind],d=dist(a,p);a.atkT-=dt*(singleRun?.ygRage?[1,1,1.1,1.25][singleRun.ygRage]:1);if(a.curseCast){a.curseCast.t-=dt;a.moving=false;if(a.curseCast.t<=0){const C=a.curseCast;a.curseCast=null;if(a.curseKind==="curse_hp")hazards.push({x:C.x,y:C.y,r:65,t:.6,dur:.6,dmg:a.dmg,a,color:D.rgb,curse:a.curseKind});else {const ang=Math.atan2(C.y-a.y,C.x-a.x);mobShots.push({x:a.x,y:a.y-14,vx:Math.cos(ang)*260,vy:Math.sin(ang)*260,left:350,d:a.dmg,a,r:8,color:D.color,curse:a.curseKind});}a.atkAnim=.45;}return;}
  if(!visible(a,p)||!clearLine(a,p)||d>240){chase(a,dt);return;}if(d<155)move(a,a.x-p.x,a.y-p.y,dt);else a.moving=false;faceTo(a,p.x,p.y);if(a.atkT<=0){a.atkT=D.cd;a.curseCast={x:p.x,y:p.y,t:.75};a.atkAnim=.75;fx.push({x:a.x,y:a.y,t:.75,ring:38,tcol:D.color});}}
 function applyCurse(a,k){const D=CURSE_DEFS[k];if(!D||a!==p)return;a.curse??={};a.curseImmune??={};if(a.curse[k]>0||a.curseImmune[k]>0)return;a.curse[k]=D.duration;if(k==="curse_hp"){a.curseBaseMax=a.max;a.max=Math.max(1,a.max*.8);a.hp=Math.min(a.hp,a.max);a.shield=Math.min(a.shield||0,a.max*.15);}fx.push({x:a.x,y:a.y-55,t:1,text:D.name+" 저주!",tcol:D.color});}
@@ -14017,11 +14108,12 @@ function tickCurses(a,dt){for(const k of Object.keys(a.curseImmune||{}))a.curseI
 function drawCurseMob(a,alpha,s){const im=CURSE_ART[a.curseKind];if(!im?.naturalWidth)return false;const w=68*s,pose=a.curseCast||a.atkAnim>0?2:a.moving?(Math.floor((a.frame||0)/2)%2):0;g.save();g.globalAlpha=alpha;g.drawImage(im,pose*96,(a.dir||0)*96,96,96,a.x-w/2,a.y-w*.82,w,w);if(a.curseCast){g.strokeStyle=CURSE_DEFS[a.curseKind].color;g.lineWidth=2;g.beginPath();g.arc(a.x,a.y,25,0,7);g.stroke();}g.restore();if(a.hp>0)bar(a.x,a.y-w*.82-6,a.hp,a.max);drawFallenDebuff(a,a.y-w*.82-15);return true;}
 function drawFallenFrame(a,w){let im=sheets.fallen_support,col=a.moving?Math.floor(a.frame||0)%8:0;const A=a.fallenAnim;if(A&&elapsed-A.at<A.dur&&FALLEN_MOTIONS[A.kind]?.naturalWidth){im=FALLEN_MOTIONS[A.kind];col=Math.min(im.naturalWidth/96-1,Math.max(0,Math.floor((elapsed-A.at)/A.dur*(im.naturalWidth/96))));}g.save();g.drawImage(im,col*96,(a.dir||0)*96,96,96,a.x-w/2,a.y-w*.82,w,w);g.restore();}
 ENDLESS_CARDS.push({id:"shield",name:"보호막",icon:"🛡️",cat:"방어",tiers:{common:.03,rare:.05,legend:.08},cap:99,text:"웨이브 시작 보호막 +{v%} (최대 HP 기준)"});
-const CARD_LIMITS={shield:.15,atk:1,maxhp:.8,armor:.25,aspd:.4,ultc:.6,regen:.015,steal:.06,cdr:.35,speed:.2,sight:.4,support_shield:.1};
+ENDLESS_CARDS.push({id:"qa_crit",name:"치명타 확률",icon:"🎯",cat:"공격",tiers:{common:.03,rare:.05,legend:.08},cap:99,text:"치명타 확률 +{v%}"});
+const CARD_LIMITS={qa_crit:.20,shield:.15,atk:1,maxhp:.8,armor:.25,aspd:.4,ultc:.6,regen:.015,steal:.06,cdr:.35,speed:.2,sight:.4,support_shield:.1};
 const CARD_TIERS={atk:[.08,.15,.25],maxhp:[.08,.15,.25],armor:[.03,.06,.10],aspd:[.05,.10,.15],ultc:[.10,.15,.25],regen:[.003,.006,.01],steal:[.01,.02,.04],cdr:[.05,.10,.15],speed:[.03,.05,.08],sight:[.05,.10,.15],support_shield:[null,.05,.08]};
 for(const C of ENDLESS_CARDS)if(CARD_TIERS[C.id]){C.tiers=Object.fromEntries(["common","rare","legend"].map((r,i)=>[r,CARD_TIERS[C.id][i]]).filter(x=>x[1]!==null));C.cap=99;}
 function cardValue(c,r){return CARD_LIMITS[c.id]===undefined?c.tiers[r]:Math.max(0,Math.min(c.tiers[r],CARD_LIMITS[c.id]-(singleRun.cardTotals?.[c.id]||0)));}
-function applyCappedCard(c,v){const R=singleRun;R.cardTotals??={};R.cardBase??={};const id=c.id,old=R.cardTotals[id]||0,n=Math.min(CARD_LIMITS[id],old+v);R.cardTotals[id]=n;switch(id){case "atk":p.dmgMul=1+n;break;case "maxhp":{R.cardBase.hp??=p.max;const add=R.cardBase.hp*(n-old);p.max+=add;p.hp=Math.min(p.max,p.hp+add);break;}case "armor":p.takeMul=1-n;break;case "aspd":p.reloadMul=1/(1+n);break;case "ultc":p.ultMul=1+n;break;case "regen":p.regen=n;break;case "steal":p.steal=n;break;case "cdr":p.cdRate=1/(1-n);break;case "speed":R.cardBase.spd??=p.spd||1;p.spd=R.cardBase.spd*(1+n);break;case "sight":p.sightMul=1+n;break;case "support_shield":R.mods.shieldCap=n;break;case "shield":R.mods.waveShield=n;break;}}
+function applyCappedCard(c,v){const R=singleRun;R.cardTotals??={};R.cardBase??={};const id=c.id,old=R.cardTotals[id]||0,n=Math.min(CARD_LIMITS[id],old+v);R.cardTotals[id]=n;switch(id){case "qa_crit":p.qaCrit=n;break;case "atk":p.dmgMul=1+n;break;case "maxhp":{R.cardBase.hp??=p.max;const add=R.cardBase.hp*(n-old);p.max+=add;p.hp=Math.min(p.max,p.hp+add);break;}case "armor":p.takeMul=1-n;break;case "aspd":p.reloadMul=1/(1+n);break;case "ultc":p.ultMul=1+n;break;case "regen":p.regen=n;break;case "steal":p.steal=n;break;case "cdr":p.cdRate=1/(1-n);break;case "speed":R.cardBase.spd??=p.spd||1;p.spd=R.cardBase.spd*(1+n);break;case "sight":p.sightMul=1+n;break;case "support_shield":R.mods.shieldCap=n;break;case "shield":R.mods.waveShield=n;break;}}
 const curseHud=document.createElement("div");curseHud.id="curseHud";document.getElementById("arena").append(curseHud);
 function updateCurseHud(){const a=Object.keys(p.curse||{}).filter(k=>p.curse[k]>0).map(k=>CURSE_DEFS[k].name+" "+Math.ceil(p.curse[k])+"초");const text=a.join(" · ");if(curseHud.textContent!==text)curseHud.textContent=text;curseHud.hidden=!text;}
 
@@ -14107,6 +14199,7 @@ function qaPetEnemy(a,dt){
   else{
     a.moving=false;faceTo(a,pt.x,pt.y);
     if(a.atkT<=0){
+      if(qaWave()){qaStartAttack(a,pt);return true;}
       a.atkT=waveEnemyCD(a,T.cd||1.2);a.atkAnim=.3;
       if(a.mob==="thrower"||T.attack==="flame")hazards.push({x:pt.x,y:pt.y,r:T.lob?.radius||55,t:T.lob?.tele||.7,dur:T.lob?.tele||.7,dmg:a.dmg,a,color:"200, 90, 255"});
       else if(ranged){const ang=Math.atan2(pt.y-a.y,pt.x-a.x),spd=T.shot||220;mobShots.push({x:a.x,y:a.y-14,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,left:range+80,d:a.dmg,a,r:7,color:"#c77dff"});}
@@ -14538,7 +14631,7 @@ addEventListener('keydown',e=>{if(!e.repeat&&singleRun?.raid&&!over&&['Digit4','
  수치: ChatGPT 기획서 + 사용자 확정(보호막 5,000 / 기여도는 보스 HP 피해만 / 무방비 3초). 판정·수치는 JY_BOSS 한 곳에서만 바꿀 것 */
 const JY_BOSS={
  spd:.65,spdRage:.85,r:48,
- basic:{dmg:350,dmgRage:450,range:160,cd:1.5,cdRage:1.2,wind:.35,arc:Math.PI/3},
+ basic:{dmg:350,dmgRage:450,range:160,cd:1.5,cdRage:1.2,wind:1,windRage:.8,arc:Math.PI/4},
  // 2026-12-01 최종 권장 테스트 수치 적용 (회피 QA: 가장 느린 정용 133.5px/s + 반응 0.3초 기준 따쉬 최소 1.19/1.33초 → 2.0/1.7)
  dashi:{cd:8,cdRage:7,tele:2,teleRage:1.7,lag:1.2,lagRage:1,range:240,rangeRage:280,arc:Math.PI/3,dmg:900,dmgRage:1200,push:90,first:4},
  sleep:{first:25,every:30,everyRage:30,dur:8,shield:10000,bonus:10000,expose:5},
@@ -14576,7 +14669,7 @@ function jySetup(R){
  resetNav();
 }
 function jyStartTele(b,kind){const J=JY_BOSS,S=b.jy,ang=Math.atan2(p.y-b.y,p.x-b.x);
- if(kind==='basic')S.tele={kind,t:J.basic.wind,dur:J.basic.wind,ang};
+ if(kind==='basic'){const t=jyV(J.basic,'wind');S.tele={kind,t,dur:t,ang};}
  if(kind==='dashi'){const t=jyV(J.dashi,'tele');S.tele={kind,t,dur:t,ang,range:jyV(J.dashi,'range')};raidSay('따쉬!');}
  if(kind==='beam'){const t=jyV(J.beam,'tele');S.tele={kind,t,dur:t,ang,w:jyV(J.beam,'width'),n:jyV(J.beam,'hits'),dmg:jyV(J.beam,'dmg')};raidSay(S.rage?'으으!! (폭주) · 화단 뒤로!':'으으! · 화단 뒤로 숨으세요!');singleRun.bannerT=t;}
 }
@@ -14599,7 +14692,7 @@ function jyTick(dt){
  if(S.expose>0){S.expose=Math.max(0,S.expose-dt);return;}
  // 3) 예고 중인 기술
  if(S.tele){const a=S.tele;a.t-=dt;if(a.t>0)return;S.tele=null;
-  if(a.kind==='basic'){if(dist(b,p)<=J.basic.range+(p.r||16)&&Math.abs(jyAngDelta(Math.atan2(p.y-b.y,p.x-b.x),a.ang))<=J.basic.arc)hit(b,p,jyV(J.basic,'dmg'));S.basicCD=jyV(J.basic,'cd');S.anim={row:0,t:0,dur:.3,from:4};S.lag=J.minGap;}
+  if(a.kind==='basic'){if(dist(b,p)<=J.basic.range&&Math.abs(jyAngDelta(Math.atan2(p.y-b.y,p.x-b.x),a.ang))<=J.basic.arc)hit(b,p,jyV(J.basic,'dmg'));S.basicCD=jyV(J.basic,'cd');S.anim={row:0,t:0,dur:.3,from:4};S.lag=J.minGap;}
   if(a.kind==='dashi'){if(dist(b,p)<=a.range+(p.r||16)&&Math.abs(jyAngDelta(Math.atan2(p.y-b.y,p.x-b.x),a.ang))<=J.dashi.arc){hit(b,p,jyV(J.dashi,'dmg'));knock(p,p.x-b.x,p.y-b.y,J.dashi.push);}R.impact={kind:'dashi',x:b.x,y:b.y,t:.4,ang:a.ang,range:a.range};shake(4);S.dashiCD=jyV(J.dashi,'cd');S.basicCD=Math.max(S.basicCD,.6);S.anim={row:1,t:0,dur:.4,from:4};S.lag=Math.max(J.minGap,jyV(J.dashi,'lag'));}
   if(a.kind==='beam'){S.beam={ang:a.ang,w:a.w,n:a.n,dmg:a.dmg,t:0,count:0};shake(5);}
   return;}
@@ -14610,7 +14703,7 @@ function jyTick(dt){
  if(S.t>=S.nextSleep){S.sleep=J.sleep.dur;b.jyShield=J.sleep.shield;b.jyShieldMax=J.sleep.shield;S.nextSleep=S.t+jyV(J.sleep,'every');b.moving=false;raidSay(`좀 잘게… · ${J.sleep.dur}초 안에 보호막 ${J.sleep.shield.toLocaleString()}을 깨세요!`);R.bannerT=2.2;return;}
  const d=dist(b,p);
  if(S.dashiCD<=0&&d<=jyV(J.dashi,'range')+40&&!playerHidden()){jyStartTele(b,'dashi');b.moving=false;return;}
- if(S.basicCD<=0&&d<=J.basic.range+(p.r||16)-10&&!playerHidden()){jyStartTele(b,'basic');b.moving=false;return;}
+ if(S.basicCD<=0&&d<=J.basic.range-10&&!playerHidden()){jyStartTele(b,'basic');b.moving=false;return;}
  if(d>110&&!playerHidden())steer(b,p.x,p.y,dt);else b.moving=false;
 }
 function jyDrawDanger(){
@@ -14670,15 +14763,16 @@ const jyBaseRaidHud=raidHud;raidHud=function(){jyBaseRaidHud();const R=singleRun
 const jyBaseRaidResult=raidResult;raidResult=function(){jyBaseRaidResult();const R=singleRun;if(R?.bossKey==='jiyoung'&&R.boss)el('resTitle').textContent=R.boss.hp<=0?'지영 토벌 성공!':'레이드 종료 · 로컬 테스트';};
 // modePreview·raidUpdateMenu 는 뒤쪽 스크립트에서 정의·재정의됨 → 모든 스크립트가 끝난 뒤 가장 바깥에서 감쌈
 addEventListener('DOMContentLoaded',()=>{
- const baseMode=modePreview;modePreview=function(k){baseMode(k);jyModeArt(k);jyMaybePlayRecruit();};
+ const baseMode=modePreview;modePreview=function(k){baseMode(k);jyModeArt(k);};
  if(typeof raidUpdateMenu==='function'){const baseMenu=raidUpdateMenu;raidUpdateMenu=function(){baseMenu();jyModeArt(modeChoice);};}
  const baseLobby=renderLobbyInfo;renderLobbyInfo=function(){baseLobby();if(lobbyMode==='raid'&&raidBossKey()==='jiyoung'){const t=el('lobbyModeTag');if(t)t.textContent=t.textContent.replace('지찬','지영');}};
 });
 function jyModeArt(k){if(k!=='raid')return;const jy=raidBossKey()==='jiyoung',art=el('modeHeroArt');if(jy){if(!art.src.endsWith(JY_ART.banner))art.src=JY_ART.banner;el('modeHead').textContent='지영';el('modeDesc').textContent='맨손·검·망치 피해 +20% · 제작 재료 획득';}else if(art.src.endsWith(JY_ART.banner)){art.src=raidAttackArt.src;el('modeHead').textContent='지찬';}art.classList.toggle('jy-banner',jy);art.parentElement?.classList.toggle('jy-hero',jy);if(typeof raidKillPreview==='function'&&el('raidKillPreview'))raidKillPreview(typeof raidOnlineState!=='undefined'?raidOnlineState:null);}
 // ----- 지영 영입: 지영 토벌 성공 + 그날 피해 1,000 이상 (서버 판정) → 최초 1회 컷신 후 영입. 컷신 스킵해도 영입 유지 -----
-function jyQueueRecruit(day){if(typeof singleSave==='undefined'||singleSave.recruited.includes('jiyoung')||singleSave.jyRecruitDay)return;singleSave.jyRecruitDay=day;writeSingleSave();}
-function jyGrantRecruit(){if(!singleSave.recruited.includes('jiyoung'))singleSave.recruited.push('jiyoung');singleSave.jyRecruitDay=null;writeSingleSave();ROSTER.unlocked=singleSave.recruited.slice();}
-function jyMaybePlayRecruit(){if(typeof singleSave==='undefined'||!singleSave.jyRecruitDay||singleSave.recruited.includes('jiyoung')||singleRun||!el('cutscene')?.hidden)return;jyGrantRecruit();if(typeof playCutscene==='function'&&RECRUIT_STORIES[JY_RECRUIT_ID])playCutscene(JY_RECRUIT_ID,()=>{if(typeof refreshQaUi==='function')refreshQaUi();});}
+function jyQueueRecruit(day){if(ROSTER.testMode||typeof singleSave==='undefined'||typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day))return;const latest=loadSingleSave();if(latest.recruited.includes('jiyoung')||latest.jyRecruitDay){singleSave=latest;return;}const next={...latest,jyRecruitDay:day};localStorage.setItem(SINGLE_SAVE_KEY,JSON.stringify(next));singleSave=next;}
+function jyRecruitReward(){if(ROSTER.testMode||!singleSave.jyRecruitDay||singleSave.recruited.includes('jiyoung'))return [];return [{id:'recruit:jiyoung',day:singleSave.jyRecruitDay,boss:'jiyoung',claimState:'available'}];}
+function jyGrantRecruit(){const latest=loadSingleSave();if(latest.recruited.includes('jiyoung')){singleSave=latest;ROSTER.unlocked=latest.recruited.slice();return false;}if(ROSTER.testMode||!latest.jyRecruitDay)throw Error('지영 영입 자격 확인 필요');const next={...latest,recruited:[...latest.recruited,'jiyoung'],jyRecruitDay:null};localStorage.setItem(SINGLE_SAVE_KEY,JSON.stringify(next));singleSave=next;ROSTER.unlocked=next.recruited.slice();return true;}
+function jyPlayClaimedRecruit(){if(!el('cutscene')?.hidden)return;playCutscene(JY_RECRUIT_ID,()=>{if(typeof refreshQaUi==='function')refreshQaUi();});}
 const JY_RECRUIT_ID='jiyoung_raid';
 // 지영 영입 컷신: 오사카 테마파크 츄러스 줄 사건 (그림에 일본어·으으! 말풍선 포함). 음성은 기존 컷신과 같은 방식(CUTSCENE_VOICES)
 RECRUIT_STORIES[JY_RECRUIT_ID]={name:'지영',title:'츄러스 줄 사건',reward:'jiyoung',label:[196,35],scenes:[
@@ -14730,7 +14824,7 @@ function raidDamageSource(a,o={}){return o.raidSource||(o.ult||a?.ult||a?.clone?
 function renderRaidBreakdown(R){const root=el('raidBreakdown');root.hidden=false;el('results').classList.add('raidResult');const total=R.dealt||0,by=R.damageBy||{};const labels={basic:'기본 공격',q:'Q · '+(SKILL_DATA[character]?.q?.name||'1번 스킬'),e:'E · '+(SKILL_DATA[character]?.e?.name||'2번 스킬'),r:'R · '+(SKILL_DATA[character]?.r?.name||'궁극기'),pet:'일반 소환수',other:'기타'};root.replaceChildren();const title=document.createElement('b');title.textContent='피해량 상세 · 보스에게 실제로 입힌 피해';root.append(title);for(const [k,label] of Object.entries(labels)){const n=by[k]||0;if(['pet','other'].includes(k)&&!n)continue;const row=document.createElement('div');row.className='raid-stat-row';const name=document.createElement('span');name.textContent=label+(R.casts&&k in R.casts?' · '+R.casts[k]+'회 사용':'');const bar=document.createElement('i');const fill=document.createElement('em');fill.style.width=(total?Math.min(100,n/total*100):0)+'%';bar.append(fill);const num=document.createElement('b');num.textContent=Math.round(n).toLocaleString()+' ('+(total?n/total*100:0).toFixed(1)+'%)';row.append(name,bar,num);root.append(row);}}
 const MODE_LAUNCH_ART={"single": "assets/ui/image-004.webp", "wave": "assets/ui/image-005.webp", "pvp": "assets/ui/image-006.webp"};let modeChoice='single';const modeLabels={single:['STORY','스토리 모드','추억의 학교에서 친구들과의 이야기를 만나고 새로운 동료를 영입하세요.','스토리 미션'],wave:['ENDLESS','무한 웨이브','끝없이 밀려오는 적을 돌파하고 장비를 모아 더 높은 웨이브에 도전하세요.','캐릭터 선택'],raid:['WORLD RAID','지찬','권총·샷건·저격총 피해 +20% · 제작 재료 획득','레이드 준비'],pvp:['COMING SOON','PvP','친구들과 실력을 겨루는 대전 콘텐츠를 준비 중입니다.','준비 중']};
 function appendModeExtraButton(root,label,fn,disabled=false){const wrap=document.createElement('div');wrap.className='mode-extra-btn';wrap.style.gridColumn='1 / -1';const btn=document.createElement('button');btn.type='button';btn.className='btn '+(disabled?'btn-ghost':'btn-gold');btn.textContent=label;btn.disabled=!!disabled;if(fn)btn.onclick=fn;btn.style.width='100%';wrap.append(btn);root.append(wrap);}
-function modePreview(k){modeChoice=k;for(const id of ['modeSingle','modeWave','raidEntry','modePvp']){const b=el(id);b.classList.toggle('selected',b.dataset.mode===k);b.setAttribute('aria-pressed',String(b.dataset.mode===k));}const a=modeLabels[k];el('modeKicker').textContent=a[0];el('modeHead').textContent=a[1];el('modeDesc').textContent=a[2];el('modeGo').textContent=a[3];el('modeGo').disabled=k==='pvp';el('modeGear').hidden=true;el('modeHeroArt').src=k==='raid'?raidAttackArt.src:MODE_LAUNCH_ART[k];const v=raidState();el('modeRaidHP').hidden=k!=='raid';el('modeRaidFill').style.width=(100*(RAID_MAX-v.damage)/RAID_MAX)+'%';el('modeRaidNum').textContent=(RAID_MAX-v.damage).toLocaleString()+' / '+RAID_MAX.toLocaleString();const d=el('modeDetails');d.replaceChildren();const rows=k==='raid'?[['오늘의 도전',Math.max(0,RAID_LIMIT-v.attempts)+'/3'],['제한 시간','03:00'],['나의 누적 피해',v.damage.toLocaleString()]]:k==='single'?[['영입 완료',singleSave.recruited.filter(x=>x!=='fallen_support').length+'/9'],['주요 보상','캐릭터 영입'],['진행 방식','싱글 미션']]:k==='wave'?[['시즌 2 개인 최고','W'+Math.max(0,...Object.values(seasonData.best).map(r=>r.wave||0))],['주요 보상','장비 · 재화'],['성장 방식','강화 카드']]:[['콘텐츠 상태','준비 중'],['플레이 방식','대전 예정']];for(const [key,val] of rows){const c=document.createElement('div');const sm=document.createElement('small');sm.textContent=key;const b=document.createElement('b');b.textContent=val;c.append(sm,b);d.append(c);}const rank=el('modeLocalRank');rank.hidden=!['wave','raid'].includes(k);rank.disabled=false;rank.textContent=k==='raid'?'기여도':'시즌 1 랭킹';rank.onclick=k==='wave'?()=>{sfx('ui_click');openRanking('auto');}:k==='raid'?()=>{sfx('ui_click');openRaidContrib();}:null;el('raidContrib').hidden=true;el('modeScreenTitle').textContent=k==='raid'?'⚔ 월드 레이드':k==='wave'?'⚔ 무한 웨이브':k==='single'?'▣ 스토리 모드':'PvP';el('modeScreenTitle').closest('.mode-new').dataset.activeMode=k;if(k==='raid'){el('modeRaidNum').textContent=(RAID_MAX-v.damage).toLocaleString()+' / '+RAID_MAX.toLocaleString()+' ('+(100*(RAID_MAX-v.damage)/RAID_MAX).toFixed(1)+'%)';el('modeGo').textContent='레이드 도전';el('modeKicker').textContent='월드 레이드';}el('modeGuide').textContent=k==='raid'?'공략 안내':'모드 안내';}
+function modePreview(k){modeChoice=k;for(const id of ['modeSingle','modeWave','raidEntry','modePvp']){const b=el(id);b.classList.toggle('selected',b.dataset.mode===k);b.setAttribute('aria-pressed',String(b.dataset.mode===k));}const a=modeLabels[k];el('modeKicker').textContent=a[0];el('modeHead').textContent=a[1];el('modeDesc').textContent=a[2];el('modeGo').textContent=a[3];el('modeGo').disabled=k==='pvp';el('modeGear').hidden=true;el('modeHeroArt').src=k==='raid'?raidAttackArt.src:MODE_LAUNCH_ART[k];const v=raidState();el('modeRaidHP').hidden=k!=='raid';el('modeRaidFill').style.width=(100*(RAID_MAX-v.damage)/RAID_MAX)+'%';el('modeRaidNum').textContent=(RAID_MAX-v.damage).toLocaleString()+' / '+RAID_MAX.toLocaleString();const d=el('modeDetails');d.replaceChildren();const rows=k==='raid'?[['오늘의 도전',Math.max(0,RAID_LIMIT-v.attempts)+'/3'],['제한 시간','03:00'],['나의 누적 피해',v.damage.toLocaleString()]]:k==='single'?[['영입 완료',singleSave.recruited.filter(x=>x!=='fallen_support').length+'/9'],['주요 보상','캐릭터 영입'],['진행 방식','싱글 미션']]:k==='wave'?[['개인 최고','W'+Math.max(0,...Object.values(seasonData.best).map(r=>r.wave||0))],['주요 보상','장비 · 재화'],['성장 방식','강화 카드']]:[['콘텐츠 상태','준비 중'],['플레이 방식','대전 예정']];for(const [key,val] of rows){const c=document.createElement('div');const sm=document.createElement('small');sm.textContent=key;const b=document.createElement('b');b.textContent=val;c.append(sm,b);d.append(c);}const rank=el('modeLocalRank');rank.hidden=!['wave','raid'].includes(k);rank.disabled=false;rank.textContent=k==='raid'?'기여도':'시즌 1 랭킹';rank.onclick=k==='wave'?()=>{sfx('ui_click');openRanking('auto');}:k==='raid'?()=>{sfx('ui_click');openRaidContrib();}:null;el('raidContrib').hidden=true;el('modeScreenTitle').textContent=k==='raid'?'⚔ 월드 레이드':k==='wave'?'⚔ 무한 웨이브':k==='single'?'▣ 스토리 모드':'PvP';el('modeScreenTitle').closest('.mode-new').dataset.activeMode=k;if(k==='raid'){el('modeRaidNum').textContent=(RAID_MAX-v.damage).toLocaleString()+' / '+RAID_MAX.toLocaleString()+' ('+(100*(RAID_MAX-v.damage)/RAID_MAX).toFixed(1)+'%)';el('modeGo').textContent='레이드 도전';el('modeKicker').textContent='월드 레이드';}el('modeGuide').textContent=k==='raid'?'공략 안내':'모드 안내';}
 for(const id of ['modeSingle','modeWave','raidEntry','modePvp'])el(id).onclick=()=>{sfx('ui_click');modePreview(el(id).dataset.mode);};el('modeGo').onclick=()=>{if(modeChoice==='raid'&&!ROSTER.testMode&&(!raidOnlineState||raidOnlineState.remainingHP<=0||raidOnlineState.attempts>=RAID_LIMIT))return;chooseMode(modeChoice);};el('modeHome').onclick=()=>{closeModePanels();document.body.classList.remove('modeOpen');el('title').hidden=false;document.body.classList.add('titleOpen');};el('modeGuide').onclick=()=>{sfx('ui_click');const guides={single:'스토리 미션을 클리어하면 동료를 영입할 수 있어요.',wave:'적 처치와 웨이브 클리어로 장비·골드·강화석·제작 재료를 획득하세요.',raid:'하루 3회 · 1회 3분 · 권총/샷건/저격총 피해 +20% · 온라인 공유 미연동',pvp:'대전 콘텐츠는 아직 이용할 수 없어요.'};el('modeDesc').textContent=guides[modeChoice];};
 const strategyOpenMode=openModePanel;openModePanel=function(){strategyOpenMode();modePreview(modeChoice);};
 </script><script>
@@ -14742,6 +14836,9 @@ function seasonRead(){let raw=null;try{raw=localStorage.getItem(SEASON_KEY);}cat
  return {gold:0,stones:0,mats:0,shards:0,seq:0,bag:[],equip:{},best:{}};}
 let seasonData=seasonRead(),sgChar='suit',sgSlot=0,sgSelected=null,sgView='bag',sgNotice='',sgRosterPage=0,sgBagPage=0;
 for(const it of seasonData.bag){seasonMilestones(it);if(it.slot===0&&!it.weaponChar&&!it.gv){it.weaponChar=seasonOwner(it.id)||'suit';}it.gv??=1;if(typeof weaponUniqueEnsure==='function')weaponUniqueEnsure(it);}seasonWrite();
+// 새 시즌 첫 실행 때 개인 최고 웨이브(best)만 한 번 비움. 장비·골드·재화·강화 등 나머지 저장은 그대로
+function waveSeasonBestReset(){if(seasonData.bestEpoch===WAVE_EPOCH_NEW)return;const old=seasonData.best;seasonData.best={};seasonData.bestEpoch=WAVE_EPOCH_NEW;if(!seasonWrite()){seasonData.best=old;delete seasonData.bestEpoch;return;}endlessSave.best={};writeEndlessSave();}
+waveSeasonBestReset();
 function gearNewSync(){const bag=seasonData.bag||[],any=bag.some(x=>x.isNew===true);el("modeGear")?.classList.toggle("gear-has-new",any);el("eoLobbyBtn")?.classList.toggle("gear-has-new",any);el("sgBag")?.classList.toggle("gear-new",any);}
 function gearSeen(it){if(!it?.isNew)return;it.isNew=false;if(!seasonWrite())it.isNew=true;}
 function seasonWrite(){try{localStorage.setItem(SEASON_KEY,JSON.stringify(seasonData));gearNewSync();return true;}catch{return false;}}
@@ -14841,7 +14938,7 @@ el('raidContribClose').onclick=()=>{sfx('ui_click');el('raidContrib').hidden=tru
 </script><style>#seasonReward{display:flex;flex-direction:column;gap:4px;max-height:23cqh;overflow:auto;text-align:left;padding:6px 8px;border-color:#9b8150;background:linear-gradient(135deg,#26344b,#172236)}#seasonReward[hidden]{display:none!important}#seasonReward strong{color:#ffe3a3}.reward-summary,.reward-items{display:flex;gap:4px;flex-wrap:wrap}.reward-summary span,.reward-items span{background:#0d1726;border:1px solid #52627c;border-radius:5px;padding:2px 5px}.sgMilestone{width:100%;display:flex;flex-wrap:wrap;gap:3px}.sgMilestone span{border:1px solid #756b90;border-radius:4px;padding:2px 4px}.sgMilestone .unlocked{color:#93e9b3;border-color:#6ba68c;background:#244435}.sgMilestone .locked{color:#acb1c5}.sgRisk{color:#ff9696}</style><style>#waveStartChoice{position:absolute;inset:0;z-index:130;background:#091123d9;display:grid;place-items:center;font-family:inherit;color:#eef5ff}#waveStartChoice[hidden]{display:none!important}.wave-start-panel{width:min(76%,540px);max-height:94%;overflow:auto;display:grid;gap:7px;padding:clamp(10px,2.3cqh,20px);border:2px solid #6886ad;border-radius:14px;background:linear-gradient(145deg,#293e65,#142138);box-shadow:0 10px 40px #0009;text-align:center}.wave-start-panel h2,.wave-start-panel p{margin:0}.wave-start-panel h2{font-size:clamp(15px,4cqh,24px)}.wave-start-panel p,.wave-start-panel small{font-size:clamp(10px,2.8cqh,15px);color:#c0d2ea}.wave-start-panel button{font:700 clamp(12px,3.2cqh,17px) inherit;color:#eef5ff;background:linear-gradient(#42658d,#263a57);border:1px solid #8facd1;border-radius:8px;padding:.45em;cursor:pointer}.wave-start-panel button.wave-start-fast{background:linear-gradient(#f2ca6d,#bf8733);color:#271b0e;border-color:#ffe6a6}</style><script>
 // World raid online integration. QA remains isolated, and no local fallback is credited.
 let raidLobbyMessage="";
-let raidOnlineState=null,raidBusy=false,raidRequest=null,raidSending=null,raidStatusSeq=0;
+let raidOnlineState=null,raidBusy=false,raidRequest=null,raidSending=null,raidStatusSeq=0,raidStatusFlight=null;
 const raidLocalState=raidState,raidLocalConsume=raidConsume,raidLocalStart=startRaid,raidLocalFinish=raidFinish,raidLocalResult=raidResult;
 const raidBaseMode=modePreview,raidBaseRender=renderLobbyInfo,raidBaseContrib=openRaidContrib;
 function raidPendingKey(){return 'battlelab.raid.pending.v2.'+(profile?.playerId||'none');}
@@ -14849,20 +14946,21 @@ function raidPending(){try{return JSON.parse(localStorage.getItem(raidPendingKey
 function raidCredentials(){if(!profile?.nickname)throw new Error('닉네임을 먼저 등록해 주세요.');return {playerId:profile.playerId,token:profile.token};}
 async function raidAuth(){raidCredentials();if(!profile.registered)await registerNickname(profile.nickname);return raidCredentials();}
 let raidDailyNotice='';
-function raidAllRewards(v){return [...(v?.rewards||[]),...raidKillRows()];}
+function raidAllRewards(v){return [...(v?.rewards||[]),...raidKillRows(),...jyRecruitReward()];}
 function raidPendingRewards(v=raidOnlineState){return raidAllRewards(v).filter(r=>r.id&&rewardCanClaim(r));}
 function raidRewardMark(v=raidOnlineState){const n=raidPendingRewards(v).length;el("raidBoardRewards").textContent="보상"+(n?" "+n:"");if(modeChoice==="raid")rewardMark("modeLocalRank",n);}
 async function raidCreditDaily(v,id){
  const r=raidPendingRewards(v).find(x=>x.id===id);if(!r)return false;
  const msg=await rewardTake(r);if(msg){raidDailyNotice=msg;const box=el("raidDailyToast");box.textContent=msg;box.hidden=false;clearTimeout(raidDailyToastTimer);raidDailyToastTimer=setTimeout(()=>box.hidden=true,6500);}
- raidRewardMark(v);return true;
+ raidRewardMark(v);if(r.id==="recruit:jiyoung"&&msg)jyPlayClaimedRecruit();return true;
 }
 let raidDailyToastTimer;
 function raidAcceptState(v){if(!v||!['jichan-1','jiyoung-1'].includes(v.raidId)||v.dailyVersion!==2||!Number.isInteger(v.maxHP)||v.maxHP<=0||!Array.isArray(v.contributors))throw new Error('레이드 서버를 최신 일일 레이드 코드로 배포해 주세요.');RAID_MAX=v.maxHP;ygRaidKillBonus(v);raidOnlineState=v;raidRewardMark(v);return v;}
 raidState=function(qa=ROSTER.testMode){return qa?raidLocalState(true):(raidOnlineState||{damage:0,attempts:0,contributors:[],myDamage:0});};
 raidConsume=function(qa){if(qa)return raidLocalConsume(true);return singleRun?.serverStart?.state||null;};
 function raidUpdateMenu(){if(modeChoice!=='raid'||el('modePanel').hidden||ROSTER.testMode)return;const v=raidOnlineState;el('modeRaidNum').textContent=v?v.remainingHP.toLocaleString()+' / '+RAID_MAX.toLocaleString():'서버 확인 중';el('modeRaidFill').style.width=(v?100*v.remainingHP/RAID_MAX:0)+'%';const b=el('modeDetails').querySelectorAll('b');if(b.length===3){b[0].textContent=v?(RAID_LIMIT-v.attempts)+'/3':'—';b[2].textContent=v?v.myDamage.toLocaleString():'—';}const done=v!=null&&v.remainingHP!=null&&Number(v.remainingHP)<=0;el('modeGo').textContent=done?'토벌 완료':!v?'서버 확인 중':'레이드 도전';el('modeGo').disabled=!v||done||v.attempts>=RAID_LIMIT;el('modeRaidHP').querySelector('small').textContent=done?'토벌 완료':'공유 보스 체력';raidKillPreview(v);}
-async function raidRefresh(){const seq=++raidStatusSeq;try{const a=await raidAuth();const data=await rankPost({action:'raid_status',...a});if(seq===raidStatusSeq)raidAcceptState(data.state);return raidOnlineState;}catch(e){if(seq===raidStatusSeq&&!raidBusy){raidOnlineState=null;if(modeChoice==='raid'&&!el('modePanel').hidden)el('modeRaidNum').textContent='서버 연결 실패';if(lobbyMode==='raid'&&document.body.classList.contains('lobbyOpen'))raidLobbyMessage=el('lobbyErr').textContent=e.message;}throw e;}finally{if(seq===raidStatusSeq){raidUpdateMenu();if(lobbyMode==='raid'&&document.body.classList.contains('lobbyOpen'))renderLobbyInfo();}}}
+async function raidRefresh(){const owner=profile?.playerId;if(raidStatusFlight?.owner===owner&&raidStatusFlight.seq===raidStatusSeq)return raidStatusFlight.promise;const seq=++raidStatusSeq;const promise=raidRefreshRequest(seq,owner);raidStatusFlight={owner,seq,promise};try{return await promise;}finally{if(raidStatusFlight?.promise===promise)raidStatusFlight=null;}}
+async function raidRefreshRequest(seq,owner){try{const a=await raidAuth();const data=await rankPost({action:'raid_status',...a});if(seq===raidStatusSeq&&profile?.playerId===owner)raidAcceptState(data.state);return profile?.playerId===owner?raidOnlineState:null;}catch(e){if(seq===raidStatusSeq&&!raidBusy){raidOnlineState=null;if(modeChoice==='raid'&&!el('modePanel').hidden)el('modeRaidNum').textContent='서버 연결 실패';if(lobbyMode==='raid'&&document.body.classList.contains('lobbyOpen'))raidLobbyMessage=el('lobbyErr').textContent=e.message;}throw e;}finally{if(seq===raidStatusSeq){raidUpdateMenu();if(lobbyMode==='raid'&&document.body.classList.contains('lobbyOpen'))renderLobbyInfo();}}}
 modePreview=function(k){raidBaseMode(k);if(el('raidKillPreview'))el('raidKillPreview').hidden=k!=='raid';if(k==='raid'&&!ROSTER.testMode){el('modeDesc').textContent='친구들과 공유하는 월드 보스 · 매일 00:00 기여도 초기화';raidUpdateMenu();raidRefresh().catch(()=>{if(modeChoice==='raid')el('modeRaidNum').textContent='서버 연결 실패 · 다시 선택';});}};
 renderLobbyInfo=function(){raidBaseRender();if(lobbyMode!=='raid'||ROSTER.testMode)return;el('lobbyModeTag').textContent='지찬 레이드 · 온라인';if(!raidOnlineState){el('lobbyRecord').textContent='서버 연결 후 도전 가능';el('lobbyPlay').classList.toggle('off',!canPlay(lobbySel));}if(!lobbySel){el('lobbyPlayText').textContent='캐릭터 선택';el('lobbyPlay').classList.add('off');}if(raidOnlineState?.remainingHP!=null&&Number(raidOnlineState.remainingHP)<=0){el('lobbyPlayText').textContent='토벌 완료';el('lobbyPlay').classList.add('off');return;}if(raidRequest&&raidRequest.character===lobbySel&&!raidBusy){el('lobbyPlay').classList.remove('off');el('lobbyPlayText').textContent='입장 재시도';}if(raidBusy)el('lobbyPlayText').textContent='서버 확인 중…';if(raidLobbyMessage)el('lobbyErr').textContent=raidLobbyMessage;};
 const raidOldGuide=el('modeGuide').onclick;el('modeGuide').onclick=function(){raidOldGuide();if(modeChoice==='raid')el('modeDesc').textContent='하루 3회 · 1회 3분 · 한국 시간 00:00 초기화 · 전날 순위 보상 · 기여도 팝업에서 수령 · 23:57 이후 입장 제한';};
@@ -14891,7 +14989,7 @@ el('resResend').onclick=function(){if(singleRun?.raid&&!singleRun.qaOnly)return 
 el('resRankBtn').onclick=function(){if(singleRun?.raid)return openRaidContrib();return raidOldRankBtn();};
 let raidBoardView='today';
 function raidRankPreview(q,i){const rank=q.rank||i+1;if(q.damage<1000)return [0,0];return rank===1?[15,5]:rank===2?[12,4]:rank===3?[10,3]:rank<=5?[7,2]:[5,1];}
-function raidDrawDailyBoard(v){el("raidContrib").classList.add("rc-with-rewards");el("raidContrib").querySelector(".rc-reward-head").hidden=false;const root=el("raidContribRows"),note=el("raidContribNote"),me=profile?.playerId,old=raidBoardView==="yesterday",rewards=raidBoardView==="rewards";root.replaceChildren();el("raidContrib").classList.toggle("raid-rewards-view",rewards);el("raidContrib").querySelector(".rc-cols").hidden=rewards;el("raidBoardRewards").classList.toggle("active",rewards);raidRewardMark(v);if(rewards){el("raidBoardToday").classList.remove("active");el("raidBoardYesterday").classList.remove("active");note.textContent="";const summary=document.createElement("div");summary.className="raid-reward-summary";const schedule=document.createElement("span");schedule.textContent="매일 00:00 정산";const count=document.createElement("strong");count.textContent="미수령 "+raidPendingRewards(v).length+"개";summary.append(schedule,count);const pending=raidPendingRewards(v);if(pending.length>=2)summary.append(batchButton(pending,"raid",()=>{if(!el("raidContrib").hidden&&raidBoardView==="rewards")raidDrawDailyBoard(v);}));root.append(summary);for(const r of raidAllRewards(v).slice().sort((a,b)=>String(b.day).localeCompare(String(a.day)))){const can=rewardCanClaim(r);const rewardRow=rewardInboxRow(root,(r.id.startsWith("kill:")?"토벌 성공 보상":"기여도 "+r.rank+"위")+" · "+r.day,"",can?(r.claimState==="reserved"?"이어서 수령":"받기"):rewardStateLabel(r),can?async btn=>{if(rewardBatchBusy)return;btn.disabled=true;try{await raidCreditDaily(v,r.id);raidDrawDailyBoard(v);}catch(e){btn.disabled=false;note.textContent=({REWARD_OTHER_DEVICE:"다른 기기에서 수령 중",REWARD_LEGACY_HOLD:"기존 보상 확인 필요"})[e.message]||e.message;}}:null);const loot=document.createElement("div");loot.className="raid-inbox-icons";if(r.gold)loot.append(raidGoldIcon(r.gold));loot.append(r.boss==='jiyoung'?rankLootIcon("sleepy",r.shards,"지영의 졸린 조각"):rankLootIcon("shard",r.shards,"지찬의 냄새나는 조각"),rankLootIcon("stone",r.stones,"강화석"));rewardRow.firstElementChild.append(loot);if(rewardBatchBusy)rewardRow.querySelectorAll("button").forEach(b=>b.disabled=true);}if(!raidAllRewards(v).length){const empty=document.createElement("div");empty.className="raid-reward-empty";const icons=document.createElement("div");icons.className="rank-reward-cell";for(const [kind,label] of [["shard","지찬의 냄새나는 조각"],["stone","강화석"]]){const icon=rankLootIcon(kind,0,label);icon.querySelector(".rank-loot-count").remove();icons.append(icon);}const title=document.createElement("strong");title.textContent="받을 보상이 없어요";const detail=document.createElement("small");detail.textContent="레이드 기여도에 따른 보상은 정산 이후 이곳에서 받을 수 있어요.";empty.append(icons,title,detail);root.append(empty);}return;}const rows=old?v.previousContributors||[]:v.contributors||[];
+function raidDrawDailyBoard(v){el("raidContrib").classList.add("rc-with-rewards");el("raidContrib").querySelector(".rc-reward-head").hidden=false;const root=el("raidContribRows"),note=el("raidContribNote"),me=profile?.playerId,old=raidBoardView==="yesterday",rewards=raidBoardView==="rewards";root.replaceChildren();el("raidContrib").classList.toggle("raid-rewards-view",rewards);el("raidContrib").querySelector(".rc-cols").hidden=rewards;el("raidBoardRewards").classList.toggle("active",rewards);raidRewardMark(v);if(rewards){el("raidBoardToday").classList.remove("active");el("raidBoardYesterday").classList.remove("active");note.textContent="";const summary=document.createElement("div");summary.className="raid-reward-summary";const schedule=document.createElement("span");schedule.textContent="매일 00:00 정산";const count=document.createElement("strong");count.textContent="미수령 "+raidPendingRewards(v).length+"개";summary.append(schedule,count);const pending=raidPendingRewards(v);if(pending.length>=2)summary.append(batchButton(pending,"raid",()=>{if(!el("raidContrib").hidden&&raidBoardView==="rewards")raidDrawDailyBoard(v);}));root.append(summary);for(const r of raidAllRewards(v).slice().sort((a,b)=>String(b.day).localeCompare(String(a.day)))){const can=rewardCanClaim(r);const rewardRow=rewardInboxRow(root,(r.id==="recruit:jiyoung"?"지영 캐릭터 영입":r.id.startsWith("kill:")?"토벌 성공 보상":"기여도 "+r.rank+"위")+" · "+r.day,r.id==="recruit:jiyoung"?"최초 1회 영입 보상":"",can?(r.claimState==="reserved"?"이어서 수령":"받기"):rewardStateLabel(r),can?async btn=>{if(rewardBatchBusy)return;btn.disabled=true;try{await raidCreditDaily(v,r.id);raidDrawDailyBoard(v);}catch(e){btn.disabled=false;note.textContent=({REWARD_OTHER_DEVICE:"다른 기기에서 수령 중",REWARD_LEGACY_HOLD:"기존 보상 확인 필요"})[e.message]||e.message;}}:null);const loot=document.createElement("div");loot.className="raid-inbox-icons";if(r.id==="recruit:jiyoung"){const img=document.createElement("img");img.src="assets/characters/jiyoung-face.webp";img.alt="지영";img.className="rank-loot-icon";loot.append(img);}else{if(r.gold)loot.append(raidGoldIcon(r.gold));loot.append(r.boss==='jiyoung'?rankLootIcon("sleepy",r.shards,"지영의 졸린 조각"):rankLootIcon("shard",r.shards,"지찬의 냄새나는 조각"),rankLootIcon("stone",r.stones,"강화석"));}rewardRow.firstElementChild.append(loot);if(rewardBatchBusy)rewardRow.querySelectorAll("button").forEach(b=>b.disabled=true);}if(!raidAllRewards(v).length){const empty=document.createElement("div");empty.className="raid-reward-empty";const icons=document.createElement("div");icons.className="rank-reward-cell";for(const [kind,label] of [["shard","지찬의 냄새나는 조각"],["stone","강화석"]]){const icon=rankLootIcon(kind,0,label);icon.querySelector(".rank-loot-count").remove();icons.append(icon);}const title=document.createElement("strong");title.textContent="받을 보상이 없어요";const detail=document.createElement("small");detail.textContent="레이드 기여도에 따른 보상은 정산 이후 이곳에서 받을 수 있어요.";empty.append(icons,title,detail);root.append(empty);}return;}const rows=old?v.previousContributors||[]:v.contributors||[];
   for(const [i,q] of rows.entries()){const row=document.createElement('div');row.className='rc-row'+(q.id===me?' mine':'');const rank=document.createElement('strong');rank.textContent=String(q.rank||i+1);const person=document.createElement('div');person.className='rc-person';const name=document.createElement('span');name.textContent=q.name;person.append(name);const dmg=document.createElement('strong');dmg.textContent=q.damage.toLocaleString();const rewardCell=document.createElement("div");rewardCell.className="rc-reward-cell";const [shards,stones]=raidRankPreview(q,i);rewardCell.append(rankLootIcon("shard",shards,"지찬의 냄새나는 조각"),rankLootIcon("stone",stones,"강화석"));row.append(rank,person,dmg,rewardCell);root.append(row);}
   if(!rows.length)root.textContent='기록된 참여자가 없어요.';
   alignRankScroll(el('raidContrib'),root);
@@ -14910,19 +15008,20 @@ openRaidContrib=async function(){
  const current=()=>request===raidBoardRequest&&!panel.hidden;
  el('raidBoardTabs').hidden=false;panel.hidden=false;panel.classList.remove('raid-rewards-view');raidBoardData=null;root.replaceChildren();note.textContent='서버에서 기여도 조회 중…';raidBoardView=raidPendingRewards().length?'rewards':'today';let autoView=true;const chosen=()=>{autoView=false;};const rewardTab=el('raidBoardRewards');for(const b of [today,yesterday,rewardTab])b.addEventListener('click',chosen,{once:true});today.classList.toggle('active',raidBoardView==='today');rewardTab.classList.toggle('active',raidBoardView==='rewards');yesterday.classList.remove('active');today.disabled=yesterday.disabled=true;
  try{
-  const v=(await rankGet({action:'raid_board',_t:Date.now()})).state;
+  let v;
+  if(profile?.nickname){if(raidPending()){await raidFlushPending();v=raidOnlineState;}else v=await raidRefresh();}
+  else v=(await rankGet({action:'raid_board',_t:Date.now()})).state;
   if(!v||![1,2].includes(v.dailyVersion)||!Array.isArray(v.contributors))throw new Error('레이드 응답 형식 오류 · 버전 '+String(v?.dailyVersion??'없음'));
   if(v.dailyVersion!==2)v.rewards=[];
   if(!current())return;
   raidBoardData={...v,myDamage:v.contributors.find(q=>q.id===profile?.playerId)?.damage||0};
-  raidDrawDailyBoard(raidBoardData);today.disabled=yesterday.disabled=false;
-  if(profile?.nickname){try{if(raidPending())await raidFlushPending();const personal=await raidRefresh();if(current()&&personal){raidBoardData=personal;if(autoView&&raidPendingRewards(personal).length)raidBoardView='rewards';raidDrawDailyBoard(personal);}}catch(e){console.warn('Raid personal sync:',e.message);}}
+  if(autoView&&raidPendingRewards(raidBoardData).length)raidBoardView='rewards';raidDrawDailyBoard(raidBoardData);today.disabled=yesterday.disabled=false;
  }catch(e){if(!current())return;note.textContent='조회 실패 · '+(e.message==='UNKNOWN_ACTION'?'최신 Apps Script 서버를 재배포해 주세요.':e.message);const retry=document.createElement('button');retry.type='button';retry.textContent='다시 조회';retry.onclick=()=>openRaidContrib();note.append(retry);}
  finally{for(const b of [today,yesterday,rewardTab])b.removeEventListener('click',chosen);if(current())today.disabled=yesterday.disabled=false;}
 };
 // Refresh on return and retry previously saved submissions, without starting a new attempt.
 let raidLoginSyncBusy=false,raidLoginSyncAt=0;
-async function raidLoginSync(){if(ROSTER.testMode||!profile?.nickname||raidLoginSyncBusy||Date.now()-raidLoginSyncAt<15000)return;raidLoginSyncBusy=true;raidLoginSyncAt=Date.now();try{if(raidPending())await raidFlushPending();await raidRefresh();}catch(e){console.warn('Daily raid sync:',e.message);}finally{raidLoginSyncBusy=false;}}
+async function raidLoginSync(){if(ROSTER.testMode||!profile?.nickname||raidLoginSyncBusy||Date.now()-raidLoginSyncAt<15000)return;raidLoginSyncBusy=true;raidLoginSyncAt=Date.now();try{if(raidPending())await raidFlushPending();else await raidRefresh();}catch(e){console.warn('Daily raid sync:',e.message);}finally{raidLoginSyncBusy=false;}}
 window.addEventListener('online',raidLoginSync);window.addEventListener('focus',raidLoginSync);setTimeout(raidLoginSync,1200);
 function rewardInboxSync(){if(ROSTER.testMode||!profile?.registered||document.hidden)return;if(modeChoice==="wave"||document.body.classList.contains("lobbyOpen")&&lobbyMode==="wave")refreshWavePeriodBox();else if(modeChoice==="raid")raidLoginSync();}
 window.addEventListener("focus",rewardInboxSync);window.addEventListener("online",rewardInboxSync);setInterval(rewardInboxSync,60000);
@@ -15030,7 +15129,7 @@ body.mobile #nickPopup .nick-card .btn{min-height:28px;height:auto;padding:5px 9
 <script>
 (()=>{
 const root=document.getElementById('saveTransfer'), field=document.getElementById('stText'), status=document.getElementById('stStatus');
-const keys=['battlelab.profile','battlelab.single','battlelab.endless','battlelab.season2.gear.v1','battlelab.audio','battlelab.raid.local.season2','battlelab.rankQueue.season2-1127'];
+const keys=['battlelab.profile','battlelab.single','battlelab.endless','battlelab.season2.gear.v1','battlelab.audio','battlelab.raid.local.season2','battlelab.rankQueue.season2-1127','battlelab.rankQueue.season3-1201'];
 function permitted(k,id){return keys.includes(k)||k==='battlelab.raid.pending.v2.'+id;}
 function backup(){const p=JSON.parse(localStorage.getItem(keys[0])||'null');if(!p?.nickname||!p.playerId||!p.token)throw Error('기존 계정이 등록된 게임에서 내보내 주세요.');const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(permitted(k,p.playerId))data[k]=localStorage.getItem(k);}return JSON.stringify({format:'juyeop-save-v1',data});}
 function report(e){status.textContent=e.message||String(e);}
@@ -15666,4 +15765,19 @@ body #pauseMenu .pause-row > button.pbtn.small > span{padding:0!important;text-a
 #modePanel #raidKillPreview .rank-loot-icon{width:clamp(20px,5.5cqh,32px)!important}
 #modePanel #raidKillPreview .rank-loot-count{font-size:clamp(8px,2cqh,11px)!important}
 #modePanel #raidKillPreview small{padding:0!important;margin:0!important}
+</style>
+<style id="waveqa-v4-ui">
+body #arena #touch #qaWeaponMenu{right:calc(var(--edge,12px) + var(--small,42px) + var(--gap,6px));bottom:calc(var(--arcY,50px) + var(--arcR,65px) + var(--small,42px)/2 + var(--gap,6px));width:max-content;max-width:calc(100% - 2*var(--edge,12px));grid-template-columns:repeat(var(--qaCols,3),min(12cqh,6.5cqw,48px));gap:4px;padding:4px;border-radius:9px;box-shadow:0 3px 9px #0008;}
+body #arena #touch #qaWeaponMenu button{width:100%!important;min-width:0;min-height:0;height:auto!important;aspect-ratio:1!important;padding:2px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1px solid #8eaee1;background:#263b61;line-height:1;}
+body #arena #touch #qaWeaponMenu button.active{border:2px solid #ffda70;background:#76562b;}
+#qaWeaponMenu .qaMenuIcon{display:grid;place-items:center;width:66%;aspect-ratio:1;font-size:clamp(12px,5cqh,24px);pointer-events:none;}
+#qaWeaponMenu .qaMenuIcon img{width:100%;height:100%;object-fit:contain;}
+#qaWeaponMenu small{font:bold clamp(8px,2.4cqh,11px) sans-serif;color:#fff;pointer-events:none;}
+#qaAttackLevel{position:absolute;top:6%;left:0;right:0;font:bold clamp(9px,3cqh,14px) sans-serif;text-align:center;color:#fff6bf;text-shadow:0 1px 3px #000;z-index:3;pointer-events:none;}
+#qaAttackLevel[hidden]{display:none!important;}
+body.qaWaveActive #touch #atk .ammo{font:bold clamp(10px,3.1cqh,15px) sans-serif;letter-spacing:0;bottom:7%;text-shadow:0 1px 3px #000;}
+body.qaWaveActive #touch #pickBtn .nm{display:none!important;}
+body.qaWaveActive #touch #pickBtn.qaSoccer .w-ico:before,body.qaWaveActive #touch #atk.qaSoccer .w-ico:before{content:none!important;}
+body.qaWaveActive #touch #pickBtn.qaSoccer .w-ico,body.qaWaveActive #touch #atk.qaSoccer .w-ico,#qaWeaponMenu .qaBallIcon{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22a%22%20cx%3D%2232%25%22%20cy%3D%2225%25%22%3E%3Cstop%20stop-color%3D%22%23ffffb0%22%2F%3E%3Cstop%20offset%3D%22.6%22%20stop-color%3D%22%23f4f328%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23a3a50a%22%2F%3E%3C%2FradialGradient%3E%3CclipPath%20id%3D%22c%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2230%22%2F%3E%3C%2FclipPath%3E%3C%2Fdefs%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2230%22%20fill%3D%22url%28%23a%29%22%20stroke%3D%22%23fff5a2%22%20stroke-width%3D%222%22%2F%3E%3Cg%20clip-path%3D%22url%28%23c%29%22%3E%3Cg%20fill%3D%22%2351317b%22%3E%3Cpath%20d%3D%22M23%203l20%203-6%209-6-2-5%209-7-4zM58%2020l8%2016-12%2010-4-11-10-5%203-7zM33%2049l12-2%206%2013-17%207-9-10zM3%2021l10%206%203%2013-11%209-8-12z%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M6%2015l16%208M49%207l-9%2013M54%2051l-9-9M13%2054l10-10%22%20stroke%3D%22%23cf2379%22%20stroke-width%3D%224%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M31%2015l10%2015-8%2017-17-9%205-15z%22%20fill%3D%22none%22%20stroke%3D%22%238e8e16%22%20stroke-width%3D%221.3%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center/contain no-repeat!important;}
+body.qaWaveActive #touch #atk .w-ico{width:56%!important;height:56%!important;}
 </style>
