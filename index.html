@@ -4,6 +4,52 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
+  <meta name="juyeop-live-version" content="20261201-update-1">
+  <script>
+(()=>{
+"use strict";
+const VERSION="20261201-update-1";
+let busy=false,pending=null,lastCheck=0,initial=true;
+const root=new URL("./",location.href);
+const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
+function panel(message,retry=false,allow=false){
+ let p=document.getElementById("liveUpdatePanel");
+ if(!p){p=document.createElement("div");p.id="liveUpdatePanel";p.setAttribute("role","status");p.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#101b33;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;color:#f5dfaa;font: bold 18px system-ui;text-align:center;padding:20px;box-sizing:border-box";document.body.append(p);}
+ p.replaceChildren();const title=document.createElement("strong");title.textContent="주엽 공고 · 리소스 업데이트";const msg=document.createElement("span");msg.textContent=message;p.append(title,msg);
+ if(retry){const btn=document.createElement("button");btn.textContent="다시 확인";btn.onclick=()=>check(true);p.append(btn);}
+ if(allow){const btn=document.createElement("button");btn.textContent="현재 버전으로 계속";btn.onclick=()=>p.remove();p.append(btn);}
+}
+function hide(){document.getElementById("liveUpdatePanel")?.remove();}
+async function get(url){const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);try{const r=await fetch(url,{cache:"no-store",signal:c.signal});if(!r.ok)throw Error("HTTP "+r.status);return await r.text();}finally{clearTimeout(t);}}
+async function check(force=false){
+ if(busy||(!initial&&!safe()))return;
+ if(!force&&!initial&&Date.now()-lastCheck<15000)return;
+ busy=true;lastCheck=Date.now();const first=initial;initial=false;
+ if(first||force)panel("최신 리소스 확인 중…");
+ try{
+  const u=new URL("live-version.json",root);u.searchParams.set("t",Date.now());
+  const info=JSON.parse(await get(u));if(typeof info.version!=="string"||!/^[a-zA-Z0-9._-]{1,80}$/.test(info.version))throw Error("version");
+  if(info.version===VERSION){pending=null;hide();return;}
+  pending=info.version;if(!first&&!safe()){hide();return;}
+  panel("새로운 게임 버전 다운로드 중…");
+  const next=new URL("index.html",root);next.searchParams.set("v",pending);next.searchParams.set("t",Date.now());
+  const html=await get(next);
+  if(!html.includes('name="juyeop-live-version" content="'+pending+'"'))throw Error("배포 동기화 중");
+  if(!first&&!safe()){hide();return;}
+  location.replace(next.href);
+ }catch(e){if(first||force||pending)panel("최신 버전을 확인하지 못했어요. 다시 시도해 주세요.",true,true);else hide();}
+ finally{busy=false;}
+}
+function boot(){
+ const title=document.getElementById("title");if(title){const label=document.createElement("span");label.textContent="LIVE "+VERSION;label.style.cssText="position:absolute;bottom:8px;left:12px;z-index:4;color:#fff;font:11px system-ui;text-shadow:0 1px 4px #000;pointer-events:none";title.append(label);}
+ check(true);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)check(true);});
+ window.addEventListener("pageshow",e=>{if(e.persisted)check(true);});
+ setInterval(()=>{if(!document.hidden&&safe())check();},15000);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
+})();
+  </script>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./app-icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
