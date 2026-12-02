@@ -15277,8 +15277,8 @@ function dgPlayCutscene(done){
 const dgOldPlayCutscene=playCutscene;playCutscene=function(id,done){if(id===DG_MISSION)return dgPlayCutscene(done);return dgOldPlayCutscene(id,done);};
 
 // ----- QA: 로비 캐릭터 상세에서 대건 스킬 Lv 선택 (QA 모드에서만 보임, 저장 안 함) -----
-(function(){const anchor=el('lobbyDetail');if(!anchor)return;const lab=document.createElement('label');lab.id='dgQaLv';lab.hidden=true;lab.className='btn btn-ghost';lab.style.cssText='display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:4px 8px';lab.textContent='QA 스킬 Lv';const sel=document.createElement('select');for(let i=1;i<=5;i++){const o=document.createElement('option');o.value=i;o.textContent='Lv.'+i;sel.append(o);}sel.onchange=()=>{DG_QA_LV=+sel.value;};lab.append(sel);anchor.after(lab);
- const base=renderLobbyInfo;renderLobbyInfo=function(){base.apply(this,arguments);lab.hidden=!(ROSTER.testMode&&lobbySel===DG_ID);sel.value=String(DG_QA_LV);};})();
+(function(){const anchor=el('lobbyDetail');if(!anchor)return;const lab=document.createElement('label');lab.id='dgQaLv';lab.hidden=true;lab.className='btn btn-ghost';lab.style.cssText='display:none;gap:6px;align-items:center;font-size:12px;padding:4px 8px';lab.textContent='QA 스킬 Lv';const sel=document.createElement('select');for(let i=1;i<=5;i++){const o=document.createElement('option');o.value=i;o.textContent='Lv.'+i;sel.append(o);}sel.onchange=()=>{DG_QA_LV=+sel.value;};lab.append(sel);anchor.after(lab);
+ const base=renderLobbyInfo;renderLobbyInfo=function(){base.apply(this,arguments);const show=ROSTER.testMode&&lobbySel===DG_ID;lab.hidden=!show;lab.style.display=show?'inline-flex':'none';sel.value=String(DG_QA_LV);/* 인라인 display 가 hidden 을 덮어써서 직접 숨김 */};})();
 </script>
 <script>
 
