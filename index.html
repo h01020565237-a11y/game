@@ -2641,7 +2641,7 @@ const SKILL_DATA = {
     passive: { name: "이 정도쯤이야", every: 4, mult: 1.3, text: "{every}번째 기본 공격마다 피해 ×{mult}" },
   },
   bear: { // 정용
-    q: { name: "나 원래 빠른데", cd: 7, dur: 1, speed: 1.7, push: 60, range: 255, aim: "dir", move: true, preview: "line", width: 68, text: "{dur}초간 네발 질주 이동속도 ×{speed}, 조이스틱으로 방향 전환, 부딪힌 적 넉백" },
+    q: { name: "나 원래 빠른데", cd: 7, dur: 1, speed: 1.7, push: 60, dmg: 200, range: 255, aim: "dir", move: true, preview: "line", width: 68, text: "{dur}초간 네발 질주 이동속도 ×{speed}, 조이스틱으로 방향 전환, 부딪힌 적에게 {dmg} 피해와 넉백 (대상당 1회)" },
     e: { name: "나 안 삐졌는데", cd: 12, dur: 6, perSec: 0.025, moveMul: 1, reloadBoost: .30, aim: "none", text: "{dur}초간 매초 최대 HP {perSec%} 회복, 공격 충전 속도 +{reloadBoost%}" },
     r: { name: "나 진짜 세거든", range: 320, jumpT: 0.6, radius: 120, inner: 60, dmg: 1400, dmgEdge: 600, stun: 1, guard: 0.3, guardDur: 3, aim: "point", move: true, preview: "circle", text: "지정 위치로 점프, 착지 중심({inner}) {dmg}·외곽 {dmgEdge} 피해와 {stun}초 기절, 착지 후 {guardDur}초간 받는 피해 -{guard%}" },
     passive: { name: "별로 안 아픈데", perFoe: 0.08, maxFoes: 3, radius: 120, text: "주변 적 1명당 받는 피해 -{perFoe%} (최대 {maxFoes}명)" },
@@ -3324,7 +3324,7 @@ const ENDLESS_CARDS = [
   { id: "soccer_curve", only: "soccer", name: "양발 감아차기", icon: "🌙", cat: "전용", tiers: { rare: 0.4 }, cap: 2, text: "감아차기 곡률 +{v%}, 좌우 동시 발사" },
   { id: "bear_guard", only: "bear", name: "더 안 아파", icon: "🐻", cat: "전용", tiers: { common: 0.03 }, cap: 3, text: "주변 적 1명당 피해 감소 +{v%}" },
   { id: "bear_honey", only: "bear", name: "꿀 한 숟갈 더", icon: "🍯", cat: "전용", tiers: { common: 0.10 }, cap: 3, text: "꿀 총 회복량 +{v%}p" },
-  { id: "bear_run", only: "bear", name: "몸통 박치기", icon: "💥", cat: "전용", tiers: { rare: 150 }, cap: 2, text: "네발 질주로 부딪힌 적에게 {v} 피해" },
+  { id: "bear_run", only: "bear", name: "몸통 박치기", icon: "💥", cat: "전용", tiers: { rare: 100 }, cap: 2, text: "네발 질주 충돌 피해 +{v} (최대 2회)" },
   { id: "bear_land", only: "bear", name: "더 크게 착지", icon: "🌋", cat: "전용", tiers: { rare: 0.3 }, cap: 2, text: "착지 범위 +{v%}" },
 ];
 const RARITY_LOOK = { common: { name: "일반", color: "#9fb4dc" }, rare: { name: "희귀", color: "#c07bff" }, legend: { name: "전설", color: "#ffd23f" } };
@@ -7308,7 +7308,7 @@ function chargeUlt(amount) {
 function bearRunContact(){
     if (p.run > 0) for (const b of bots) if (b.hp > 0 && !p.runHits?.has(b) && dist(p, b) <= 34+(bossControlImmune(b)?bodyR(b):0)) {
       p.runHits?.add(b);
-      if (SKILL_DATA.bear.q.dmg) hit(p, b, SKILL_DATA.bear.q.dmg,{raidSource:"q"}); // 무한 생존 카드: 몸통 박치기
+      if (SKILL_DATA.bear.q.dmg) hit(p, b, SKILL_DATA.bear.q.dmg,{raidSource:"q"}); // 기본 충돌 피해 + 무한 생존 카드: 몸통 박치기
       knock(b, b.x - p.x, b.y - p.y, SKILL_DATA.bear.q.push);
       fx.push({ x: b.x, y: b.y, t: 0.3, ring: 30 });
     }
@@ -14232,7 +14232,7 @@ const CARD_LIMITS={qa_crit:.20,shield:.15,atk:1,maxhp:.8,armor:.25,aspd:.4,ultc:
 function cardLimit(id){return qaWave()?(id==="regen"?.007:id==="steal"?.03:CARD_LIMITS[id]):CARD_LIMITS[id];}
 const CARD_TIERS={atk:[.08,.15,.25],maxhp:[.08,.15,.25],armor:[.03,.06,.10],aspd:[.05,.10,.15],ultc:[.10,.15,.25],regen:[.003,.006,.01],steal:[.01,.02,.04],cdr:[.05,.10,.15],speed:[.03,.05,.08],sight:[.05,.10,.15],support_shield:[null,.05,.08]};
 for(const C of ENDLESS_CARDS)if(CARD_TIERS[C.id]){C.tiers=Object.fromEntries(["common","rare","legend"].map((r,i)=>[r,CARD_TIERS[C.id][i]]).filter(x=>x[1]!==null));C.cap=99;}
-function cardValue(c,r){return CARD_LIMITS[c.id]===undefined?c.tiers[r]:Math.max(0,Math.min(c.tiers[r],cardLimit(c.id)-(singleRun.cardTotals?.[c.id]||0)));}
+function cardValue(c,r){if(c.id==="bear_run")return cardCount(c.id)===0?100:150;return CARD_LIMITS[c.id]===undefined?c.tiers[r]:Math.max(0,Math.min(c.tiers[r],cardLimit(c.id)-(singleRun.cardTotals?.[c.id]||0)));}
 function applyCappedCard(c,v){const R=singleRun;R.cardTotals??={};R.cardBase??={};const id=c.id,old=R.cardTotals[id]||0,n=Math.min(cardLimit(id),old+v);R.cardTotals[id]=n;switch(id){case "qa_crit":p.qaCrit=n;break;case "atk":p.dmgMul=1+n;break;case "maxhp":{R.cardBase.hp??=p.max;const add=R.cardBase.hp*(n-old);p.max+=add;p.hp=Math.min(p.max,p.hp+add);break;}case "armor":p.takeMul=1-n;break;case "aspd":p.reloadMul=1/(1+n);break;case "ultc":p.ultMul=1+n;break;case "regen":p.regen=n;break;case "steal":p.steal=n;break;case "cdr":p.cdRate=1/(1-n);break;case "speed":R.cardBase.spd??=p.spd||1;p.spd=R.cardBase.spd*(1+n);break;case "sight":p.sightMul=1+n;break;case "support_shield":R.mods.shieldCap=n;break;case "shield":R.mods.waveShield=n;break;}}
 const curseHud=document.createElement("div");curseHud.id="curseHud";document.getElementById("arena").append(curseHud);
 function updateCurseHud(){const a=Object.keys(p.curse||{}).filter(k=>p.curse[k]>0).map(k=>CURSE_DEFS[k].name+" "+Math.ceil(p.curse[k])+"초");const text=a.join(" · ");if(curseHud.textContent!==text)curseHud.textContent=text;curseHud.hidden=!text;}
