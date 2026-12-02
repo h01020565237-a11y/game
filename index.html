@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261202-hyeongon-v1">
+  <meta name="juyeop-live-version" content="20261202-hyeongon-raid-v1">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261202-hyeongon-v1";
+const VERSION="20261202-hyeongon-raid-v1";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -14721,15 +14721,19 @@ function raidSafeZones(a){
  return zones;
 }
 function raidSafeAt(a,q){return a.safes.some(z=>dist(z,q)<=z.r);}
+// RAID SUMMON: combat summons only; nurse is a separate visual object.
+function raidHyePets(){return character==="summoner"&&singleRun?.raid?[pet,...ultPets].filter(q=>q&&q.hp>0):[];}
+function raidHyePetHit(b,damage,mult,inRange,opts={}){for(const q of raidHyePets())if(inRange(q))hit(b,q,damage*mult,opts);}
+function raidHyePetGas(b,R){for(const q of raidHyePets()){if((q.raidGasNext??-Infinity)>elapsed||!R.gas.some(a=>a.t>0&&dist(a,q)<a.r*.8))continue;if(q.summonGuardUntil>elapsed)continue;q.raidGasNext=elapsed+.5;hit(b,q,75*.25,{dot:true,raidPoison:true});}}
 function raidTick(dt){const R=singleRun,b=R.boss;if(R.finished)return;clearBossControl(b);R.timer=Math.max(0,Math.min(R.timer-dt,(R.deadline-Date.now())/1000));if(R.timer<=0)return;R.bannerT=Math.max(0,R.bannerT-dt);if(R.impact)R.impact.t-=dt;for(const k of ['deodorant','energy','fan'])R[k]=Math.max(0,R[k]-dt);b.raidCC=Math.max(0,b.raidCC-dt);R.drops-=dt;if(R.drops<=0){raidDrop();R.drops=18;}
- R.gasTick=Math.max(0,(R.gasTick||0)-dt);let poisoned=false;for(const a of R.gas){a.t-=dt;const nx=a.x+a.vx*dt,ny=a.y+a.vy*dt;if(nx<45||nx>W-45||blocked(nx,a.y,25))a.vx*=-1;else a.x=nx;if(ny<45||ny>H-45||blocked(a.x,ny,25))a.vy*=-1;else a.y=ny;if(a.t>0&&dist(a,p)<a.r*.8)poisoned=true;}if(poisoned&&R.gasTick<=0){R.gasTick=.5;hit(b,p,75,{dot:true,raidPoison:true});}R.gas=R.gas.filter(x=>x.t>0);
+ R.gasTick=Math.max(0,(R.gasTick||0)-dt);let poisoned=false;for(const a of R.gas){a.t-=dt;const nx=a.x+a.vx*dt,ny=a.y+a.vy*dt;if(nx<45||nx>W-45||blocked(nx,a.y,25))a.vx*=-1;else a.x=nx;if(ny<45||ny>H-45||blocked(a.x,ny,25))a.vy*=-1;else a.y=ny;if(a.t>0&&dist(a,p)<a.r*.8)poisoned=true;}if(poisoned&&R.gasTick<=0){R.gasTick=.5;hit(b,p,75,{dot:true,raidPoison:true});}R.gas=R.gas.filter(x=>x.t>0);if(b.hp>0&&p.hp>0)raidHyePetGas(b,R);
  if(b.hp<=0||p.hp<=0||R.timer<=0)return;
  if(b.raidRest>0){b.raidRest=Math.max(0,b.raidRest-dt);return;}
  if(b.raidTele){const a=b.raidTele;a.t-=dt;if(a.kind==='change'&&!a.changed&&a.t<=.8){a.changed=true;a.ang+=Math.PI/2;raidSay('아니 생각이 바뀌었어!');}if(a.t>0)return;b.raidTele=null;const d=dist(b,p),ang=Math.atan2(p.y-b.y,p.x-b.x),delta=Math.atan2(Math.sin(ang-a.ang),Math.cos(ang-a.ang));const mult=1+(raidPhase(b)-1)*.12;
  if(a.kind==='gas'){for(let i=0;i<3;i++){let v=i*2.094+a.ang;R.gas.push({x:clamp(b.x+Math.cos(v)*98,55,W-55),y:clamp(b.y+Math.sin(v)*98,55,H-55),r:75,t:8,vx:Math.cos(v)*52.5,vy:Math.sin(v)*52.5});}}
- if(a.kind==='slam'&&d<185)hit(b,p,580*mult);
- if(a.kind==='change'&&d<340&&Math.abs(delta)<.65)hit(b,p,500*mult);
- if(a.kind==='ultimate'&&!raidSafeAt(a,p))hit(b,p,1050*mult);
+ if(a.kind==='slam'){if(d<185)hit(b,p,580*mult);raidHyePetHit(b,580*mult,.5,q=>dist(b,q)<185);}
+ if(a.kind==='change'){if(d<340&&Math.abs(delta)<.65)hit(b,p,500*mult);raidHyePetHit(b,500*mult,.5,q=>dist(b,q)<340&&Math.abs(Math.atan2(Math.sin(Math.atan2(q.y-b.y,q.x-b.x)-a.ang),Math.cos(Math.atan2(q.y-b.y,q.x-b.x)-a.ang)))<.65);}
+ if(a.kind==='ultimate'){if(!raidSafeAt(a,p))hit(b,p,1050*mult);raidHyePetHit(b,1050*mult,1,q=>!raidSafeAt(a,q));}
  if(a.kind!=='gas')fx.push({x:b.x,y:b.y,t:.5,ring:a.kind==='slam'?185:100});R.impact={kind:a.kind,x:b.x,y:b.y,t:.65,safes:a.safes};if(a.kind==='slam'||a.kind==='ultimate')shake(5);b.raidCD=1.7;return;}
  if(b.stun>0||b.boastFearT>0)return;
  b.raidCD-=dt;if(b.raidCD>0){if(dist(b,p)>146&&!playerHidden())move(b,p.x-b.x,p.y-b.y,dt);return;}
@@ -14831,7 +14835,7 @@ function jyTick(dt){
  if(!S.rage&&b.hp/b.max<=.3){S.rage=true;S.nextSleep=Math.min(S.nextSleep,S.t+J.sleep.everyRage);if(!S.sleep&&!S.beam&&!S.tele&&!S.expose)S.anim={row:6,t:0,dur:.9};raidSay('지영 폭주!');}
  b.spd=(S.rage?J.spdRage:J.spd)*(boosted?J.sleep.failSpeed:1);
  // 1) 궁극 빔 발사 중 (최우선)
- if(S.beam){const s=S.beam;s.t+=dt;while(s.count<s.n&&s.t>=s.count*J.beam.gap){s.count++;if(jyBeamHits(b,s,p))hit(b,p,s.dmg,{noDodge:true});}if(s.count>=s.n&&s.t>=s.n*J.beam.gap){S.beam=null;S.lag=Math.max(J.minGap,jyV(J.beam,'lag'));S.dashiCD=Math.max(S.dashiCD,2);}return;}
+ if(S.beam){const s=S.beam;s.t+=dt;while(s.count<s.n&&s.t>=s.count*J.beam.gap){s.count++;if(jyBeamHits(b,s,p))hit(b,p,s.dmg,{noDodge:true});raidHyePetHit(b,s.dmg,1,q=>jyBeamHits(b,s,q),{noDodge:true});}if(s.count>=s.n&&s.t>=s.n*J.beam.gap){S.beam=null;S.lag=Math.max(J.minGap,jyV(J.beam,'lag'));S.dashiCD=Math.max(S.dashiCD,2);}return;}
  // 2) 수면 (보호막). 깨지지 않고 끝나면 즉시 으으!
  if(S.sleep>0){S.sleep-=dt;if(S.sleep<=0){S.sleep=0;S.wakeT=.3;if(b.jyShield>0){b.jyShield=0;S.failUntil=S.t+J.sleep.failDur;S.basicCD=0;S.dashiCD=0;S.lag=0;raidSay('보호막 파괴 실패! · 5초간 강화');}}return;}
  if(S.expose>0){S.expose=Math.max(0,S.expose-dt);if(S.expose===0)S.wakeT=.3;return;}
@@ -14839,9 +14843,9 @@ function jyTick(dt){
  if(S.panStun>0){S.panStun=Math.max(0,S.panStun-dt);S.panT=(S.panT||0)+dt;b.moving=false;return;}
  // 3) 예고 중인 기술
  if(S.tele){const a=S.tele;a.t-=dt;if(a.t>0)return;S.tele=null;
-  if(a.kind==='basic'){if(dist(b,p)<=a.range&&Math.abs(jyAngDelta(Math.atan2(p.y-b.y,p.x-b.x),a.ang))<=J.basic.arc)hit(b,p,jyV(J.basic,'dmg')*dmgMul);R.bImpact={x:b.x,y:b.y,ang:a.ang,range:a.range,t:.3};S.basicCD=jyV(J.basic,'cd');S.anim={row:0,t:0,dur:.3,from:4};S.lag=J.minGap;}
+  if(a.kind==='basic'){if(dist(b,p)<=a.range&&Math.abs(jyAngDelta(Math.atan2(p.y-b.y,p.x-b.x),a.ang))<=J.basic.arc)hit(b,p,jyV(J.basic,'dmg')*dmgMul);raidHyePetHit(b,jyV(J.basic,'dmg')*dmgMul,.5,q=>dist(b,q)<=a.range&&Math.abs(jyAngDelta(Math.atan2(q.y-b.y,q.x-b.x),a.ang))<=J.basic.arc);R.bImpact={x:b.x,y:b.y,ang:a.ang,range:a.range,t:.3};S.basicCD=jyV(J.basic,'cd');S.anim={row:0,t:0,dur:.3,from:4};S.lag=J.minGap;}
   if(a.kind==='dashi'&&R.jyPan&&dist(b,p)<=a.range&&a.dirs.some(dir=>Math.abs(jyAngDelta(Math.atan2(p.y-b.y,p.x-b.x),dir))<=J.dashi.arc)){jyPanCounter(b);return;}
-  if(a.kind==='dashi'){if(dist(b,p)<=a.range&&a.dirs.some(dir=>Math.abs(jyAngDelta(Math.atan2(p.y-b.y,p.x-b.x),dir))<=J.dashi.arc)){const hp=p.hp,shield=p.shield||0;hit(b,p,jyV(J.dashi,'dmg')*dmgMul);knock(p,p.x-b.x,p.y-b.y,J.dashi.push);if(p.hp>0&&(p.hp<hp||(p.shield||0)<shield)){S.slowAmount=jyV(J.dashi,'slow');S.slowUntil=S.t+J.dashi.slowDur;fx.push({x:p.x,y:p.y-45,t:.8,text:'이동속도 -'+Math.round(S.slowAmount*100)+'%',tcol:'#a8ddff'});}}R.impact={kind:'dashi',x:b.x,y:b.y,t:.4,ang:a.ang,dirs:a.dirs,range:a.range};shake(4);S.dashiCD=jyV(J.dashi,'cd');S.basicCD=Math.max(S.basicCD,.6);S.anim={row:1,t:0,dur:.4,from:4};S.lag=Math.max(J.minGap,jyV(J.dashi,'lag'));}
+  if(a.kind==='dashi'){if(dist(b,p)<=a.range&&a.dirs.some(dir=>Math.abs(jyAngDelta(Math.atan2(p.y-b.y,p.x-b.x),dir))<=J.dashi.arc)){const hp=p.hp,shield=p.shield||0;hit(b,p,jyV(J.dashi,'dmg')*dmgMul);knock(p,p.x-b.x,p.y-b.y,J.dashi.push);if(p.hp>0&&(p.hp<hp||(p.shield||0)<shield)){S.slowAmount=jyV(J.dashi,'slow');S.slowUntil=S.t+J.dashi.slowDur;fx.push({x:p.x,y:p.y-45,t:.8,text:'이동속도 -'+Math.round(S.slowAmount*100)+'%',tcol:'#a8ddff'});}}raidHyePetHit(b,jyV(J.dashi,'dmg')*dmgMul,.5,q=>dist(b,q)<=a.range&&a.dirs.some(dir=>Math.abs(jyAngDelta(Math.atan2(q.y-b.y,q.x-b.x),dir))<=J.dashi.arc));R.impact={kind:'dashi',x:b.x,y:b.y,t:.4,ang:a.ang,dirs:a.dirs,range:a.range};shake(4);S.dashiCD=jyV(J.dashi,'cd');S.basicCD=Math.max(S.basicCD,.6);S.anim={row:1,t:0,dur:.4,from:4};S.lag=Math.max(J.minGap,jyV(J.dashi,'lag'));}
   if(a.kind==='beam'){S.beam={ang:a.ang,w:a.w,n:a.n,dmg:a.dmg,t:0,count:0};shake(5);}
   return;}
  if(S.anim)return;
