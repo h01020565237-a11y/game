@@ -11733,7 +11733,9 @@ function syncResults() {
     r.hidden = false;
   };
   // 싱글 미션 성공: 영입 저장 → 컷신 → 결과
-  if(singleRun?.id===GC_MISSION&&over==="미션 성공"&&!singleRun.replayRecruit){
+  if(singleRun?.id===DG_MISSION&&over==="미션 성공"&&singleRun.qaOnly){
+    const R=singleRun;r.hidden=true;playCutscene(R.id,()=>{if(singleRun===R&&over==="미션 성공")show();}); // QA: 컷신은 재생하되 실제 영입·열람 기록 미저장
+  } else if(singleRun?.id===GC_MISSION&&over==="미션 성공"&&!singleRun.replayRecruit){
     const R=singleRun;r.hidden=true;playCutscene(R.id,()=>{if(singleRun===R&&over==="미션 성공")showRecruitResult();});
   } else if (singleRun?.m && over === "미션 성공" && !singleRun.qaOnly && !singleRun.replayRecruit) setTimeout(() => over === "미션 성공" && onMissionClear(show), 900);
   else if(over==="히든 성공" && singleRun?.secretNew){const R=singleRun;setTimeout(()=>{if(singleRun===R && over==="히든 성공")showSecretRecruit(show);},1400);}
