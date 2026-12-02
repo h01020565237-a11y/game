@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261202-hyeongon-raid-v1">
+  <meta name="juyeop-live-version" content="20261202-jichan-angle-v1">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261202-hyeongon-raid-v1";
+const VERSION="20261202-jichan-angle-v1";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -14729,7 +14729,7 @@ function raidTick(dt){const R=singleRun,b=R.boss;if(R.finished)return;clearBossC
  R.gasTick=Math.max(0,(R.gasTick||0)-dt);let poisoned=false;for(const a of R.gas){a.t-=dt;const nx=a.x+a.vx*dt,ny=a.y+a.vy*dt;if(nx<45||nx>W-45||blocked(nx,a.y,25))a.vx*=-1;else a.x=nx;if(ny<45||ny>H-45||blocked(a.x,ny,25))a.vy*=-1;else a.y=ny;if(a.t>0&&dist(a,p)<a.r*.8)poisoned=true;}if(poisoned&&R.gasTick<=0){R.gasTick=.5;hit(b,p,75,{dot:true,raidPoison:true});}R.gas=R.gas.filter(x=>x.t>0);if(b.hp>0&&p.hp>0)raidHyePetGas(b,R);
  if(b.hp<=0||p.hp<=0||R.timer<=0)return;
  if(b.raidRest>0){b.raidRest=Math.max(0,b.raidRest-dt);return;}
- if(b.raidTele){const a=b.raidTele;a.t-=dt;if(a.kind==='change'&&!a.changed&&a.t<=.8){a.changed=true;a.ang+=Math.PI/2;raidSay('아니 생각이 바뀌었어!');}if(a.t>0)return;b.raidTele=null;const d=dist(b,p),ang=Math.atan2(p.y-b.y,p.x-b.x),delta=Math.atan2(Math.sin(ang-a.ang),Math.cos(ang-a.ang));const mult=1+(raidPhase(b)-1)*.12;
+ if(b.raidTele){const a=b.raidTele;a.t-=dt;if(a.kind==='change'&&!a.changed&&a.t<=.8){a.changed=true;a.ang+=Math.floor(Math.random()*8)*Math.PI/4;raidSay('아니 생각이 바뀌었어!');}if(a.t>0)return;b.raidTele=null;const d=dist(b,p),ang=Math.atan2(p.y-b.y,p.x-b.x),delta=Math.atan2(Math.sin(ang-a.ang),Math.cos(ang-a.ang));const mult=1+(raidPhase(b)-1)*.12;
  if(a.kind==='gas'){for(let i=0;i<3;i++){let v=i*2.094+a.ang;R.gas.push({x:clamp(b.x+Math.cos(v)*98,55,W-55),y:clamp(b.y+Math.sin(v)*98,55,H-55),r:75,t:8,vx:Math.cos(v)*52.5,vy:Math.sin(v)*52.5});}}
  if(a.kind==='slam'){if(d<185)hit(b,p,580*mult);raidHyePetHit(b,580*mult,.5,q=>dist(b,q)<185);}
  if(a.kind==='change'){if(d<340&&Math.abs(delta)<.65)hit(b,p,500*mult);raidHyePetHit(b,500*mult,.5,q=>dist(b,q)<340&&Math.abs(Math.atan2(Math.sin(Math.atan2(q.y-b.y,q.x-b.x)-a.ang),Math.cos(Math.atan2(q.y-b.y,q.x-b.x)-a.ang)))<.65);}
