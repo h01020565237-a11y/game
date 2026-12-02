@@ -15190,12 +15190,12 @@ function dgBossInit(a,st){const R=singleRun,B=st.dgTrial?DG_BOSS.trial:DG_BOSS.f
  // 1단계: 체육관 위쪽 문으로 걸어 들어옴 (플레이어는 아래 가운데) / 3단계: 무도관 가운데 원에서 대기 (플레이어는 아래 문으로 진입)
  if(st.dgTrial){a.dgTrialBoss=true;const [dx,dy]=DG_GYM.dgDoor;a.x=dx;a.y=dy;a.dir=4;a.dgIntro={tx:dx,ty:DG_GYM.playerSpawn[1]-430,t:0};R.banner='1단계 · 대련 — 대건 등장!';R.bannerT=2.4;}
  else{const [cx,cy]=DG_DOJO.bossSpawn,q=freeSpot(cx,cy,17)||{x:cx,y:cy};a.x=q.x;a.y=q.y;a.dir=4;a.dgWait=true;R.banner='3단계 · 최종 보스 — 가운데 원의 대건에게 다가가세요';R.bannerT=3;}}
-function dgStartFlee(a){a.dgFlee={t:0};a.dgCast=null;a.tele=null;a.dgRage=0;a.dgPoseT=0;dgSay(a,'어… 어… 합격!');dgStorySpeak('어… 어… 합격!');sfx('victory');}
+function dgStartFlee(a){a.dgFlee={t:0};a.dgCast=null;a.tele=null;a.dgRage=0;a.dgPoseT=0;dgSay(a,'어… 어… 합격!');sfx('victory');}
 function dgBossAI(a,dt){const R=singleRun,B=a.dgB||DG_BOSS.final;
  const face=(x,y)=>{a.dir=(Math.round(Math.atan2(x-a.x,a.y-y)/(Math.PI/4))+8)%8;};
  if(a.dgPoseT>0)a.dgPoseT-=dt;
- if(a.dgIntro){const I=a.dgIntro;I.t+=dt;const moved=steer(a,I.tx,I.ty,dt*.75);if(Math.hypot(a.x-I.tx,a.y-I.ty)<16||(!moved&&I.t>.6)||I.t>6){a.dgIntro=null;a.moving=false;face(p.x,p.y);a.dgTalk=4;R.banner='대건: 내가 특공무술 배웠거든? 나한테 한번 공격해 봐.';R.bannerT=4;dgStorySpeak('내가 특공무술 배웠거든? 나한테 한번 공격해 봐.');}return;}
- if(a.dgWait){a.moving=false;face(p.x,p.y);if(p.hp>0&&dist(a,p)<230){a.dgWait=false;a.dgTalk=3.4;a.dgPose={row:1,col:2};a.dgPoseT=3.4;R.banner='대건: 주여! 오늘도 한 명 올라갑니다…';R.bannerT=3.4;dgStorySpeak('주여! 오늘도 한 명 올라갑니다…');}return;}
+ if(a.dgIntro){const I=a.dgIntro;I.t+=dt;const moved=steer(a,I.tx,I.ty,dt*.75);if(Math.hypot(a.x-I.tx,a.y-I.ty)<16||(!moved&&I.t>.6)||I.t>6){a.dgIntro=null;a.moving=false;face(p.x,p.y);a.dgTalk=4;R.banner='대건: 내가 특공무술 배웠거든? 나한테 한번 공격해 봐.';R.bannerT=4;}return;}
+ if(a.dgWait){a.moving=false;face(p.x,p.y);if(p.hp>0&&dist(a,p)<230){a.dgWait=false;a.dgTalk=3.4;a.dgPose={row:1,col:2};a.dgPoseT=3.4;R.banner='대건: 주여! 오늘도 한 명 올라갑니다…';R.bannerT=3.4;}return;}
  if(a.dgTalk>0){a.dgTalk-=dt;a.moving=false;if(a.dgTalk<=0){a.dgTalk=0;R.banner=a.dgTrialBoss?'대련 시작!':'최종 보스 · 대건 — 특공무술의 달인';R.bannerT=1.6;}return;}
  if(a.dgFlee){const F=a.dgFlee,[dx,dy]=DG_GYM.dgDoor;F.t+=dt;steer(a,dx,dy,dt*2.4);if(F.t>3.5||Math.hypot(a.x-dx,a.y-dy)<24){a.dgGone=true;a.moving=false;a.hp=0;}return;} // 들어온 위쪽 문으로 도주
  if(a.dgJump){const J=a.dgJump;J.t+=dt;const u=Math.min(1,J.t/B.rSpin);a.x=J.sx+(J.tx-J.sx)*u;a.y=J.sy+(J.ty-J.sy)*u;a.dgZ=Math.sin(Math.PI*u)*110;a.moving=false;
@@ -15222,7 +15222,7 @@ const dgOldBossAI=endlessBossAI;endlessBossAI=function(a,dt){if(a.bossId===DG_ID
 const dgOldStartFight=startEndlessFight;startEndlessFight=function(){dgOldStartFight();const R=singleRun;if(R?.id!==DG_MISSION)return;const st=R.spec?.stage;if(!st)return;
  if(st.boss&&R.boss)dgBossInit(R.boss,st);
  if(st.dgFinal){p.hp=p.max;p.shield=0;} // 최종전은 체력 가득 (난이도 기준 고정)
- if(st.dgMaze){R.dgExit=false;p.dgLives=DG_CHASE.lives;p.dgIFrame=0;DG_MAZE.dgPatrols.forEach((path,i)=>dgSpawnChaser(path,i));R.banner='대건(화면 밖): 이… 이번엔 생존력 시험!';R.bannerT=3;dgStorySpeak('이… 이번엔 생존력 시험!');}};
+ if(st.dgMaze){R.dgExit=false;p.dgLives=DG_CHASE.lives;p.dgIFrame=0;DG_MAZE.dgPatrols.forEach((path,i)=>dgSpawnChaser(path,i));R.banner='대건(화면 밖): 이… 이번엔 생존력 시험!';R.bannerT=3;}};
 // Maze-only patrol navigation: connected sectors, clearance buffer and bush exclusion.
 let dgZones=null;const dgSightRects=[...DG_MAZE.walls,...DG_MAZE.bushes];
 function dgBuildZones(M,C){
@@ -15320,7 +15320,7 @@ function dgIsMission(){return singleRun?.id===DG_MISSION;}
 function dgPlayCutscene(done){
  el('dgCutscene')?.remove();
  const box=document.createElement('div');box.id='dgCutscene';box.style.cssText='position:fixed;inset:0;z-index:10050;background:#05060a;';
- const fr=document.createElement('iframe');fr.src='assets/cutscenes/daegeon/v7.html?v=20261202-five-voices-auto';fr.title='대건 영입 컷신';fr.setAttribute('allow','autoplay');fr.style.cssText='border:0;width:100%;height:100%;display:block;background:#05060a';
+ const fr=document.createElement('iframe');fr.src='assets/cutscenes/daegeon/v7.html?v=20261202-cutscene-only';fr.title='대건 영입 컷신';fr.setAttribute('allow','autoplay');fr.style.cssText='border:0;width:100%;height:100%;display:block;background:#05060a';
  const x=document.createElement('button');x.type='button';x.className='btn btn-ghost';x.textContent='닫기';x.style.cssText='position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:2;padding:6px 12px;font-size:13px';
  box.append(fr,x);document.body.append(box);document.body.classList.add('csOpen');audio.holdBgm=true;stopBgm();if(audio.ctx?.state==='suspended')audio.ctx.resume().catch(()=>{});try{window.speechSynthesis?.getVoices();if(window.speechSynthesis?.paused)window.speechSynthesis.resume();}catch(e){}
  let closed=false;
