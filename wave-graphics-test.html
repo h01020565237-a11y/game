@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>주엽공고 · 그래픽 리모델링 R1</title>
+  <title>주엽공고 · 그래픽 리모델링 R2</title>
   <meta name="juyeop-live-version" content="20261202-jichan-angle-v1">
   <script>
 const waveQaData = new Map();
@@ -14,7 +14,7 @@ const waveQaStorage = window.waveQaStorage = {
 };
 window.addEventListener("DOMContentLoaded",()=>{
   const label=document.createElement("span");
-  label.textContent="그래픽 리모델링 테스트 · R1";
+  label.textContent="그래픽 리모델링 테스트 · R2";
   label.style.cssText="position:absolute;bottom:8px;left:12px;z-index:4;color:#fff;font:13px system-ui;text-shadow:0 1px 4px #000;pointer-events:none";
   document.getElementById("title")?.append(label);
 });
@@ -4309,6 +4309,7 @@ function activeSkillMotion(a,k) {
   return {m,S,im};
 }
 function drawSkillMotion(a, pose) {
+  if(drawWaveQaActor(a,pose.m.character,pose.m.dir??faceDir(a),pose))return;
   const {m,S,im}=pose, f=m.frame??Math.max(0,Math.min(S.frames-1,Math.floor((elapsed-m.at)/S.dur*S.frames)));
   // 128px cell contains the existing 96px character centered at original scale.
   const scale=68/96, size=S.cell*scale, pad=(S.cell-96)*scale/2;
@@ -4384,6 +4385,7 @@ function drawDeath(a, k) {
 
 // 몸: 공격 모션 시트가 있으면 공격 중 그 시트, 아니면 이동 시트를 바라보는 방향으로 (이동 그림은 왜곡하지 않음)
 function drawBody(a, k) {
+  if(drawWaveQaActor(a,k,faceDir(a)))return;
   const sheet = attackSheets[k];
   if (a.swing && sheet && sheet.naturalWidth) {
     const n = ATTACK_SPRITES[k].frames || 6, f = Math.min(n - 1, Math.floor(a.swing.t / a.swing.dur * n));
@@ -9709,15 +9711,7 @@ function renderActor(a, k) {
     g.drawImage(bearSprintImg, Math.floor(a.frame || 0) % 8 * 96, (a.dir || 0) * 96, 96, 96, a.x - 34, a.y - 56, 68, 68);
     return true;
   }
-  const waveTestArt = a === p && singleRun?.endless && !singleRun.story && !singleRun.raid && waveQaPlayerArt[k];
-  if (waveTestArt?.naturalWidth === 768) {
-    const frame = a.moving ? Math.floor(a.frame || 0) % 8 : 0;
-    const size = 68 * 1.5;
-    const footY = a.y - 56 + 68 * 90 / 96;
-    g.drawImage(waveTestArt, frame * 96, (a.dir || 0) * 96, 96, 96,
-      a.x - size / 2, footY - size * 456 / 512, size, size);
-    return true;
-  }
+  if (drawWaveQaActor(a,k,a.dir||0))return true;
   let im = k === "bear" && !CHARACTER_ART.bearSheet ? null : a === p ? playerSheet(k) : sheets[k]; // 플레이어 본인만 스킨 이동 시트
   if(k==="fallen_support" && im?.naturalWidth){drawFallenFrame(a,68);return true;}
   // 스킨 대기 모션: 멈춰 있으면 대기 시트를 반복 재생 (그림 전용, 판정·이동과 무관)
@@ -9738,6 +9732,31 @@ function renderActor(a, k) {
     return true;
   }
   return false;
+}
+function waveQaArtFor(a,k) {
+  if(a!==p || !singleRun?.endless || singleRun.story || singleRun.raid)return null;
+  const im=waveQaPlayerArt[k];
+  return im?.naturalWidth===768 ? im : null;
+}
+function drawWaveQaActor(a,k,dir,pose=null) {
+  const im=waveQaArtFor(a,k);
+  if(!im)return false;
+  const frame=a.moving ? Math.floor(a.frame||0)%8 : 0;
+  const size=68*1.5;
+  const footY=a.y-56+68*90/96;
+  const footOffset=size*456/512;
+  if(pose){
+    const phase=Math.max(0,Math.min(1,(elapsed-pose.m.at)/pose.S.dur));
+    const emphasis=Math.sin(Math.PI*phase);
+    const facingX=Math.sin(dir*Math.PI/4);
+    g.save();g.translate(a.x,footY);g.rotate(facingX*emphasis*.09);
+    g.scale(1+emphasis*.035,1-emphasis*.055);
+    g.drawImage(im,frame*96,dir*96,96,96,-size/2,-footOffset,size,size);
+    g.restore();
+  }else{
+    g.drawImage(im,frame*96,dir*96,96,96,a.x-size/2,footY-footOffset,size,size);
+  }
+  return true;
 }
 function bar(x, y, hp, max) {
   g.fillStyle = "#26332b";
