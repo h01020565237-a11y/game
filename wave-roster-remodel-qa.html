@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>주엽공고 웨이브 테스트</title></head>
+<body style="background:#121c2b;color:white;font:16px system-ui;padding:24px">
+<p id="status" role="status">웨이브 테스트를 불러오는 중…</p>
+<button id="retry" hidden type="button">다시 불러오기</button>
+<script>
+const edits=[[4226,4227,"  if (a.swing && sheet && sheet.naturalWidth && ATTACK_SPRITES[k].weaponInHand && !waveQaArtFor(a,k)) return;\n"],[4230,4230,"  if(a===p && qaWave()){\n    const footY=a.y+WAVE_PLAYER_FOOT_Y;\n    H.x=a.x+(H.x-a.x)*WAVE_PLAYER_SCALE;\n    H.y=footY+(H.y-footY)*WAVE_PLAYER_SCALE;\n  }\n"],[4312,4312,"  drawAtWavePlayerScale(a, () => drawOriginalSkillMotion(a,pose));\n}\nfunction drawOriginalSkillMotion(a, pose) {\n"],[4332,4333,"  if(a===p&&k===\"runner\"&&drawAtWavePlayerScale(a,()=>drawBoastCastBody(a)))return;\n"],[4347,4348,"  drawAtWavePlayerScale(a, () => drawBody(a,k), !waveQaArtFor(a,k));\n"],[4353,4354,"    drawAtWavePlayerScale(a, () => drawBody(a,k), !waveQaArtFor(a,k));\n"],[4368,4368,"  drawAtWavePlayerScale(a, () => drawOriginalDeath(a,k), !waveQaArtFor(a,k));\n}\nfunction drawOriginalDeath(a, k) {\n"],[4388,4388,"  drawOriginalBody(a,k);\n}\nfunction drawOriginalBody(a, k) {\n"],[9735,9735,"const WAVE_PLAYER_SCALE=1.5;\nconst WAVE_PLAYER_FOOT_Y=-56+68*90/96;\nfunction drawAtWavePlayerScale(a,draw,enabled=true) {\n  if(!enabled || a!==p || !qaWave())return draw();\n  const footY=a.y+WAVE_PLAYER_FOOT_Y;\n  g.save();\n  try {\n    g.translate(a.x,footY);\n    g.scale(WAVE_PLAYER_SCALE,WAVE_PLAYER_SCALE);\n    g.translate(-a.x,-footY);\n    return draw();\n  } finally {\n    g.restore();\n  }\n}\n"],[9737,9737,"  const skin=skinDef(k,skinIdOf(k));\n  if(skin && !skin.default)return null;\n"],[9744,9746,"  const size=68*WAVE_PLAYER_SCALE;\n  const footY=a.y+WAVE_PLAYER_FOOT_Y;\n"],[10075,10075,"    const hudY = a===p && qaWave() ? a.y-83 : a.y-54;\n"],[10077,10078,"      g.fillRect(a.x - 23, hudY - 9, 46 * a.energy / 100, 5);\n"],[10084,10085,""],[16585,16585,"\n\u003cscript>\nsetQaUnlock(true);\ncloseTitle();\nchooseMode(\"wave\");\n\u003c/script>\n"]];
+const source="https://raw.githubusercontent.com/h01020565237-a11y/game/9fdbdfad76d2d746b921a9fbaed6c9dfaa5a0ffe/wave-graphics-test.html";
+async function openTest(){
+  const status=document.querySelector("#status");
+  const retry=document.querySelector("#retry");
+  retry.hidden=true;
+  status.textContent="웨이브 테스트를 불러오는 중…";
+  try {
+    const response=await fetch(source);
+    if(!response.ok)throw Error(response.status);
+    const lines=(await response.text()).match(/[^\n]*\n|[^\n]+$/g);
+    for(const [start,end,replacement] of edits.slice().reverse()){
+      lines.splice(start,end-start,replacement);
+    }
+    document.open();
+    document.write(lines.join(""));
+    document.close();
+  } catch(error) {
+    status.textContent="테스트를 불러오지 못했어요.";
+    retry.hidden=false;
+  }
+}
+document.querySelector("#retry").onclick=openTest;
+openTest();
+</script></body></html>
