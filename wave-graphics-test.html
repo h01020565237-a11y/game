@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>주엽공고 · 웨이브 그래픽 테스트</title>
+  <title>주엽공고 · 그래픽 리모델링 R1</title>
   <meta name="juyeop-live-version" content="20261202-jichan-angle-v1">
   <script>
 const waveQaData = new Map();
@@ -14,7 +14,7 @@ const waveQaStorage = window.waveQaStorage = {
 };
 window.addEventListener("DOMContentLoaded",()=>{
   const label=document.createElement("span");
-  label.textContent="웨이브 그래픽 테스트 · 150%";
+  label.textContent="그래픽 리모델링 테스트 · R1";
   label.style.cssText="position:absolute;bottom:8px;left:12px;z-index:4;color:#fff;font:13px system-ui;text-shadow:0 1px 4px #000;pointer-events:none";
   document.getElementById("title")?.append(label);
 });
@@ -8726,8 +8726,24 @@ function drawInkMissStatus(a){
  g.strokeStyle="#f2ddff";g.lineWidth=1.5;g.beginPath();g.arc(0,0,r*.47,0,Math.PI*2);g.moveTo(-r*.7,0);g.lineTo(r*.7,0);g.moveTo(0,-r*.7);g.lineTo(0,r*.7);g.stroke();g.strokeStyle="#ff9bd9";g.lineWidth=2.4;g.beginPath();g.moveTo(-r*.62,r*.62);g.lineTo(r*.62,-r*.62);g.stroke();
  g.strokeStyle="#eec3ff";g.lineWidth=2;g.beginPath();g.arc(0,0,r+2,-Math.PI/2,-Math.PI/2+2*Math.PI*Math.min(1,a.miss/(a.inkMissDuration||SKILL_DATA.octo.q.missDur)));g.stroke();g.restore();
 }
+function drawRemodelWaveWarning(a) {
+  if (!a.qaAttack || a.hp<=0 || a.stealth>0) return;
+  const q=a.qaAttack,T=ENEMY_TYPES[a.mob];
+  if(!T)return;
+  const progress=Math.max(0,Math.min(1,1-q.t/q.dur));
+  g.save();g.fillStyle=`rgba(255,89,56,${.15+progress*.12})`;
+  g.strokeStyle="#63223dc4";g.lineWidth=5;g.lineJoin="round";g.lineCap="round";g.beginPath();
+  if(a.mob==="thrower" || T.attack==="flame")g.arc(q.tx,q.ty,T.lob?.radius||55,0,Math.PI*2);
+  else if(a.mob==="tank")g.arc(a.x,a.y,65,0,Math.PI*2);
+  else if(q.ranged){g.moveTo(a.x,a.y);g.lineTo(a.x+Math.cos(q.ang)*q.range,a.y+Math.sin(q.ang)*q.range);}
+  else{g.moveTo(a.x,a.y);g.arc(a.x,a.y,q.range,q.ang-Math.PI/3,q.ang+Math.PI/3);g.closePath();}
+  g.fill();g.stroke();g.lineWidth=2.5;g.strokeStyle="#ffb675";g.stroke();g.restore();
+}
 function drawMob(a) {
-  if(qaWave()&&a.qaAttack&&a.hp>0&&!(a.stealth>0)){const q=a.qaAttack,T=ENEMY_TYPES[a.mob];g.save();g.strokeStyle="#ffca64";g.fillStyle="rgba(255,166,60,.20)";g.lineWidth=2;g.beginPath();if(a.mob==="thrower"||T.attack==="flame")g.arc(q.tx,q.ty,T.lob?.radius||55,0,Math.PI*2);else if(a.mob==="tank")g.arc(a.x,a.y,65,0,Math.PI*2);else if(q.ranged){g.moveTo(a.x,a.y);g.lineTo(a.x+Math.cos(q.ang)*q.range,a.y+Math.sin(q.ang)*q.range);}else{g.moveTo(a.x,a.y);g.arc(a.x,a.y,q.range,q.ang-Math.PI/3,q.ang+Math.PI/3);g.closePath();}g.fill();g.stroke();g.fillStyle="#ffca64";g.fillRect(a.x-13,a.y-48,26*(1-q.t/q.dur),3);g.restore();}
+  if (qaWave()&&a.qaAttack&&a.hp>0&&!(a.stealth>0)) {
+    const q=a.qaAttack;g.save();g.fillStyle="#ffc07e";
+    g.fillRect(a.x-13,a.y-48,26*Math.max(0,Math.min(1,1-q.t/q.dur)),3);g.restore();
+  }
 
   if(singleRun?.ygRage&&a.hp>0){g.save();g.strokeStyle=["","#ffad55","#ff594c","#d92148"][singleRun.ygRage];g.lineWidth=2;g.beginPath();g.ellipse(a.x,a.y,22+bodyR(a),12,0,0,Math.PI*2);g.stroke();g.restore();}
   if(a.raidBoss){raidDrawBoss(a);return;}
@@ -8751,6 +8767,7 @@ function drawMob(a) {
     g.shadowColor = "#b35cff";
     g.shadowBlur = 16;
   }
+  else if(qaWave()&&a.hp>0){g.shadowColor="#b86effa0";g.shadowBlur=5;}
   if(a.bossId==="fallen_support")g.filter="none";
   g.drawImage(sh, fx0, fy0, 96, 96, x, y, w, w);
   g.filter="none";g.shadowBlur = 0;
@@ -9776,6 +9793,68 @@ function drawChest(im, x, y, alpha = 1) {
   g.drawImage(im, x - 38.4, y - 45.2, 76.8, 72);
   if (alpha < 1) g.restore();
 }
+let remodelSchoolyard;
+function drawRemodelSchoolyard() {
+  if (!remodelSchoolyard) {
+    const canvas=document.createElement("canvas");
+    canvas.width=1600;canvas.height=1000;
+    const c=canvas.getContext("2d");
+    const surface=c.createLinearGradient(0,0,1600,1000);
+    surface.addColorStop(0,"#d9ad78");surface.addColorStop(1,"#c49a68");
+    c.fillStyle=surface;c.fillRect(0,0,1600,1000);
+    c.fillStyle="#405737";
+    c.fillRect(0,0,1600,72);c.fillRect(0,928,1600,72);
+    c.fillRect(0,0,72,1000);c.fillRect(1528,0,72,1000);
+    c.strokeStyle="#a05e47";c.lineWidth=110;
+    c.beginPath();c.roundRect(129,128,1342,744,125);c.stroke();
+    c.strokeStyle="#f1cba3a8";c.lineWidth=1.5;
+    for(const margin of [80,104,129,154,178]){
+      c.beginPath();c.roundRect(margin,margin,1600-2*margin,1000-2*margin,margin-4);c.stroke();
+    }
+    let seed=43109;
+    const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+    for(let i=0;i<21000;i++){
+      const x=72+rand()*1456,y=72+rand()*856,r=.5+rand()*1.8;
+      c.fillStyle=i%3?"#573d2710":"#fff0cf20";
+      c.fillRect(x,y,r,r*.65);
+    }
+    c.strokeStyle="#ffe5b9ae";c.lineWidth=3;
+    c.strokeRect(224,222,1152,556);
+    c.beginPath();c.moveTo(800,222);c.lineTo(800,778);c.stroke();
+    c.beginPath();c.arc(800,500,82,0,Math.PI*2);c.stroke();
+    c.strokeRect(224,364,120,272);c.strokeRect(1256,364,120,272);
+    for (const [x,y,w,h] of WAVE_MAPS.schoolyard.walls.slice(4)) {
+      c.fillStyle="#62412738";c.fillRect(x+8,y+7,w+4,h+4);
+      c.fillStyle="#784631";c.fillRect(x,y,w,h);
+      c.fillStyle="#a46649";c.fillRect(x+2,y+h-15,w-4,13);
+      c.fillStyle="#cab497";c.fillRect(x+2,y+2,w-4,h-17);
+      c.fillStyle="#e3cfad";c.fillRect(x+3,y+3,w-6,3);
+      c.strokeStyle="#a59176";c.lineWidth=1;
+      c.beginPath();c.moveTo(x+3,y+(h-15)/2);c.lineTo(x+w-3,y+(h-15)/2);c.stroke();
+      for(let t=24;t<w-5;t+=28){
+        c.beginPath();c.moveTo(x+t,y+4);c.lineTo(x+t,y+(h-15)/2);c.stroke();
+        if(t+11<w-4){c.beginPath();c.moveTo(x+t+11,y+(h-15)/2);c.lineTo(x+t+11,y+h-15);c.stroke();}
+      }
+    }
+    for(let x=32;x<1600;x+=53)for(const y of [30,970])drawBush(x,y);
+    for(let y=79;y<950;y+=54)for(const x of [30,1570])drawBush(x,y);
+    function drawBush(x,y){
+      c.fillStyle="#263e31";c.beginPath();c.ellipse(x+3,y+3,22,19,0,0,Math.PI*2);c.fill();
+      const shade=c.createRadialGradient(x-6,y-7,3,x,y,22);
+      shade.addColorStop(0,"#8eae57");shade.addColorStop(1,"#4e703f");
+      c.fillStyle=shade;c.beginPath();c.arc(x,y,20,0,Math.PI*2);c.fill();
+    }
+    c.strokeStyle="#2c3937";c.lineWidth=5;c.strokeRect(70,70,1460,860);
+    c.strokeStyle="#67766b";c.lineWidth=1;c.strokeRect(68,68,1464,864);
+    remodelSchoolyard=canvas;
+  }
+  g.drawImage(remodelSchoolyard,camX,camY,VW,VH,camX,camY,VW,VH);
+}
+const remodelWaveWash={
+  gym:"#e4ad6415",rooftop:"#efad7912",nightstreet:"#8588e516",
+  temple:"#d8c68913",hyeongon_stadium:"#88c4e012",
+};
+
 function coneDraw(x, y, ang, r, half, alpha = 0.22) {
   g.save();
   g.fillStyle = `rgba(255,240,170,${alpha})`;
@@ -9800,10 +9879,14 @@ function draw() {
   g.fillStyle = "#789b65";
   g.fillRect(camX, camY, VW, VH);
   const mapImg = activeMap===GC_SCHOOL?null:mapImage();
-  if(activeMap===GC_SCHOOL){const bg=gcSchoolStatic();g.drawImage(bg,0,0);}
+  if(activeMap===WAVE_MAPS.schoolyard)drawRemodelSchoolyard();
+  else if(activeMap===GC_SCHOOL){const bg=gcSchoolStatic();g.drawImage(bg,0,0);}
   else if (mapImg.naturalWidth) {
     const sx = mapImg.naturalWidth / W, sy = mapImg.naturalHeight / H;
     g.drawImage(mapImg, camX * sx, camY * sy, VW * sx, VH * sy, camX, camY, VW, VH);
+    if (remodelWaveWash[activeMap.id]) {
+      g.fillStyle=remodelWaveWash[activeMap.id];g.fillRect(camX,camY,VW,VH);
+    }
   } else if (activeMap === MAP_JUNGLE) scenery();
   else { // 웨이브 맵 그림을 아직 못 불러옴: 벽만 단순하게 (충돌과 같은 위치)
     g.fillStyle = "#5b6470";
@@ -9943,6 +10026,7 @@ function draw() {
   const vis = visionOn(); // 시야(싱글·웨이브): 위험 표시는 어둠 위에 다시 그림 (시야 밖에서 오는 공격도 보이게)
   if (!vis) drawDangerLayer(false);
   if (singleRun?.ward) drawStoryWard();
+  if (qaWave()) for(const enemy of bots) if(enemy.mob&&mobShown(enemy))drawRemodelWaveWarning(enemy);
   if (singleRun) for (const a of bots) if (a.mob && a.hp <= 0 && mobShown(a)) drawMob(a); // 쓰러지는 중
   for (let a of [p, ...bots].filter((a2) => a2.hp > 0 && (a2 === p || (a2.mob ? mobShown(a2) : visible(p, a2)))).sort((a2, b) => qaWave()&&(a2===p||b===p)?(a2===p?1:-1):a2.y - b.y)) {
     if (a.mob) {
@@ -9979,9 +10063,10 @@ function draw() {
       g.font = "22px sans-serif";
       g.fillText("🍯", a.x + 24, a.y - 20);
     }
-    bar(a.x, a.y - 54, a.hp, a.max);
+    const hudY = a===p && qaWave() && waveQaPlayerArt[character]?.naturalWidth===768 ? a.y-83 : a.y-54;
+    bar(a.x, hudY, a.hp, a.max);
     if(a!==p)drawInkMissStatus(a);
-    if (a === p) ammoBar(a.x, a.y - 47, a);
+    if (a === p) ammoBar(a.x, hudY + 7, a);
     g.fillStyle = "white";
     g.font = "12px sans-serif";
     g.textAlign = "center";
@@ -14108,7 +14193,7 @@ function drawVisionDark() {
   const m = visionMaskG;
   m.globalCompositeOperation = "source-over";
   m.clearRect(0, 0, w, h);
-  m.fillStyle = `rgba(${VISION.tint}, ${VISION.dark})`;
+  m.fillStyle = `rgba(${VISION.tint}, ${qaWave() ? .37 : VISION.dark})`;
   m.fillRect(0, 0, w, h);
   m.globalCompositeOperation = "destination-out";
   for (const s of visionSources()) {
@@ -14162,7 +14247,7 @@ function closeTitle() {
   sfx("ui_click");
   if (typeof openModePanel === "function") openModePanel(); // 타이틀 → 플레이 모드 선택
 }
-el("titleStart").onclick = () => { closeTitle(); chooseMode("wave"); };
+el("titleStart").onclick = () => closeTitle();
 // 설정: 기존 사운드 설정(setAudio)을 그대로 사용
 el("titleSettings").onclick = () => {
   const panel = el("titleSettingsPanel");
@@ -16451,3 +16536,31 @@ el('theaterOpen').onclick=()=>{render();root.hidden=false;sfx('ui_click');};el('
 const baseJy=jyPlayClaimedRecruit;jyPlayClaimedRecruit=function(){if(singleSave.seen[JY_RECRUIT_ID])return;return baseJy();};
 })();
 </script>
+<style id="wave-remodel-r1">
+/* Shared test-build interface */
+#arena{--remodel-ink:#0b1527;--remodel-panel:#111e35;--remodel-border:#486d9c;--remodel-gold:#ffce73}
+#arena :is(.mode-new,.lobby-info,.res-card,.pause-view,.rank-card,.sg-panel){
+  border-color:var(--remodel-border);
+}
+#arena :is(.mode-new,.res-card,.rank-card,.sg-panel){
+  background-color:var(--remodel-panel);
+  box-shadow:0 10px 32px #050b18a0;
+}
+#arena :is(#modeHead,.res-title,.rank-title){color:#f4f7ff;text-shadow:0 2px 5px #071020}
+#arena :is(#modeGo,#lobbyPlay,#prepGo,.res-btns .btn-primary){
+  border-color:#a48a57;color:#fff4db;box-shadow:0 2px 0 #061121, inset 0 1px 0 #f7e0a94a;
+}
+#arena #topHud .pill{
+  background:#101d34eb;border-color:#5578ac;color:#f5f8ff;text-shadow:0 1px 3px #020617;
+}
+#arena #topHud .exp-bar{background:#13213c;border-color:#5684ba}
+#arena #topHud #aliveHud b{color:var(--remodel-gold)}
+#arena #touch :is(#atk,#dashBtn,#summonBtn,#bearHeal,#ultBtn,#pickBtn){
+  outline:1px solid #cce3ff80;outline-offset:1px;
+  box-shadow:0 3px 8px #090e2880,inset 0 1px 2px #d8e8ff45;
+}
+#arena #touch :is(#atk,#dashBtn,#summonBtn,#bearHeal,#ultBtn,#pickBtn):active{
+  outline-color:#ffe1a4;
+}
+
+</style>
