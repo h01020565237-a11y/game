@@ -5442,7 +5442,7 @@ function contactDamage(dt) {
   p.contactT = Math.max(0, (p.contactT || 0) - dt);
   if (p.contactT > 0 || p.hp <= 0 || p.jump || p.dash>0) return;
   for (const a of bots) {
-    if (a.hp <= 0 || !a.mob || a.spawnT > 0 || a.stun > 0 || a.boastFearT>0 || a.stealth > 0) continue;
+    if (a.hp <= 0 || !a.mob || a.spawnT > 0 || a.stun > 0 || a.boastFearT>0 || a.stealth > 0 || a.dgConc > 0 || a.dgChaser || (a.bossId === "daegeon" && typeof dgBossShielded === "function" && dgBossShielded(a))) continue; // 대건 뇌진탕·대건 보스 등장/대사 중 접촉 피해 없음
     if (dist(a, p) > (a.r || 16) + (p.r || 16) + 3) continue;
     p.contactT = qaWave()?1:C.interval;
     hit(a, p, (a.dmg || 20) * (qaWave()?.20:C.mul), { contact: true });
@@ -5505,6 +5505,8 @@ function updateEndless(dt) {
     if (bossControlImmune(a)) clearBossControl(a);
     if(a.waveDash && (a.stun>0 || a.root>0 || (a.waveDash.t>0 && !visible(a,p)))) a.waveDash=null;
     if(a.bossId===GC_ID&&a.gcImmune>0){gcBossAI(a,dt);continue;}
+    if(a.dgChaser&&typeof dgChaserAI==="function"){dgChaserAI(a,dt);continue;} // 대건 영입 시험 미로 추격자
+    if(a.dgConc>0&&typeof dgConcTick==="function"&&dgConcTick(a,dt))continue; // 대건 R 뇌진탕: 이동만 (공격·스킬 차단)
     if(qaWave()&&qaAttackTick(a,dt))continue;
     if (a.stun > 0) continue;
     if(a.boastFearT>0){boastFlee(a,dt);continue;}
@@ -6874,7 +6876,12 @@ function moveDir(aim) {
 }
 // 이동형 스킬의 목표 지점: 방향 스킬은 이동 거리만큼, 위치 스킬(점프)은 끈 거리(탭이면 최대 거리)
 function moveAim(slot, aim) {
-  const S = skillOf(slot), [x, y, n] = moveDir(aim);
+  const S0 = skillOf(slot);
+  if (S0.aim === "point" && !aim) { // 탭: 가장 가까운 적에게 (없으면 아래 기존 규칙: 조이스틱 → 바라보는 방향) — 2026-12-02 사용자 요청
+    const a = autoAimPoint(slot);
+    if (a.target) { const dx = a.x - p.x, dy = a.y - p.y, n = Math.hypot(dx, dy) || 1; return { ...clampAim(slot, a), dir: [dx / n, dy / n] }; }
+  }
+  const S = S0, [x, y, n] = moveDir(aim);
   const len = S.aim === "point" && n > 0 ? Math.min(n, S.range) : S.range || 120;
   const t = { x: p.x + x * len, y: p.y + y * len, dir: [x, y] };
   return S.aim === "point" ? { ...clampAim(slot, t), dir: [x, y] } : t;
@@ -7325,8 +7332,12 @@ function updateSkills(dt) {
         J.travelStopped=true;J.tx=p.x;J.ty=p.y;
       }
     }
-    p.jumpZ = Math.sin(Math.PI * u) * 95;
-    if (u >= 1) {
+    p.jumpZ = Math.sin(Math.PI * u) * (S.jumpH || 95);
+    if (u >= 1 && J.dg) { // 대건 R 공중 회전: 등으로 착지 (js/game/daegeon.js)
+      p.jump = null;
+      p.jumpZ = 0;
+      dgLand(J);
+    } else if (u >= 1) {
       p.jump = null;
       p.jumpZ = 0;
       // 충돌 시 마지막 유효 위치에서 점프 시간이 끝난 뒤 착지
@@ -7514,6 +7525,18 @@ const WEAPON_UNIQUE = {
     q: { eff: "화상 피해량", mode: "mul", hook: true, v: 0.20 },
     e: { eff: "자기 강화 지속시간", mode: "add", fields: ["dur"], v: 1, unit: "s" },
     r: { eff: "나베 장판 초당 피해량", mode: "mul", fields: ["dmg"], v: 0.20 },
+  },
+  daegeon: { // 대건 (2026-12-02 추가, 시험값 — 다른 캐릭터와 같은 크기로 맞춤. 사용자 확정 전)
+    passive: { eff: "연속 공격 중첩당 피해 증가", mode: "add", fields: ["per"], v: 0.01, unit: "%" },
+    q: { eff: "오줌이 마려워! 공격 피해 증가량", mode: "add", fields: ["bonus"], v: 0.10, unit: "%" },
+    e: { eff: "하나님…! 초당 회복량 (최대 체력)", mode: "add", fields: ["perSec"], v: 0.005, unit: "%" },
+    r: { eff: "공중 회전 착지 피해량", mode: "mul", fields: ["dmg"], v: 0.15 },
+  },
+  jiyoung: { // 지영 (2026-12-02 추가, 시험값 — 다른 캐릭터와 같은 크기로 맞춤. 사용자 확정 전)
+    passive: { eff: "귀찮아… 한 방 피해 배율", mode: "add", fields: ["mult"], v: 0.10, unit: "x" },
+    q: { eff: "따쉬! 피해량", mode: "mul", fields: ["dmg"], v: 0.15 },
+    e: { eff: "수면 반격 피해량", mode: "mul", fields: ["dmg"], v: 0.20 },
+    r: { eff: "으으! 빔 타격당 피해량", mode: "mul", fields: ["dmg"], v: 0.15 },
   },
 };
 
@@ -9698,8 +9721,9 @@ function coneDraw(x, y, ang, r, half, alpha = 0.22) {
 }
 function draw() {
   octoCleanup();
-  camX = clamp(p.x - VW / 2, 0, W - VW);
-  camY = clamp(singleRun?.raid && singleRun.boss ? Math.min(p.y-VH/2-65,Math.max(p.y-VH+75,singleRun.boss.y-280)) : p.y-VH/2, 0, Math.max(0,H - VH));
+  const camF = (typeof dgCamFocus === "function" && dgCamFocus()) || p; // 대건 영입 시험: 첫 만남엔 둘의 가운데
+  camX = clamp(camF.x - VW / 2, 0, W - VW);
+  camY = clamp(singleRun?.raid && singleRun.boss ? Math.min(p.y-VH/2-65,Math.max(p.y-VH+75,singleRun.boss.y-280)) : camF.y-VH/2, 0, Math.max(0,H - VH));
   g.save();
   const [shx, shy] = shakeOffset();
   g.translate(-camX + shx, -camY + shy);
@@ -9898,6 +9922,7 @@ function draw() {
   drawBoastMembers();
   ygDraw();
   if (character === "jiyoung" && typeof jyDrawPlayer === "function") jyDrawPlayer();
+  if (typeof dgDrawPlayerExtras === "function") dgDrawPlayerExtras(); // 대건 Q·E 효과·패시브 중첩, 대건 영입 시험 미로의 남은 기회
   drawBlades();
   for (const c of clones) drawClone(c);
   setText("petHUD", `선택: ${mons[deck[selected]][0]} | Q ${summonCD[deck[selected]].toFixed(1)}초 | E ${swapCD.toFixed(1)}초 | 자동 기술 ${(pet?.skillCD || 0).toFixed(1)}초 | 덱 CD ${deck.map((id, i) => `${i + 1}:${summonCD[id].toFixed(1)}`).join(" / ")} | ${pet ? "소환 유지 " + (Number.isFinite(pet.life)?pet.life.toFixed(1)+"초":"체력 유지") : "미소환"}`);
@@ -13380,7 +13405,7 @@ function updateEndlessHUD() {
   if (bh.hidden !== !boss) bh.hidden = !boss;
   if (boss) {
     el("bossFill").style.width = (100 * boss.hp / boss.max).toFixed(1) + "%";
-    setText("bossName", boss.bossId==="fallen_support"?"타락한 은숙이 · 배신의 기억":`${R.id === "jaehan" ? "" : "타락한 "}${DISPLAY_NAMES[boss.bossId]} · ${ENDLESS_BOSSES[boss.bossId].name}`);
+    setText("bossName", boss.bossId==="fallen_support"?"타락한 은숙이 · 배신의 기억":`${R.id === "jaehan" || boss.bossId === "daegeon" ? "" : "타락한 "}${DISPLAY_NAMES[boss.bossId]} · ${ENDLESS_BOSSES[boss.bossId].name}`);
   }
   // 배너·카운트다운
   const bn = el("waveBanner");
@@ -13804,7 +13829,7 @@ function peekEndlessBoss() {
   const R = singleRun;
   const eligible = !R.story && R.endless && R.fallenBossUnlocked && R.wave >= 20;
   if (!R.bossCycle.length) {
-    R.bossCycle = Object.keys(ENDLESS_BOSSES).filter(k=>k!==GC_ID&&(k!=="fallen_support" || eligible));
+    R.bossCycle = Object.keys(ENDLESS_BOSSES).filter(k=>k!==GC_ID&&k!=="daegeon"&&(k!=="fallen_support" || eligible));
     R.fallenBossInCycle = !!eligible;
     for (let i = R.bossCycle.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -14796,7 +14821,7 @@ SKILL_DATA.jiyoung={
 CHARACTER_INFO.jiyoung={name:'지영',role:'근접 브루저 · 귀차니즘',skills:[['따쉬!','전방 손날 550 · 최대 4명 · 20% 기절'],['아, 잠 좀 자자!','1초 수면 · 맞으면 반격 600 · HP 10% 회복']],ult:['으으!','X자 관통 빔 180×10'],passive:'5초 동안 공격 안 하면 다음 공격 ×1.3'};
 SKILL_ICON_SRC.jiyoung={q:'assets/icons/jiyoung-q.webp',e:'assets/icons/jiyoung-e.webp',r:'assets/icons/jiyoung-r.webp',passive:'assets/icons/jiyoung-passive.webp'};
 sheets.jiyoung=loadImage('assets/characters/jiyoung-walk.webp');
-lobbyArt.jiyoung={face:loadImage('assets/characters/jiyoung-face.webp'),full:loadImage('assets/characters/jiyoung-full.webp')};
+lobbyArt.jiyoung={face:loadImage('assets/characters/jiyoung-portrait-001.webp'),full:loadImage('assets/characters/jiyoung-portrait-002.webp')}; // 선택 화면: 다른 캐릭터와 같은 구도 (tools/lobby_portrait.py)
 LOBBY_ORDER.push('jiyoung');{const o=document.createElement('option');o.value='jiyoung';o.textContent='지영';document.querySelector('#character').append(o);}
 if(typeof CUTSCENE_VOICES!=='undefined'){CUTSCENE_VOICES.jiyoung={name:'지영',pitch:1.15,rate:1,gender:'f',prefer:[]};CUTSCENE_VOICES.tourist={name:'관광객',pitch:.95,rate:1,gender:'m',prefer:[]};}
 function jyPlayerTargets(S,ang,fn){return bots.filter(b=>b.hp>0&&canHit(p,b)&&fn(b)&&clearLine(p,b)).sort((a,b)=>dist(p,a)-dist(p,b)).slice(0,S.maxTargets);}
@@ -14818,13 +14843,299 @@ function jyDrawPlayer(){const s=p.jyBeam;if(s){const S=s.S,w=S.width,fl=.7+.3*Ma
  if(p.jySleep>0){g.save();g.fillStyle='#a9e0ff';g.font='bold 16px sans-serif';g.textAlign='center';g.fillText('Z z',p.x+20,p.y-62-Math.sin(elapsed*4)*4);g.restore();}
  const P=SKILL_DATA.jiyoung.passive,q=Math.min(1,(p.jyIdle||0)/P.full);g.save();g.strokeStyle=q>=1?'#e2a6ff':'#7b5aa088';g.lineWidth=3;g.beginPath();g.arc(p.x,p.y+6,22,-Math.PI/2,-Math.PI/2+q*Math.PI*2);g.stroke();g.restore();}
 </script>
+<script>/* js/game/daegeon.js */
+// ===== 대건 (황금 도복 · 특공무술) — 2026-12-02 인계 문서(CLAUDE_HANDOFF.md) 기준 테스트 빌드 =====
+// 플레이어: HP 3,000 · 이동 1.02 · 피해 감소 0% · 맨손 주먹 200/사거리 80/충전 0.4초 · 25% 발차기 +300(사거리 104, 최대 3명)
+//   패시브 「난 한놈만 패!」 같은 대상 연속 공격 +4%씩 최대 5중첩, 대상 변경 시 초기화, 주먹+발차기는 한 연계 1중첩, Q 와 합연산
+//   Q·E·R 은 Lv.1~5 수치표(SKILL_DATA.daegeon.lv). 게임에 스킬 강화(레벨) 시스템이 아직 없어 기본 Lv.1 — QA 모드에서만 로비에서 Lv 선택
+//   R 쿨타임: 기획 미확인 → 기존 궁극기 규칙(피해 충전, ULT_RULES) 그대로. 3단계 보스의 R 12초는 보스 전용
+//   뇌진탕(Lv.3+): 착지에 맞은 일반 적 2초 — 일반 공격·스킬 차단, 진행 중 공격 취소, 이동 가능, 중첩 불가, 보스 면역, 머리 위 별. R 넉백 없음
+// 스토리 영입 시험 (DG_MISSION): 1단계 대련(대건 HP 50% → 합격 후 도주) → 2단계 생존력 시험(미로·풀숲·추격자, 대시만 가능) → 3단계 최종 보스
+//   미확인 값(1단계 체력·공격, 2단계 맵·추격자, 선행 조건, 보스 R 피해)은 아래 "시험값" 표시 — 사용자 확정 후 교체
+// 전투 중 음성 없음(효과음만). 영입 컷신 V7(assets/cutscenes/daegeon/v7.html)은 음성·자막 그대로, 기존 영입 저장 → 컷신 → 결과 흐름에 연결
+const DG_ID='daegeon', DG_MISSION='daegeon_trial';
+DISPLAY_NAMES[DG_ID]='대건';
+CHARACTER_STATS[DG_ID]={hp:3000,speed:1.02,sight:350,defense:0,attack:1};
+const DG_BASIC=["맨손",200,.4,80]; // 주먹: 피해·충전(초)·사거리 (무한 웨이브의 공통 '고유 공격' 규칙은 그대로)
+const DG_KICK={chance:.25,dmg:300,range:104,maxTargets:3,arc:120};
+SKILL_DATA[DG_ID]={
+ q:{name:'오줌이 마려워!',cd:16,dur:5,bonus:.60,slow:.30,aim:'none',text:'{dur}초 동안 공격 피해 +{bonus%}, 이동속도 -{slow%} (패시브와 합연산)'},
+ e:{name:'하나님…!',cd:18,dur:5,reduce:.25,perSec:.03,aim:'none',text:'{dur}초 동안 받는 피해 -{reduce%}, 초당 최대 HP {perSec%} 회복'},
+ r:{name:'공중 회전!',range:280,jumpT:.6,jumpH:110,radius:140,dmg:1500,maxTargets:8,down:.5,conc:0,concDur:2,dur:1.1,aim:'point',move:true,preview:'circle',text:'지정 위치로 도약해 360° 회전 후 등으로 착지: 반경 {radius} 최대 {maxTargets}명 {dmg} 피해, 착지 후 {down}초 행동 불가. Lv.3부터 맞은 일반 적 {concDur}초 뇌진탕'},
+ passive:{name:'난 한놈만 패!',per:.04,max:5,text:'같은 대상을 연속 공격하면 피해 +{per%}씩 (최대 {max}중첩). 대상을 바꾸면 초기화, 주먹+발차기는 한 연계로 1중첩'},
+ // 강화: 단계마다 수치 하나 변경, 이전 단계 효과 유지 (인덱스 = 레벨)
+ lv:{q:[null,null,{bonus:.65},{slow:.25},{cd:15},{dur:6}],e:[null,null,{perSec:.032},{reduce:.30},{cd:17},{dur:6}],r:[null,null,{dmg:1650},{conc:2},{radius:150},{down:.25}]},
+};
+const DG_LV1={q:{...SKILL_DATA[DG_ID].q},e:{...SKILL_DATA[DG_ID].e},r:{...SKILL_DATA[DG_ID].r}};
+CHARACTER_INFO[DG_ID]={name:'대건',role:'근접 격투 · 특공무술',skills:[[SKILL_DATA[DG_ID].q.name,skillText(SKILL_DATA[DG_ID].q)+' · 16초'],[SKILL_DATA[DG_ID].e.name,skillText(SKILL_DATA[DG_ID].e)+' · 18초']],ult:[SKILL_DATA[DG_ID].r.name,skillText(SKILL_DATA[DG_ID].r)],passive:skillText(SKILL_DATA[DG_ID].passive)};
+SKILL_ICON_SRC[DG_ID]={q:'assets/icons/daegeon-q.webp',e:'assets/icons/daegeon-e.webp',r:'assets/icons/daegeon-r.webp',passive:'assets/icons/daegeon-passive.webp'};
+ULT_RULES.mult.pve[DG_ID]=1;ULT_RULES.mult.pvp[DG_ID]=1;
+SOUNDS.skill_daegeon_q=SOUNDS.skill_suit_q;SOUNDS.skill_daegeon_e=SOUNDS.heal;
+const DG_SHEET=loadImage('assets/characters/daegeon/move.webp'), DG_MOTION=loadImage('assets/characters/daegeon/motion.webp');
+sheets[DG_ID]=DG_SHEET;
+lobbyArt[DG_ID]={face:loadImage('assets/characters/daegeon/face.webp'),full:loadImage('assets/characters/daegeon/full.webp')};
+LOBBY_ORDER.push(DG_ID);{const o=document.createElement('option');o.value=DG_ID;o.textContent='대건';document.querySelector('#character').append(o);}
+// 모션 시트 128칸: 0행 Q · 1행 E · 2행 R · 3행 피격 · 4행 사망 · 5행 스토리 포즈 (tools/daegeon_import.py)
+for(const [key,row,dur,seq] of [['daegeon-q',0,.5,[0,1,2,2,3]],['daegeon-e',1,.7,[0,1,2,2,2,3]],['daegeon-hit',3,.34,[1,2,3]]]){SKILL_MOTION_DATA[key]={src:'assets/characters/daegeon/motion.webp',dur,frames:seq.length,cell:128,dgRow:row,dgSeq:seq};skillMotionSheets[key]=DG_MOTION;}
+
+// ----- 스킬 레벨 (강화 시스템 없음 → Lv.1. QA 모드에서만 로비 상세의 선택값) -----
+let DG_QA_LV=1;
+function dgLv(slot){if(ROSTER.testMode)return DG_QA_LV;const L=singleSave?.skillLv?.[DG_ID]?.[slot];return Math.max(1,Math.min(5,L|0||1));}
+function dgLeveled(slot,S){const T=SKILL_DATA[DG_ID].lv[slot];if(!T)return S;const L=dgLv(slot),out={...S};for(let i=2;i<=L;i++)for(const [f,v] of Object.entries(T[i]||{}))out[f]=(out[f]??0)+(v-(DG_LV1[slot][f]??0));if(slot==='r')out.dur=out.jumpT+out.down;return out;}
+const dgOldSkillOf=skillOf;skillOf=function(slot,ch=character){const S=dgOldSkillOf(slot,ch);return ch===DG_ID&&S&&slot!=='dash'&&slot!=='passive'?dgLeveled(slot,S):S;};
+const dgOldClampAim=clampAim;clampAim=function(slot,t){if(character===DG_ID&&slot==='r')return bearLanding(t,skillOf('r'));return dgOldClampAim(slot,t);};
+
+// ----- 행동 제한: 1단계 등장·3단계 대사 중 정지, 2단계 공격·스킬 불가, R 공중·착지 후 행동 불가 -----
+function dgMoveBlocked(){return !!(p.dgLock||(character===DG_ID&&(p.dgDown>0)));}
+function dgActBlocked(){return dgMoveBlocked()||!!(singleRun?.dgNoAtk)||!!(character===DG_ID&&p.jump?.dg);}
+const dgOldMove=move;move=function(a,dx,dy,dt,s){if(a===p){if(dgMoveBlocked()){a.moving=false;return;}if(character===DG_ID&&p.dgRage>0)dt*=1-(p.dgRageSlow||0);}return dgOldMove(a,dx,dy,dt,s);};
+const dgOldCast=castSkill;castSkill=function(slot,aim){
+ if(slot==='dash'?dgMoveBlocked():dgActBlocked()){if(singleRun?.dgNoAtk&&slot!=='dash'&&(p.dgNoAtkMsgT||0)<elapsed){p.dgNoAtkMsgT=elapsed+1.2;fx.push({x:p.x,y:p.y-70,t:.9,text:'공격·스킬 불가!',tcol:'#ffd0a0',big:true});}return false;}
+ const ok=dgOldCast(slot,aim);
+ if(ok&&character===DG_ID&&(slot==='q'||slot==='e'))p.skillMotion={character:DG_ID,key:'daegeon-'+slot,dir:faceDir(p),at:elapsed};
+ return ok;};
+const dgOldWeaponStat=qaWeaponStat;qaWeaponStat=function(a){if(a===p&&character===DG_ID&&a.w===0&&!qaWave())return DG_BASIC;return dgOldWeaponStat(a);};
+
+// ----- 기본 공격: 주먹 → 25% 발차기 (주먹이 맞았을 때) -----
+const dgOldAttack=attack;attack=function(a,x,y){
+ if(a!==p)return dgOldAttack(a,x,y);
+ if(dgActBlocked())return false;
+ if(character!==DG_ID)return dgOldAttack(a,x,y);
+ const ammo=a.ammo;p.dgSwing={counted:false,primary:null};
+ let r;try{r=dgOldAttack(a,x,y);}finally{const S=p.dgSwing;p.dgSwing=null;if(a.ammo<ammo&&a.w===0&&S?.primary&&Math.random()<DG_KICK.chance)dgKick(Math.atan2(y-a.y,x-a.x));}
+ return r;};
+function dgKick(ang){const half=DG_KICK.arc*Math.PI/360;
+ const T=bots.filter(b=>b.hp>0&&canHit(p,b)&&dist(p,b)<=DG_KICK.range+bodyR(b)&&clearLine(p,b)&&Math.abs(Math.atan2(Math.sin(Math.atan2(b.y-p.y,b.x-p.x)-ang),Math.cos(Math.atan2(b.y-p.y,b.x-p.x)-ang)))<=half).sort((u,v)=>dist(p,u)-dist(p,v)).slice(0,DG_KICK.maxTargets);
+ for(const b of T)hit(p,b,DG_KICK.dmg,{basic:true,dgKick:true,meleeWeapon:true});
+ fx.push({x:p.x,y:p.y,t:.24,cone:true,ang,r:DG_KICK.range,half});fx.push({x:p.x,y:p.y-62,t:.55,text:'발차기!',tcol:'#ffe07a',big:true});sfx('hit',p);shake(2);}
+
+// ----- 피해 배율: Q·패시브(합연산), E 피해 감소, 보스 보호(등장·대사·도주 중), 1단계 HP 50% 고정 -----
+function dgBossShielded(b){return !!(b.dgIntro||b.dgWait||b.dgTalk>0||b.dgFlee||b.dgGone);}
+const dgOldHit=hit;hit=function(a,b,d,o={}){
+ if(b&&b.dgChaser)return; // 2단계 추격자: 체력 무제한
+ if(b&&b.bossId===DG_ID&&b.mob){if(dgBossShielded(b))return;if(b.dgPray>0)d*=1-DG_BOSS.final.eReduce;}
+ if(a===p&&character===DG_ID&&b&&b.max&&b!==p){
+  if(o.basic&&!o.dgKick&&p.dgSwing&&!p.dgSwing.counted){p.dgSwing.counted=true;p.dgSwing.primary=b;if(p.dgTarget===b)p.dgStack=Math.min(SKILL_DATA[DG_ID].passive.max,(p.dgStack||0)+1);else{p.dgTarget=b;p.dgStack=0;}}
+  let mul=1;if(p.dgRage>0)mul+=p.dgRageBonus||0;if(o.basic&&b===p.dgTarget)mul+=(p.dgStack||0)*SKILL_DATA[DG_ID].passive.per;d*=mul;}
+ if(b===p&&character===DG_ID&&p.dgPray>0)d*=1-(p.dgPrayReduce||0);
+ const hp0=b?.hp,res=dgOldHit(a,b,d,o);
+ if(b&&b.dgTrialBoss&&b.hp<b.max*.5){b.hp=b.max*.5;if(!b.dgFlee)dgStartFlee(b);}
+ if(b===p&&character===DG_ID&&a!==p&&!o.dot&&p.hp>0&&p.hp<hp0&&hp0-p.hp>=40)dgHitPose();
+ return res;};
+function dgHitPose(){if(p.jump||p.dgDown>0||elapsed-(p.dgHitAt??-9)<.9)return;const m=p.skillMotion;if(m&&m.character===DG_ID&&m.key!=='daegeon-hit'&&elapsed-m.at<(SKILL_MOTION_DATA[m.key]?.dur||0))return;p.dgHitAt=elapsed;p.skillMotion={character:DG_ID,key:'daegeon-hit',dir:faceDir(p),at:elapsed};}
+
+// ----- 스킬 -----
+SKILL_IMPL[DG_ID]={
+ q(S){p.dgRage=S.dur;p.dgRageBonus=S.bonus;p.dgRageSlow=S.slow;fx.push({x:p.x,y:p.y-74,t:.9,text:S.name,tcol:'#ffe36b',big:true});return true;},
+ e(S){p.dgPray=S.dur;p.dgPrayReduce=S.reduce;p.dgPrayHeal=S.perSec;fx.push({x:p.x,y:p.y-74,t:.9,text:S.name,tcol:'#fff3c4',big:true});return true;},
+ r(S,t){if(!t||t.invalid)return false;p.dgStack=0;p.dgTarget=null;p.jump={sx:p.x,sy:p.y,tx:t.x,ty:t.y,t:0,S,dg:true,sign:t.x>=p.x?1:-1};p.skillMotion=null;return true;},
+};
+function dgLand(J){const S=J.S;
+ const T=bots.filter(b=>b.hp>0&&canHit(p,b)&&dist(p,b)<=S.radius+bodyR(b)&&clearLine(p,b)).sort((u,v)=>dist(p,u)-dist(p,v)).slice(0,S.maxTargets);
+ for(const b of T){hit(p,b,S.dmg,{ult:true,raidSource:'r'});if(S.conc>0&&b.hp>0&&!bossControlImmune(b))dgConcuss(b,S.conc);}
+ p.dgDown=S.down;fx.push({x:p.x,y:p.y,t:.45,explosion:true});fx.push({x:p.x,y:p.y,t:.45,ring:S.radius});fx.push({x:p.x,y:p.y-70,t:.9,text:'철퍼덕!',tcol:'#fff0b8',big:true});shake(9);sfx('hammer',p);}
+function dgConcuss(b,t){b.dgConc=Math.max(b.dgConc||0,t);b.qaAttack=null;b.qaRest=0;b.waveDash=null;b.dashLeft=0;if(!b.bossId)b.tele=null;b.atkAnim=0;}
+// 적 행동 루프에서 호출 (endless.js): 뇌진탕 중이면 이동만, true = 이번 프레임 다른 행동 안 함
+function dgConcTick(a,dt){a.dgConc=Math.max(0,(a.dgConc||0)-dt);if(a.dgConc<=0)return false;a.qaAttack=null;a.waveDash=null;a.dashLeft=0;if(!a.bossId)a.tele=null;a.atkT=Math.max(a.atkT||0,.15);a.specialT=Math.max(a.specialT||0,.15);if(a.stun>0||p.hp<=0){a.moving=false;return true;}chase(a,dt);return true;}
+function dgTick(dt){
+ if(p.dgRage>0)p.dgRage=Math.max(0,p.dgRage-dt);
+ if(p.dgPray>0){const t=Math.min(dt,p.dgPray);healActor(p,p.max*(p.dgPrayHeal||0)*t,true);p.dgPray-=t;}
+ if(p.dgDown>0)p.dgDown=Math.max(0,p.dgDown-dt);
+ if(p.dgTarget&&p.dgTarget.hp<=0){p.dgTarget=null;p.dgStack=0;}}
+const dgOldUpdateSkills=updateSkills;updateSkills=function(dt){dgOldUpdateSkills(dt);if(character===DG_ID)dgTick(dt);};
+
+// ----- 그리기 (모션 시트 128칸: 발밑 (64,105), 회전 중심 (64,66)) -----
+function dgDrawCell(x,y,s,row,col,rot=0,flip=false){if(!DG_MOTION.naturalWidth)return false;const k=68/96*s,fy=y+(89*68/96-56)*s;g.save();g.translate(x,fy-39*k);if(rot)g.rotate(rot);if(flip)g.scale(-1,1);g.drawImage(DG_MOTION,col*128,row*128,128,128,-64*k,-66*k,128*k,128*k);g.restore();return true;}
+function dgDrawMove(x,y,s,f,dir){if(!DG_SHEET.naturalWidth)return;const w=68*s;g.drawImage(DG_SHEET,f*96,(dir&7)*96,96,96,x-w/2,y-w*56/68,w,w);}
+// 도약(웅크림 → 뛰어오름) → 거꾸로 360° 회전 → (착지 후) 누운 자세
+function dgDrawSpin(x,y,s,u,sign){if(u<.18)return dgDrawCell(x,y,s,2,0);if(u<.36)return dgDrawCell(x,y,s,2,1);return dgDrawCell(x,y,s,5,5,Math.PI+(u-.36)/.64*Math.PI*2*(sign||1));}
+const dgOldActiveMotion=activeSkillMotion;activeSkillMotion=function(a,k){
+ if(a===p&&k===DG_ID&&a.hp>0){if(p.jump?.dg)return {dg:'r',u:Math.min(.999,p.jump.t/p.jump.S.jumpT),sign:p.jump.sign};if(p.dgDown>0)return {dg:'down'};}
+ return dgOldActiveMotion(a,k);};
+const dgOldDrawSkillMotion=drawSkillMotion;drawSkillMotion=function(a,pose){
+ if(pose.dg==='r')return dgDrawSpin(a.x,a.y,1,pose.u,pose.sign);
+ if(pose.dg==='down')return dgDrawCell(a.x,a.y,1,5,7);
+ const S=pose.S;if(S&&S.dgRow!==undefined){const i=Math.max(0,Math.min(S.dgSeq.length-1,Math.floor((elapsed-pose.m.at)/S.dur*S.dgSeq.length)));return dgDrawCell(a.x,a.y,1,S.dgRow,S.dgSeq[i]);}
+ return dgOldDrawSkillMotion(a,pose);};
+const dgOldDrawDeath=drawDeath;drawDeath=function(a,k){
+ if(k===DG_ID&&DG_MOTION.naturalWidth){const now=performance.now();if(!a._deadAt)a._deadAt=now;dgDrawCell(a.x,a.y,1,4,Math.min(3,Math.floor((now-a._deadAt)/180)));return;} // 사망 마지막 컷 유지
+ return dgOldDrawDeath(a,k);};
+function dgDrawStars(a,s){const y=a.y-68*s*(56/68)-10;g.save();for(let i=0;i<3;i++){const v=elapsed*5+i*Math.PI*2/3,x=a.x+Math.cos(v)*15,yy=y+Math.sin(v)*5;g.fillStyle=Math.sin(v)>0?'#ffe45c':'#fff6b8';g.beginPath();for(let j=0;j<10;j++){const r=j%2?2.6:6,q=j*Math.PI/5-Math.PI/2;g.lineTo(x+Math.cos(q)*r,yy+Math.sin(q)*r);}g.closePath();g.fill();}g.restore();}
+function dgBuffFx(a,s,rage,pray){if(rage>0){g.save();g.strokeStyle='#ffe25a99';g.lineWidth=3;g.beginPath();g.ellipse(a.x,a.y+6,26*s+2*Math.sin(elapsed*9),12*s,0,0,7);g.stroke();g.fillStyle='#8fd3ff';const t=elapsed*3%1;g.beginPath();g.ellipse(a.x+20*s,a.y-52*s+t*14,3,5,0,0,7);g.fill();g.restore();}
+ if(pray>0){g.save();g.strokeStyle='#fff1a8cc';g.lineWidth=2.5;g.beginPath();g.ellipse(a.x,a.y-18*s,24*s,40*s,0,0,7);g.stroke();g.globalAlpha=.25+.15*Math.sin(elapsed*6);g.fillStyle='#fff6c8';g.fill();g.restore();}}
+function dgDrawPlayerExtras(){if(p.hp>0&&singleRun?.dgNoAtk&&activeMap===DG_MAZE){const n=p.dgLives??DG_CHASE.lives;g.save();g.font='bold 15px sans-serif';g.textAlign='center';g.fillStyle='#ff6b7a';g.fillText('♥'.repeat(n)+'♡'.repeat(Math.max(0,DG_CHASE.lives-n)),p.x,p.y-72);if(inBush(p)){g.fillStyle='#b8ffb0';g.font='bold 12px sans-serif';g.fillText('숨는 중',p.x,p.y+44);}g.restore();}
+ if(character!==DG_ID||p.hp<=0)return;dgBuffFx(p,1,p.dgRage,p.dgPray);
+ const n=p.dgTarget&&p.dgTarget.hp>0?p.dgStack||0:0;if(n>0){g.save();for(let i=0;i<5;i++){g.fillStyle=i<n?'#ffcf4a':'#4a3a1a99';g.fillRect(p.x-19+i*8,p.y-64,6,4);}g.restore();}}
+const dgOldDrawMob=drawMob;drawMob=function(a){if(a.bossId===DG_ID){dgDrawBoss(a);return;}dgOldDrawMob(a);if(a.dgConc>0&&a.hp>0)dgDrawStars(a,a.look?.scale||1);};
+function dgDrawBoss(a){
+ if(a.dgGone)return;const s=a.look?.scale||1.12,alpha=a.hp<=0?Math.max(0,1-(a.deadT||0)/.6):1,z=a.dgZ||0;if(alpha<=0)return;
+ g.save();g.globalAlpha=alpha;const h=Math.min(1,z/110);g.fillStyle=`rgba(20,24,36,${.38-.2*h})`;g.beginPath();g.ellipse(a.x,a.y+8,22*s*(1-.3*h),10*s*(1-.3*h),0,0,7);g.fill();
+ dgBuffFx(a,s,a.dgRage,a.dgPray);
+ const body=()=>{if(a.hp<=0)return dgDrawCell(a.x,a.y,s,4,Math.min(3,Math.floor((a.deadT||0)/.15)));
+  if(a.dgJump)return dgDrawSpin(a.x,a.y-z,s,Math.min(1,a.dgJump.t/DG_BOSS.final.rSpin),a.dgJump.sign);
+  if(a.dgDown>0)return dgDrawCell(a.x,a.y,s,5,7);
+  if(a.dgPoseT>0&&a.dgPose)return dgDrawCell(a.x,a.y,s,a.dgPose.row,a.dgPose.col,0,a.dgPose.flip);
+  dgDrawMove(a.x,a.y,s,a.moving?Math.floor(a.frame||0)%8:0,a.dir||0);};
+ body();if(a.hitT>0){g.globalCompositeOperation='lighter';g.globalAlpha=alpha*.45;body();}
+ g.restore();}
+
+// ----- 스토리: 전용 맵 (tools/daegeon_import.py 가 그린 배경, 벽·풀숲 좌표 동일) -----
+const DG_GYM={id:'dg_gym',name:'체육관',width:2090,height:1176,background:'assets/maps/map-017.webp',walls:[[0,0,935,140],[1160,0,930,140],[0,1065,915,111],[1175,1065,915,111],[0,0,18,1176],[2072,0,18,1176],[0,131,120,191],[15,365,70,195],[5,628,68,195],[0,858,80,202],[1972,131,118,191],[2008,365,70,195],[2020,628,70,195],[2008,858,82,202]],bushes:[],crates:[],playerSpawn:[1045,1000],bossSpawn:[1048,188],dgDoor:[1048,88],enemySpawns:[[300,600],[1790,600]],botSpawns:[[300,600]],storyTheme:true,spawnMin:260};
+const DG_MAZE={id:'dg_maze',name:'정원 미로',width:2090,height:1176,background:'assets/maps/map-018.webp',walls:[[0,0,2090,128],[0,128,744,8],[792,128,272,8],[1112,128,168,8],[1368,128,152,8],[1544,128,16,8],[1592,128,24,8],[1640,128,16,8],[1688,128,72,8],[1808,128,282,8],[0,136,200,8],[1928,136,162,8],[0,144,152,8],[1936,144,154,8],[1944,152,146,8],[0,152,144,16],[488,224,32,8],[632,224,368,8],[1120,224,160,8],[1384,224,32,8],[1536,224,328,8],[240,224,136,16],[624,232,384,8],[1528,232,336,8],[232,240,144,8],[816,240,192,8],[1384,232,40,16],[1952,160,138,88],[240,248,136,8],[480,232,40,24],[624,240,32,16],[816,248,184,8],[1112,232,168,24],[1384,248,32,8],[1528,240,32,16],[1704,240,160,16],[296,256,80,8],[968,256,24,8],[1104,256,80,8],[1216,256,64,8],[1384,256,24,8],[312,264,64,8],[336,272,40,16],[616,256,40,32],[1240,264,40,40],[472,256,48,56],[336,288,48,48],[464,312,56,24],[1104,264,48,72],[1520,256,40,80],[2088,248,2,88],[248,336,272,8],[624,288,32,56],[1080,336,72,8],[1240,304,48,40],[1504,336,56,8],[1976,336,114,8],[1776,344,314,16],[240,344,280,24],[880,344,272,24],[1768,360,322,16],[872,368,280,16],[1240,344,328,40],[232,368,288,24],[872,384,272,8],[1248,384,312,8],[1760,376,330,16],[232,392,64,8],[352,392,80,8],[488,392,16,8],[624,344,40,56],[872,392,88,8],[1088,392,16,8],[1464,392,8,8],[1536,392,8,8],[1768,392,322,8],[872,400,48,8],[1768,400,64,8],[1936,400,154,8],[760,408,24,8],[1768,408,56,8],[1944,408,146,16],[760,416,32,16],[1656,408,24,24],[752,432,40,32],[744,464,48,8],[872,408,40,64],[1648,432,32,40],[1768,416,48,56],[712,472,80,8],[1048,472,16,8],[1096,472,8,8],[1328,472,16,8],[1440,472,56,8],[1624,472,56,8],[1768,472,72,8],[376,480,416,16],[1328,480,352,16],[1768,480,96,16],[880,472,32,32],[1008,480,224,24],[232,400,48,112],[1152,504,80,8],[240,512,40,8],[872,504,40,16],[240,520,32,8],[368,496,424,32],[1152,512,72,16],[1320,496,360,32],[1768,496,104,32],[360,528,72,8],[560,528,16,8],[608,528,16,8],[728,528,64,8],[1152,528,40,8],[1808,528,64,8],[744,536,48,32],[880,520,32,64],[880,584,24,8],[1000,504,32,88],[360,536,56,64],[1320,528,40,72],[752,568,40,40],[1312,600,48,8],[352,600,64,16],[1152,536,32,80],[1824,536,48,80],[1952,424,138,192],[344,616,72,8],[744,608,48,16],[1008,592,24,32],[1112,616,72,8],[1304,608,56,16],[1816,616,56,8],[1944,616,146,8],[488,624,352,8],[864,624,64,8],[952,624,280,8],[1256,624,834,8],[240,624,176,16],[488,632,1602,16],[232,640,184,16],[480,648,1610,8],[232,656,176,8],[480,656,416,8],[920,656,96,8],[1080,656,136,8],[1264,656,16,8],[1304,656,472,8],[1832,656,24,8],[1920,656,170,8],[232,664,56,8],[496,664,176,8],[1448,664,72,8],[1656,664,80,8],[584,672,80,8],[1448,672,56,8],[1944,664,146,16],[600,680,56,8],[1672,672,64,16],[232,672,48,32],[1168,704,8,8],[1848,704,16,8],[608,688,48,32],[760,712,48,8],[864,712,8,8],[928,712,32,8],[1088,712,96,8],[1296,712,32,8],[1448,680,40,40],[1832,712,32,8],[1448,720,32,8],[600,720,56,16],[760,720,208,16],[1064,720,120,16],[1456,728,16,8],[1680,688,56,48],[232,704,40,40],[384,736,264,8],[768,736,200,8],[1064,736,104,8],[1592,736,32,8],[1656,736,80,8],[768,744,56,8],[888,744,80,8],[1064,744,72,8],[768,752,32,8],[912,752,56,8],[376,744,272,24],[920,760,48,8],[1064,752,48,16],[1584,744,152,24],[1576,768,160,16],[368,768,280,24],[1288,720,40,72],[1576,784,144,8],[928,768,40,32],[1064,768,40,32],[1272,792,56,8],[1576,792,48,8],[920,800,48,8],[1064,800,48,8],[1264,800,72,8],[768,760,24,64],[232,744,48,88],[768,824,16,8],[880,808,88,40],[1064,808,424,40],[880,848,80,8],[1064,848,416,8],[232,832,40,32],[1256,856,224,8],[1824,720,48,144],[1808,864,64,8],[376,872,256,8],[1720,872,152,8],[368,880,264,8],[880,856,40,32],[1576,800,40,88],[360,888,272,8],[1568,888,48,8],[232,864,48,40],[360,896,280,8],[872,888,48,16],[1576,896,40,8],[232,904,56,8],[336,904,304,8],[864,904,56,8],[1712,880,160,32],[232,912,64,8],[328,912,312,8],[1576,904,48,16],[1712,912,152,8],[232,920,216,8],[488,920,32,8],[576,920,64,8],[728,912,192,16],[1568,920,56,8],[1752,920,104,8],[1280,864,48,72],[1560,928,64,8],[584,928,56,16],[728,928,184,16],[1072,936,24,8],[232,928,176,32],[720,944,192,16],[232,960,168,8],[728,960,176,8],[1064,944,32,24],[256,968,32,8],[360,968,24,8],[1280,936,344,40],[1288,976,336,8],[592,944,48,48],[1552,984,72,8],[1568,992,56,8],[592,992,40,16],[1568,1000,288,8],[1056,968,40,48],[1056,1016,56,24],[1576,1008,288,32],[0,168,136,880],[1576,1040,280,8],[1576,1048,136,8],[1736,1048,120,8],[0,1048,144,16],[1064,1040,48,24],[1568,1056,88,8],[0,1064,944,8],[1064,1064,232,8],[1368,1064,288,8],[1816,1056,32,16],[528,1072,160,8],[1600,1072,56,8],[0,1072,256,16],[320,1072,152,16],[536,1080,152,8],[752,1072,152,16],[1064,1072,16,16],[1136,1072,160,16],[1360,1072,176,16],[1600,1080,64,8],[1824,1072,24,16],[1952,680,138,408],[0,1088,960,8],[0,1096,968,80],[1056,1088,1034,88]],bushes:[[670,250,132,80],[1575,250,115,80],[1041,518,101,85],[660,745,92,82],[1108,920,98,82]],crates:[],playerSpawn:[1009,1131],bossSpawn:[1550,206],enemySpawns:[[722,1046]],botSpawns:[[722,1046]],storyTheme:true,spawnMin:300,dgExit:[1988,248,102,85],dgPatrols:[[[722,1046],[702,1046],[682,1046],[662,1046],[642,1046],[622,1046],[602,1046],[582,1046],[562,1046],[542,1046],[522,1046],[502,1046],[492,1046]],[[222,984],[214,964],[214,944],[214,924],[214,904],[214,884],[214,864],[214,844],[214,824],[214,804],[214,784],[214,764],[214,744],[214,724],[214,704],[214,690]],[[536,462],[556,462],[576,462],[596,462],[616,462],[636,462],[656,462],[676,462],[696,446],[716,426],[736,406],[756,390],[770,390]],[[908,324],[928,324],[948,324],[968,324],[988,324],[1008,310],[1028,290],[1048,270],[1068,250],[1088,230],[1108,210],[1122,206]],[[1550,206],[1570,206],[1590,206],[1610,206],[1630,206],[1650,206],[1670,206],[1690,206],[1710,206],[1730,206],[1750,206],[1770,206],[1780,206]]],dgRoam:[[225,165],[285,165],[375,165],[465,165],[555,165],[645,165],[765,165],[825,165],[915,165],[1065,165],[1095,165],[1185,165],[1305,165],[1365,165],[1455,165],[1575,165],[1671,165],[1785,165],[1815,165],[1905,165],[165,195],[195,195],[285,195],[429,195],[465,195],[573,195],[645,195],[735,195],[825,195],[915,195],[1059,201],[1095,195],[1185,195],[1329,195],[1365,195],[1473,195],[1545,195],[1635,195],[1725,195],[1875,195],[165,285],[195,297],[285,297],[429,285],[573,315],[705,291],[747,327],[825,315],[915,297],[1047,285],[1197,309],[1335,285],[1365,303],[1461,285],[1605,285],[1647,327],[1725,315],[165,375],[195,375],[327,435],[435,435],[465,435],[567,423],[705,423],[735,375],[825,375],[975,435],[1005,435],[1149,435],[1197,423],[1275,435],[1371,435],[1515,435],[1593,429],[1635,375],[1725,417],[165,465],[195,525],[327,465],[831,465],[963,465],[1281,465],[1725,465],[165,555],[201,573],[303,567],[465,579],[585,579],[651,573],[837,555],[957,555],[1245,573],[1275,555],[1407,573],[1455,573],[1545,573],[1695,573],[1725,567],[165,645],[195,645],[321,705],[435,693],[465,699],[555,705],[699,705],[735,693],[831,693],[915,687],[1023,705],[1095,687],[1239,705],[1275,693],[1371,705],[1515,705],[1545,705],[1635,699],[165,735],[195,735],[327,735],[705,795],[735,759],[837,795],[1017,735],[1155,777],[1233,753],[1389,741],[1515,765],[1545,735],[165,825],[195,825],[333,837],[375,831],[465,831],[555,831],[699,843],[735,867],[825,861],[975,885],[1011,885],[1095,885],[1185,885],[1515,885],[1545,825],[165,915],[195,975],[435,975],[465,975],[555,969],[681,915],[1155,921],[1185,945],[165,1005],[195,1011],[315,1017],[429,1011],[465,1005],[555,1023],[693,1011],[735,1017],[1329,1029],[1365,1023],[1455,1023],[1545,1029]]};
+const DG_DOJO={id:'dg_dojo',name:'무도관',width:2090,height:1176,background:'assets/maps/map-019.webp',walls:[[0,0,2090,148],[0,1058,885,119],[1198,1058,892,119],[0,0,115,1176],[1990,0,100,1176],[131,35,175,118],[312,88,168,65],[1620,62,188,90],[1862,22,125,128],[75,975,181,156],[1828,975,185,156],[38,131,88,838],[1965,131,91,838]],bushes:[],crates:[],playerSpawn:[1045,1000],bossSpawn:[1042,581],enemySpawns:[[400,600],[1690,600]],botSpawns:[[400,600]],storyTheme:true,spawnMin:260};
+RECRUIT_MAPS[DG_MISSION]=DG_GYM;
+// 2단계 추격자 (2026-12-02 사용자 결정): 체력 무제한(처치 불가) · 6번 맞으면 탈락 · 풀숲 안에서는 붙어 있어도 못 봄
+//   다섯 골목(DG_MAZE.dgPatrols)을 1명씩 순찰. 한 번 잡으면 giveUp 초 동안 멈췄다가 순찰로 복귀 → 풀숲에 잘 숨으면 골목당 최대 1번
+//   이동 0.78 (정용 0.89 보다 느림), 맞은 뒤 무적 iframe 초. 몸 접촉 피해 없음
+const DG_CHASE={kind:'melee',spd:.78,patrolMul:.75,sight:240,reach:42,windup:.35,giveUp:3.5,iframe:1.5,lives:6,roamR:420};
+// 배회: 각자 담당 골목(dgPatrols 가운데)이 중심. 배회 지점(dgRoam) 중 자기 중심이 가장 가까운 곳(구역이 서로 안 겹침) + 반경 roamR 안에서만 무작위로
+//   2026-12-02 피드백 "범위가 너무 넓고 적끼리 충돌해서 버벅임" → 반경 650→420, 구역 분리, 추격자끼리 서로 통과, 미로에선 추격자가 정용 길을 몸으로 막지 않음
+// 보스 수치 (2026-12-02 사용자 피드백 2차: "스킬을 아예 피할 수 없다 · 정용으로 빡세다")
+//   피할 수 있게: 주먹 예고 0.45초 · 발차기 0.6초 · R 예고 1.2초(기획 0.9)·반경 120(기획 140) · 대건 이동 0.8~0.82 (정용 0.89 보다 느림)
+//   난이도: 둘 다 피하지 않고 모든 스킬 사용 시 정용 HP 약 1/3 남음 (1차 기준 20% 에서 완화). 실제 update() 시뮬레이션, 강화 카드 미적용
+//     1단계(대건 HP 절반 8,000 깎을 때): 안 피함 평균 31% · 잘 피함 약 58% / 3단계(HP 15,000 처치): 안 피함 35% · 잘 피함 90% 이상
+//   그대로 둔 기획값: 3단계 HP 15,000 · 발차기 25% · 주기 0.8초 · 패시브 20% · Q14/E25/R12초 · R 회전 0.6 → 착지 후 1.2초
+const DG_BOSS={
+ trial:{punch:218,kick:327,kickChance:.25,cycle:1.0,reach:80,kickReach:104,pWind:.45,kWind:.6,qcd:14,qFirst:8,qDur:5,qBonus:.6,qSlow:.3,ecd:0,rcd:0,spd:.8},
+ final:{punch:104,kick:159,kickChance:.25,cycle:.8,reach:80,kickReach:104,pWind:.45,kWind:.6,qcd:14,qFirst:5,qDur:5,qBonus:.6,qSlow:.3,ecd:25,eFirst:10,eHp:.7,eDur:5,eReduce:.25,eHeal:.03,rcd:12,rFirst:7,rTele:1.2,rSpin:.6,rDown:1.2,rRadius:120,rDmg:352,rRange:420,spd:.82},
+};
+ENDLESS_BOSSES[DG_ID]={name:'특공무술의 달인',tune:{dmg:1},adds:[],basic:[],ult:[]};
+STORY_MISSIONS[DG_MISSION]={reward:DG_ID,players:['bear'],title:'특공무술의 달인',sub:'대련 → 생존력 시험 → 최종 보스',target:'5~7분',scaleW:9,stages:[
+ {label:'1단계 · 대련',boss:DG_ID,hp:16000,dgTrial:true,tips:[[4,'대건 체력을 절반까지 깎으면 합격!'],[14,'발차기(긴 예고)는 사거리가 길어요 — 한 걸음 물러서기']]},
+ {label:'2단계 · 생존력 시험',dgMaze:true,kinds:['melee'],count:0,tips:[[3,'공격·스킬 사용 불가 — 대시로 피하고 풀숲에 숨어 오른쪽 위 탈출구(EXIT)로!'],[14,'풀숲 안에 있으면 바로 옆에 있어도 들키지 않아요 · 6번 잡히면 탈락']]},
+ {label:'3단계 · 최종 보스',boss:DG_ID,hp:15000,dgFinal:true,tips:[[9,'붉은 원(공중 회전 예고)을 피하면 착지 후 1.2초 공격 기회'],[22,'기도(하나님…!) 중엔 받는 피해 감소·회복 — 착지 틈을 노리세요']]},
+]};
+// 선행 조건: 기획 미확인 → 시험값 '경찬 영입 후' (가장 최근 스토리 다음). 출전: 정용 (2026-12-02 사용자 결정)
+SINGLE_MISSIONS.push({id:DG_MISSION,reward:DG_ID,requires:[GC_ID],players:['bear'],need:['bear'],wave:true});
+CUTSCENES[DG_MISSION]={title:'특공무술 시범',shots:[]}; // 스토리 극장 목록용 (재생은 V7 iframe)
+
+function dgSay(a,text){fx.push({x:a.x,y:a.y-90,t:1.8,text,tcol:'#ffe9a8',big:true});singleRun.banner='대건: '+text;singleRun.bannerT=2.2;}
+function dgBossInit(a,st){const R=singleRun,B=st.dgTrial?DG_BOSS.trial:DG_BOSS.final;
+ Object.assign(a,{hp:st.hp,max:st.hp,r:17,spd:B.spd,dmgMul:1,look:{scale:1.12,aura:0},dgB:B,dgAtkCD:1.2,dgQ:B.qFirst||0,dgE:B.eFirst||0,dgR:B.rFirst||0,dgStack:0,dgRage:0,dgPray:0,tele:null});
+ // 1단계: 체육관 위쪽 문으로 걸어 들어옴 (플레이어는 아래 가운데) / 3단계: 무도관 가운데 원에서 대기 (플레이어는 아래 문으로 진입)
+ if(st.dgTrial){a.dgTrialBoss=true;const [dx,dy]=DG_GYM.dgDoor;a.x=dx;a.y=dy;a.dir=4;a.dgIntro={tx:dx,ty:DG_GYM.playerSpawn[1]-430,t:0};R.banner='1단계 · 대련 — 대건 등장!';R.bannerT=2.4;}
+ else{const [cx,cy]=DG_DOJO.bossSpawn,q=freeSpot(cx,cy,17)||{x:cx,y:cy};a.x=q.x;a.y=q.y;a.dir=4;a.dgWait=true;R.banner='3단계 · 최종 보스 — 가운데 원의 대건에게 다가가세요';R.bannerT=3;}}
+function dgStartFlee(a){a.dgFlee={t:0};a.dgCast=null;a.tele=null;a.dgRage=0;a.dgPoseT=0;dgSay(a,'어… 어… 합격!');sfx('victory');}
+function dgBossAI(a,dt){const R=singleRun,B=a.dgB||DG_BOSS.final;
+ const face=(x,y)=>{a.dir=(Math.round(Math.atan2(x-a.x,a.y-y)/(Math.PI/4))+8)%8;};
+ if(a.dgPoseT>0)a.dgPoseT-=dt;
+ if(a.dgIntro){const I=a.dgIntro;I.t+=dt;const moved=steer(a,I.tx,I.ty,dt*.75);if(Math.hypot(a.x-I.tx,a.y-I.ty)<16||(!moved&&I.t>.6)||I.t>6){a.dgIntro=null;a.moving=false;face(p.x,p.y);R.banner='대련 시작!';R.bannerT=1.4;}return;}
+ if(a.dgWait){a.moving=false;face(p.x,p.y);if(p.hp>0&&dist(a,p)<230){a.dgWait=false;a.dgTalk=2.4;a.dgPose={row:1,col:2};a.dgPoseT=2.4;dgSay(a,'주여! 오늘도 한 명 올라갑니다…');}return;}
+ if(a.dgTalk>0){a.dgTalk-=dt;a.moving=false;if(a.dgTalk<=0){a.dgTalk=0;R.banner='최종 보스 · 대건 — 특공무술의 달인';R.bannerT=1.6;}return;}
+ if(a.dgFlee){const F=a.dgFlee,[dx,dy]=DG_GYM.dgDoor;F.t+=dt;steer(a,dx,dy,dt*2.4);if(F.t>3.5||Math.hypot(a.x-dx,a.y-dy)<24){a.dgGone=true;a.moving=false;a.hp=0;}return;} // 들어온 위쪽 문으로 도주
+ if(a.dgJump){const J=a.dgJump;J.t+=dt;const u=Math.min(1,J.t/B.rSpin);a.x=J.sx+(J.tx-J.sx)*u;a.y=J.sy+(J.ty-J.sy)*u;a.dgZ=Math.sin(Math.PI*u)*110;a.moving=false;
+  if(u>=1){a.dgJump=null;a.dgZ=0;a.tele=null;const q=freeSpot(a.x,a.y,a.r)||a;a.x=q.x;a.y=q.y;if(p.hp>0&&dist(a,p)<=B.rRadius+16)hit(a,p,B.rDmg*(1+(a.dgRage>0?B.qBonus:0)));fx.push({x:a.x,y:a.y,t:.45,explosion:true});fx.push({x:a.x,y:a.y-70,t:1,text:'철퍼덕!!',tcol:'#fff0b8',big:true});shake(8);sfx('hammer',a);a.dgDown=B.rDown;}
+  return;}
+ if(a.dgDown>0){a.dgDown-=dt;a.moving=false;return;}
+ if(a.dgRtele){const T=a.dgRtele;T.t-=dt;a.moving=false;if(a.tele)a.tele.t=Math.max(0,T.t);if(T.t<=0){a.dgRtele=null;a.dgPoseT=0;a.dgJump={sx:a.x,sy:a.y,tx:T.x,ty:T.y,t:0,sign:T.x>=a.x?1:-1};}return;}
+ if(a.dgCast){const c=a.dgCast;c.t-=dt;a.moving=false;if(a.tele)a.tele.t=Math.max(0,c.t);if(c.t>0)return;a.dgCast=null;a.tele=null;
+  const v=Math.atan2(p.y-a.y,p.x-a.x),inCone=Math.abs(Math.atan2(Math.sin(v-c.ang),Math.cos(v-c.ang)))<=Math.PI*55/180;
+  if(p.hp>0&&dist(a,p)<=c.r+16&&inCone&&clearLine(a,p)){hit(a,p,(c.kick?B.kick:B.punch)*(1+(a.dgRage>0?B.qBonus:0)+Math.min(5,a.dgStack)*.04));a.dgStack=Math.min(5,a.dgStack+1);fx.push({x:p.x,y:p.y-18,t:.22,impact:true,kind:'melee'});}else a.dgStack=0;
+  a.dgPose=c.kick?{row:2,col:2,flip:p.x<a.x}:{row:5,col:1,flip:p.x<a.x};a.dgPoseT=.26;sfx('hit',a);return;}
+ a.dgAtkCD-=dt;a.dgQ-=dt;a.dgE-=dt;a.dgR-=dt;if(a.dgRage>0)a.dgRage=Math.max(0,a.dgRage-dt);
+ if(a.dgPray>0){const t=Math.min(dt,a.dgPray);a.hp=Math.min(a.max,a.hp+a.max*B.eHeal*t);a.dgPray-=t;}
+ face(p.x,p.y);if(p.hp<=0){a.moving=false;return;}
+ const d=dist(a,p);
+ if(B.ecd&&a.dgE<=0&&a.hp<a.max*B.eHp){a.dgE=B.ecd;a.dgPray=B.eDur;a.dgPose={row:1,col:2};a.dgPoseT=.8;dgSay(a,'하나님…!');sfx('heal',a);return;}
+ if(B.rcd&&a.dgR<=0&&d<B.rRange&&clearLine(a,p)){a.dgR=B.rcd;const q=freeSpot(p.x,p.y,a.r)||{x:p.x,y:p.y};a.dgRtele={t:B.rTele,x:q.x,y:q.y};a.tele={P:{k:'slam',radius:B.rRadius,jump:true},x:q.x,y:q.y,t:B.rTele,dur:B.rTele,ang:0};a.dgPose={row:2,col:0};a.dgPoseT=B.rTele;dgSay(a,'공중 회전!');sfx('zone_warning');return;}
+ if(B.qcd&&a.dgQ<=0&&d<260){a.dgQ=B.qcd;a.dgRage=B.qDur;a.dgPose={row:0,col:2};a.dgPoseT=.5;dgSay(a,'오줌이 마려워!');return;}
+ if(a.dgAtkCD<=0&&d<=B.reach+18&&clearLine(a,p)){const kick=Math.random()<B.kickChance,r=kick?B.kickReach:B.reach,t=kick?B.kWind:B.pWind,ang=Math.atan2(p.y-a.y,p.x-a.x);a.dgCast={t,kick,ang,r};a.tele={P:{k:'cone',radius:r+16,arc:110},x:a.x,y:a.y,t,dur:t,ang};a.dgAtkCD=B.cycle;a.moving=false;return;}
+ if(d>B.reach+8)steer(a,p.x,p.y,dt*(a.dgRage>0?1-B.qSlow:1));else a.moving=false;}
+const dgOldBossAI=endlessBossAI;endlessBossAI=function(a,dt){if(a.bossId===DG_ID)return dgBossAI(a,dt);return dgOldBossAI(a,dt);};
+
+// 단계 시작: 보스 배치·대사 / 미로 추격자
+const dgOldStartFight=startEndlessFight;startEndlessFight=function(){dgOldStartFight();const R=singleRun;if(R?.id!==DG_MISSION)return;const st=R.spec?.stage;if(!st)return;
+ if(st.boss&&R.boss)dgBossInit(R.boss,st);
+ if(st.dgFinal){p.hp=p.max;p.shield=0;} // 최종전은 체력 가득 (난이도 기준 고정)
+ if(st.dgMaze){R.dgExit=false;p.dgLives=DG_CHASE.lives;p.dgIFrame=0;DG_MAZE.dgPatrols.forEach((path,i)=>dgSpawnChaser(path,i));R.banner='대건(화면 밖): 이… 이번엔 생존력 시험!';R.bannerT=3;}};
+function dgSpawnChaser(path,i){const [x,y]=path[i%2?path.length-1:0];const e=makeEnemy(DG_CHASE.kind,{x,y},{noExp:true});e.x=x;e.y=y;e.hp=e.max=1e9;e.spd=DG_CHASE.spd;e.dgChaser=true;e.dgHome=path[path.length>>1];e.spawnT=0;return e;}
+function dgPickRoam(a){const C=DG_CHASE,[hx,hy]=a.dgHome,homes=DG_MAZE.dgPatrols.map(P=>P[P.length>>1]),mine=q=>{const d=Math.hypot(q[0]-hx,q[1]-hy);return d<=C.roamR&&homes.every(h=>Math.hypot(q[0]-h[0],q[1]-h[1])>=d-1);};const list=DG_MAZE.dgRoam.filter(q=>mine(q)&&Math.hypot(q[0]-a.x,q[1]-a.y)>120);const q=list[Math.floor(Math.random()*list.length)]||a.dgHome;a.dgGoal=q;a.dgGoalUntil=elapsed+14;a._nav=null;}
+// 끼임 복구: 1초 동안 6px 도 못 움직였으면 경로를 다시 찾고, 배회 중이면 목표를 바꿈
+function dgUnstick(a,roaming){if(elapsed<(a.dgStuckAt||0))return;if(a.dgStuckPos&&Math.hypot(a.x-a.dgStuckPos[0],a.y-a.dgStuckPos[1])<6){a._nav=null;if(roaming)dgPickRoam(a);}a.dgStuckPos=[a.x,a.y];a.dgStuckAt=elapsed+1;}
+// 추격자: 보이면(풀숲 밖·시야 안·직선) 쫓고, 닿으면 짧은 예고 후 1번 잡음 → giveUp 초 멈춘 뒤 순찰 복귀. 놓치면 마지막 본 곳까지 갔다가 순찰
+function dgSeesPlayer(a){return p.hp>0&&!inBush(p)&&dist(a,p)<=DG_CHASE.sight&&clearLine(a,p);}
+function dgChaserAI(a,dt){const C=DG_CHASE;a.hp=a.max;a.stun=0;a.root=0;
+ if(a.dgPause>0){a.dgPause-=dt;a.moving=false;return;}
+ if(a.dgGrab){a.dgGrab.t-=dt;a.moving=false;faceTo(a,p.x,p.y);if(a.dgGrab.t>0)return;a.dgGrab=null;if(dgSeesPlayer(a)&&dist(a,p)<=C.reach+12&&!(p.dgIFrame>0)){dgCaught(a);a.dgPause=C.giveUp;a.dgSeen=null;}return;}
+ if(dgSeesPlayer(a)){a.dgSeen={x:p.x,y:p.y,t:0};if(dist(a,p)<=C.reach){if(!(p.dgIFrame>0)){a.dgGrab={t:C.windup};a.atkAnim=.3;}a.moving=false;faceTo(a,p.x,p.y);}else{steer(a,p.x,p.y,dt);dgUnstick(a,false);}return;}
+ if(a.dgSeen){a.dgSeen.t+=dt;if(a.dgSeen.t<3&&Math.hypot(a.x-a.dgSeen.x,a.y-a.dgSeen.y)>14){steer(a,a.dgSeen.x,a.dgSeen.y,dt);dgUnstick(a,false);return;}a.dgSeen=null;a.dgGoal=null;}
+ if(!a.dgGoal||Math.hypot(a.x-a.dgGoal[0],a.y-a.dgGoal[1])<16||elapsed>a.dgGoalUntil)dgPickRoam(a);
+ steer(a,a.dgGoal[0],a.dgGoal[1],dt*C.patrolMul);dgUnstick(a,true);}
+function dgCaught(a){p.dgLives=Math.max(0,(p.dgLives??DG_CHASE.lives)-1);p.dgIFrame=DG_CHASE.iframe;p.hitT=.2;shake(5);sfx('hit',p);
+ if(p.dgLives<=0){dgOldHit(a,p,1e9,{noDodge:true});return;}
+ fx.push({x:p.x,y:p.y-70,t:1.1,text:`잡혔다! 남은 기회 ${p.dgLives}`,tcol:'#ffb0a0',big:true});}
+// 단계마다 맵: 미로 단계만 DG_MAZE, 나머지 대련장 (기존 맵 교체 예약 → 카운트다운 단계에서 적용)
+const dgOldNextWave=nextEndlessWave;nextEndlessWave=function(){dgOldNextWave();const R=singleRun;if(R?.id!==DG_MISSION)return;R.dgExit=false;const st=storyStage(R.wave);if(!st)return;const want=st.dgMaze?DG_MAZE:st.dgFinal?DG_DOJO:DG_GYM;if(activeMap!==want){preloadMap(want);R.mapSwap={def:want,t:0,done:false};}};
+// 미로: 탈출구 도착 전에는 단계가 끝나지 않음 (추격자는 처치 불가)
+const dgOldEndWave=endEndlessWave;endEndlessWave=function(boss){const R=singleRun;
+ if(R?.id===DG_MISSION&&!boss&&R.spec?.stage?.dgMaze&&!R.dgExit)return;
+ const cleared=R?.id===DG_MISSION?R.spec?.stage:null;dgOldEndWave(boss);
+ if(cleared&&R.phase!=='clear'&&!R.failReason){R.banner=cleared.dgTrial?'1단계 합격!':cleared.dgMaze?'탈출 성공! 2단계 통과':R.banner;R.bannerT=2;}};
+const dgOldUpdateStory=updateStory;updateStory=function(dt){dgOldUpdateStory(dt);const R=singleRun;if(R?.id!==DG_MISSION){p.dgLock=false;return;}
+ if(R.dgNav!==activeMap){R.dgNav=activeMap;navOf(16);}
+ const b=R.boss;p.dgLock=!!(b&&b.hp>0&&(b.dgIntro||b.dgTalk>0));
+ const st=R.spec?.stage;R.dgNoAtk=!!(st?.dgMaze&&R.phase==='fight');
+ if(R.dgNoAtk&&activeMap===DG_MAZE){
+  if(p.dgIFrame>0)p.dgIFrame-=dt;
+  const [ex,ey,ew,eh]=DG_MAZE.dgExit;if(p.hp>0&&!R.failReason&&p.x>ex&&p.x<ex+ew&&p.y>ey&&p.y<ey+eh){R.dgExit=true;endEndlessWave(false);}}};
+
+// 미로: 내 시야 밖은 거의 안 보이게 어둡게 (기존 시야 밖 어둡기 0.6 → 0.97), 미니맵도 시야 안만 보임
+const dgOldVisionDark=drawVisionDark;drawVisionDark=function(){const d=VISION.dark;if(activeMap===DG_MAZE)VISION.dark=.97;try{dgOldVisionDark();}finally{VISION.dark=d;}};
+const dgOldMinimap=drawMinimap;drawMinimap=function(){dgOldMinimap();if(activeMap!==DG_MAZE||mmFrame%MINIMAP.every)return;const cv=document.getElementById('minimap');if(!cv||!cv.width)return;const m=cv.getContext('2d'),k=cv.width/W;
+ m.save();m.globalCompositeOperation='destination-in';const r=playerSight()*k,gr=m.createRadialGradient(p.x*k,p.y*k,r*.7,p.x*k,p.y*k,r);gr.addColorStop(0,'#000');gr.addColorStop(1,'rgba(0,0,0,0)');m.fillStyle=gr;m.fillRect(0,0,cv.width,cv.height);
+ m.globalCompositeOperation='destination-over';m.fillStyle='#04060b';m.fillRect(0,0,cv.width,cv.height);m.restore();};
+// 추격자끼리 몸 충돌 없음 (좁은 통로에서 서로 막혀 떨림 방지) · 미로에선 추격자가 플레이어 이동을 몸으로 막지 않음
+const dgOldEnemyBody=enemyBodyBlocked;enemyBodyBlocked=function(a,x,y,r,strict){if(a&&a.dgChaser)return false;return dgOldEnemyBody(a,x,y,r,strict);};
+const dgOldSolidEnemy=solidEnemyAt;solidEnemyAt=function(a,x,y,r,pass){if(activeMap===DG_MAZE)return false;return dgOldSolidEnemy(a,x,y,r,pass);};
+// ----- NEW 표시 (2026-12-02): 신규 캐릭터 대건을 알림. 본 기록은 battlelab.new.v1 (영입·진행 저장과 별개) -----
+//   스토리 모드 버튼: 스토리 미션 목록을 한 번 열 때까지 / 미션 목록의 대건 카드: 영입할 때까지 / 캐릭터 선택의 대건 칸: 한 번 눌러 볼 때까지
+const DG_NEW_KEY='battlelab.new.v1';
+function dgNewSeen(){try{return JSON.parse(localStorage.getItem(DG_NEW_KEY))||{};}catch(e){return {};}}
+function dgNewMark(k){const s=dgNewSeen();if(s[k])return;s[k]=true;try{localStorage.setItem(DG_NEW_KEY,JSON.stringify(s));}catch(e){}dgNewRefresh();}
+function dgNewBadge(host,on,cls=''){let b=host.querySelector(':scope > .dg-new');if(!on){b?.remove();return;}if(!b){b=document.createElement('em');b.className='dg-new '+cls;b.textContent='NEW';b.setAttribute('aria-label','새 캐릭터');if(getComputedStyle(host).position==='static')host.style.position='relative';host.append(b);}}
+function dgNewRefresh(){const s=dgNewSeen(),btn=el('modeSingle');if(btn)dgNewBadge(btn,!s.story&&!singleSave.recruited.includes(DG_ID));}
+{const st=document.createElement('style');st.textContent='.dg-new{position:absolute;top:4px;right:4px;z-index:3;padding:1px 6px;border-radius:9px;background:linear-gradient(#ff5a5a,#d81f3a);color:#fff;font:900 10px/1.4 var(--bl-font,sans-serif);font-style:normal;letter-spacing:.04em;box-shadow:0 1px 4px #0007;pointer-events:none;animation:dgNewPulse 1.6s ease-in-out infinite}.dg-new.tile{top:2px;right:2px}@keyframes dgNewPulse{50%{transform:scale(1.12)}}';document.head.append(st);}
+const dgOldCharTile=charTile;charTile=function(k){const b=dgOldCharTile(k);if(k===DG_ID){dgNewBadge(b.querySelector('.char-face')||b,!dgNewSeen().char,'tile');b.addEventListener('click',()=>{dgNewMark('char');b.querySelector('.dg-new')?.remove();});}return b;};
+const dgOldRenderSingle=renderSinglePanel;renderSinglePanel=function(){dgOldRenderSingle.apply(this,arguments);dgNewMark('story'); // 미션 목록을 열면 스토리 버튼 NEW 끔
+ const i=SINGLE_MISSIONS.findIndex(m=>m.id===DG_MISSION),card=el('missionList')?.children[i];if(card)dgNewBadge(card,!singleSave.recruited.includes(DG_ID));};
+dgNewRefresh();
+// 미로 풀숲: 거리와 관계없이 숨음 (기존 규칙은 75 이내·노출 시 보임)
+const dgOldConcealed=concealed;concealed=function(a,b){if(b===p&&activeMap===DG_MAZE&&inBush(p))return true;return dgOldConcealed(a,b);};
+// 카메라 초점 (렌더러가 매 프레임 호출). 대건 보스가 등장·대기·대사·도주 중이면 플레이어와 대건 상반신의 가운데
+let dgCam=null;
+function dgCamFocus(){const R=singleRun,b=R?.id===DG_MISSION?R.boss:null;let want=null;
+ if(b&&b.hp>0&&!b.dgGone&&(b.dgIntro||b.dgTalk>0||b.dgFlee||(b.dgWait&&dist(b,p)<520)))want={x:(p.x+b.x)/2,y:(p.y+b.y-40)/2};
+ if(!want&&!dgCam)return null;const tx=want?want.x:p.x,ty=want?want.y:p.y;if(!dgCam)dgCam={x:p.x,y:p.y};
+ dgCam.x+=(tx-dgCam.x)*.12;dgCam.y+=(ty-dgCam.y)*.12;if(!want&&Math.hypot(dgCam.x-p.x,dgCam.y-p.y)<2){dgCam=null;return null;}return dgCam;}
+// 기존 적 행동 루프·보스 이름표에서 쓰는 이름
+function dgIsMission(){return singleRun?.id===DG_MISSION;}
+
+// ----- 영입 컷신 V7 (iframe). 영입 저장은 미션 클리어 순간 grantRecruit 로 끝남 → 스킵·다시 보기·닫기로 중복 지급 없음 -----
+function dgPlayCutscene(done){
+ el('dgCutscene')?.remove();
+ const box=document.createElement('div');box.id='dgCutscene';box.style.cssText='position:fixed;inset:0;z-index:10050;background:#05060a;';
+ const fr=document.createElement('iframe');fr.src='assets/cutscenes/daegeon/v7.html';fr.title='대건 영입 컷신';fr.setAttribute('allow','autoplay');fr.style.cssText='border:0;width:100%;height:100%;display:block;background:#05060a';
+ const x=document.createElement('button');x.type='button';x.className='btn btn-ghost';x.textContent='닫기';x.style.cssText='position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:2;padding:6px 12px;font-size:13px';
+ box.append(fr,x);document.body.append(box);document.body.classList.add('csOpen');audio.holdBgm=true;stopBgm();
+ let closed=false;
+ const finish=()=>{if(closed)return;closed=true;window.removeEventListener('message',onMsg);try{fr.contentWindow?.speechSynthesis?.cancel();}catch(e){}box.remove();document.body.classList.remove('csOpen');audio.holdBgm=false;syncBgm(true);
+  if(singleSave.recruited.includes(DG_ID)&&!singleRun?.qaOnly&&!singleSave.seen[DG_MISSION]){singleSave.seen[DG_MISSION]=true;writeSingleSave();}
+  if(done)done();else if(!el('singlePanel').hidden)renderSinglePanel();};
+ const onMsg=e=>{if(e.source===fr.contentWindow&&e.data&&e.data.type==='daegeon-cutscene-complete')finish();};
+ window.addEventListener('message',onMsg);x.onclick=()=>{sfx('ui_click');finish();};}
+const dgOldPlayCutscene=playCutscene;playCutscene=function(id,done){if(id===DG_MISSION)return dgPlayCutscene(done);return dgOldPlayCutscene(id,done);};
+
+// ----- QA: 로비 캐릭터 상세에서 대건 스킬 Lv 선택 (QA 모드에서만 보임, 저장 안 함) -----
+(function(){const anchor=el('lobbyDetail');if(!anchor)return;const lab=document.createElement('label');lab.id='dgQaLv';lab.hidden=true;lab.className='btn btn-ghost';lab.style.cssText='display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:4px 8px';lab.textContent='QA 스킬 Lv';const sel=document.createElement('select');for(let i=1;i<=5;i++){const o=document.createElement('option');o.value=i;o.textContent='Lv.'+i;sel.append(o);}sel.onchange=()=>{DG_QA_LV=+sel.value;};lab.append(sel);anchor.after(lab);
+ const base=renderLobbyInfo;renderLobbyInfo=function(){base.apply(this,arguments);lab.hidden=!(ROSTER.testMode&&lobbySel===DG_ID);sel.value=String(DG_QA_LV);};})();
+</script>
 <script>
 
 function raidDamageSource(a,o={}){return o.raidSource||(o.ult||a?.ult||a?.clone?'r':a!==p?'pet':singleRun?.castSource|| (o.basic?'basic':'other'));}
 function renderRaidBreakdown(R){const root=el('raidBreakdown');root.hidden=false;el('results').classList.add('raidResult');const total=R.dealt||0,by=R.damageBy||{};const labels={basic:'기본 공격',q:'Q · '+(SKILL_DATA[character]?.q?.name||'1번 스킬'),e:'E · '+(SKILL_DATA[character]?.e?.name||'2번 스킬'),r:'R · '+(SKILL_DATA[character]?.r?.name||'궁극기'),pet:'일반 소환수',other:'기타'};root.replaceChildren();const title=document.createElement('b');title.textContent='피해량 상세 · 보스에게 실제로 입힌 피해';root.append(title);for(const [k,label] of Object.entries(labels)){const n=by[k]||0;if(['pet','other'].includes(k)&&!n)continue;const row=document.createElement('div');row.className='raid-stat-row';const name=document.createElement('span');name.textContent=label+(R.casts&&k in R.casts?' · '+R.casts[k]+'회 사용':'');const bar=document.createElement('i');const fill=document.createElement('em');fill.style.width=(total?Math.min(100,n/total*100):0)+'%';bar.append(fill);const num=document.createElement('b');num.textContent=Math.round(n).toLocaleString()+' ('+(total?n/total*100:0).toFixed(1)+'%)';row.append(name,bar,num);root.append(row);}}
 const MODE_LAUNCH_ART={"single": "assets/ui/image-004.webp", "wave": "assets/ui/image-005.webp", "pvp": "assets/ui/image-006.webp"};let modeChoice='single';const modeLabels={single:['STORY','스토리 모드','추억의 학교에서 친구들과의 이야기를 만나고 새로운 동료를 영입하세요.','스토리 미션'],wave:['ENDLESS','무한 웨이브','끝없이 밀려오는 적을 돌파하고 장비를 모아 더 높은 웨이브에 도전하세요.','캐릭터 선택'],raid:['WORLD RAID','지찬','권총·샷건·저격총 피해 +20% · 제작 재료 획득','레이드 준비'],pvp:['COMING SOON','PvP','친구들과 실력을 겨루는 대전 콘텐츠를 준비 중입니다.','준비 중']};
 function appendModeExtraButton(root,label,fn,disabled=false){const wrap=document.createElement('div');wrap.className='mode-extra-btn';wrap.style.gridColumn='1 / -1';const btn=document.createElement('button');btn.type='button';btn.className='btn '+(disabled?'btn-ghost':'btn-gold');btn.textContent=label;btn.disabled=!!disabled;if(fn)btn.onclick=fn;btn.style.width='100%';wrap.append(btn);root.append(wrap);}
-function modePreview(k){modeChoice=k;for(const id of ['modeSingle','modeWave','raidEntry','modePvp']){const b=el(id);b.classList.toggle('selected',b.dataset.mode===k);b.setAttribute('aria-pressed',String(b.dataset.mode===k));}const a=modeLabels[k];el('modeKicker').textContent=a[0];el('modeHead').textContent=a[1];el('modeDesc').textContent=a[2];el('modeGo').textContent=a[3];el('modeGo').disabled=k==='pvp';el('modeGear').hidden=true;el('modeHeroArt').src=k==='raid'?raidAttackArt.src:MODE_LAUNCH_ART[k];const v=raidState();el('modeRaidHP').hidden=k!=='raid';el('modeRaidFill').style.width=(100*(RAID_MAX-v.damage)/RAID_MAX)+'%';el('modeRaidNum').textContent=(RAID_MAX-v.damage).toLocaleString()+' / '+RAID_MAX.toLocaleString();const d=el('modeDetails');d.replaceChildren();const rows=k==='raid'?[['오늘의 도전',Math.max(0,RAID_LIMIT-v.attempts)+'/3'],['제한 시간','03:00'],['나의 누적 피해',v.damage.toLocaleString()]]:k==='single'?[['영입 완료',singleSave.recruited.filter(x=>x!=='fallen_support').length+'/9'],['주요 보상','캐릭터 영입'],['진행 방식','싱글 미션']]:k==='wave'?[['개인 최고','W'+Math.max(0,...Object.values(seasonData.best).map(r=>r.wave||0))],['주요 보상','장비 · 재화'],['성장 방식','강화 카드']]:[['콘텐츠 상태','준비 중'],['플레이 방식','대전 예정']];for(const [key,val] of rows){const c=document.createElement('div');const sm=document.createElement('small');sm.textContent=key;const b=document.createElement('b');b.textContent=val;c.append(sm,b);d.append(c);}const rank=el('modeLocalRank');rank.hidden=!['wave','raid'].includes(k);rank.disabled=false;rank.textContent=k==='raid'?'기여도':'시즌 1 랭킹';rank.onclick=k==='wave'?()=>{sfx('ui_click');openRanking('auto');}:k==='raid'?()=>{sfx('ui_click');openRaidContrib();}:null;el('raidContrib').hidden=true;el('modeScreenTitle').textContent=k==='raid'?'⚔ 월드 레이드':k==='wave'?'⚔ 무한 웨이브':k==='single'?'▣ 스토리 모드':'PvP';el('modeScreenTitle').closest('.mode-new').dataset.activeMode=k;if(k==='raid'){el('modeRaidNum').textContent=(RAID_MAX-v.damage).toLocaleString()+' / '+RAID_MAX.toLocaleString()+' ('+(100*(RAID_MAX-v.damage)/RAID_MAX).toFixed(1)+'%)';el('modeGo').textContent='레이드 도전';el('modeKicker').textContent='월드 레이드';}el('modeGuide').textContent=k==='raid'?'공략 안내':'모드 안내';}
+function modePreview(k){modeChoice=k;for(const id of ['modeSingle','modeWave','raidEntry','modePvp']){const b=el(id);b.classList.toggle('selected',b.dataset.mode===k);b.setAttribute('aria-pressed',String(b.dataset.mode===k));}const a=modeLabels[k];el('modeKicker').textContent=a[0];el('modeHead').textContent=a[1];el('modeDesc').textContent=a[2];el('modeGo').textContent=a[3];el('modeGo').disabled=k==='pvp';el('modeGear').hidden=true;el('modeHeroArt').src=k==='raid'?raidAttackArt.src:MODE_LAUNCH_ART[k];const v=raidState();el('modeRaidHP').hidden=k!=='raid';el('modeRaidFill').style.width=(100*(RAID_MAX-v.damage)/RAID_MAX)+'%';el('modeRaidNum').textContent=(RAID_MAX-v.damage).toLocaleString()+' / '+RAID_MAX.toLocaleString();const d=el('modeDetails');d.replaceChildren();const rows=k==='raid'?[['오늘의 도전',Math.max(0,RAID_LIMIT-v.attempts)+'/3'],['제한 시간','03:00'],['나의 누적 피해',v.damage.toLocaleString()]]:k==='single'?[['영입 완료',singleSave.recruited.filter(x=>x!=='fallen_support'&&LOBBY_ORDER.includes(x)).length+'/'+LOBBY_ORDER.length],['주요 보상','캐릭터 영입'],['진행 방식','싱글 미션']]:k==='wave'?[['개인 최고','W'+Math.max(0,...Object.values(seasonData.best).map(r=>r.wave||0))],['주요 보상','장비 · 재화'],['성장 방식','강화 카드']]:[['콘텐츠 상태','준비 중'],['플레이 방식','대전 예정']];for(const [key,val] of rows){const c=document.createElement('div');const sm=document.createElement('small');sm.textContent=key;const b=document.createElement('b');b.textContent=val;c.append(sm,b);d.append(c);}const rank=el('modeLocalRank');rank.hidden=!['wave','raid'].includes(k);rank.disabled=false;rank.textContent=k==='raid'?'기여도':'시즌 1 랭킹';rank.onclick=k==='wave'?()=>{sfx('ui_click');openRanking('auto');}:k==='raid'?()=>{sfx('ui_click');openRaidContrib();}:null;el('raidContrib').hidden=true;el('modeScreenTitle').textContent=k==='raid'?'⚔ 월드 레이드':k==='wave'?'⚔ 무한 웨이브':k==='single'?'▣ 스토리 모드':'PvP';el('modeScreenTitle').closest('.mode-new').dataset.activeMode=k;if(k==='raid'){el('modeRaidNum').textContent=(RAID_MAX-v.damage).toLocaleString()+' / '+RAID_MAX.toLocaleString()+' ('+(100*(RAID_MAX-v.damage)/RAID_MAX).toFixed(1)+'%)';el('modeGo').textContent='레이드 도전';el('modeKicker').textContent='월드 레이드';}el('modeGuide').textContent=k==='raid'?'공략 안내':'모드 안내';}
 for(const id of ['modeSingle','modeWave','raidEntry','modePvp'])el(id).onclick=()=>{sfx('ui_click');modePreview(el(id).dataset.mode);};el('modeGo').onclick=()=>{if(modeChoice==='raid'&&!ROSTER.testMode&&(!raidOnlineState||raidOnlineState.remainingHP<=0||raidOnlineState.attempts>=RAID_LIMIT))return;chooseMode(modeChoice);};el('modeHome').onclick=()=>{closeModePanels();document.body.classList.remove('modeOpen');el('title').hidden=false;document.body.classList.add('titleOpen');};el('modeGuide').onclick=()=>{sfx('ui_click');const guides={single:'스토리 미션을 클리어하면 동료를 영입할 수 있어요.',wave:'적 처치와 웨이브 클리어로 장비·골드·강화석·제작 재료를 획득하세요.',raid:'하루 3회 · 1회 3분 · 권총/샷건/저격총 피해 +20% · 온라인 공유 미연동',pvp:'대전 콘텐츠는 아직 이용할 수 없어요.'};el('modeDesc').textContent=guides[modeChoice];};
 const strategyOpenMode=openModePanel;openModePanel=function(){strategyOpenMode();modePreview(modeChoice);};
 </script><script>
@@ -14850,13 +15161,17 @@ function seasonGrade(w,r=Math.random()){const weights=SEASON_GRADE_WEIGHTS.find(
 // ===== 장비 유형 (2026-11-29 개편): 일반(공용) 75% · 전용 25% · 레이드(제작, 기존 유지) =====
 // 전용 여부 = it.weaponChar (이름은 예전 그대로, 이제 4부위 모두 사용). 없으면 공용
 // it.gv: 1 = 개편 전 장비(불러올 때 표시, 다시 바뀌지 않음), 2 = 개편 후 생성 장비. 강화·장착·이전 때 그대로 보존
-// 전용 캐릭터: 11명 균등 (히든 포함, 영입 여부·현재 캐릭터 가중치 없음). 전용 기본 능력치 ×1.1 (레이드 제외)
-const GEAR_EXCL_RATE=.25, GEAR_EXCL_MUL=1.1, GEAR_CHARS=['suit','summoner','support','runner','octo','stripe','bear','soccer','fallen_support','gyeongchan','yungon'];
+// 전용 캐릭터: 13명 균등 (히든 포함, 영입 여부·현재 캐릭터 가중치 없음). 전용 기본 능력치 ×1.1 (레이드 제외). 2026-12-02 대건·지영 추가
+const GEAR_EXCL_RATE=.25, GEAR_EXCL_MUL=1.1, GEAR_CHARS=['suit','summoner','support','runner','octo','stripe','bear','soccer','fallen_support','gyeongchan','yungon','daegeon','jiyoung'];
+// 랭킹 보상(보상 id = wave:기간:플레이어)은 기간이 GEAR_CHARS_V2_FROM 이전이면 대건·지영 추가 전 11명 목록 → 이미 나온 보상의 전용 캐릭터가 바뀌지 않음
+//   서버 WaveRankingRewards.gs wprGearOwner_ 도 같은 규칙. 서버 배포가 이 날짜 기간의 정산(다음 기간 시작) 전에 끝나야 결과가 일치
+const GEAR_CHARS_V1=GEAR_CHARS.filter(k=>k!=='daegeon'&&k!=='jiyoung'), GEAR_CHARS_V2_FROM='2026-12-06';
+function gearOwnerList(id){const m=/^wave:(\d{4}-\d{2}-\d{2}):/.exec(String(id));return m&&m[1]>=GEAR_CHARS_V2_FROM?GEAR_CHARS:GEAR_CHARS_V1;}
 function gearRollOwner(roll=Math.random){return roll()<GEAR_EXCL_RATE?GEAR_CHARS[Math.min(GEAR_CHARS.length-1,Math.floor(roll()*GEAR_CHARS.length))]:null;}
-// 서버 지급 장비(랭킹 보상): 보상 id 로 정하는 결정적 추첨. 같은 규칙(25% · 11명 균등)이고 기기·재수령과 무관하게 같은 결과
+// 서버 지급 장비(랭킹 보상): 보상 id 로 정하는 결정적 추첨. 같은 규칙(25% · 기간별 목록 균등)이고 기기·재수령과 무관하게 같은 결과
 // 서버 WaveRankingRewards.gs 의 wprGearOwner_ 와 같은 계산 (FNV-1a)
 function gearHash(str){let h=0x811c9dc5;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}h^=h>>>16;h=Math.imul(h,0x45d9f3b)>>>0;h^=h>>>16;return h>>>0;}
-function gearOwnerFromId(id){const a=gearHash('battlelab.gearOwner.v1|'+id),b=gearHash('battlelab.gearOwnerChar.v1|'+id);return (a%100000)/100000<GEAR_EXCL_RATE?GEAR_CHARS[b%GEAR_CHARS.length]:null;}
+function gearOwnerFromId(id){const a=gearHash('battlelab.gearOwner.v1|'+id),b=gearHash('battlelab.gearOwnerChar.v1|'+id);const L=gearOwnerList(id);return (a%100000)/100000<GEAR_EXCL_RATE?L[b%L.length]:null;}
 function gearType(it){return it?.grade===5?'raid':it?.weaponChar?'excl':'common';}
 function gearCanEquip(it,ch){return !!it&&(!it.weaponChar||it.weaponChar===ch);}
 // ×1.1 은 개편 후(gv≥2) 전용만. 개편 전 전용 무기(gv:1)는 100% 유지 (2026-11-29 기획: 예전 획득 확률이 높았음)

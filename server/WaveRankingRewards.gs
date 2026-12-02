@@ -6,9 +6,12 @@
 // Both hooks must run under the existing script lock. Do not reset Records.
 const WPR_HEADERS=['period','playerId','character','wave','time','level','kills','updatedAt'];
 const WPR_REWARD_HEADERS=['id','period','playerId','rank','grade','slot','character','settledAt'];
-const WPR_GEAR_CHARS=['suit','summoner','support','runner','octo','stripe','bear','soccer','fallen_support','gyeongchan','yungon'];
+const WPR_GEAR_CHARS=['suit','summoner','support','runner','octo','stripe','bear','soccer','fallen_support','gyeongchan','yungon','daegeon','jiyoung'];
+// 2026-12-02 대건·지영 추가: 기간이 WPR_GEAR_CHARS_V2_FROM 이전인 보상 id 는 추가 전 11명 목록 (게임 index.html gearOwnerList 와 같은 규칙)
+const WPR_GEAR_CHARS_V1=WPR_GEAR_CHARS.filter(k=>k!=='daegeon'&&k!=='jiyoung'),WPR_GEAR_CHARS_V2_FROM='2026-12-06';
+function wprGearList_(id){const m=/^wave:(\d{4}-\d{2}-\d{2}):/.exec(String(id));return m&&m[1]>=WPR_GEAR_CHARS_V2_FROM?WPR_GEAR_CHARS:WPR_GEAR_CHARS_V1;}
 function wprHash_(str){let h=0x811c9dc5;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}h^=h>>>16;h=Math.imul(h,0x45d9f3b)>>>0;h^=h>>>16;return h>>>0;}
-function wprGearOwner_(id){const a=wprHash_('battlelab.gearOwner.v1|'+id),b=wprHash_('battlelab.gearOwnerChar.v1|'+id);return (a%100000)/100000<0.25?WPR_GEAR_CHARS[b%WPR_GEAR_CHARS.length]:'';}
+function wprGearOwner_(id){const a=wprHash_('battlelab.gearOwner.v1|'+id),b=wprHash_('battlelab.gearOwnerChar.v1|'+id);const L=wprGearList_(id);return (a%100000)/100000<0.25?L[b%L.length]:'';}
 const WPR_WEIGHTS=[[5,20,40,28,7],[10,25,35,25,5],[15,30,30,22,3]];
 function wavePeriodBaseKey_(now){
  const k=new Date(now.getTime()+9*3600000),d=k.getUTCDay();
