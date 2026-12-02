@@ -53,6 +53,7 @@ function beginVoice(text,pitch,rate,end,options={}){
   }
   v.fail=fallback;
   if(volume()<=0){finished();return;}
+  if(options.proceduralYell){try{const clip=screamFallback(volume());if(!clip){fallback();return;}v.source=clip.node;v.gain=clip.gain;clip.node.onended=finished;clip.node.start();speaking();}catch(e){fallback()}return;}
   const clip=recordedVoiceFiles.get(text);
   if(!clip){browserVoice();return;}
   // Prefer recorded MP3 via the already-unlocked game AudioContext. If cross-origin
@@ -63,7 +64,19 @@ function beginVoice(text,pitch,rate,end,options={}){
   (async()=>{try{const a=audio();if(!a)throw Error('audio context unavailable');if(a.state==='suspended')await a.resume();if(!clip.buffer){const bytes=await clip.bytes;if(!bytes)throw Error('MP3 unavailable');clip.buffer=await a.decodeAudioData(bytes.slice(0));}if(!current()||stage!=='buffer')return;if(a.state!=='running')throw Error('audio context suspended');const node=a.createBufferSource(),g=a.createGain();node.buffer=clip.buffer;g.gain.value=volume();node.connect(g).connect(cutGain);v.source=node;v.gain=g;node.onended=finished;node.start();speaking();}catch(e){mediaVoice()}})();
 }
 function updateVoice(now){if(!voice||voice.phase==='done'||now<voice.deadline)return;const v=voice;if(v.phase==='waiting'){v.fail();}else{v.phase='done';voiceGeneration++;stopVoiceClip(v);if(v.isYell)yellUntil=Math.max(now+220,yellStart+650);try{voiceHost.speechSynthesis?.cancel()}catch(e){}}}
-function screamFallback(){if(muted)return;let a=audio();if(!a)return;let dur=.48,n=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0),phase=0;for(let i=0;i<n;i++){let t=i/a.sampleRate,p=t/dur,f0=155+105*Math.sin(Math.PI*p)+25*Math.sin(t*53);phase+=2*Math.PI*f0/a.sampleRate;let env=Math.min(1,t/.035)*Math.pow(1-p,.65);let f1=320+520*clamp((t-.055)/.10),f2=1150+350*clamp((t-.055)/.1),sig=0;for(let k=1;k<20;k++){let f=k*f0;let weight=(Math.exp(-Math.pow((f-f1)/230,2))+.5*Math.exp(-Math.pow((f-f2)/350,2))+.2*Math.exp(-Math.pow((f-2600)/440,2)))/Math.sqrt(k);sig+=Math.sin(phase*k)*weight;}d[i]=env*.48*sig+(Math.random()*2-1)*env*.03;}let node=a.createBufferSource(),gain=a.createGain();node.buffer=b;gain.gain.value=.9;node.connect(gain).connect(cutGain);node.start()}
+// Original procedural character yelp: tense voiced "으" -> cracked rising "아" -> abrupt "악".
+function screamFallback(vol=1){if(muted||vol<=0)return null;const a=audio();if(!a)return null;const dur=1.03,sr=a.sampleRate,n=Math.floor(sr*dur),b=a.createBuffer(1,n,sr),d=b.getChannelData(0);let phase=0,subPhase=0,last=0,noisePrev=0,peak=0,seed=38291;
+ const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296*2-1;};
+ for(let i=0;i<n;i++){const t=i/sr,q=t/dur,open=clamp((t-.07)/.19),tail=clamp((t-.79)/.17),flutter=Math.sin(t*2*Math.PI*8.6),crack=Math.sin(t*2*Math.PI*37)*Math.sin(t*2*Math.PI*5.1);
+  const f0=(170+250*Math.pow(clamp(t/.32),.67)-115*clamp((t-.39)/.55))*(1+.052*flutter+.027*crack)+rnd()*8;
+  phase+=2*Math.PI*f0/sr;subPhase+=Math.PI*f0/sr;
+  const env=Math.min(1,t/.022)*(1-.24*clamp((t-.33)/.45))*Math.pow(1-tail,1.1),f1=350+540*open-240*tail,f2=1250+280*open,f3=2850+190*open;let v=0;
+  for(let k=1;k<=Math.min(24,Math.floor(sr*.45/f0));k++){const hz=k*f0,w=(.18+1.25*Math.exp(-Math.pow((hz-f1)/210,2))+.82*Math.exp(-Math.pow((hz-f2)/300,2))+.37*Math.exp(-Math.pow((hz-f3)/470,2)))/Math.pow(k,.55);v+=w*Math.sin(k*phase+.035*k*crack);}
+  const hiss=rnd(),breath=hiss-noisePrev*.7;noisePrev=hiss;const rasp=.22*Math.sin(subPhase)+.14*Math.sin(phase*1.5)*crack;const stop=t>.89&&t<.98?Math.sin(Math.PI*clamp((t-.89)/.09))*.17*breath:0;
+  const out=Math.tanh((v+rasp+breath*(.10+.12*open))*1.05)*env+stop;last=.82*out+.18*last;d[i]=last;peak=Math.max(peak,Math.abs(last));}
+ if(peak>0)for(let i=0;i<n;i++)d[i]*=.83/peak;
+ const node=a.createBufferSource(),gain=a.createGain();node.buffer=b;gain.gain.value=.92*vol;node.connect(gain).connect(cutGain);return {node,gain};
+}
 const cues=[
  [0,()=>{tone(196,.35,.045,'triangle');tone(294,.4,.04,'triangle',.2);tone(392,.45,.04,'triangle',.42);beginVoice('내가 특공무술 배웠거든?',.96,1.22,3)}],
  [3,()=>{noise(.08,.045,3000);beginVoice('야, 찍어 찍어',.68,.96,5)}],
@@ -71,7 +84,7 @@ const cues=[
  ...Array.from({length:12},(_,i)=>[5+i*.24,()=>tone(100,.10,.065,'triangle',0,45)]),
  [8,()=>tone(190,1.65,.035,'triangle',0,340)],
  [10.2,()=>{noise(.26,.52,1100);tone(132,.28,.33,'triangle',0,32)}],
- [10.27,()=>beginVoice('으악!',1.08,1.35,13.5,{holdStart:false,yell:true,startTimeout:700,maxDuration:3500,fallback:screamFallback})],
+ [10.27,()=>beginVoice('으악!',1.08,1.35,13.5,{holdStart:false,yell:true,proceduralYell:true,maxDuration:2000})],
  [13.5,()=>beginVoice('야! 하하하하!',1.25,1.09,15,{fallback:()=>{for(let i=0;i<6;i++)tone(230+i%2*60,.12,.035,'triangle',i*.15,155)}})],
  [16,()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.35,.08,'triangle',i*.1))}]
 ].sort((a,b)=>a[0]-b[0]);
