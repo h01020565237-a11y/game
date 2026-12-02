@@ -84,7 +84,7 @@ assert t.count("</body>") == 1
 t = t.replace("</body>", "<script>" + NL + block + "</script>" + NL + "</body>")
 
 if mode == "test":
-    VER = "20261202-hyeongon-qa1"
+    VER = "20261202-hyeongon-qa2"
     live = t[t.index('const VERSION="') + 15: t.index('"', t.index('const VERSION="') + 15)]
     t = t.replace('<meta name="juyeop-live-version" content="' + live + '">', '<meta name="juyeop-live-version" content="' + VER + '">', 1)
     t = t.replace('const VERSION="' + live + '";', 'const VERSION="' + VER + '";', 1)

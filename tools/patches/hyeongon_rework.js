@@ -31,9 +31,10 @@ function hyeNursePulse(n) {
   const S = n.S, add = hyeWu("e");
   const inRange = (a) => a && a.hp > 0 && dist(a, n) <= S.radius + (a.r || 16);
   for (const a of [p, ...petList(), ...hyeTeammates()]) if (inRange(a) && a.max) healActor(a, a.max * S.heal); // 회복 1회 (현곤·소환수·팀원)
-  if (inRange(p)) { p.hyeBuffT = S.buffDur; p.hyeBuffAtk = S.atkSelf + add; }
-  for (const pt of petList()) if (inRange(pt)) { pt.hyeBuffT = S.buffDur; pt.hyeBuffAtk = S.atkPet + add; }
-  for (const a of hyeTeammates()) if (inRange(a)) { a.hyeBuffT = S.buffDur; a.hyeBuffAtk = S.atkTeam; } // 팀원 공격력 +10% (전용 무기 E 증가는 현곤·소환수만)
+  const tag = (a) => fx.push({ x: a.x, y: a.y - 52, t: 1.1, text: "공격력 +" + Math.round(a.hyeBuffAtk * 100) + "%", tcol: "#ff7cc0", big: a === p });
+  if (inRange(p)) { p.hyeBuffT = S.buffDur; p.hyeBuffAtk = S.atkSelf + add; tag(p); }
+  for (const pt of petList()) if (inRange(pt)) { pt.hyeBuffT = S.buffDur; pt.hyeBuffAtk = S.atkPet + add; tag(pt); }
+  for (const a of hyeTeammates()) if (inRange(a)) { a.hyeBuffT = S.buffDur; a.hyeBuffAtk = S.atkTeam; tag(a); } // 팀원 공격력 +10% (전용 무기 E 증가는 현곤·소환수만)
   fx.push({ x: n.x, y: n.y - 70, t: 0.9, text: "힘내!", tcol: "#ff9bd0", big: true });
 }
 function hyeTick(dt) {
@@ -79,16 +80,26 @@ drawInkPuddles = function () {
     if (n.t < 0.6) continue;
     const u = Math.min(1, (n.t - 0.6) / 0.5), r = n.S.radius * (0.35 + 0.65 * (1 - (1 - u) * (1 - u)));
     const alpha = n.t < 1.1 ? 1 : Math.max(0, 1 - (n.t - 1.1) / 0.4);
-    g.save(); g.globalAlpha = 0.85 * alpha; g.globalCompositeOperation = "lighter";
+    // 일반 합성: 'lighter' 는 밝은 맵(눈·체육관)에서 하얗게 보여 분홍이 안 보였음 (2026-12-02 QA)
+    g.save(); g.globalAlpha = 0.9 * alpha;
     g.drawImage(HYE_WAVE_IMG, n.x - r, n.y + 4 - r * 0.5, r * 2, r); // 쿼터뷰 바닥: 세로 절반
+    g.strokeStyle = "#ff5fae"; g.lineWidth = 3; g.globalAlpha = 0.8 * alpha;
+    g.beginPath(); g.ellipse(n.x, n.y + 4, r, r * 0.5, 0, 0, 7); g.stroke(); // 실제 효과 범위 테두리
     g.restore();
   }
 };
 function hyeDrawNurses() {
   if (character !== "summoner") return;
-  for (const a of [p, ...petList()]) if (a && a.hp > 0 && a.hyeBuffT > 0) {
-    g.save(); g.strokeStyle = "#ff8fcf"; g.globalAlpha = 0.5 + 0.3 * Math.sin(elapsed * 8); g.lineWidth = 2.5;
-    g.beginPath(); g.ellipse(a.x, a.y + 6, 22, 10, 0, 0, 7); g.stroke(); g.restore();
+  for (const a of [p, ...petList(), ...hyeTeammates()]) if (a && a.hp > 0 && a.hyeBuffT > 0) {
+    g.save(); g.strokeStyle = "#ff5fae"; g.globalAlpha = 0.6 + 0.3 * Math.sin(elapsed * 8); g.lineWidth = 3;
+    g.beginPath(); g.ellipse(a.x, a.y + 6, 24, 11, 0, 0, 7); g.stroke(); g.restore();
+  }
+  if (p.hp > 0 && p.hyeBuffT > 0) { // 현곤 머리 위: 버프 배지 + 남은 시간
+    const txt = "♥ 공격 +" + Math.round((p.hyeBuffAtk || 0) * 100) + "% " + Math.ceil(p.hyeBuffT) + "초";
+    g.save(); g.font = "bold 12px sans-serif"; g.textAlign = "center";
+    const w = g.measureText(txt).width + 12, x = p.x, y = p.y - 92;
+    g.fillStyle = "rgba(120,20,70,.82)"; g.beginPath(); g.roundRect(x - w / 2, y - 11, w, 18, 9); g.fill();
+    g.fillStyle = "#ffd6ec"; g.fillText(txt, x, y + 3); g.restore();
   }
   if (!HYE_NURSE_IMG.naturalWidth) return;
   for (const n of hyeNurses) {
