@@ -13493,7 +13493,7 @@ function updateEndlessHUD() {
   updateCurseHud();
   // 보스 체력
   const boss = R.boss && R.boss.hp > 0 ? R.boss : null, bh = el("bossHud");
-  const dgPrayerIntro = R.id === "daegeon_trial" && !!(boss?.dgTalk > 0);
+  const dgPrayerIntro = R.id === "daegeon_trial" && !boss?.dgTrialBoss && !!(boss?.dgTalk > 0);
   const hideBossHud = !boss || dgPrayerIntro;
   if (bh.hidden !== hideBossHud) bh.hidden = hideBossHud;
   if (boss) {
@@ -15174,19 +15174,23 @@ STORY_MISSIONS[DG_MISSION]={reward:DG_ID,players:['bear'],title:'특공무술의
 SINGLE_MISSIONS.push({id:DG_MISSION,reward:DG_ID,requires:[GC_ID],players:['bear'],need:['bear'],wave:true});
 CUTSCENES[DG_MISSION]={title:'특공무술 시범',shots:[]}; // 스토리 극장 목록용 (재생은 V7 iframe)
 
+// Story-only voice; combat skill calls to dgSay remain subtitles/SFX only.
+window.DaegeonStoryVoiceVolume=()=>audio.settings.muted?0:Math.max(0,Math.min(1,Number(audio.settings.voice??.9)));
+let dgStoryUtterance=null;
+function dgStorySpeak(text){const vol=window.DaegeonStoryVoiceVolume();if(!vol||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;try{const synth=window.speechSynthesis;if(dgStoryUtterance)synth.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';const vs=synth.getVoices().filter(v=>/^ko/i.test(v.lang));const voice=vs.find(v=>/male|남성|인준|준우|injoon/i.test(v.name))||vs[0];if(voice)u.voice=voice;u.pitch=.96;u.rate=1.12;u.volume=vol;dgStoryUtterance=u;u.onend=u.onerror=()=>{if(dgStoryUtterance===u)dgStoryUtterance=null;};synth.speak(u);}catch(e){dgStoryUtterance=null;}}
 function dgSay(a,text){fx.push({x:a.x,y:a.y-90,t:1.8,text,tcol:'#ffe9a8',big:true});singleRun.banner='대건: '+text;singleRun.bannerT=2.2;}
 function dgBossInit(a,st){const R=singleRun,B=st.dgTrial?DG_BOSS.trial:DG_BOSS.final;
  Object.assign(a,{hp:st.hp,max:st.hp,r:17,spd:B.spd,dmgMul:1,look:{scale:1.12,aura:0},dgB:B,dgAtkCD:1.2,dgQ:B.qFirst||0,dgE:B.eFirst||0,dgR:B.rFirst||0,dgStack:0,dgRage:0,dgPray:0,tele:null});
  // 1단계: 체육관 위쪽 문으로 걸어 들어옴 (플레이어는 아래 가운데) / 3단계: 무도관 가운데 원에서 대기 (플레이어는 아래 문으로 진입)
  if(st.dgTrial){a.dgTrialBoss=true;const [dx,dy]=DG_GYM.dgDoor;a.x=dx;a.y=dy;a.dir=4;a.dgIntro={tx:dx,ty:DG_GYM.playerSpawn[1]-430,t:0};R.banner='1단계 · 대련 — 대건 등장!';R.bannerT=2.4;}
  else{const [cx,cy]=DG_DOJO.bossSpawn,q=freeSpot(cx,cy,17)||{x:cx,y:cy};a.x=q.x;a.y=q.y;a.dir=4;a.dgWait=true;R.banner='3단계 · 최종 보스 — 가운데 원의 대건에게 다가가세요';R.bannerT=3;}}
-function dgStartFlee(a){a.dgFlee={t:0};a.dgCast=null;a.tele=null;a.dgRage=0;a.dgPoseT=0;dgSay(a,'어… 어… 합격!');sfx('victory');}
+function dgStartFlee(a){a.dgFlee={t:0};a.dgCast=null;a.tele=null;a.dgRage=0;a.dgPoseT=0;dgSay(a,'어… 어… 합격!');dgStorySpeak('어… 어… 합격!');sfx('victory');}
 function dgBossAI(a,dt){const R=singleRun,B=a.dgB||DG_BOSS.final;
  const face=(x,y)=>{a.dir=(Math.round(Math.atan2(x-a.x,a.y-y)/(Math.PI/4))+8)%8;};
  if(a.dgPoseT>0)a.dgPoseT-=dt;
- if(a.dgIntro){const I=a.dgIntro;I.t+=dt;const moved=steer(a,I.tx,I.ty,dt*.75);if(Math.hypot(a.x-I.tx,a.y-I.ty)<16||(!moved&&I.t>.6)||I.t>6){a.dgIntro=null;a.moving=false;face(p.x,p.y);R.banner='대련 시작!';R.bannerT=1.4;}return;}
- if(a.dgWait){a.moving=false;face(p.x,p.y);if(p.hp>0&&dist(a,p)<230){a.dgWait=false;a.dgTalk=2.4;a.dgPose={row:1,col:2};a.dgPoseT=2.4;R.banner='대건: 주여! 오늘도 한 명 올라갑니다…';R.bannerT=2.4;}return;}
- if(a.dgTalk>0){a.dgTalk-=dt;a.moving=false;if(a.dgTalk<=0){a.dgTalk=0;R.banner='최종 보스 · 대건 — 특공무술의 달인';R.bannerT=1.6;}return;}
+ if(a.dgIntro){const I=a.dgIntro;I.t+=dt;const moved=steer(a,I.tx,I.ty,dt*.75);if(Math.hypot(a.x-I.tx,a.y-I.ty)<16||(!moved&&I.t>.6)||I.t>6){a.dgIntro=null;a.moving=false;face(p.x,p.y);a.dgTalk=4;R.banner='대건: 내가 특공무술 배웠거든? 나한테 한번 공격해 봐.';R.bannerT=4;dgStorySpeak('내가 특공무술 배웠거든? 나한테 한번 공격해 봐.');}return;}
+ if(a.dgWait){a.moving=false;face(p.x,p.y);if(p.hp>0&&dist(a,p)<230){a.dgWait=false;a.dgTalk=3.4;a.dgPose={row:1,col:2};a.dgPoseT=3.4;R.banner='대건: 주여! 오늘도 한 명 올라갑니다…';R.bannerT=3.4;dgStorySpeak('주여! 오늘도 한 명 올라갑니다…');}return;}
+ if(a.dgTalk>0){a.dgTalk-=dt;a.moving=false;if(a.dgTalk<=0){a.dgTalk=0;R.banner=a.dgTrialBoss?'대련 시작!':'최종 보스 · 대건 — 특공무술의 달인';R.bannerT=1.6;}return;}
  if(a.dgFlee){const F=a.dgFlee,[dx,dy]=DG_GYM.dgDoor;F.t+=dt;steer(a,dx,dy,dt*2.4);if(F.t>3.5||Math.hypot(a.x-dx,a.y-dy)<24){a.dgGone=true;a.moving=false;a.hp=0;}return;} // 들어온 위쪽 문으로 도주
  if(a.dgJump){const J=a.dgJump;J.t+=dt;const u=Math.min(1,J.t/B.rSpin);a.x=J.sx+(J.tx-J.sx)*u;a.y=J.sy+(J.ty-J.sy)*u;a.dgZ=Math.sin(Math.PI*u)*110;a.moving=false;
   if(u>=1){a.dgJump=null;a.dgZ=0;a.tele=null;const q=freeSpot(a.x,a.y,a.r)||a;a.x=q.x;a.y=q.y;if(p.hp>0&&dist(a,p)<=B.rRadius+16)hit(a,p,B.rDmg*(1+(a.dgRage>0?B.qBonus:0)));fx.push({x:a.x,y:a.y,t:.45,explosion:true});fx.push({x:a.x,y:a.y-70,t:1,text:'철퍼덕!!',tcol:'#fff0b8',big:true});shake(8);sfx('hammer',a);a.dgDown=B.rDown;}
@@ -15212,7 +15216,7 @@ const dgOldBossAI=endlessBossAI;endlessBossAI=function(a,dt){if(a.bossId===DG_ID
 const dgOldStartFight=startEndlessFight;startEndlessFight=function(){dgOldStartFight();const R=singleRun;if(R?.id!==DG_MISSION)return;const st=R.spec?.stage;if(!st)return;
  if(st.boss&&R.boss)dgBossInit(R.boss,st);
  if(st.dgFinal){p.hp=p.max;p.shield=0;} // 최종전은 체력 가득 (난이도 기준 고정)
- if(st.dgMaze){R.dgExit=false;p.dgLives=DG_CHASE.lives;p.dgIFrame=0;DG_MAZE.dgPatrols.forEach((path,i)=>dgSpawnChaser(path,i));R.banner='대건(화면 밖): 이… 이번엔 생존력 시험!';R.bannerT=3;}};
+ if(st.dgMaze){R.dgExit=false;p.dgLives=DG_CHASE.lives;p.dgIFrame=0;DG_MAZE.dgPatrols.forEach((path,i)=>dgSpawnChaser(path,i));R.banner='대건(화면 밖): 이… 이번엔 생존력 시험!';R.bannerT=3;dgStorySpeak('이… 이번엔 생존력 시험!');}};
 // Maze-only patrol navigation: connected sectors, clearance buffer and bush exclusion.
 let dgZones=null;const dgSightRects=[...DG_MAZE.walls,...DG_MAZE.bushes];
 function dgBuildZones(M,C){
@@ -15300,7 +15304,7 @@ const dgOldConcealed=concealed;concealed=function(a,b){if(b===p&&activeMap===DG_
 // 카메라 초점 (렌더러가 매 프레임 호출). 대건 보스가 등장·대기·대사·도주 중이면 플레이어와 대건 상반신의 가운데
 let dgCam=null;
 function dgCamFocus(){const R=singleRun,b=R?.id===DG_MISSION?R.boss:null;let want=null;
- if(b&&b.hp>0&&!b.dgGone&&(b.dgIntro||b.dgTalk>0||b.dgFlee||(b.dgWait&&dist(b,p)<520)))want={x:(p.x+b.x)/2,y:(p.y+b.y-40)/2-(b.dgTalk>0?80:0)};
+ if(b&&b.hp>0&&!b.dgGone&&(b.dgIntro||b.dgTalk>0||b.dgFlee||(b.dgWait&&dist(b,p)<520)))want={x:(p.x+b.x)/2,y:(p.y+b.y-40)/2-(b.dgTalk>0&&!b.dgTrialBoss?80:0)};
  if(!want&&!dgCam)return null;const tx=want?want.x:p.x,ty=want?want.y:p.y;if(!dgCam)dgCam={x:p.x,y:p.y};
  dgCam.x+=(tx-dgCam.x)*.12;dgCam.y+=(ty-dgCam.y)*.12;if(!want&&Math.hypot(dgCam.x-p.x,dgCam.y-p.y)<2){dgCam=null;return null;}return dgCam;}
 // 기존 적 행동 루프·보스 이름표에서 쓰는 이름
@@ -15310,11 +15314,11 @@ function dgIsMission(){return singleRun?.id===DG_MISSION;}
 function dgPlayCutscene(done){
  el('dgCutscene')?.remove();
  const box=document.createElement('div');box.id='dgCutscene';box.style.cssText='position:fixed;inset:0;z-index:10050;background:#05060a;';
- const fr=document.createElement('iframe');fr.src='assets/cutscenes/daegeon/v7.html?v=20261202-autoplay-rotation';fr.title='대건 영입 컷신';fr.setAttribute('allow','autoplay');fr.style.cssText='border:0;width:100%;height:100%;display:block;background:#05060a';
+ const fr=document.createElement('iframe');fr.src='assets/cutscenes/daegeon/v7.html?v=20261202-story-voice';fr.title='대건 영입 컷신';fr.setAttribute('allow','autoplay');fr.style.cssText='border:0;width:100%;height:100%;display:block;background:#05060a';
  const x=document.createElement('button');x.type='button';x.className='btn btn-ghost';x.textContent='닫기';x.style.cssText='position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:2;padding:6px 12px;font-size:13px';
  box.append(fr,x);document.body.append(box);document.body.classList.add('csOpen');audio.holdBgm=true;stopBgm();
  let closed=false;
- const finish=()=>{if(closed)return;closed=true;window.removeEventListener('message',onMsg);try{fr.contentWindow?.speechSynthesis?.cancel();}catch(e){}box.remove();document.body.classList.remove('csOpen');audio.holdBgm=false;syncBgm(true);
+ const finish=()=>{if(closed)return;closed=true;window.removeEventListener('message',onMsg);try{window.speechSynthesis?.cancel();fr.contentWindow?.speechSynthesis?.cancel();}catch(e){}box.remove();document.body.classList.remove('csOpen');audio.holdBgm=false;syncBgm(true);
   if(singleSave.recruited.includes(DG_ID)&&!singleRun?.qaOnly&&!singleSave.seen[DG_MISSION]){singleSave.seen[DG_MISSION]=true;writeSingleSave();}
   if(done)done();else if(!el('singlePanel').hidden)renderSinglePanel();};
  const onMsg=e=>{if(e.source===fr.contentWindow&&e.data&&e.data.type==='daegeon-cutscene-complete')finish();};
