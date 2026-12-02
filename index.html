@@ -3747,7 +3747,7 @@ function solidEnemyAt(a,x,y,r,passEnemies=false){
 }
 function playerBodyRecovery(){
   if(!p||p.hp<=0||playerPiercing())return;
-  const r=p.r||16, live=bots.filter(b=>b.hp>0&&!isMine(b)&&(!qaWave()||bossControlImmune(b)));
+  const r=p.r||16, live=bots.filter(b=>b.hp>0&&!b.dgChaser&&!isMine(b)&&(!qaWave()||bossControlImmune(b)));
   const overlap=(x,y)=>{let sum=0;for(const b of live){const depth=r+(b.r||16)-Math.hypot(x-b.x,y-b.y);if(depth>0)sum+=depth*depth;}return sum;};
   const start=overlap(p.x,p.y);if(start<.0625)return;
   const clear=(x,y)=>x>=r+2&&y>=r+2&&x<=W-r-2&&y<=H-r-2&&!terrain(x,y,r)&&!blocked(x,y,r)&&!nearBox(x,y,r+14);
@@ -5085,7 +5085,7 @@ function p_r() {
 }
 // 적끼리 겹치지 않게 살짝 밀어냄
 function separate(a){
-  if(a.hp<=0||a.spawnT>0||bossControlImmune(a))return;
+  if(a.hp<=0||a.spawnT>0||bossControlImmune(a)||a.dgChaser)return;
   const r=a.r||16;
   for(let i=0;i<bots.length;i++){
     const b=bots[i];if(b===a||b.hp<=0)continue;
@@ -10271,6 +10271,7 @@ function draw() {
     drawVisionDark();
     drawDangerLayer(true);
   }
+  if(typeof dgDrawSight==='function')dgDrawSight();
   g.fillStyle = "#a72d4944";
   g.beginPath();
   g.rect(camX, camY, VW, VH); // 성능: 맵 전체 대신 화면 영역 기준
@@ -15151,7 +15152,7 @@ RECRUIT_MAPS[DG_MISSION]=DG_GYM;
 // 2단계 추격자 (2026-12-02 사용자 결정): 체력 무제한(처치 불가) · 6번 맞으면 탈락 · 풀숲 안에서는 붙어 있어도 못 봄
 //   다섯 골목(DG_MAZE.dgPatrols)을 1명씩 순찰. 한 번 잡으면 giveUp 초 동안 멈췄다가 순찰로 복귀 → 풀숲에 잘 숨으면 골목당 최대 1번
 //   이동 0.78 (정용 0.89 보다 느림), 맞은 뒤 무적 iframe 초. 몸 접촉 피해 없음
-const DG_CHASE={kind:'melee',spd:.78,patrolMul:.75,sight:240,reach:42,windup:.35,giveUp:3.5,iframe:1.5,lives:6,roamR:420};
+const DG_CHASE={kind:'melee',spd:.78,patrolMul:.75,sight:240,reach:42,windup:.35,giveUp:3.5,iframe:1.5,lives:6,roamR:420,half:Math.PI*55/180};
 // 배회: 각자 담당 골목(dgPatrols 가운데)이 중심. 배회 지점(dgRoam) 중 자기 중심이 가장 가까운 곳(구역이 서로 안 겹침) + 반경 roamR 안에서만 무작위로
 //   2026-12-02 피드백 "범위가 너무 넓고 적끼리 충돌해서 버벅임" → 반경 650→420, 구역 분리, 추격자끼리 서로 통과, 미로에선 추격자가 정용 길을 몸으로 막지 않음
 // 보스 수치 (2026-12-02 사용자 피드백 2차: "스킬을 아예 피할 수 없다 · 정용으로 빡세다")
@@ -15212,19 +15213,50 @@ const dgOldStartFight=startEndlessFight;startEndlessFight=function(){dgOldStartF
  if(st.boss&&R.boss)dgBossInit(R.boss,st);
  if(st.dgFinal){p.hp=p.max;p.shield=0;} // 최종전은 체력 가득 (난이도 기준 고정)
  if(st.dgMaze){R.dgExit=false;p.dgLives=DG_CHASE.lives;p.dgIFrame=0;DG_MAZE.dgPatrols.forEach((path,i)=>dgSpawnChaser(path,i));R.banner='대건(화면 밖): 이… 이번엔 생존력 시험!';R.bannerT=3;}};
-function dgSpawnChaser(path,i){const [x,y]=path[i%2?path.length-1:0];const e=makeEnemy(DG_CHASE.kind,{x,y},{noExp:true});e.x=x;e.y=y;e.hp=e.max=1e9;e.spd=DG_CHASE.spd;e.dgChaser=true;e.dgHome=path[path.length>>1];e.spawnT=0;return e;}
-function dgPickRoam(a){const C=DG_CHASE,[hx,hy]=a.dgHome,homes=DG_MAZE.dgPatrols.map(P=>P[P.length>>1]),mine=q=>{const d=Math.hypot(q[0]-hx,q[1]-hy);return d<=C.roamR&&homes.every(h=>Math.hypot(q[0]-h[0],q[1]-h[1])>=d-1);};const list=DG_MAZE.dgRoam.filter(q=>mine(q)&&Math.hypot(q[0]-a.x,q[1]-a.y)>120);const q=list[Math.floor(Math.random()*list.length)]||a.dgHome;a.dgGoal=q;a.dgGoalUntil=elapsed+14;a._nav=null;}
-// 끼임 복구: 1초 동안 6px 도 못 움직였으면 경로를 다시 찾고, 배회 중이면 목표를 바꿈
-function dgUnstick(a,roaming){if(elapsed<(a.dgStuckAt||0))return;if(a.dgStuckPos&&Math.hypot(a.x-a.dgStuckPos[0],a.y-a.dgStuckPos[1])<6){a._nav=null;if(roaming)dgPickRoam(a);}a.dgStuckPos=[a.x,a.y];a.dgStuckAt=elapsed+1;}
-// 추격자: 보이면(풀숲 밖·시야 안·직선) 쫓고, 닿으면 짧은 예고 후 1번 잡음 → giveUp 초 멈춘 뒤 순찰 복귀. 놓치면 마지막 본 곳까지 갔다가 순찰
-function dgSeesPlayer(a){return p.hp>0&&!inBush(p)&&dist(a,p)<=DG_CHASE.sight&&clearLine(a,p);}
+// Maze-only patrol navigation: connected sectors, clearance buffer and bush exclusion.
+let dgZones=null;const dgSightRects=[...DG_MAZE.walls,...DG_MAZE.bushes];
+function dgBuildZones(M,C){
+ const step=8,cols=Math.floor(M.width/step),rows=Math.floor(M.height/step),n=cols*rows,owner=new Int8Array(n).fill(-1),homes=M.dgPatrols.map(P=>P[P.length>>1]),zones=homes.map((h,i)=>({i,h,cells:[],patrol:[],cols,rows,step,owner}));
+ const xy=j=>[(j%cols+.5)*step,(Math.floor(j/cols)+.5)*step],obstacles=[...M.walls,...M.bushes],r=19;
+ for(let j=0;j<n;j++){const [x,y]=xy(j);if(x<r||y<r||x>M.width-r||y>M.height-r)continue;let k=-1,d=Infinity;for(let i=0;i<homes.length;i++){const h=homes[i],v=(x-h[0])**2+(y-h[1])**2;if(v<d){d=v;k=i;}}if(d>C.roamR**2)continue;
+  if(homes.some((h,i)=>i!==k&&((x-h[0])**2+(y-h[1])**2-d)/(2*Math.hypot(h[0]-homes[k][0],h[1]-homes[k][1]))<24))continue;
+  if(obstacles.some(b=>x+r>b[0]&&x-r<b[0]+b[2]&&y+r>b[1]&&y-r<b[1]+b[3]))continue;owner[j]=k;
+ }
+ for(const z of zones){let seed=-1,best=Infinity;for(let j=0;j<n;j++)if(owner[j]===z.i){const q=xy(j),d=(q[0]-z.h[0])**2+(q[1]-z.h[1])**2;if(d<best){best=d;seed=j;}}if(seed<0)throw Error("No guard sector "+z.i);z.seed=seed;
+  const seen=new Uint8Array(n),queue=[seed];seen[seed]=1;
+  for(let h=0;h<queue.length;h++){const j=queue[h],x=j%cols,y=Math.floor(j/cols);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+dx,yy=y+dy,k=yy*cols+xx;if(xx<0||xx>=cols||yy<0||yy>=rows||seen[k]||owner[k]!==z.i)continue;seen[k]=1;queue.push(k);}}
+  for(let j=0;j<n;j++)if(owner[j]===z.i&&!seen[j])owner[j]=-1;
+  z.cells=queue;z.patrol=queue.filter(j=>j%cols%4===0&&Math.floor(j/cols)%4===0);if(!z.patrol.length)z.patrol=queue;
+ }
+ return zones;
+}
+function dgCellXY(z,j){return [(j%z.cols+.5)*z.step,(Math.floor(j/z.cols)+.5)*z.step];}
+function dgNearCell(z,x,y){let best=z.seed,d=Infinity;for(const j of z.cells){const q=dgCellXY(z,j),v=(q[0]-x)**2+(q[1]-y)**2;if(v<d){best=j;d=v;}}return best;}
+function dgRoute(z,start,end){if(start===end)return [start];const prev=new Int32Array(z.owner.length).fill(-2),queue=[start];prev[start]=-1;for(let h=0;h<queue.length;h++){const j=queue[h];if(j===end)break;const x=j%z.cols,y=Math.floor(j/z.cols);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+dx,yy=y+dy,k=yy*z.cols+xx;if(xx<0||xx>=z.cols||yy<0||yy>=z.rows||prev[k]!==-2||z.owner[k]!==z.i)continue;prev[k]=j;queue.push(k);}}if(prev[end]===-2)return [start];const out=[];for(let j=end;j>=0;j=prev[j])out.push(j);return out.reverse();}
+function dgSpawnChaser(path,i){const z=(dgZones??=dgBuildZones(DG_MAZE,DG_CHASE))[i],q=path[i%2?path.length-1:0],cell=dgNearCell(z,q[0],q[1]),[x,y]=dgCellXY(z,cell),e=makeEnemy(DG_CHASE.kind,{x,y},{noExp:true});e.x=x;e.y=y;e.hp=e.max=1e9;e.spd=DG_CHASE.spd;e.dgChaser=true;e.dgZone=z;e.dgCell=cell;e.dgFacing=Math.PI/2;e.spawnT=0;return e;}
+function dgPickRoam(a){const z=a.dgZone,list=z.patrol.filter(j=>{const q=dgCellXY(z,j);return Math.hypot(q[0]-a.x,q[1]-a.y)>100;});a.dgGoal=(list.length?list:z.patrol)[Math.floor(Math.random()*(list.length||z.patrol.length))];a.dgGoalUntil=elapsed+14;}
+function dgFace(a,x,y){if(Math.hypot(x-a.x,y-a.y)<.001)return;a.dgFacing=Math.atan2(y-a.y,x-a.x);faceTo(a,x,y);}
+function dgTravel(a,goal,dt,mul=1){const z=a.dgZone;if(!z)return;let remain=150*DG_CHASE.spd*dt*mul;a.moving=false;
+ // Always finish the current grid edge before rerouting; all edges stay within one connected safe sector.
+ for(let k=0;k<20&&remain>0.001;k++){
+  if(a.dgNext==null){if(a.dgCell===goal)break;if(a.dgRouteGoal!==goal||!a.dgRoute?.length){a.dgRoute=dgRoute(z,a.dgCell,goal).slice(1);a.dgRouteGoal=goal;}a.dgNext=a.dgRoute.shift();if(a.dgNext==null)break;}
+  const [x,y]=dgCellXY(z,a.dgNext),d=Math.hypot(x-a.x,y-a.y),step=Math.min(d,remain);if(d>.001){dgFace(a,x,y);a.x+=(x-a.x)*step/d;a.y+=(y-a.y)*step/d;a.moving=true;remain-=step;}
+  if(d-step<.001){a.x=x;a.y=y;a.dgCell=a.dgNext;a.dgNext=null;}else break;
+ }
+ if(a.moving){a.frame=(a.frame+dt*12)%8;a._anim=true;}
+}
+function dgSightObstacles(a){const r=DG_CHASE.sight;return dgSightRects.filter(b=>b[0]<=a.x+r&&b[0]+b[2]>=a.x-r&&b[1]<=a.y+r&&b[1]+b[3]>=a.y-r);}
+function dgRay(a,ang,rects){const dx=Math.cos(ang),dy=Math.sin(ang);let limit=DG_CHASE.sight;for(const b of rects){let lo=0,hi=limit;for(const [o,v,mx,mn] of [[a.x,dx,b[0],b[0]+b[2]],[a.y,dy,b[1],b[1]+b[3]]]){if(Math.abs(v)<1e-9){if(o<mx||o>mn){lo=Infinity;break;}}else{let t1=(mx-o)/v,t2=(mn-o)/v;if(t1>t2)[t1,t2]=[t2,t1];lo=Math.max(lo,t1);hi=Math.min(hi,t2);if(lo>hi)break;}}if(lo<=hi)limit=Math.max(0,lo);}return limit;}
+function dgSeesPlayer(a){if(p.hp<=0||inBush(p))return false;const d=dist(a,p),ang=Math.atan2(p.y-a.y,p.x-a.x),delta=Math.atan2(Math.sin(ang-a.dgFacing),Math.cos(ang-a.dgFacing));return d<=DG_CHASE.sight&&(d<.01||Math.abs(delta)<=DG_CHASE.half)&&d<=dgRay(a,ang,dgSightObstacles(a));}
 function dgChaserAI(a,dt){const C=DG_CHASE;a.hp=a.max;a.stun=0;a.root=0;
- if(a.dgPause>0){a.dgPause-=dt;a.moving=false;return;}
- if(a.dgGrab){a.dgGrab.t-=dt;a.moving=false;faceTo(a,p.x,p.y);if(a.dgGrab.t>0)return;a.dgGrab=null;if(dgSeesPlayer(a)&&dist(a,p)<=C.reach+12&&!(p.dgIFrame>0)){dgCaught(a);a.dgPause=C.giveUp;a.dgSeen=null;}return;}
- if(dgSeesPlayer(a)){a.dgSeen={x:p.x,y:p.y,t:0};if(dist(a,p)<=C.reach){if(!(p.dgIFrame>0)){a.dgGrab={t:C.windup};a.atkAnim=.3;}a.moving=false;faceTo(a,p.x,p.y);}else{steer(a,p.x,p.y,dt);dgUnstick(a,false);}return;}
- if(a.dgSeen){a.dgSeen.t+=dt;if(a.dgSeen.t<3&&Math.hypot(a.x-a.dgSeen.x,a.y-a.dgSeen.y)>14){steer(a,a.dgSeen.x,a.dgSeen.y,dt);dgUnstick(a,false);return;}a.dgSeen=null;a.dgGoal=null;}
- if(!a.dgGoal||Math.hypot(a.x-a.dgGoal[0],a.y-a.dgGoal[1])<16||elapsed>a.dgGoalUntil)dgPickRoam(a);
- steer(a,a.dgGoal[0],a.dgGoal[1],dt*C.patrolMul);dgUnstick(a,true);}
+ if(a.dgPause>0){a.dgPause-=dt;a.moving=false;a.dgAlert=false;return;}
+ if(a.dgGrab){a.dgGrab.t-=dt;a.moving=false;if(a.dgGrab.t>0)return;a.dgGrab=null;if(dgSeesPlayer(a)&&dist(a,p)<=C.reach+12&&!(p.dgIFrame>0)){dgCaught(a);a.dgPause=C.giveUp;a.dgSeen=null;a.dgGoal=null;a.dgAlert=false;}return;}
+ if(dgSeesPlayer(a)){a.dgAlert=true;a.dgSeen={x:p.x,y:p.y,t:0};if(dist(a,p)<=C.reach){if(!(p.dgIFrame>0)){a.dgGrab={t:C.windup};a.atkAnim=.3;}a.moving=false;dgFace(a,p.x,p.y);}else{if(elapsed>=(a.dgRepath||0)||a.dgTarget==null){a.dgTarget=dgNearCell(a.dgZone,p.x,p.y);a.dgRepath=elapsed+.35;}dgTravel(a,a.dgTarget,dt);if(!a.moving)dgFace(a,p.x,p.y);}return;}
+ a.dgAlert=false;
+ if(a.dgSeen){a.dgSeen.t+=dt;const goal=dgNearCell(a.dgZone,a.dgSeen.x,a.dgSeen.y);if(a.dgSeen.t<3&&(a.dgCell!==goal||a.dgNext!=null)){dgTravel(a,goal,dt);return;}a.dgSeen=null;a.dgGoal=null;a.dgTarget=null;}
+ if(a.dgGoal==null||(a.dgCell===a.dgGoal&&a.dgNext==null)||elapsed>a.dgGoalUntil)dgPickRoam(a);dgTravel(a,a.dgGoal,dt,C.patrolMul);
+}
+function dgDrawSight(){if(activeMap!==DG_MAZE)return;const C=DG_CHASE;g.save();for(const a of bots){if(!a.dgChaser||a.hp<=0||a.x+C.sight<camX||a.x-C.sight>camX+VW||a.y+C.sight<camY||a.y-C.sight>camY+VH||a.dgPause>0)continue;const rects=dgSightObstacles(a),red=a.dgAlert||a.dgGrab;g.beginPath();g.moveTo(a.x,a.y);for(let i=0;i<=40;i++){const ang=a.dgFacing-C.half+2*C.half*i/40,len=dgRay(a,ang,rects);g.lineTo(a.x+Math.cos(ang)*len,a.y+Math.sin(ang)*len);}g.closePath();g.fillStyle=red?'rgba(255,66,64,.30)':'rgba(255,213,85,.23)';g.strokeStyle=red?'rgba(255,92,78,.95)':'rgba(255,220,110,.88)';g.lineWidth=1.5;g.fill();g.stroke();}g.restore();}
 function dgCaught(a){p.dgLives=Math.max(0,(p.dgLives??DG_CHASE.lives)-1);p.dgIFrame=DG_CHASE.iframe;p.hitT=.2;shake(5);sfx('hit',p);
  if(p.dgLives<=0){dgOldHit(a,p,1e9,{noDodge:true});return;}
  fx.push({x:p.x,y:p.y-70,t:1.1,text:`잡혔다! 남은 기회 ${p.dgLives}`,tcol:'#ffb0a0',big:true});}
