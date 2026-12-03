@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261203-equipment-ui-v2">
+  <meta name="juyeop-live-version" content="20261203-notice-event-v1">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261203-equipment-ui-v2";
+const VERSION="20261203-notice-event-v1";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -16633,3 +16633,94 @@ function qaSingleDismantle(it){const popup=el('qaPopup'),body=el('qaPopBody'),bt
 #seasonGearPanel #sgCompare .sgDetailHero strong{font-size:clamp(11px,2.9cqh,16px)!important}
 #seasonGearPanel #sgCompare .sgTypeTag{font-size:clamp(10px,2.5cqh,13px)!important}
 </style>
+
+<style id="mission-live-style">
+#missionHubLive,#missionNoticeLive{z-index:90;background:#07162bd9;display:flex;align-items:center;justify-content:center;color:#e6efff;font:clamp(10px,2.8cqh,15px)/1.25 system-ui,sans-serif;text-align:left}
+#missionHubLive[hidden],#missionNoticeLive[hidden]{display:none!important}
+#missionHubLive .ml-shell,#missionNoticeLive .ml-shell{width:min(86%,900px);height:85%;max-height:85%;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:clamp(7px,2cqh,14px);border:1px solid #7ba9dc;border-radius:14px;background:radial-gradient(ellipse at top,#244c7c,#101f38 65%);box-shadow:0 10px 30px #0008;overflow:hidden}
+#missionHubLive header,#missionNoticeLive header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;padding:0}
+#missionHubLive h2,#missionNoticeLive h2,#missionHubLive h3,#missionNoticeLive h3{margin:0;color:#ffe09a;font-size:1.2em}
+#missionHubLive h3,#missionNoticeLive h3{text-align:center}
+#missionHubLive button,#missionNoticeLive button{margin:0;border:1px solid #75a9df;border-radius:7px;background:linear-gradient(#426e9d,#193754);color:#fff;padding:5px 8px;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}
+#missionHubLive button.gold{background:linear-gradient(#e5ba65,#966522);border-color:#ffe1a2}
+#missionHubLive button:disabled{opacity:.45;cursor:default}
+#missionHubLive .ml-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;flex:none}
+#missionHubLive main,#missionNoticeLive main{display:flex;flex-direction:column;flex:1 1 0;min-height:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+#missionHubLive footer{flex:none;min-height:1.2em;color:#a9c4e0;font-size:.8em}
+#missionHubLive .ml-info{text-align:center;color:#b8cee6;margin-bottom:3px}
+#missionHubLive .ml-row{flex:none;display:flex;align-items:center;gap:6px;background:#142e50;border:1px solid #385c87;border-radius:7px;margin:3px 0;padding:5px;min-width:0}
+#missionHubLive .ml-row>div:first-child{flex:1;min-width:0}
+#missionHubLive .ml-row span,#missionHubLive small,#missionNoticeLive small{color:#bbcee6;font-size:.85em}
+#missionHubLive .ml-progress{height:5px;border-radius:5px;background:#07182e;margin-top:4px;overflow:hidden}
+#missionHubLive .ml-progress i{display:block;height:100%;background:linear-gradient(90deg,#4abf90,#96e5bd)}
+#missionHubLive .ml-sub{display:flex;justify-content:center;gap:clamp(12px,4vw,38px);flex:none;border-bottom:1px solid #49617d}
+#missionHubLive .ml-sub button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;box-shadow:none;color:#a5b9d2;padding:5px 4px;white-space:nowrap}
+#missionHubLive .ml-sub button.chosen{color:#ffdc8c;border-bottom-color:#ffdc8c}
+#missionHubLive .ml-cols{flex:1 1 0;min-height:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,35%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:8px;margin-top:5px}
+#missionHubLive aside,#missionHubLive article{min-height:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+#missionHubLive aside{display:flex;flex-direction:column}
+#missionHubLive aside .ml-event{display:flex;flex-direction:column;align-items:center;gap:3px;flex:none;text-align:center;border:0;border-bottom:1px solid #3b526e;border-radius:0;background:transparent;box-shadow:none;padding:8px 4px;white-space:normal;overflow-wrap:anywhere;color:#c3d4e8}
+#missionHubLive aside .ml-event.chosen{background:#244160;color:white}
+#missionHubLive article{display:flex;flex-direction:column;gap:3px;background:#0c223d;border:1px solid #456e9a;border-radius:9px;padding:6px;min-width:0}
+#missionHubLive article>*{flex:none}
+#missionHubLive .ml-center{text-align:center}
+#missionHubLive .ml-reward{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;background:#452b41;border:1px solid #b55c76;color:#ffb0bb;border-radius:8px;padding:5px;font-weight:bold}
+#missionHubLive .ml-reward img{height:clamp(28px,10cqh,65px);max-width:100%;object-fit:contain}
+#missionHubLive .ml-icon{font-size:1.4em}
+#missionHubLive .ml-empty,#missionNoticeLive .ml-empty{flex:1;display:grid;place-items:center;color:#a7bfd8;text-align:center}
+#missionNoticeLive .ml-notice-row{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;margin:4px 0;padding:10px}
+#missionNoticeLive .ml-notice-row em{color:#ff8888;font-style:normal}
+#missionNoticeLive .ml-notice-body{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b1f35;padding:12px;border-radius:8px;line-height:1.6}
+#modePanel #modeAchv,#modePanel #modeNotice{position:relative;display:inline-flex;align-items:center;justify-content:center;width:auto!important;min-width:0;white-space:nowrap;padding:4px 8px!important;font-size:clamp(10px,2.5cqh,14px)}
+#modePanel #modeAchv[data-new="true"]::after,#modePanel #modeNotice[data-new="true"]::after{content:"N";position:absolute;right:-3px;top:-4px;width:auto;height:auto;border-radius:4px;padding:1px 3px;background:#e64e4e;color:white;font:700 9px system-ui}
+</style>
+<script id="mission-live-script">(function missionLive(){
+'use strict';
+const daily=[['login','게임 접속하기',1,'gold',200],['kill','적 100마리 처치',100,'gold',300],['waveRun','웨이브 모드 완료',1,'stones',5],['raid','월드 레이드 참여',1,'gold',300],['skill','스킬 20회 사용',20,'mats',5]];
+const events=[{id:'raid-weapon-v1',name:'레이드 무기 획득 대작전',icon:'🎁',goals:[['login','출석하기',1],['raid','월드 레이드 참여',3],['wave','누적 웨이브 클리어',15]]},{id:'street',name:'스트릿 상훈 스킨 획득',icon:'👕'}];
+const notices=[{id:'20261203-missions',title:'일일 미션 및 이벤트 추가',type:'업데이트',date:'2026.12.03',body:'일일 미션 및 이벤트가 추가되었습니다.\n일일 미션을 완료하고 보상을 받아 보세요. 레이드 무기 획득 대작전과 스트릿 상훈 스킨 획득 이벤트를 진행할 수 있습니다.\n기존 상훈 업적 진행도와 수령 기록은 그대로 유지됩니다.'}];
+const day=()=>new Date(Date.now()+32400000).toISOString().slice(0,10);
+const qa=()=>!!ROSTER.testMode;
+const validRun=R=>!!R&&!R.qaOnly&&!R.abandoned&&!qa();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rewards={gold:'골드',stones:'강화석',mats:'제작 재료',box:'장비 상자'};
+const button=(label,action,disabled=false,cls='')=>`<button type="button" data-act="${esc(action)}" class="${cls}" ${disabled?'disabled':''}>${esc(label)}</button>`;
+const old=el('modeAchv'),mode=el('modePanel');if(!old||!mode)return;
+function state(){const m=seasonData.missionLiveV1??={daily:{},progress:{},claimed:{},seen:{}};if(m.daily.day!==day())m.daily={day:day(),counts:{},claimed:{}};return m;}
+function done(e){return e.id==='street'?(skinSave.owned.octo||[]).includes('street'):!!state().claimed[e.id]}
+function ready(e){return !done(e)&&(e.id==='street'?ACHIEVEMENTS.some(a=>achvSave.done[a.id]&&!achvSave.claimed[a.id]):e.goals.every(([k,,g])=>(state().progress[k]||0)>=g))}
+function read(){try{return JSON.parse(localStorage.getItem('battlelab.notice.read.v1')||'[]')}catch{return []}}
+function badge(){const m=state();old.dataset.new=String(events.some(e=>!m.seen[e.id]||ready(e))||daily.some(([k,,g])=>!m.daily.claimed[k]&&(m.daily.counts[k]||0)>=g)||(!m.daily.claimed.all&&daily.every(([k,,g])=>(m.daily.counts[k]||0)>=g)));nb.dataset.new=String(notices.some(n=>!read().includes(n.id)));}
+function add(k,n=1){if(qa())return;const m=state(),d=daily.find(x=>x[0]===k),g=events[0].goals.find(x=>x[0]===k);let changed=false;if(d){const v=Math.min(d[2],(m.daily.counts[k]||0)+n);if(v!==m.daily.counts[k]){m.daily.counts[k]=v;changed=true;}}if(g&&!m.claimed[events[0].id]){const v=Math.min(g[2],(m.progress[k]||0)+n);if(v!==m.progress[k]){m.progress[k]=v;changed=true;}}if(changed){seasonWrite();badge();}}
+function login(){if(!qa())add('login');}
+function tx(fn){if(qa())return false;const before=JSON.stringify(seasonData);try{fn();if(!seasonWrite())throw Error('save');return true;}catch(e){seasonData=JSON.parse(before);return false;}}
+function grant(k,n){if(k==='raid'){const pool=[...new Set([...GEAR_CHARS,'jiyoung'])];const owner=Math.random()<.4?pool[Math.floor(Math.random()*pool.length)]:null;const it=seasonItem(0,5,owner);it.raidCraftVersion=2;seasonData.bag.push(it);}else if(k==='box'){seasonData.bag.push(seasonItem(Math.floor(Math.random()*4),seasonGrade(15)));}else seasonData[k]=(seasonData[k]||0)+n;}
+function claimDaily(k){const m=state();if(m.daily.claimed[k])return false;if(k==='all'){if(!daily.every(([a,,g])=>(m.daily.counts[a]||0)>=g))return false;grant('box',1);}else{const d=daily.find(x=>x[0]===k);if(!d||(m.daily.counts[k]||0)<d[2])return false;grant(d[3],d[4]);}m.daily.claimed[k]=true;return true;}
+let tab='event',filter='active',selected=events[0].id,msg='';
+const panel=document.createElement('section');panel.id='missionHubLive';panel.className='screen';panel.hidden=true;mode.after(panel);
+const notice=document.createElement('section');notice.id='missionNoticeLive';notice.className='screen';notice.hidden=true;panel.after(notice);
+const nb=document.createElement('button');nb.id='modeNotice';nb.type='button';nb.textContent='공지사항';old.before(nb);
+old.textContent='이벤트';old.title='일일 미션 및 이벤트';old.setAttribute('aria-label','일일 미션 및 이벤트');
+function bar(l,n,g,extra=''){return `<div class="ml-row"><div><b>${esc(l)}</b><div class="ml-progress"><i style="width:${Math.min(100,n/g*100)}%"></i></div></div><span>${Math.min(n,g).toLocaleString()} / ${g.toLocaleString()}</span>${extra}</div>`;}
+function render(){login();achvRefreshDone();const m=state();let body='';const disabled=qa();
+if(tab==='daily'){const count=daily.filter(([k,,g])=>(m.daily.counts[k]||0)>=g).length;body=`<div class="ml-info">매일 00:00 초기화 (한국 시간) · ${count}/5</div>`+daily.map(([k,l,g,t,n])=>bar(l,m.daily.counts[k]||0,g,`<small>${rewards[t]} ×${n}</small>`+button(m.daily.claimed[k]?'수령 완료':'받기','d:'+k,disabled||!!m.daily.claimed[k]||(m.daily.counts[k]||0)<g,'gold'))).join('')+bar('일일 미션 모두 완료',count,5,'<small>장비 상자 ×1</small>'+button(m.daily.claimed.all?'수령 완료':'받기','d:all',disabled||count<5||!!m.daily.claimed.all,'gold'))+button('보상 모두 받기','all',disabled||!daily.some(([k,,g])=>!m.daily.claimed[k]&&(m.daily.counts[k]||0)>=g)&&!(count===5&&!m.daily.claimed.all),'gold');}
+else{body=`<div class="ml-sub">${button('진행 중인 이벤트','active',false,filter==='active'?'chosen':'')}${button('종료된 이벤트','ended',false,filter==='ended'?'chosen':'')}</div>`;
+if(filter==='ended')body+='<div class="ml-empty">종료된 이벤트가 없습니다.</div>';
+else{const list=[...events].sort((a,b)=>Number(done(a))-Number(done(b))||Number(ready(b))-Number(ready(a)));const e=list.find(x=>x.id===selected)||list[0];body+=`<div class="ml-cols"><aside>${list.map(x=>`<button type="button" class="ml-event ${x.id===e.id?'chosen':''}" data-act="e:${x.id}"><span class="ml-icon">${x.icon}</span><b>${esc(x.name)}</b><small>${done(x)?'수령 완료':ready(x)?'보상 가능':'상시 이벤트'}</small></button>`).join('')}</aside><article><h3>${esc(e.name)}</h3><small class="ml-center">기간 제한 없음</small>`;
+if(e.id==='street'){const skin=SKINS.octo?.street;body+=`<div class="ml-reward">${skin?.icon||skin?.face?`<img alt="" src="${esc(skin.icon||skin.face)}">`:''}스트릿 상훈 스킨<small>업적별 보물상자 3개 수령 시 해금</small></div>`+ACHIEVEMENTS.map(a=>bar(a.name,achvProgress(a),a.goal,button(achvSave.claimed[a.id]?'수령 완료':'보물상자 받기','a:'+a.id,disabled||!!achvSave.claimed[a.id]||!achvSave.done[a.id],'gold'))).join('');}
+else{body+='<div class="ml-reward"><span class="ml-icon">🎁</span>무작위 레이드 무기 ×1<small>공용 60% · 전용 40% · +0</small></div>'+e.goals.map(([k,l,g])=>bar(l,m.progress[k]||0,g)).join('')+button(done(e)?'보상 수령 완료':'최종 보상 받기','raid',disabled||!ready(e),'gold');}
+body+='</article></div>';}}
+panel.innerHTML=`<div class="ml-shell"><header><h2>미션 및 이벤트</h2>${button('닫기','close')}</header><div class="ml-tabs">${button('일일 미션','daily',false,tab==='daily'?'gold':'')}${button('이벤트','event',false,tab==='event'?'gold':'')}</div><main>${body}</main><footer>${esc(msg||(disabled?'QA 모드에서는 진행도 및 보상이 저장되지 않습니다.':''))}</footer></div>`;badge();}
+panel.onclick=ev=>{const b=ev.target.closest('[data-act]');if(!b||b.disabled)return;const [a,k]=b.dataset.act.split(':');msg='';if(a==='close'){panel.hidden=true;return;}if(a==='daily'||a==='event')tab=a;else if(a==='active'||a==='ended')filter=a;else if(a==='e')selected=k;else if(qa())return;else if(a==='d'||a==='all'){msg=tx(()=>{if(a==='all'){for(const d of daily)claimDaily(d[0]);claimDaily('all');}else claimDaily(k);})?'보상 수령 완료':'저장 실패';}else if(a==='raid'&&ready(events[0])){msg=tx(()=>{grant('raid',1);state().claimed[events[0].id]=true;})?'최종 보상 수령 완료':'저장 실패';}else if(a==='a'){const got=achvClaim(k);msg=got?'기존 업적 보상 수령 완료':'수령할 수 없습니다.';}render();};
+old.onclick=()=>{login();if(!qa()){const m=state();for(const e of events)m.seen[e.id]=true;seasonWrite();}tab='event';msg='';panel.hidden=false;render();};
+function showNotice(id){const n=notices.find(x=>x.id===id);if(n){try{localStorage.setItem('battlelab.notice.read.v1',JSON.stringify([...new Set([...read(),n.id])]))}catch{}}
+notice.hidden=false;notice.innerHTML=`<div class="ml-shell"><header><h2>공지사항</h2>${button('닫기','close')}</header><main>${n?button('〈 목록','back')+`<h3>${esc(n.title)}</h3><small>${esc(n.type+' · '+n.date)}</small><p class="ml-notice-body">${esc(n.body)}</p>`:notices.map(x=>`<button class="ml-notice-row" data-act="n:${esc(x.id)}"><small>${esc(x.type)} · ${esc(x.date)}</small><b>${esc(x.title)} ${read().includes(x.id)?'':'<em>N</em>'}</b></button>`).join('')||'<div class="ml-empty">등록된 공지사항이 없습니다.</div>'}</main></div>`;badge();}
+nb.onclick=()=>showNotice();
+notice.onclick=ev=>{const b=ev.target.closest('[data-act]');if(!b)return;const [a,k]=b.dataset.act.split(':');if(a==='close')notice.hidden=true;else if(a==='back')showNotice();else if(a==='n')showNotice(k);};
+const cp=checkpointEndless;const waves=new WeakMap();checkpointEndless=function(R){const v=cp.apply(this,arguments);if(validRun(R)&&R.endless&&!R.story&&!R.raid&&R.lastCleared>0){let seen=waves.get(R);if(!seen){seen=new Set();waves.set(R,seen);}if(!seen.has(R.lastCleared)){seen.add(R.lastCleared);add('wave');}}return v;};
+const death=onEndlessDeath;onEndlessDeath=function(a){const was=a.counted,R=singleRun,before=R?.kills||0;const v=death.apply(this,arguments);if(validRun(R)&&!was&&(R.kills||0)>before)add('kill',(R.kills||0)-before);return v;};
+const cast=castSkill;castSkill=function(slot){const v=cast.apply(this,arguments);if(v===true&&['q','e','r'].includes(slot)&&validRun(singleRun))add('skill');return v;};
+const cr=seasonClaimReward;seasonClaimReward=function(R){const v=cr.apply(this,arguments);if(v&&validRun(R)&&R.endless&&!R.story&&!R.raid)add('waveRun');return v;};
+const receipt=raidCreditReceipt;raidCreditReceipt=function(data){const had=Object.prototype.hasOwnProperty.call(seasonData.raidReceipts||{},data.attemptId);const v=receipt.apply(this,arguments);if(!had&&data.credited>=1000&&!qa())add('raid');return v;};
+login();badge();setInterval(()=>{if(!mode.hidden&&!qa())login();badge();},3000);
+})();</script>
