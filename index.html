@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261203-skill-tooltip-v1">
+  <meta name="juyeop-live-version" content="20261203-skill-tooltip-v2">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261203-skill-tooltip-v1";
+const VERSION="20261203-skill-tooltip-v2";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -16571,7 +16571,8 @@ function show(slot,btn){
   const body=document.createElement('div');body.className='qhsDesc';body.textContent=desc;
   const tags=document.createElement('div');tags.className='qhsChips';
   for(const [label,value] of chips){const t=document.createElement('span'),l=document.createElement('small'),n=document.createElement('b');l.textContent=label;n.textContent=value;t.append(l,n);tags.append(t);}
-  tip.replaceChildren(body);if(chips.length)tip.append(tags);
+  const title=document.createElement('div');title.className='qhsName';title.textContent=s?.name||btn.getAttribute('aria-label')||'기본 공격';
+  tip.replaceChildren(title,body);if(chips.length)tip.append(tags);
   active=slot;btn.setAttribute('aria-expanded','true');tip.hidden=false;
 }
 function update(){if(panel.dataset.page!=='hero'||panel.hidden){close();return;}if(lastChar===sgChar)return;lastChar=sgChar;close();row.replaceChildren();const d=SKILL_DATA[sgChar]||{},icons=SKILL_ICON_SRC[sgChar]||{};for(const [slot,label,fallback] of [['basic','기본 공격','✊'],['q','스킬 1','Q'],['e','스킬 2','E'],['r','궁극기','R'],['passive','패시브','P']]){const b=document.createElement('button');b.type='button';b.className='qhsSkill';b.setAttribute('aria-expanded','false');b.setAttribute('aria-label',d[slot]?.name||label);const icon=document.createElement('span');icon.className='qhsIcon';icon.textContent=fallback;const src=icons[slot];if(src){const img=new Image();img.onload=()=>{icon.style.backgroundImage='url("'+iconUrl(src)+'")';icon.textContent='';};img.src=iconUrl(src);}const name=document.createElement('span');name.className='qhsLabel';name.textContent=label;b.append(icon,name);b.onclick=()=>show(slot,b);row.append(b);}}
@@ -16751,6 +16752,7 @@ login();badge();setInterval(()=>{if(!mode.hidden&&!qa())login();badge();},3000);
 <style id="gear-skill-tooltip-compact-20261203">
 #seasonGearPanel #qaHeroSkillTip{box-sizing:border-box;bottom:calc(100% + 5px);right:0;width:min(100%,300px);max-height:min(43cqh,215px);padding:clamp(6px,1.8cqh,10px);background:#102840!important;border:1px solid #577ca4!important;border-radius:9px!important;box-shadow:0 4px 14px #0007!important;color:#e0eaf7!important;text-shadow:none!important;font-size:clamp(10px,2.8cqh,14px);font-weight:400;line-height:1.35;overflow:auto;overscroll-behavior:contain}
 #seasonGearPanel #qaHeroSkillTip *{text-shadow:none!important}
+#seasonGearPanel #qaHeroSkillTip .qhsName{color:#ffdc91;font-size:1.05em;font-weight:700;line-height:1.25;margin-bottom:5px;overflow-wrap:anywhere;background:none;text-shadow:none!important}
 #seasonGearPanel #qaHeroSkillTip .qhsDesc{white-space:normal;overflow-wrap:anywhere;font-weight:400}
 #seasonGearPanel #qaHeroSkillTip .qhsChips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;border-top:1px solid #3e6082;padding-top:5px;margin-top:5px}
 #seasonGearPanel #qaHeroSkillTip .qhsChips span{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;background:#0b1e33!important;color:#e0eaf7!important;border-radius:4px;padding:3px 5px}
