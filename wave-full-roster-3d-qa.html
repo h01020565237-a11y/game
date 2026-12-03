@@ -19,7 +19,14 @@ async function openTest(){
       lines.splice(start,end-start,replacement);
     }
     document.open();
-    document.write(lines.join(""));
+    const original=lines.join("");
+    const weaponStart="  if (w < 0) return;\n  const art = WEAPON_ART[w], im = weaponIcons[w];";
+    const trailStart='  const w = a.swing.w, arc = WEAPON_FEEL[w].swing || 1, ang = aimAngle(a);';
+    if(!original.includes(weaponStart)||!original.includes(trailStart))throw Error("punch renderer not found");
+    const game=original.replace(weaponStart,
+      "  if (w < 0 || (w === 0 && a === p && waveQaArtFor(a,k))) return;\n  const art = WEAPON_ART[w], im = weaponIcons[w];")
+      .replace(trailStart,"  if(a.swing.w===0 && a===p && waveQaArtFor(a,character))return;\n"+trailStart);
+    document.write(game);
     document.close();
   } catch(error) {
     status.textContent="테스트를 불러오지 못했어요.";
