@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261204-mission-ui-v1">
+  <meta name="juyeop-live-version" content="20261204-mission-ui-v2">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261204-mission-ui-v1";
+const VERSION="20261204-mission-ui-v2";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -880,6 +880,8 @@ body.lobbyOpen #lobby { display: flex; }
 .mission.done small { color: #63e99b; }
 .mission.locked { opacity: .55; }
 .mission.locked img { filter: brightness(.45) saturate(.5); }
+.mission.locked { grid-template-columns: 1fr; min-height: calc(clamp(40px, 12cqh, 60px) * 225 / 256 + 16px); box-sizing: border-box; }
+.mission.locked .mission-condition { margin: 0; text-align: left; align-self: center; color: #ffd27a; overflow-wrap: anywhere; }
 .mission .btn { padding: 4px 14px; }
 .theater-list { display: flex; flex-wrap: wrap; gap: 6px; color: #9fb4dc; font-size: 13px; }
 
@@ -12490,6 +12492,16 @@ function renderSinglePanel() {
     const S = STORY_MISSIONS[ms.id], W = WAVE_MISSIONS[ms.id];
     const card = document.createElement("div");
     card.className = "mission" + (got ? " done" : "") + (!ok ? " locked" : "");
+    if (!ok) {
+      const condition = document.createElement("small");
+      condition.className = "mission-condition";
+      const missing = (ms.requires || []).filter(k => !singleSave.recruited.includes(k));
+      const names = (missing.length ? missing : ms.players).map(k => DISPLAY_NAMES[k]);
+      condition.textContent = "조건 : " + names.join(missing.length ? "·" : " 또는 ") + " 영입 시 해금";
+      card.append(condition);
+      list.append(card);
+      continue;
+    }
     const im = document.createElement("img");
     im.src = lobbyArt[ms.reward].face.src;
     im.alt = "";
@@ -12498,7 +12510,7 @@ function renderSinglePanel() {
     const who = ms.players.map((k) => DISPLAY_NAMES[k]).join(ms.any ? " 또는 " : " + ");
     const target = S ? S.target : "3~5분";
     info.innerHTML = `<b>${DISPLAY_NAMES[ms.reward]} 영입</b><span>${sub}</span>` +
-      `<small>출전: ${who} · 목표 ${target} · ${got ? "영입 완료" : ok ? (missionOpen(ms) ? "도전 가능" : "QA 해금으로 도전 가능") : "조건: " + (ms.requires || ms.players).map((k) => DISPLAY_NAMES[k]).join("·") + " 영입"}</small>`;
+      `<small>출전: ${who} · 목표 ${target} · ${got ? "영입 완료" : missionOpen(ms) ? "도전 가능" : "QA 해금으로 도전 가능"}</small>`;
     card.append(im, info);
     if (ok) {
       const btns = document.createElement("div");
@@ -15312,7 +15324,7 @@ function dgNewRefresh(){const s=dgNewSeen(),btn=el('modeSingle');if(btn)dgNewBad
 {const st=document.createElement('style');st.textContent='.dg-new{position:absolute;top:4px;right:4px;z-index:3;padding:1px 6px;border-radius:9px;background:linear-gradient(#ff5a5a,#d81f3a);color:#fff;font:900 10px/1.4 var(--bl-font,sans-serif);font-style:normal;letter-spacing:.04em;box-shadow:0 1px 4px #0007;pointer-events:none;animation:dgNewPulse 1.6s ease-in-out infinite}.dg-new.tile{top:2px;right:2px}@keyframes dgNewPulse{50%{transform:scale(1.12)}}';document.head.append(st);}
 const dgOldCharTile=charTile;charTile=function(k){const b=dgOldCharTile(k);if(k===DG_ID){dgNewBadge(b.querySelector('.char-face')||b,!dgNewSeen().char,'tile');b.addEventListener('click',()=>{dgNewMark('char');b.querySelector('.dg-new')?.remove();});}return b;};
 const dgOldRenderSingle=renderSinglePanel;renderSinglePanel=function(){dgOldRenderSingle.apply(this,arguments);dgNewMark('story'); // 미션 목록을 열면 스토리 버튼 NEW 끔
- const i=SINGLE_MISSIONS.findIndex(m=>m.id===DG_MISSION),card=el('missionList')?.children[i];if(card)dgNewBadge(card,!singleSave.recruited.includes(DG_ID));};
+ const i=SINGLE_MISSIONS.findIndex(m=>m.id===DG_MISSION),card=el('missionList')?.children[i];if(card)dgNewBadge(card,!card.classList.contains('locked')&&!singleSave.recruited.includes(DG_ID));};
 dgNewRefresh();
 // 미로 풀숲: 거리와 관계없이 숨음 (기존 규칙은 75 이내·노출 시 보임)
 const dgOldConcealed=concealed;concealed=function(a,b){if(b===p&&activeMap===DG_MAZE&&inBush(p))return true;return dgOldConcealed(a,b);};
