@@ -2376,7 +2376,7 @@ const CHARACTER_STATS = {
   runner: { hp: 3300, speed: .92, sight: 360, defense: .12, attack: 1 },
   octo: { hp: 2500, speed: 1.09, sight: 410, defense: 0, attack: 1 },
   stripe: { hp: 2700, speed: .95, sight: 420, defense: .05, attack: 1 },
-  soccer: { hp: 3600, speed: 1.04, sight: 350, defense: 0, attack: 1 },
+  soccer: { hp: 2900, speed: 1.04, sight: 350, defense: 0, attack: 1 },
   bear: { hp: 3050, speed: .89, sight: 370, defense: .25, attack: .90 },
 };
 // 로비 캐릭터 선택: 한 페이지 칸 수 (4열 × 2행). 캐릭터가 늘면 페이지가 자동으로 늘어남
@@ -2637,7 +2637,7 @@ const SKILL_DATA = {
     passive: { name: "뒤끝 있어", mult: 1.5, text: "적의 등 뒤를 공격하면 피해 ×{mult}" },
   },
   soccer: { // 재한
-    basic: {name:"축구공 슈팅",kind:"soccer",dmg:260,reload:.6,range:230,speed:650,width:9},
+    basic: {name:"축구공 슈팅",kind:"soccer",dmg:180,reload:.6,range:230,speed:650,width:9},
     q: { name: "감아차기", cd: 9, dmg: 400, range: 520, bend: 48, speed: 780, hitRadius: 32, aim: "dir", preview: "curve", text: "완만하게 휘는 관통 슈팅 {dmg} 피해, 벽에 맞으면 멈춤" },
     e: { name: "태클", cd: 7, dmg: 350, radius: 32, range: 135, aim: "dir", move: true, preview: "line", width: 64, text: "전방 태클로 최대 2명에게 {dmg} 피해, 적중 시 15% 확률로 3초간 초당 50 출혈 피해" },
     r: { name: "내가 마무리할게", dmgFirst: 1500, dmg: 600, range: 650, speed: 900, push: 80, blastRadius: 110, blastDmg: 500, aim: "dir", preview: "line", width: 36, text: "직선 관통 슈팅: 첫 적중 {dmgFirst} 피해 + 그 자리에서 폭발 {blastDmg} (1회), 이후 관통 {dmg} 피해와 넉백. 안 맞으면 최대 거리에서 폭발" },
