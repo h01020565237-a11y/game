@@ -1,0 +1,13 @@
+(()=>{"use strict";
+const endpoint=""; // Set only after a separate public-data-only backend has been deployed.
+function boot(){
+const dialog=document.createElement("dialog");dialog.setAttribute("aria-label","AI 문의");dialog.style.cssText="width:min(680px,90vw);max-height:85dvh;background:#102840;color:#e0eaf7;border:1px solid #577ca4;border-radius:14px;padding:14px;box-sizing:border-box";
+dialog.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><strong>주엽공고 AI 문의 · QA</strong><button type="button" data-close>닫기</button></div><p>공개된 게임 정보만 문의할 수 있습니다. 개인정보는 입력하지 마세요.</p><div role="log" aria-live="polite" style="min-height:60px;max-height:35dvh;overflow:auto;text-align:left"></div><form style="display:flex;gap:6px"><input aria-label="질문" maxlength="300" required placeholder="게임에 대해 질문하세요" style="min-width:0;flex:1;padding:8px"><button type="submit">전송</button></form>';
+document.body.append(dialog);
+const log=dialog.querySelector('[role=log]'),form=dialog.querySelector("form"),input=form.querySelector("input"),send=form.querySelector("button");
+function add(who,msg){const p=document.createElement("p");p.style.whiteSpace="pre-wrap";p.textContent=who+": "+msg;log.append(p);log.scrollTop=log.scrollHeight;}
+dialog.querySelector("[data-close]").onclick=()=>dialog.close();
+for(const id of ["titleSettingsPanel","modeSet","pauseOpt"]){const panel=document.getElementById(id);if(!panel)continue;const b=document.createElement("button");b.type="button";b.className=id==="pauseOpt"?"pbtn blue small":"btn btn-blue";b.textContent="AI 문의";b.onclick=()=>{if(!dialog.open)dialog.showModal();};panel.append(b);}
+form.onsubmit=async e=>{e.preventDefault();const q=input.value.trim();if(!q||q.length>300||send.disabled)return;input.value="";add("나",q);if(!endpoint){add("AI","현재 QA 화면입니다. AI 서버가 아직 연결되지 않았습니다.");return;}send.disabled=true;const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({question:q}),signal:c.signal,credentials:"omit"});if(!r.ok)throw Error();const j=await r.json();if(typeof j.answer!=="string")throw Error();add("AI",j.answer.slice(0,3000));}catch{add("AI","현재 문의 서비스를 이용할 수 없습니다.");}finally{clearTimeout(t);send.disabled=false;}};
+}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
+})();
