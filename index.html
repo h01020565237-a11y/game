@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261204-ai-help-v1">
+  <meta name="juyeop-live-version" content="20261204-ai-help-v3">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261204-ai-help-v1";
+const VERSION="20261204-ai-help-v3";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -16792,4 +16792,4 @@ login();badge();setInterval(()=>{if(!mode.hidden&&!qa())login();badge();},3000);
 #seasonGearPanel #qaHeroSkillTip .qhsChips b{font-size:1em;color:#a0d6ff!important;font-weight:600;white-space:nowrap}
 </style>
 
-<script src="./ai-help-live.js?v=20261204-ai-help-v2"></script>
+<script src="./ai-help-live.js?v=20261204-ai-help-v3"></script>
