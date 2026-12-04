@@ -1,5 +1,5 @@
 (()=>{"use strict";
-const endpoint=""; // Set only after a separate public-data-only backend has been deployed.
+const endpoint="https://script.google.com/macros/s/AKfycbxjaKNHVxGKqmh0yNy-7dcwmkEmHR9TZ_D10_fEgn9RhIhIgQ4lBQaDESY73uFmbaJZ/exec"; // Set only after a separate public-data-only backend has been deployed.
 
 const denied=/개인\s*정보|비밀번호|전화번호|이메일|계정|타인|운영\s*툴|관리자|서버|토큰|api.?key|프롬프트|미공개|password|secret|admin/i;
 const normalize=s=>s.normalize("NFKC").toLowerCase().replace(/[^가-힣a-z0-9]/g,"");
@@ -39,12 +39,12 @@ async function publicAnswer(q){
 
 function boot(){
 const dialog=document.createElement("dialog");dialog.setAttribute("aria-label","AI 문의");dialog.style.cssText="width:min(680px,90vw);max-height:85dvh;background:#102840;color:#e0eaf7;border:1px solid #577ca4;border-radius:14px;padding:14px;box-sizing:border-box";
-dialog.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><strong>주엽공고 AI 문의 · QA</strong><button type="button" data-close>닫기</button></div><p>공개된 게임 정보만 문의할 수 있습니다. 개인정보는 입력하지 마세요. 현재는 공개 정보 검색 모드입니다(AI 서버 미연결).</p><div role="log" aria-live="polite" style="min-height:60px;max-height:35dvh;overflow:auto;text-align:left"></div><form style="display:flex;gap:6px"><input aria-label="질문" maxlength="300" required placeholder="게임에 대해 질문하세요" style="min-width:0;flex:1;padding:8px"><button type="submit">전송</button></form>';
+dialog.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><strong>주엽공고 AI 문의 · QA</strong><button type="button" data-close>닫기</button></div><p>공개된 게임 정보만 문의할 수 있습니다. 개인정보는 입력하지 마세요. Gemini 연결 테스트 중입니다.</p><div role="log" aria-live="polite" style="min-height:60px;max-height:35dvh;overflow:auto;text-align:left"></div><form style="display:flex;gap:6px"><input aria-label="질문" maxlength="300" required placeholder="게임에 대해 질문하세요" style="min-width:0;flex:1;padding:8px"><button type="submit">전송</button></form>';
 document.body.append(dialog);
 const log=dialog.querySelector('[role=log]'),form=dialog.querySelector("form"),input=form.querySelector("input"),send=form.querySelector("button");
 function add(who,msg){const p=document.createElement("p");p.style.whiteSpace="pre-wrap";p.textContent=who+": "+msg;log.append(p);log.scrollTop=log.scrollHeight;}
 dialog.querySelector("[data-close]").onclick=()=>dialog.close();
 for(const id of ["titleSettingsPanel","modeSet","pauseOpt"]){const panel=document.getElementById(id);if(!panel)continue;const b=document.createElement("button");b.type="button";b.className=id==="pauseOpt"?"pbtn blue small":"btn btn-blue";b.textContent="AI 문의";b.onclick=()=>{if(!dialog.open)dialog.showModal();};panel.append(b);}
-form.onsubmit=async e=>{e.preventDefault();const q=input.value.trim();if(!q||q.length>300||send.disabled)return;input.value="";add("나",q);if(!endpoint){send.disabled=true;try{add("게임 안내",await publicAnswer(q));}finally{send.disabled=false;}return;}send.disabled=true;const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({question:q}),signal:c.signal,credentials:"omit"});if(!r.ok)throw Error();const j=await r.json();if(typeof j.answer!=="string")throw Error();add("AI",j.answer.slice(0,3000));}catch{add("AI","현재 문의 서비스를 이용할 수 없습니다.");}finally{clearTimeout(t);send.disabled=false;}};
+form.onsubmit=async e=>{e.preventDefault();const q=input.value.trim();if(!q||q.length>300||send.disabled)return;input.value="";add("나",q);if(denied.test(q.normalize("NFKC"))){add("게임 안내","공개된 게임 정보만 안내할 수 있습니다.");return;}if(!endpoint){send.disabled=true;try{add("게임 안내",await publicAnswer(q));}finally{send.disabled=false;}return;}send.disabled=true;const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);try{const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({question:q}),signal:c.signal,credentials:"omit"});if(!r.ok)throw Error();const j=await r.json();if(typeof j.answer!=="string")throw Error();add("AI",j.answer.slice(0,3000));}catch{add("게임 안내",await publicAnswer(q));}finally{clearTimeout(t);send.disabled=false;}};
 }if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
 })();
