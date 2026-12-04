@@ -14,7 +14,13 @@ for (const k of m.keys) {
 }
 assert.equal(m.direction(-1),7);assert.equal(m.direction(8),0);
 assert.equal(m.sample('bear',0,false,{}).state,'legacy-idle');
-const integrated=fs.readFileSync('integrated-qa.html','utf8');
+let integrated=fs.readFileSync('integrated-qa.html','utf8');
+if(integrated.includes('const patches=')){
+  const raw=integrated.match(/const patches=(\[.*?\]);for\(const/s)[1];
+  const lines=fs.readFileSync('index.html','utf8').replaceAll('localStorage','qaStorage').match(/[^\n]*\n|[^\n]+$/g);
+  for(const [i,j,expected,replacement] of JSON.parse(raw).reverse()){assert.equal(lines.slice(i,j).join(''),expected);lines.splice(i,j-i,replacement);}
+  integrated=lines.join('');
+}
 assert.ok(integrated.includes("juyeop.integratedQA01."));assert.ok(integrated.includes("QA: live server disabled"));
 assert.ok(!integrated.includes("const VERSION=\"20261204-mission-ui-v1\""));
 console.log('PASS: 192 direction/state cases, fallback, isolation guards');
