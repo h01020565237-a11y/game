@@ -14,7 +14,7 @@ def atlas(im,boxes,name):
         scale=min(140/cell.width,130/cell.height)
         cell=cell.resize((round(cell.width*scale),round(cell.height*scale)),Image.Resampling.LANCZOS)
         dest.alpha_composite(cell,((160-cell.width)//2,i*160+145-cell.height))
-    dest.save(out/(name+'.webp'),lossless=True)
+    dest.save(out/(name+'.webp'),quality=90,method=6)
 for path in (ROOT/'assets/raid/hd-v1').glob('*-idle.webp'):
     if path.stem in ('bear-idle','summoner-idle'):continue
     im=Image.open(path).convert('RGBA')
