@@ -1,0 +1,477 @@
+{
+  "schemaVersion": 1,
+  "source": "index.html",
+  "status": "QA registry; no runtime consumer migrated",
+  "characters": {
+    "suit": {
+      "name": "동기",
+      "move": {
+        "src": "assets/characters/sprite-003.webp",
+        "cell": 96,
+        "frames": 8,
+        "directions": "N NE E SE S SW W NW",
+        "layout": "direction-rows"
+      },
+      "motions": {
+        "suit-q-one-two": {
+          "src": "assets/characters/skills/suit-q-one-two.png",
+          "duration": 0.48,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        },
+        "suit-e-liver": {
+          "src": "assets/characters/skills/suit-e-liver.png",
+          "duration": 0.36,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        },
+        "suit-r-dempsey": {
+          "src": "assets/characters/skills/suit-r-dempsey.png",
+          "duration": 0.3,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        }
+      }
+    },
+    "octo": {
+      "name": "상훈",
+      "move": {
+        "src": "assets/characters/sprite-004.webp",
+        "cell": 96,
+        "frames": 8,
+        "directions": "N NE E SE S SW W NW",
+        "layout": "direction-rows"
+      },
+      "motions": {
+        "octo-q-ink": {
+          "src": "assets/characters/skills/octo-q-ink.png",
+          "duration": 0.4,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        },
+        "octo-e-bind": {
+          "src": "assets/characters/skills/octo-e-bind.png",
+          "duration": 0.42,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        },
+        "octo-r-tentacles": {
+          "src": "assets/characters/skills/octo-r-tentacles.png",
+          "duration": 0.5,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        }
+      }
+    },
+    "stripe": {
+      "name": "경수",
+      "move": {
+        "src": "assets/characters/sprite-005.webp",
+        "cell": 96,
+        "frames": 8,
+        "directions": "N NE E SE S SW W NW",
+        "layout": "direction-rows"
+      },
+      "motions": {
+        "stripe-q-stealth": {
+          "src": "assets/characters/skills/stripe-q-stealth.png",
+          "duration": 0.36,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        },
+        "stripe-e-ambush": {
+          "src": "assets/characters/skills/stripe-e-ambush.png",
+          "duration": 0.3,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        },
+        "stripe-r-clones": {
+          "src": "assets/characters/skills/stripe-r-clones.png",
+          "duration": 0.48,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        }
+      }
+    },
+    "soccer": {
+      "name": "재한",
+      "move": {
+        "src": "assets/characters/sprite-006.webp",
+        "cell": 96,
+        "frames": 8,
+        "directions": "N NE E SE S SW W NW",
+        "layout": "direction-rows"
+      },
+      "motions": {
+        "soccer-r-shot": {
+          "src": "assets/characters/skills/soccer-r-shot.png",
+          "duration": 0.48,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        },
+        "soccer-q-curve": {
+          "src": "assets/characters/skills/soccer-q-curve.png",
+          "duration": 0.42,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        },
+        "soccer-e-tackle": {
+          "src": "assets/characters/skills/soccer-e-tackle.png",
+          "duration": 0.44,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        }
+      }
+    },
+    "support": {
+      "name": "은숙",
+      "move": {
+        "src": "assets/characters/sprite-007.webp",
+        "cell": 96,
+        "frames": 8,
+        "directions": "N NE E SE S SW W NW",
+        "layout": "direction-rows"
+      },
+      "motions": {
+        "support-q-orb": {
+          "src": "assets/characters/skills/support-q-orb.png",
+          "duration": 0.36,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        },
+        "support-e-heal": {
+          "src": "assets/characters/skills/support-e-heal.png",
+          "duration": 0.55,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        },
+        "support-r-guard": {
+          "src": "assets/characters/skills/support-r-guard.png",
+          "duration": 0.65,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        }
+      }
+    },
+    "summoner": {
+      "name": "현곤",
+      "move": {
+        "src": "assets/characters/sprite-008.webp",
+        "cell": 96,
+        "frames": 8,
+        "directions": "N NE E SE S SW W NW",
+        "layout": "direction-rows"
+      },
+      "motions": {
+        "summoner-q-drink": {
+          "src": "assets/characters/skills/summoner-q-drink.png",
+          "duration": 0.64,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        },
+        "summoner-e-retreat": {
+          "src": "assets/characters/skills/summoner-e-retreat.png",
+          "duration": 0.36,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        },
+        "summoner-e-rush": {
+          "src": "assets/characters/skills/summoner-e-rush.png",
+          "duration": 0.42,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        },
+        "summoner-r-summon": {
+          "src": "assets/characters/skills/summoner-r-summon.png",
+          "duration": 0.48,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        }
+      }
+    },
+    "runner": {
+      "name": "기섭",
+      "move": {
+        "src": "assets/characters/sprite-009.webp",
+        "cell": 96,
+        "frames": 8,
+        "directions": "N NE E SE S SW W NW",
+        "layout": "direction-rows"
+      }
+    },
+    "bear": {
+      "name": "정용",
+      "move": {
+        "src": "assets/characters/sprite-010.webp",
+        "cell": 96,
+        "frames": 8,
+        "directions": "N NE E SE S SW W NW",
+        "layout": "direction-rows"
+      },
+      "motions": {
+        "bear-e-honey": {
+          "src": "assets/characters/skills/bear-e-honey.png",
+          "duration": 0.6,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        },
+        "bear-r-jump": {
+          "src": "assets/characters/skills/bear-r-jump.png",
+          "duration": 0.65,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        }
+      },
+      "sprint": {
+        "src": "assets/characters/sprite-011.webp",
+        "cell": 96,
+        "frames": 8,
+        "directions": "N NE E SE S SW W NW",
+        "layout": "direction-rows"
+      }
+    },
+    "fallen_support": {
+      "name": "타락한 은숙",
+      "move": {
+        "src": "assets/characters/sprite-012.webp",
+        "cell": 96,
+        "frames": 8,
+        "directions": "N NE E SE S SW W NW",
+        "layout": "direction-rows"
+      },
+      "motions": {
+        "attack": {
+          "src": "assets/characters/sprite-016.webp",
+          "cell": 96,
+          "layout": "direction-rows",
+          "frames": "image-width/96"
+        },
+        "q": {
+          "src": "assets/characters/sprite-017.webp",
+          "cell": 96,
+          "layout": "direction-rows",
+          "frames": "image-width/96"
+        },
+        "e": {
+          "src": "assets/characters/sprite-018.webp",
+          "cell": 96,
+          "layout": "direction-rows",
+          "frames": "image-width/96"
+        },
+        "r": {
+          "src": "assets/characters/sprite-019.webp",
+          "cell": 96,
+          "layout": "direction-rows",
+          "frames": "image-width/96"
+        },
+        "hit": {
+          "src": "assets/characters/sprite-020.webp",
+          "cell": 96,
+          "layout": "direction-rows",
+          "frames": "image-width/96"
+        },
+        "death": {
+          "src": "assets/characters/sprite-021.webp",
+          "cell": 96,
+          "layout": "direction-rows",
+          "frames": "image-width/96"
+        }
+      }
+    },
+    "gyeongchan": {
+      "name": "경찬",
+      "move": {
+        "src": "assets/characters/sprite-030.webp",
+        "cell": 96,
+        "frames": 8,
+        "directions": "N NE E SE S SW W NW",
+        "layout": "direction-rows"
+      },
+      "motions": {
+        "gyeongchan-q-sing": {
+          "src": "assets/characters/skills/gyeongchan-q-sing.png",
+          "duration": 0.6,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        },
+        "gyeongchan-e-kick": {
+          "src": "assets/characters/skills/gyeongchan-e-kick.png",
+          "duration": 0.38,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        },
+        "gyeongchan-r-surrender": {
+          "src": "assets/characters/skills/gyeongchan-r-surrender.png",
+          "duration": 0.55,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        }
+      }
+    },
+    "jiyoung": {
+      "name": "지영",
+      "move": {
+        "src": "assets/characters/jiyoung-walk.webp",
+        "cell": 96,
+        "frames": 8,
+        "directions": "N NE E SE S SW W NW",
+        "layout": "direction-rows"
+      },
+      "motions": {
+        "jiyoung-q": {
+          "src": "assets/characters/skills/jiyoung-q.webp",
+          "duration": 0.4,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        },
+        "jiyoung-e": {
+          "src": "assets/characters/skills/jiyoung-e.webp",
+          "duration": 1,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        },
+        "jiyoung-r": {
+          "src": "assets/characters/skills/jiyoung-r.webp",
+          "duration": 1.5,
+          "frames": 8,
+          "cell": 128,
+          "layout": "direction-rows"
+        }
+      },
+      "death": {
+        "src": "assets/characters/jiyoung-death.webp"
+      }
+    },
+    "yungon": {
+      "name": "윤곤",
+      "move": {
+        "src": "assets/yungon/run-8dir.webp",
+        "cell": 96,
+        "frames": 8,
+        "directions": "N NE E SE S SW W NW",
+        "layout": "direction-rows"
+      },
+      "motions": {
+        "yungon-basic": {
+          "src": "assets/yungon/motion-basic-side.webp",
+          "duration": 0.32,
+          "frames": 8,
+          "cell": 128,
+          "layout": "side"
+        },
+        "yungon-q": {
+          "src": "assets/yungon/motion-q-side.webp",
+          "duration": 0.5,
+          "frames": 12,
+          "cell": 128,
+          "layout": "side"
+        },
+        "yungon-e": {
+          "src": "assets/yungon/motion-e-side.webp",
+          "duration": 0.55,
+          "frames": 8,
+          "cell": 128,
+          "layout": "side"
+        },
+        "yungon-r": {
+          "src": "assets/yungon/motion-r-side.webp",
+          "duration": 0.4,
+          "frames": 8,
+          "cell": 128,
+          "layout": "side"
+        }
+      },
+      "idle": {
+        "src": "assets/yungon/idle-new.webp",
+        "cell": 96,
+        "frames": 8,
+        "layout": "side"
+      },
+      "moveFallback": {
+        "src": "assets/yungon/run-new.webp",
+        "cell": 96,
+        "frames": 8,
+        "layout": "side"
+      }
+    },
+    "daegeon": {
+      "name": "대건",
+      "move": {
+        "src": "assets/characters/daegeon/move.webp",
+        "cell": 96,
+        "frames": 8,
+        "directions": "N NE E SE S SW W NW",
+        "layout": "direction-rows"
+      },
+      "motions": {
+        "q": {
+          "src": "assets/characters/daegeon/motion.webp",
+          "cell": 128,
+          "row": 0,
+          "duration": 0.5,
+          "sequence": [
+            0,
+            1,
+            2,
+            2,
+            3
+          ],
+          "layout": "action-rows"
+        },
+        "e": {
+          "src": "assets/characters/daegeon/motion.webp",
+          "cell": 128,
+          "row": 1,
+          "duration": 0.7,
+          "sequence": [
+            0,
+            1,
+            2,
+            2,
+            2,
+            3
+          ],
+          "layout": "action-rows"
+        },
+        "hit": {
+          "src": "assets/characters/daegeon/motion.webp",
+          "cell": 128,
+          "row": 3,
+          "duration": 0.34,
+          "sequence": [
+            1,
+            2,
+            3
+          ],
+          "layout": "action-rows"
+        }
+      }
+    }
+  }
+}
