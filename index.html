@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261203-jiyoung-x-icon-v1">
+  <meta name="juyeop-live-version" content="20261204-mission-ui-v1">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261203-jiyoung-x-icon-v1";
+const VERSION="20261204-mission-ui-v1";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -16678,6 +16678,21 @@ function qaSingleDismantle(it){const popup=el('qaPopup'),body=el('qaPopBody'),bt
 #missionHubLive .ml-row span,#missionHubLive small,#missionNoticeLive small{color:#bbcee6;font-size:.85em}
 #missionHubLive .ml-progress{height:5px;border-radius:5px;background:#07182e;margin-top:4px;overflow:hidden}
 #missionHubLive .ml-progress i{display:block;height:100%;background:linear-gradient(90deg,#4abf90,#96e5bd)}
+#missionHubLive .ml-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,64px) minmax(0,92px);gap:6px;min-height:48px;box-sizing:border-box}
+#missionHubLive .ml-row>div:first-child{min-width:0;text-align:center}
+#missionHubLive .ml-row .ml-task b{display:block;overflow-wrap:anywhere}
+#missionHubLive .ml-row .ml-task small{display:block;text-align:center;font-variant-numeric:tabular-nums}
+#missionHubLive .ml-row .ml-progress{width:100%;box-sizing:border-box;margin:4px 0 2px}
+#missionHubLive .ml-row .ml-prize{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0}
+#missionHubLive .ml-prize svg,#missionHubLive .ml-prize img{display:block;width:28px;height:28px;object-fit:contain}
+#missionHubLive .ml-prize b{font-size:.85em;color:#e6efff;line-height:1}
+#missionHubLive .ml-row button{width:100%;height:34px;min-width:0;box-sizing:border-box;padding:2px;font-size:.86em;white-space:normal;line-height:1.1}
+#missionHubLive article .ml-row{grid-template-columns:minmax(0,1fr) 42px 76px}
+#missionHubLive .ml-row.ml-no-prize{grid-template-columns:minmax(0,1fr)}
+#missionHubLive .ml-final{display:flex;align-items:center;justify-content:center;gap:6px}
+#missionHubLive .ml-final button{width:100%;min-height:34px}
+@media(max-width:600px){#missionHubLive .ml-row{grid-template-columns:minmax(0,1fr) 42px 76px;gap:4px}#missionHubLive article .ml-row{grid-template-columns:minmax(0,1fr) 32px 65px;gap:3px}#missionHubLive article .ml-row.ml-no-prize{grid-template-columns:minmax(0,1fr)}}
+
 #missionHubLive .ml-sub{display:flex;justify-content:center;gap:clamp(12px,4vw,38px);flex:none;border-bottom:1px solid #49617d}
 #missionHubLive .ml-sub button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;box-shadow:none;color:#a5b9d2;padding:5px 4px;white-space:nowrap}
 #missionHubLive .ml-sub button.chosen{color:#ffdc8c;border-bottom-color:#ffdc8c}
@@ -16726,14 +16741,15 @@ const panel=document.createElement('section');panel.id='missionHubLive';panel.cl
 const notice=document.createElement('section');notice.id='missionNoticeLive';notice.className='screen';notice.hidden=true;panel.after(notice);
 const nb=document.createElement('button');nb.id='modeNotice';nb.type='button';nb.textContent='공지사항';old.before(nb);
 old.textContent='이벤트';old.title='일일 미션 및 이벤트';old.setAttribute('aria-label','일일 미션 및 이벤트');
-function bar(l,n,g,extra=''){return `<div class="ml-row"><div><b>${esc(l)}</b><div class="ml-progress"><i style="width:${Math.min(100,n/g*100)}%"></i></div></div><span>${Math.min(n,g).toLocaleString()} / ${g.toLocaleString()}</span>${extra}</div>`;}
+function prize(t,n){const label=rewards[t]||'보물상자';let art;if(t==='mats'){art='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 15 20 7 34 15 20 23Z" fill="#b9c9db" stroke="#e5efff"/><path d="M6 15v13l14 8V23Z" fill="#647b98"/><path d="M34 15v13l-14 8V23Z" fill="#879fb8" stroke="#cbd9eb"/></svg>';}else{const icon=t==='gold'?raidGoldIcon(n):rankLootIcon(t==='stones'?'stone':'gold',n,label);art=icon.querySelector('svg,img').outerHTML;}return '<div class="ml-prize" title="'+esc(label)+'" aria-label="'+esc(label+' '+n)+'">'+art+'<b>×'+Number(n).toLocaleString()+'</b></div>';}
+function bar(l,n,g,extra=''){return `<div class="ml-row ${extra?'':'ml-no-prize'}"><div class="ml-task"><b>${esc(l)}</b><div class="ml-progress"><i style="width:${Math.min(100,n/g*100)}%"></i></div><small>${Math.min(n,g).toLocaleString()} / ${g.toLocaleString()}</small></div>${extra}</div>`;}
 function render(){login();achvRefreshDone();const m=state();let body='';const disabled=qa();
-if(tab==='daily'){const count=daily.filter(([k,,g])=>(m.daily.counts[k]||0)>=g).length;body=`<div class="ml-info">매일 00:00 초기화 (한국 시간) · ${count}/5</div>`+daily.map(([k,l,g,t,n])=>bar(l,m.daily.counts[k]||0,g,`<small>${rewards[t]} ×${n}</small>`+button(m.daily.claimed[k]?'수령 완료':'받기','d:'+k,disabled||!!m.daily.claimed[k]||(m.daily.counts[k]||0)<g,'gold'))).join('')+bar('일일 미션 모두 완료',count,5,'<small>장비 상자 ×1</small>'+button(m.daily.claimed.all?'수령 완료':'받기','d:all',disabled||count<5||!!m.daily.claimed.all,'gold'))+button('보상 모두 받기','all',disabled||!daily.some(([k,,g])=>!m.daily.claimed[k]&&(m.daily.counts[k]||0)>=g)&&!(count===5&&!m.daily.claimed.all),'gold');}
+if(tab==='daily'){const count=daily.filter(([k,,g])=>(m.daily.counts[k]||0)>=g).length;body=`<div class="ml-info">매일 00:00 초기화 (한국 시간) · ${count}/5</div>`+daily.map(([k,l,g,t,n])=>bar(l,m.daily.counts[k]||0,g,prize(t,n)+button(m.daily.claimed[k]?'수령 완료':'받기','d:'+k,disabled||!!m.daily.claimed[k]||(m.daily.counts[k]||0)<g,'gold'))).join('')+bar('일일 미션 모두 완료',count,5,prize('box',1)+button(m.daily.claimed.all?'수령 완료':'받기','d:all',disabled||count<5||!!m.daily.claimed.all,'gold'))+button('보상 모두 받기','all',disabled||!daily.some(([k,,g])=>!m.daily.claimed[k]&&(m.daily.counts[k]||0)>=g)&&!(count===5&&!m.daily.claimed.all),'gold');}
 else{body=`<div class="ml-sub">${button('진행 중인 이벤트','active',false,filter==='active'?'chosen':'')}${button('종료된 이벤트','ended',false,filter==='ended'?'chosen':'')}</div>`;
 if(filter==='ended')body+='<div class="ml-empty">종료된 이벤트가 없습니다.</div>';
 else{const list=[...events].sort((a,b)=>Number(done(a))-Number(done(b))||Number(ready(b))-Number(ready(a)));const e=list.find(x=>x.id===selected)||list[0];body+=`<div class="ml-cols"><aside>${list.map(x=>`<button type="button" class="ml-event ${x.id===e.id?'chosen':''}" data-act="e:${x.id}"><span class="ml-icon">${x.icon}</span><b>${esc(x.name)}</b><small>${done(x)?'수령 완료':ready(x)?'보상 가능':'상시 이벤트'}</small></button>`).join('')}</aside><article><h3>${esc(e.name)}</h3><small class="ml-center">기간 제한 없음</small>`;
-if(e.id==='street'){const skin=SKINS.octo?.street;body+=`<div class="ml-reward">${skin?.icon||skin?.face?`<img alt="" src="${esc(skin.icon||skin.face)}">`:''}스트릿 상훈 스킨<small>업적별 보물상자 3개 수령 시 해금</small></div>`+ACHIEVEMENTS.map(a=>bar(a.name,achvProgress(a),a.goal,button(achvSave.claimed[a.id]?'수령 완료':'보물상자 받기','a:'+a.id,disabled||!!achvSave.claimed[a.id]||!achvSave.done[a.id],'gold'))).join('');}
-else{body+='<div class="ml-reward"><span class="ml-icon">🎁</span>무작위 레이드 무기 ×1<small>공용 60% · 전용 40% · +0</small></div>'+e.goals.map(([k,l,g])=>bar(l,m.progress[k]||0,g)).join('')+button(done(e)?'보상 수령 완료':'최종 보상 받기','raid',disabled||!ready(e),'gold');}
+if(e.id==='street'){const skin=SKINS.octo?.street;body+=`<div class="ml-reward">${skin?.icon||skin?.face?`<img alt="" src="${esc(skin.icon||skin.face)}">`:''}스트릿 상훈 스킨<small>업적별 보물상자 3개 수령 시 해금</small></div>`+ACHIEVEMENTS.map(a=>bar(a.name,achvProgress(a),a.goal,prize('chest',1)+button(achvSave.claimed[a.id]?'수령 완료':'받기','a:'+a.id,disabled||!!achvSave.claimed[a.id]||!achvSave.done[a.id],'gold'))).join('');}
+else{body+='<div class="ml-reward"><div class="ml-prize">' + sgArt(0,5) + '<b>×1</b></div>무작위 레이드 무기<small>공용 60% · 전용 40% · +0</small></div>'+e.goals.map(([k,l,g])=>bar(l,m.progress[k]||0,g)).join('')+button(done(e)?'보상 수령 완료':'최종 보상 받기','raid',disabled||!ready(e),'gold');}
 body+='</article></div>';}}
 panel.innerHTML=`<div class="ml-shell"><header><h2>미션 및 이벤트</h2>${button('닫기','close')}</header><div class="ml-tabs">${button('일일 미션','daily',false,tab==='daily'?'gold':'')}${button('이벤트','event',false,tab==='event'?'gold':'')}</div><main>${body}</main><footer>${esc(msg||(disabled?'QA 모드에서는 진행도 및 보상이 저장되지 않습니다.':''))}</footer></div>`;badge();}
 panel.onclick=ev=>{const b=ev.target.closest('[data-act]');if(!b||b.disabled)return;const [a,k]=b.dataset.act.split(':');msg='';if(a==='close'){panel.hidden=true;return;}if(a==='daily'||a==='event')tab=a;else if(a==='active'||a==='ended')filter=a;else if(a==='e')selected=k;else if(qa())return;else if(a==='d'||a==='all'){msg=tx(()=>{if(a==='all'){for(const d of daily)claimDaily(d[0]);claimDaily('all');}else claimDaily(k);})?'보상 수령 완료':'저장 실패';}else if(a==='raid'&&ready(events[0])){msg=tx(()=>{grant('raid',1);state().claimed[events[0].id]=true;})?'최종 보상 수령 완료':'저장 실패';}else if(a==='a'){const got=achvClaim(k);msg=got?'기존 업적 보상 수령 완료':'수령할 수 없습니다.';}render();};
