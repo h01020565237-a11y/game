@@ -3881,7 +3881,7 @@ function fitCanvas() {
     vw = Math.round(clamp(vh * sw / playH, 480, W));
     k = clamp(sh * (window.devicePixelRatio || 1) / vh, 1, 2);
     k = Math.min(k, Math.sqrt(MAX_BACKING_PIXELS / (vw * vh)));
-    k = Math.max(1, k * qualityScale);
+    k = Math.max(0.65, k * qualityScale);
   }
   VW = vw;
   VH = vh;
@@ -3906,6 +3906,7 @@ window.addEventListener("orientationchange", () => setTimeout(fitCanvas, 200));
 const perfWin = { sum: 0, n: 0, since: 0, last: 0 };
 function trackFrame(t) {
   if (!document.body.classList.contains("mobile")) return;
+  if(document.hidden||!singleRun||!assetsReady()){Object.assign(perfWin,{sum:0,n:0,since:0,last:0});return;}
   if (perfWin.last) {
     const d = t - perfWin.last;
     if (d < 250) { // 백그라운드 복귀 등 긴 공백은 제외
@@ -3919,9 +3920,9 @@ function trackFrame(t) {
   if (span < 2000 || perfWin.n < 30) return;
   const avg = perfWin.sum / perfWin.n;
   let q = qualityScale;
-  if (avg > 22 && q > 0.5) q = Math.max(0.5, q - 0.15);
-  else if (avg < 14 && span > 5000 && q < 1) q = Math.min(1, q + 0.15);
-  else if (avg <= 22 && !(avg < 14 && span > 5000)) {
+  if (avg > 22 && q > 0.65) q = Math.max(0.65, q - 0.15);
+  else if (avg < 18 && span > 5000 && q < 1) q = Math.min(1, q + 0.15);
+  else if (avg <= 22 && !(avg < 18 && span > 5000)) {
     if (span > 5000) Object.assign(perfWin, { sum: 0, n: 0, since: t });
     return;
   }
@@ -4954,9 +4955,7 @@ function loadSingleSave() {
 }
 let singleSave = loadSingleSave();
 function writeSingleSave() {
-  try {
-    localStorage.setItem(SINGLE_SAVE_KEY, JSON.stringify(singleSave));
-  } catch (e) {}
+  try {localStorage.setItem(SINGLE_SAVE_KEY, JSON.stringify(singleSave));return true;} catch(e){console.warn("[save] recruit",e);return false;}
 }
 // 영입 지급 (중복 지급 방지). 컷신 재생 전에 먼저 저장 → 스킵·종료해도 영입 유지
 function grantRecruit(missionId) {
@@ -8048,6 +8047,7 @@ function nearestWalkable(N, i) {
 }
 // 몸 반경 r 로 직선 이동이 가능한지 (벽·물·상자)
 function walkLine(ax, ay, bx, by, r = 16) {
+  if(bx<r+2||by<r+2||bx>W-r-2||by>H-r-2||terrain(bx,by,r)||blocked(bx,by,r)||nearBox(bx,by,r+14))return false;
   const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 8);
   for (let i = 1; i <= n; i++) {
     const x = ax + (bx - ax) * i / n, y = ay + (by - ay) * i / n;
@@ -8151,7 +8151,8 @@ function findPath(ax, ay, bx, by, rad = 16) {
   const path = [];
   for (let i = end; i >= 0; i = NAV.from[i]) path.push([(i % cols + 0.5) * NAV.cell, (((i / cols) | 0) + 0.5) * NAV.cell]);
   path.reverse();
-  if (found) path[path.length - 1] = [bx, by];
+  // Preserve the reachable cell when the requested endpoint is inside terrain.
+  if (found && walkLine(path[path.length-1][0],path[path.length-1][1],bx,by,rad)) path[path.length - 1] = [bx, by];
   return path;
 }
 
@@ -10039,7 +10040,7 @@ function draw() {
     bar(b.x, b.y - 50, b.hp, 1e3);
   }
   for (let l of loot) {
-    if(l.taken)continue;
+    if(l.taken||l.x<camX-100||l.x>camX+VW+100||l.y<camY-100||l.y>camY+VH+100)continue;
     if(l.type===9){raidDrawLoot(l);continue;}
     if (l.life !== undefined && l.life < CHEST_RULES.blink && Math.floor(elapsed * 8) % 2) continue; // 사라지기 직전 깜빡임
     const icon = l.type === LOOT.weapon ? weaponIcons[l.id] : null;
@@ -10062,7 +10063,8 @@ function draw() {
     g.textAlign = "center";
     g.fillText(lootName(l), l.x, (icon && icon.naturalWidth) || l.type === LOOT.heal ? l.y - 26 : l.y - 12);
   }
-  for (let f of fx.filter((f2) => f2.trail)) {
+  for (let f of fx) {
+    if(!f.trail||f.x<camX-100||f.x>camX+VW+100||f.y<camY-100||f.y>camY+VH+100)continue;
     if (character === "bear" && CHARACTER_ART.bearSheet && sheets.bear.naturalWidth) {
       g.save();
       g.globalAlpha = f.t / 0.18 * 0.35;
@@ -12448,9 +12450,7 @@ let profile = (() => {
   return null;
 })();
 function saveProfile() {
-  try {
-    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
-  } catch (e) {}
+  try {localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));return true;} catch(e){console.warn("[save] profile",e);return false;}
 }
 function ensureIds() {
   if (!profile) profile = { playerId: uuid(), token: uuid() + uuid(), nickname: "", registered: false };
@@ -14742,8 +14742,11 @@ function loop(t) {
   while (acc >= STEP - 1e-9 && n < MAX_STEPS) {
     snapPrev(); // 그리기 보간용: 이번 스텝 전 위치
     updateMouseWorld();
-    update(STEP);
-    tickSummonAim(STEP);
+    try { update(STEP); tickSummonAim(STEP); } catch(e) {
+      frameError(e); acc=0; document.body.classList.add("paused");
+      if(!document.getElementById("remasterFault")){const notice=document.createElement("div");notice.id="remasterFault";notice.setAttribute("role","alert");notice.style.cssText="position:fixed;inset:0;z-index:2147483646;background:#101b33;color:white;display:grid;place-content:center;text-align:center;padding:24px";notice.textContent="전투 오류로 안전하게 정지했습니다. 새로고침 후 다시 실행해 주세요.";document.body.append(notice);}
+      break;
+    }
     acc -= STEP;
     n++;
   }
@@ -15541,7 +15544,7 @@ function waveSeasonBestReset(){if(seasonData.bestEpoch===WAVE_EPOCH_NEW)return;c
 waveSeasonBestReset();
 function gearNewSync(){const bag=seasonData.bag||[],any=bag.some(x=>x.isNew===true);el("modeGear")?.classList.toggle("gear-has-new",any);el("eoLobbyBtn")?.classList.toggle("gear-has-new",any);el("sgBag")?.classList.toggle("gear-new",any);}
 function gearSeen(it){if(!it?.isNew)return;it.isNew=false;if(!seasonWrite())it.isNew=true;}
-function seasonWrite(){try{localStorage.setItem(SEASON_KEY,JSON.stringify(seasonData));gearNewSync();return true;}catch{return false;}}
+function seasonWrite(){try{localStorage.setItem(SEASON_KEY,JSON.stringify(seasonData));}catch(e){console.warn("[save] season",e);return false;}try{gearNewSync();}catch(e){console.warn("[save] UI refresh",e);}return true;}
 function seasonDifficulty(w){return w<=5?[[.60,.70],[.65,.75],[.72,.80],[.80,.85],[.75,.85]][Math.max(0,w-1)]:w<=10?[.85+(w-6)*.05,.90+(w-6)*.025]:w<=15?[1.1,1.05]:w<=20?[1.15,1.1]:w<=25?[1.2,1.15]:w<=30?[1.3,1.2]:w<=40?[1.4,1.3]:[1.5,1.4];}
 // 웨이브 종료 장비 등급 확률(%) [일반, 고급, 희귀, 영웅, 전설] — 도달 웨이브 구간별. 2026-11-29 영웅·전설 하향 (의견: 너무 잘 나옴)
 // 영웅+전설 합계: ~9 1% · 10~14 3% · 15~19 6% · 20~29 10% · 30~39 20% · 40~ 35% (예전 3 · 5 · 15 · 25 · 45 · 65)
@@ -15582,8 +15585,8 @@ function seasonRewardCount(w){return w<5?0:w<20?1:w<40?2:3;}
 function seasonWaveReward(R){if(!R?.endless||R.story||R.raid||R.qaOnly||ROSTER.testMode)return;const r=seasonPending(R);if(r.claimed||R.wave<=r.last)return;for(let w=r.last+1;w<=R.wave;w++){r.gold+=60+w*10;r.stonesF=(r.stonesF??r.stones)+(1+Math.floor(w/5))*1.2;r.stones=Math.floor(r.stonesF+1e-9);/* 강화석 +20% (2026-11-29 기획 확정) */r.mats+=w%5===0?3+Math.floor(w/5):1;}r.last=R.wave;}
 function seasonFinalizeWaveItems(R,roll=Math.random){const r=seasonPending(R);if(r.itemsFinalized||r.claimed||R.qaOnly||ROSTER.testMode)return;r.itemsFinalized=true;const w=Math.max(0,Math.floor(R.lastCleared??r.last??0));const count=seasonRewardCount(w);for(let i=0;i<count;i++){const first=i===0&&!seasonData.starterWeaponClaimed;const slot=first?0:Math.min(3,Math.floor(roll()*4));const grade=seasonGrade(w,roll());seasonQueueItem(R,seasonItem(slot,grade,first?null:undefined,roll),first?' (첫 장비)':'');/* 첫 장비는 공용 무기 */if(first)r.starter=true;}}
 function seasonRaidReward(R){if(R.gearReward)return;const d=R.dealt||0;const shards=d<=0?0:d<1000?1:d<5000?2:d<10000?3:d<20000?4:d<30000?5:6;const bonus=R.boss.hp<=0?20:0;R.gearReward={shards:R.qaOnly?0:shards+bonus};}
-function seasonClaimReward(R){const r=R?.gearReward;if(!r||r.claimed||R.abandoned||R.qaOnly||ROSTER.testMode)return false;if(R.endless&&!R.story&&!R.raid)seasonFinalizeWaveItems(R);r.claimed=true;if(R.raid){seasonData.shards+=r.shards||0;}else if(R.endless&&!R.story){seasonData.gold+=r.gold||0;seasonData.stones+=r.stones||0;seasonData.mats+=r.mats||0;seasonData.bag.push(...(r.pendingItems||[]));if(r.starter)seasonData.starterWeaponClaimed=true;}else return false;seasonWrite();return true;}
-function seasonShowReward(R){const e=el('seasonReward');e.hidden=!R?.gearReward;if(e.hidden)return;seasonClaimReward(R);const r=R.gearReward;e.replaceChildren();const head=document.createElement('strong');head.textContent=R.qaOnly?'QA 연습 · 보상 미저장':'획득 보상';e.append(head);if(R.qaOnly)return;const row=document.createElement('div');row.className='reward-summary';for(const [name,n] of R.raid?[['지찬의 냄새나는 조각',r.shards||0],['골드',r.gold||0]]:[['골드',r.gold||0],['강화석',r.stones||0],['제작 재료',r.mats||0]]){const a=document.createElement('span');if(name==='지찬의 냄새나는 조각'){a.className='sock-summary';a.append(rankLootIcon('shard',n.toLocaleString(),name));}else a.textContent=name+' +'+n.toLocaleString();row.append(a);}if(!R.raid){const n=document.createElement('span');n.textContent='장비 '+(r.pendingItems?.length||0)+'개';row.append(n);if(R.skipped){const skip=document.createElement('span');skip.textContent=R.lastCleared>=R.startWave?'자동 클리어 W1~'+R.skipped+' 포함':'생략 보상 미지급 · 시작 웨이브 미클리어';row.append(skip);}}e.append(row);if(r.pendingItems?.length){const list=document.createElement('div');list.className='reward-items';for(const [i,it] of r.pendingItems.entries()){const x=document.createElement('span');x.style.color=SG_COLORS[it.grade];x.style.borderColor=SG_COLORS[it.grade]+'80';x.textContent=(r.items[i]||seasonName(it))+(it.slot===0&&typeof weaponUniqueShort==='function'?' · '+weaponUniqueShort(it):'');list.append(x);}e.append(list);}}
+function seasonClaimReward(R){const r=R?.gearReward;if(!r||r.claimed||R.abandoned||R.qaOnly||ROSTER.testMode)return false;if(!R.raid&&(!R.endless||R.story))return false;if(R.endless&&!R.story&&!R.raid)seasonFinalizeWaveItems(R);const old={shards:seasonData.shards,gold:seasonData.gold,stones:seasonData.stones,mats:seasonData.mats,bagLength:seasonData.bag.length,starter:seasonData.starterWeaponClaimed};if(R.raid){seasonData.shards+=r.shards||0;}else{seasonData.gold+=r.gold||0;seasonData.stones+=r.stones||0;seasonData.mats+=r.mats||0;seasonData.bag.push(...(r.pendingItems||[]));if(r.starter)seasonData.starterWeaponClaimed=true;}if(!seasonWrite()){seasonData.shards=old.shards;seasonData.gold=old.gold;seasonData.stones=old.stones;seasonData.mats=old.mats;seasonData.bag.length=old.bagLength;seasonData.starterWeaponClaimed=old.starter;return false;}r.claimed=true;return true;}
+function seasonShowReward(R){const e=el('seasonReward');e.hidden=!R?.gearReward;if(e.hidden)return;seasonClaimReward(R);const r=R.gearReward;e.replaceChildren();if(!R.qaOnly&&!ROSTER.testMode&&!r.claimed){const retry=document.createElement('button');retry.textContent='보상 저장 실패 · 다시 저장';retry.onclick=()=>seasonShowReward(R);e.append(retry);return;}const head=document.createElement('strong');head.textContent=R.qaOnly?'QA 연습 · 보상 미저장':'획득 보상';e.append(head);if(R.qaOnly)return;const row=document.createElement('div');row.className='reward-summary';for(const [name,n] of R.raid?[['지찬의 냄새나는 조각',r.shards||0],['골드',r.gold||0]]:[['골드',r.gold||0],['강화석',r.stones||0],['제작 재료',r.mats||0]]){const a=document.createElement('span');if(name==='지찬의 냄새나는 조각'){a.className='sock-summary';a.append(rankLootIcon('shard',n.toLocaleString(),name));}else a.textContent=name+' +'+n.toLocaleString();row.append(a);}if(!R.raid){const n=document.createElement('span');n.textContent='장비 '+(r.pendingItems?.length||0)+'개';row.append(n);if(R.skipped){const skip=document.createElement('span');skip.textContent=R.lastCleared>=R.startWave?'자동 클리어 W1~'+R.skipped+' 포함':'생략 보상 미지급 · 시작 웨이브 미클리어';row.append(skip);}}e.append(row);if(r.pendingItems?.length){const list=document.createElement('div');list.className='reward-items';for(const [i,it] of r.pendingItems.entries()){const x=document.createElement('span');x.style.color=SG_COLORS[it.grade];x.style.borderColor=SG_COLORS[it.grade]+'80';x.textContent=(r.items[i]||seasonName(it))+(it.slot===0&&typeof weaponUniqueShort==='function'?' · '+weaponUniqueShort(it):'');list.append(x);}e.append(list);}}
 function seasonEquip(it,ch){if(!it||!isRecruited(ch)||!gearCanEquip(it,ch))return false;const old=seasonOwner(it.id);if(old)delete seasonData.equip[old][it.slot];(seasonData.equip[ch]??={})[it.slot]=it.id;seasonWrite();return true;}
 function seasonUnequip(it){const owner=seasonOwner(it.id);if(!owner)return false;delete seasonData.equip[owner][it.slot];seasonWrite();return true;}
 const SG_UP_GOLD=[100,180,300,450,650,900,1250,1700,2300,3100],SG_UP_STONE=[1,2,3,5,7,10,14,19,25,32],SG_UP_RATE=[100,90,80,70,60,50,40,30,20,10];
