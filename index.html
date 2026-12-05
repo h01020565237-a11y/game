@@ -5791,6 +5791,34 @@ function qaAttackTick(a,dt){
  else{for(const b of [p,...petList()]){if(b.hp<=0||!clearLine(a,b))continue;const d=dist(a,b),v=Math.atan2(b.y-a.y,b.x-a.x);if(a.mob==="tank"?d<=65:d<=q.range&&Math.abs(Math.atan2(Math.sin(v-q.ang),Math.cos(v-q.ang)))<=Math.PI/3)hit(a,b,a.dmg,{precision:true});}}
  return true;
 }
+// Role tactics are movement-only, normal waves only; no extra attack, HP or damage.
+const WAVE_ROLE_TACTICS={tank:{from:8,role:"intercept"},mobile:{from:10,role:"intercept"},assassin:{from:12,role:"flank"},melee:{from:16,role:"flank"},ranged:{from:12,role:"crossfire"},thrower:{from:15,role:"crossfire"},support:{from:10,role:"screen"},summoner:{from:10,role:"screen"}};
+function waveRoleGoal(role,origin,target,velocity,range,side,anchor){
+ const dx=origin.x-target.x,dy=origin.y-target.y,n=Math.hypot(dx,dy)||1;
+ const ux=dx/n,uy=dy/n,sp=Math.hypot(velocity.x,velocity.y);
+ if(role==="screen"&&anchor){const ax=anchor.x-target.x,ay=anchor.y-target.y,an=Math.hypot(ax,ay)||1;return {x:anchor.x+ax/an*72,y:anchor.y+ay/an*72};}
+ if(role==="intercept"&&sp>35){const lead=Math.min(.55,Math.max(.18,n/500));return {x:target.x+velocity.x*lead-velocity.y/sp*side*28,y:target.y+velocity.y*lead+velocity.x/sp*side*28};}
+ if(role==="flank"){const r=Math.min(110,Math.max(45,range+24));return {x:target.x+ux*r*.6-uy*r*.8*side,y:target.y+uy*r*.6+ux*r*.8*side};}
+ if(role==="crossfire"){const r=Math.max(70,range*.75);return {x:target.x+ux*r*.866-uy*r*.5*side,y:target.y+uy*r*.866+ux*r*.5*side};}
+ return null;
+}
+function waveRoleMove(a,T,dt,d,ranged=false){
+ const spec=WAVE_ROLE_TACTICS[a.mob],R=singleRun;
+ if(!qaWave()||R.phase!=="fight"||!spec||R.wave<spec.from||a.bossId||a.curseKind||a.root>0||a.stun>0||!visible(a,p)||a.atkT<=0)return false;
+ if(ranged!==["crossfire","screen"].includes(spec.role))return false;
+ if(d<Math.max(45,T.range*.7)||d>Math.max(370,T.range*1.2))return false;
+ if(a._roleSide===undefined)a._roleSide=(navSeq++%2)?1:-1;
+ if(a._roleUntil===undefined||elapsed>=a._roleUntil||a._roleMap!==activeMap){
+   a._roleUntil=elapsed+.65+(navSeq++%5)*.07;a._roleMap=activeMap;
+   let anchor=null;
+   if(spec.role==="screen"){let best=Infinity;for(const ally of bots){if(ally===a||ally.hp<=0||!["tank","melee","mobile"].includes(ally.mob)||!visible(a,ally))continue;const dd=dist(a,ally);if(dd<best&&dd<260){anchor=ally;best=dd;}}}
+   const q=waveRoleGoal(spec.role,a,p,{x:R.waveVX||0,y:R.waveVY||0},T.range,a._roleSide,anchor),r=a.r||16;
+   a._roleGoal=q&&q.x>=r+2&&q.y>=r+2&&q.x<=W-r-2&&q.y<=H-r-2&&!terrain(q.x,q.y,r)&&!blocked(q.x,q.y,r)&&!nearBox(q.x,q.y,r+14)&&walkLine(a.x,a.y,q.x,q.y,r)?q:null;
+ }
+ const q=a._roleGoal;if(!q||dist(a,q)<12)return false;
+ if(ranged&&(!enemyShotClear(q,p)||dist(q,p)>T.range))return false;
+ move(a,q.x-a.x,q.y-a.y,dt);return true;
+}
 function enemyAI(a, dt) {
   const T = ENEMY_TYPES[a.mob], d = dist(a, p), A=a.waveAI;
   a.atkT -= dt*(singleRun?.ygRage?[1,1,1.1,1.25][singleRun.ygRage]:1);
@@ -5802,6 +5830,7 @@ function enemyAI(a, dt) {
     a.atkAnim = 0.3;
   };
   const keepAway = () => {
+    if(waveRoleMove(a,T,dt,d,true))return false;
     const see = enemyRangedPosition(a,T,dt,d);
     return see;
   };
@@ -5906,7 +5935,7 @@ function enemyAI(a, dt) {
       break;
   }
   // 근접 공통 (근접·기동·탱커·암살·졸개)
-  if (d > T.range + 16 || !clearLine(a,p) || (qaWave()&&singleRun.wave>=10&&a.atkT>0&&d>T.range*.65)) { if(!clearLine(a,p)||!waveFlank(a,dt)) chase(a,dt); }
+  if (d > T.range + 16 || !clearLine(a,p) || (qaWave()&&singleRun.wave>=10&&a.atkT>0&&d>T.range*.65)) { if(!clearLine(a,p)||(!waveRoleMove(a,T,dt,d)&&!waveFlank(a,dt))) chase(a,dt); }
   else {
     a.moving = false;
     faceTo(a, p.x, p.y);
