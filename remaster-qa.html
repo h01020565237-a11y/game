@@ -5320,11 +5320,11 @@ function snapshotEndlessSkills(ch) {
 }
 
 function beginEndless(ch,startWave=1) {
-  singleRun = { id: "endless", endless: true, char: ch, startWave:1, qaOnly:ROSTER.testMode, qaWeapons:{0:{lv:1,ammo:3,reload:0,reloadTarget:0}} };
+  singleRun = { id: "endless", endless: true, char: ch, startWave:Math.max(1,Math.min(50,Math.floor(startWave||1))), qaOnly:ROSTER.testMode, qaWeapons:{0:{lv:1,ammo:3,reload:0,reloadTarget:0}} };
 }
 function setupEndless() {
   const R = singleRun;
-  if(qaWave()){R.qaWeapons={0:{lv:1,ammo:3,reload:0,reloadTarget:0}};R.startWave=1;}
+  if(qaWave()){R.qaWeapons={0:{lv:1,ammo:3,reload:0,reloadTarget:0}};R.startWave=R.qaOnly?Math.max(1,Math.min(50,R.startWave||1)):1;}
   snapshotEndlessSkills(character);
   R.gearReward={gold:0,stones:0,mats:0,items:[],pendingItems:[],last:0};
   setupPokemonRun();
@@ -5341,10 +5341,10 @@ function setupEndless() {
   loot = [];
   if (R.story) setupStory(); // 싱글 영입 미션 (js/game/story.js)
   else {
-    R.startWave=Math.max(1,Math.min(seasonResumeWave(character),Math.floor(R.startWave||1)));
+    R.startWave=R.qaOnly?Math.max(1,Math.min(50,Math.floor(R.startWave||1))):1;
     R.skipped=R.startWave-1; R.wave=R.skipped;
-    for(let w=1;w<=R.skipped;w++)R.cardQueue.push(w%ENDLESS.bossEvery===0?"legend":"normal");
-    R.resumeCards=R.skipped;
+    for(let w=1;!R.qaOnly&&w<=R.skipped;w++)R.cardQueue.push(w%ENDLESS.bossEvery===0?"legend":"normal");
+    R.resumeCards=R.qaOnly?0:R.skipped;
   }
   nextEndlessWave();
   if (R.mapSwap) { // 첫 맵은 암전 없이 바로 (js/game/wave_maps.js)
@@ -11595,7 +11595,8 @@ function setRosterPage(i, instant) {
   rosterPage = clamp(i, 0, n - 1);
   hideRosterLock();
   const track = el("charGrid");
-  track.style.transition = instant ? "none" : "";
+  track.style.transition = "none";
+  if(track.parentElement)track.parentElement.scrollLeft=0;
   track.style.transform = `translateX(${-rosterPage * 100 / n}%)`;
   el("rosterNav").hidden = n <= 1;
   for (const [j, page] of [...track.children].entries()) { page.inert = j !== rosterPage; page.setAttribute("aria-hidden", String(j !== rosterPage)); }
@@ -13666,7 +13667,7 @@ function seasonResumeWave(k){return 1;}
 function startEndless(k,chosen) {
   const resume=seasonResumeWave(k);
   if(chosen===undefined && resume>1){showWaveStart(k,resume);return;}
-  const start=chosen===resume?resume:1;
+  const start=ROSTER.testMode?Math.max(1,Math.min(50,Number(el("remasterWaveSelect")?.value)||1)):1;
   el("singlePanel").hidden = true;
   beginEndless(k,start);
   sfx("ui_click");
@@ -15964,7 +15965,7 @@ const YG='assets/yungon/';
 if(lobbyArt.gyeongchan)lobbyArt.gyeongchan.face=loadImage("assets/characters/gyeongchan-face-approved.webp");
 DISPLAY_NAMES.yungon='윤곤';CHARACTER_STATS.yungon={hp:2800,speed:1,sight:370,defense:0,attack:1};
 SKILL_DATA.yungon={basic:{name:'꼬치 투척',kind:'orb',dmg:120,range:270,speed:650,width:15,reload:.8},q:{name:'뜨거우니 조심하세요!',aim:'dir',preview:'cone',range:155,radius:155,arc:80,dmg:350,cd:8,text:'전방 화염 {dmg} 피해, 3초간 초당 50 화상'},e:{name:'이건 서비스입니다!',aim:'none',cd:12,dur:6,text:'체력 10% 회복 · 6초간 공격력 +15%, 이동속도 +10%'},r:{name:'어이쿠! 나베가!',aim:'point',preview:'circle',range:240,radius:120,dmg:300,dur:4,text:'지정 위치에 끓는 나베 국물 · 4초간 초당 {dmg} 피해 · 이동속도 15% 감소'},passive:{name:'성실한 사장님',every:5,count:3,text:'스킬 {every}회 사용 후 다음 기본 공격에서 꼬치 {count}발 (발당 60%)'}};
-const yd=SKILL_DATA.yungon;CHARACTER_INFO.yungon={name:'윤곤',role:'광역 지속 피해 · 자기 강화',intro:'형님들, 제대로 대접하겠습니다!',skills:[yd.q,yd.e].map(s=>[s.name,s.text]),ult:[yd.r.name,yd.r.text],passive:skillText(yd.passive)};
+const yd=SKILL_DATA.yungon;CHARACTER_INFO.yungon={name:'윤곤',role:'광역 지속 피해 · 자기 강화',intro:'형님들, 제대로 대접하겠습니다!',skills:[yd.q,yd.e].map(s=>[s.name,skillText(s)+' · '+s.cd+'초']),ult:[yd.r.name,skillText(yd.r)],passive:skillText(yd.passive)};
 LOBBY_ORDER.push('yungon');lobbyArt.yungon={face:loadImage(YG+'face.webp'),full:loadImage(YG+'full.webp')};const ygIdleNew=loadImage(YG+'idle-new.webp'),ygRunNew=loadImage(YG+'run-new.webp'),ygRun8=loadImage(YG+'run-8dir.webp');sheets.yungon=ygRun8;
 SKILL_ICON_SRC.yungon=Object.fromEntries(['q','e','r','passive','basic'].map(k=>[k,YG+k+'.webp']));
 const ygOpt=document.createElement('option');ygOpt.value='yungon';ygOpt.textContent='윤곤';el('character').append(ygOpt);
@@ -16565,7 +16566,7 @@ drawMob = function (a) {
 #seasonGearPanel button:disabled{opacity:.45!important;filter:saturate(.55)}
 </style>
 <style>#nickPopup,#mNickEdit{display:none!important}</style><script>
-(()=>{function enter(){for(const id of ["nickPopup","title","titleSettingsPanel","mNickEdit"]){const n=document.getElementById(id);if(n)n.hidden=true;}document.body.classList.remove("titleOpen","nickOpen");ROSTER.testMode=true;try{qaExposeFallen();}catch(e){}openModePanel();modePreview("wave");const h=document.getElementById("modeScreenTitle");if(h)h.textContent="리마스터 QA";}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",enter,{once:true});else enter();})();
+(()=>{function enter(){if(!el("remasterWaveSelect")){const sl=document.createElement("select");sl.id="remasterWaveSelect";sl.setAttribute("aria-label","QA 시작 웨이브");sl.style.cssText="font:inherit;color:white;background:#193560;padding:6px;max-width:100px";for(let w=1;w<=50;w++){const o=document.createElement("option");o.value=w;o.textContent="QA W"+w;sl.append(o);}el("lobbyPlay").parentElement.prepend(sl);}for(const id of ["nickPopup","title","titleSettingsPanel","mNickEdit"]){const n=document.getElementById(id);if(n)n.hidden=true;}document.body.classList.remove("titleOpen","nickOpen");ROSTER.testMode=true;try{qaExposeFallen();}catch(e){}openModePanel();modePreview("wave");const h=document.getElementById("modeScreenTitle");if(h)h.textContent="리마스터 QA";}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",enter,{once:true});else enter();})();
 </script>
 </body>
 </html>
