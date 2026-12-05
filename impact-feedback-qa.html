@@ -8,7 +8,7 @@
   <script>
 (()=>{
 "use strict";
-const VERSION="impact-qa-v1";
+const VERSION="impact-qa-v2";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -13178,9 +13178,8 @@ el("nickCancel").onclick = () => {
 };
 // 타이틀 GAME START: 닉네임 확인
 function titleStartGate() {
-  if (profile?.nickname) return closeTitle();
-  sfx("ui_click");
-  openNick("register", () => closeTitle());
+  closeNick();
+  return closeTitle();
 }
 // 설정(모드 선택 화면 톱니): 닉네임 표시·변경
 function syncNickUI() {
@@ -16905,6 +16904,6 @@ login();badge();setInterval(()=>{if(!mode.hidden&&!qa())login();badge();},3000);
 
 <!-- QA: online help disabled -->
 <script id="impact-qa-direct-mode">
-(()=>{function enter(){if(typeof closeTitle==="function" && document.getElementById("title") && !document.getElementById("title").hidden)closeTitle();}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",enter,{once:true});else enter();})();
+(()=>{function enter(){ROSTER.testMode=true;qaExposeFallen();closeNick();document.getElementById("title").hidden=true;document.getElementById("titleSettingsPanel").hidden=true;document.body.classList.remove("titleOpen");document.getElementById("modePanel").hidden=false;document.body.classList.add("modeOpen");try{openModePanel();}catch(e){console.warn("QA mode preview",e);}}document.getElementById("mNickEdit").hidden=true;document.getElementById("titleStart").onclick=enter;if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",enter,{once:true});else enter();})();
 </script>
 
