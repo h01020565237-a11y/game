@@ -148,6 +148,16 @@ function doGet(e){try{const p=(e&&e.parameter)||{};if(!p.action||p.action==='hea
 }catch(err){console.error(err);return json_(fail_('SERVER_ERROR'));}}
 function doPost(e){let b;try{b=JSON.parse(e.postData.contents);}catch(err){return json_(fail_('INVALID_JSON'));}if(!b||!identity_(b))return json_(fail_('INVALID_IDENTITY'));const lock=LockService.getScriptLock();try{lock.waitLock(10000);const db=db_(),us=db.getSheetByName('Users'),rs=db.getSheetByName('Records'),users=rows_(us),idx=users.findIndex(r=>r[0]===b.playerId),user=users[idx],hash=hash_(b.token);if(user&&user[1]!==hash)return json_(fail_('AUTH_FAILED'));
   if(b.action==='register'||b.action==='rename'){if(b.action==='rename'&&!user)return json_(fail_('NOT_REGISTERED'));if(b.action==='register'&&user)return json_({ok:true,nickname:user[2]});const n=nick_(b.nickname);if(!n)return json_(fail_('INVALID_NICKNAME'));const key=n.toLowerCase();if(users.some(r=>r[0]!==b.playerId&&r[3]===key))return json_(fail_('NICKNAME_TAKEN'));if(user)us.getRange(idx+2,3,1,2).setValues([[n,key]]);else us.appendRow([b.playerId,hash,n,key,new Date()]);return json_({ok:true,nickname:n});}
+  if(b.action==='attendance_checkin'){
+    if(!user)return json_(fail_('NOT_REGISTERED'));
+    const day=raidDay_();
+    if(us.getMaxColumns()<7)us.insertColumnsAfter(us.getMaxColumns(),7-us.getMaxColumns());
+    const headers=us.getRange(1,6,1,2);const h=headers.getValues()[0];
+    if((h[0]&&h[0]!=='lastAttendanceKST')||(h[1]&&h[1]!=='lastAttendanceAt'))return json_(fail_('ATTENDANCE_COLUMNS_CONFLICT'));
+    if(!h[0]||!h[1])headers.setValues([['lastAttendanceKST','lastAttendanceAt']]).setFontWeight('bold');
+    if(raidRowDay_(user[5])!==day){us.getRange(idx+2,6).setNumberFormat('@').setValue(day);us.getRange(idx+2,7).setValue(new Date());SpreadsheetApp.flush();}
+    return json_({ok:true,day,completed:true});
+  }
   if(['wave_period_status','reward_claim','reward_ack','raid_status','raid_start','raid_submit'].includes(b.action)){
     if(!user)return json_(fail_('NOT_REGISTERED'));
     if(b.rewardVersion!==2||!rewardDeviceValid_(b.deviceId))return json_(fail_('CLIENT_UPDATE_REQUIRED'));
