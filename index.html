@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261205-impact-attendance-v1">
+  <meta name="juyeop-live-version" content="20261205-event-scroll-v2">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261205-impact-attendance-v1";
+const VERSION="20261205-event-scroll-v2";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -16833,6 +16833,8 @@ function qaSingleDismantle(it){const popup=el('qaPopup'),body=el('qaPopBody'),bt
 #missionHubLive main:has(.ml-cols){overflow:hidden}
 #missionHubLive aside,#missionHubLive article{min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:none;overscroll-behavior:contain;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 #missionHubLive aside *,#missionHubLive article *{touch-action:none!important}
+#missionHubLive .ml-cols :is(aside,article){scroll-behavior:auto!important;user-select:none;-webkit-user-select:none}
+#missionHubLive .ml-cols :is(aside,article) button:disabled{pointer-events:none}
 #missionHubLive aside{display:flex;flex-direction:column}
 #missionHubLive aside .ml-event{display:flex;flex-direction:column;align-items:center;gap:3px;flex:none;text-align:center;border:0;border-bottom:1px solid #3b526e;border-radius:0;background:transparent;box-shadow:none;padding:8px 4px;white-space:normal;overflow-wrap:anywhere;color:#c3d4e8}
 #missionHubLive aside .ml-event.chosen{background:#244160;color:white}
@@ -16887,33 +16889,51 @@ function grant(k,n){if(k==='raid'){const pool=[...new Set([...GEAR_CHARS,'jiyoun
 function claimDaily(k){const m=state();if(m.daily.claimed[k])return false;if(k==='all'){if(!daily.every(([a,,g])=>(m.daily.counts[a]||0)>=g))return false;grant('box',1);}else{const d=daily.find(x=>x[0]===k);if(!d||(m.daily.counts[k]||0)<d[2])return false;grant(d[3],d[4]);}m.daily.claimed[k]=true;return true;}
 let tab='event',filter='active',selected=events[0].id,msg='';
 const panel=document.createElement('section');panel.id='missionHubLive';panel.className='screen';panel.hidden=true;mode.after(panel);
-// Event list: drag in the actual game orientation; keep taps and mouse wheel intact.
+// Event list: responsive drag, including rotated mobile and desktop mouse.
 let eventDrag=null,eventRaf=0,eventBlockUntil=0;
 const eventScrollPos=e=>document.body.classList.contains('rot')?-e.clientX:e.clientY;
 function stopEventScroll(){cancelAnimationFrame(eventRaf);eventRaf=0;}
 panel.addEventListener('pointerdown',e=>{
  const box=e.target.closest('.ml-cols article,.ml-cols aside');
- if(!box||e.pointerType==='mouse'||!e.isPrimary)return;
+ if(!box||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;
  stopEventScroll();eventBlockUntil=0;
- const p=eventScrollPos(e);eventDrag={box,id:e.pointerId,start:p,last:p,t:performance.now(),v:0,moved:false};
-});
-panel.addEventListener('pointermove',e=>{
+ if(box.scrollHeight<=box.clientHeight+1)return;
+ if(e.pointerType==='mouse'&&!document.body.classList.contains('rot')&&e.clientX>=box.getBoundingClientRect().left+box.clientLeft+box.clientWidth)return;
+ const p=eventScrollPos(e);
+ eventDrag={box,id:e.pointerId,start:p,last:p,scroll:box.scrollTop,t:performance.now(),v:0,moved:false};
+},{capture:true});
+window.addEventListener('pointermove',e=>{
  const d=eventDrag;if(!d||d.id!==e.pointerId)return;
+ if(panel.hidden||!d.box.isConnected){eventDrag=null;return;}
  const p=eventScrollPos(e),now=performance.now();
- if(!d.moved&&Math.abs(p-d.start)<6)return;
+ if(!d.moved&&Math.abs(p-d.start)<3)return;
  if(!d.moved){d.moved=true;try{d.box.setPointerCapture(e.pointerId)}catch{}}
- const delta=d.last-p;d.box.scrollTop+=delta;d.v=.55*d.v+.45*delta/Math.max(8,now-d.t);d.last=p;d.t=now;
+ const delta=d.last-p,dt=Math.max(1,now-d.t),max=d.box.scrollHeight-d.box.clientHeight;
+ d.scroll=Math.max(0,Math.min(max,d.scroll+delta));d.box.scrollTop=d.scroll;
+ d.v=.30*d.v+.70*delta/Math.max(5,dt);d.last=p;d.t=now;
  if(e.cancelable)e.preventDefault();
-});
+},{capture:true,passive:false});
 function endEventScroll(e){
- const d=eventDrag;if(!d||d.id!==e.pointerId)return;eventDrag=null;
- if(!d.moved)return;eventBlockUntil=performance.now()+400;
- if(e.type!=='pointerup'||performance.now()-d.t>100)return;
- let v=Math.max(-2.5,Math.min(2.5,d.v)),last=performance.now();
- function tick(now){if(!d.box.isConnected||panel.hidden)return;const dt=Math.min(32,now-last);last=now;const old=d.box.scrollTop;d.box.scrollTop+=v*dt;v*=Math.pow(.92,dt/16);if(Math.abs(v)>.025&&d.box.scrollTop!==old)eventRaf=requestAnimationFrame(tick);}
- eventRaf=requestAnimationFrame(tick);
+ const d=eventDrag;if(!d||d.id!==e.pointerId)return;
+ eventDrag=null;
+ if(!d.moved)return;
+ eventBlockUntil=performance.now()+350;
+ if(e.type!=='pointerup'||performance.now()-d.t>100||panel.hidden||!d.box.isConnected)return;
+ let v=Math.max(-3.5,Math.min(3.5,d.v)),last=performance.now(),pos=d.scroll;
+ function tick(now){
+  if(!d.box.isConnected||panel.hidden){eventRaf=0;return;}
+  const dt=Math.min(32,now-last);last=now;
+  const max=d.box.scrollHeight-d.box.clientHeight;
+  pos=Math.max(0,Math.min(max,pos+v*dt));d.box.scrollTop=pos;
+  v*=Math.pow(.94,dt/16);
+  if(Math.abs(v)>.02&&!((pos<=0&&v<0)||(pos>=max&&v>0)))eventRaf=requestAnimationFrame(tick);else eventRaf=0;
+ }
+ if(Math.abs(v)>.08)eventRaf=requestAnimationFrame(tick);
 }
-panel.addEventListener('pointerup',endEventScroll);panel.addEventListener('pointercancel',endEventScroll);panel.addEventListener('lostpointercapture',endEventScroll);
+window.addEventListener('pointerup',endEventScroll,true);
+window.addEventListener('pointercancel',endEventScroll,true);
+// Capture transfer from the original touch target must not terminate the drag.
+panel.addEventListener('lostpointercapture',e=>{if(eventDrag&&e.target===eventDrag.box)endEventScroll(e);});
 panel.addEventListener('click',e=>{if(performance.now()<eventBlockUntil&&e.target.closest('.ml-cols')){e.preventDefault();e.stopImmediatePropagation();}},true);
 const notice=document.createElement('section');notice.id='missionNoticeLive';notice.className='screen';notice.hidden=true;panel.after(notice);
 const nb=document.createElement('button');nb.id='modeNotice';nb.type='button';nb.textContent='공지사항';old.before(nb);
