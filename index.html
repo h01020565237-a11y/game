@@ -4245,8 +4245,8 @@ function weaponPose(a) {
     pose.body = (f.body || 0) * (ph === 1 ? Math.sin(u * Math.PI) : 0);
   } else if (sw.kind === "gun") {
     pose.lift = ph === 0 ? -2 * easeOut(u) : 0;
-    const frames=feedbackFrame-(sw.firedFrame??feedbackFrame);
-    pose.flash=frames>=1&&frames<=2?(frames===1?1:.65):0;
+    const age=performance.now()-(sw.firedAt??-1000);
+    pose.flash=age>=0&&age<42?Math.max(.35,1-age/55):0;
     pose.back=({3:9,4:16,5:23}[sw.w]||6)*Math.max(0,1-sw.t/({3:.105,4:.135,5:.16}[sw.w]||.10))**2;
     pose.body = (f.body || 0) * (ph === 1 ? 1 : ph === 2 ? 1 - easeOut(u) : 0);
   } else if (sw.kind === "throw") {
@@ -4308,8 +4308,8 @@ function drawHeldWeapon(a, k, pose) {
   g.restore();
   // 총구 섬광 (공격 단계에서만)
   if(a.swing?.kind==="gun"){
-    const tick=feedbackFrame-a.swing.firedFrame,age=performance.now()-a.swing.firedAt;
-    const frame=tick<1?-1:tick<=2?tick-1:age<76?2:age<112?3:-1;
+    const age=performance.now()-a.swing.firedAt;
+    const frame=age<0?-1:age<20?0:age<42?1:age<76?2:age<112?3:-1;
     const tile=uploadedWeaponArt[w]?.[frame];
     if(tile?.naturalWidth){
       const len=sz*(1-art.grip[0])+4,wide=[0,0,0,42,58,78][w],high=wide*tile.height/tile.width;
@@ -4412,13 +4412,7 @@ function drawActorWithFeel(a, k) {
   if(a===p&&k==="runner"&&drawBoastCastBody(a))return;
   const pose = weaponPose(a);
   const ang = aimAngle(a);
-  // 망치 충격파: 공격 단계가 끝나는 순간 한 번
-  if (a.swing && a.swing.w === 2 && !a.swing.shock && swingPhase(a.swing)[0] === 2) {
-    a.swing.shock = true;
-    const H = handPoint(a, k);
-    fx.push({ x: H.x + Math.cos(ang) * 30, y: a.y + Math.sin(ang) * 24, t: 0.35, shock: true });
-  }
-  const jitter = a.hitT > 0 ? (fxRand() * 2 - 1) * 2.5 : 0;const jcRecoil=a===p&&singleRun?.raid&&singleRun.bossKey==="jichan"&&a.jcHitUntil>elapsed?(a.jcHitUntil-elapsed)/.24*7:0;
+  const jitter = a.hitT > 0 ? Math.sin((.14-a.hitT)*145)*2.5*Math.min(1,a.hitT/.14) : 0;const jcRecoil=a===p&&singleRun?.raid&&singleRun.bossKey==="jichan"&&a.jcHitUntil>elapsed?(a.jcHitUntil-elapsed)/.24*7:0;
   g.save();
   const sway=a===p&&k==="suit"?(p.punchRush?Math.sin(elapsed*Math.PI/SKILL_DATA.suit.r.tick)*11:p.weave>0?Math.sin(p.weave/.24*Math.PI)*9:0):0;
   g.translate(jitter + Math.cos(ang)*pose.body-Math.sin(ang)*sway+Math.cos(a.jcHitAng||0)*jcRecoil,Math.sin(ang)*pose.body*.6+Math.cos(ang)*sway*.6+Math.sin(a.jcHitAng||0)*jcRecoil);
@@ -5782,15 +5776,15 @@ function qaStartAttack(a,target){
  const ranged=["ranged","support","summoner","thrower","pk_pika","pk_char","pk_squirt"].includes(a.mob);
  const times={melee:[.8,.4],mobile:[.5,.3],tank:[1.2,.8],assassin:[.6,.5],ranged:[.8,.4],thrower:[1,.6],support:[.8,.4],summoner:[.8,.4],minion:[.8,.4]};
  const pair=times[a.mob]||[.8,.4],tune=aiWaveTuning(),dur=Math.max(.30,(a.elite?Math.max(1,pair[0]):pair[0])*tune[0]),rest=Math.max(.18,(a.elite?Math.max(.7,pair[1]):pair[1])*tune[1]);
- let tx=target.x,ty=target.y;if(target===p&&singleRun.wave>=20&&ranged){const lead=Math.min(.4,dur*.5),xx=clamp(tx+(singleRun.waveVX||0)*lead,20,W-20),yy=clamp(ty+(singleRun.waveVY||0)*lead,20,H-20);if(!blocked(xx,yy,8)){tx=xx;ty=yy;}}const ang=Math.atan2(ty-a.y,tx-a.x);a.qaAttack={t:dur,dur,rest,ang,ranged,tx,ty,range:T.range+(ranged?0:16),x:a.x,y:a.y};a.atkT=Math.max(dur+rest,waveEnemyCD(a,T.cd||1.2)*(.85+Math.random()*.3));a.moving=false;faceTo(a,target.x,target.y);
+ let tx=target.x,ty=target.y;if(target===p&&singleRun.wave>=20&&ranged){const lead=Math.min(.55,dur*.65+Math.min(.22,dist(a,target)/Math.max(1,T.shot||220)*.25)),xx=clamp(tx+(singleRun.waveVX||0)*lead,20,W-20),yy=clamp(ty+(singleRun.waveVY||0)*lead,20,H-20);if(!blocked(xx,yy,8)&&!terrain(xx,yy,8)){tx=xx;ty=yy;}}const ang=Math.atan2(ty-a.y,tx-a.x);a.qaAttack={t:dur,dur,rest,ang,ranged,tx,ty,target,range:T.range+(ranged?0:16),x:a.x,y:a.y};a.atkT=Math.max(dur+rest,waveEnemyCD(a,T.cd||1.2)*(.85+Math.random()*.3));a.moving=false;faceTo(a,target.x,target.y);
 }
 function qaAttackTick(a,dt){
  if(!qaWave())return false;
- if(a.qaRest>0){a.qaRest=Math.max(0,a.qaRest-dt);a.atkT-=dt;a.moving=false;if(!a.stun&&!a.root&&!a.boastFearT&&singleRun.wave>=10&&["melee","mobile","assassin","tank","minion"].includes(a.mob)&&dist(a,p)>(ENEMY_TYPES[a.mob]?.range||34)*.75)chase(a,dt*.8);return true;}
+ if(a.qaRest>0){a.qaRest=Math.max(0,a.qaRest-dt);a.atkT-=dt;a.moving=false;if(!a.stun&&!a.root&&!a.boastFearT&&singleRun.wave>=10&&["melee","mobile","assassin","tank","minion"].includes(a.mob)&&a.qaRestTarget?.hp>0&&visible(a,a.qaRestTarget)&&dist(a,a.qaRestTarget)>(ENEMY_TYPES[a.mob]?.range||34)*.75)steer(a,a.qaRestTarget.x,a.qaRestTarget.y,dt*.8);return true;}
  const q=a.qaAttack;if(!q)return false;
  if(a.stun>0||a.boastFearT>0||Math.hypot(a.x-q.x,a.y-q.y)>25){a.qaAttack=null;a.qaRest=.2;return false;}
- q.t-=dt;a.atkT-=dt;a.moving=false;if(q.t>0){if(singleRun.wave>=20&&!q.ranged&&q.t>Math.max(.18,q.dur*.55)&&visible(a,p)){q.ang=Math.atan2(p.y-a.y,p.x-a.x);faceTo(a,p.x,p.y);}return true;}
- a.qaAttack=null;a.qaRest=q.rest;a.atkAnim=.3;const T=ENEMY_TYPES[a.mob];
+ q.t-=dt;a.atkT-=dt;a.moving=false;if(q.t>0){if(singleRun.wave>=20&&!q.ranged&&q.t>Math.max(.18,q.dur*.55)&&q.target?.hp>0&&visible(a,q.target)){q.ang=Math.atan2(q.target.y-a.y,q.target.x-a.x);faceTo(a,q.target.x,q.target.y);}return true;}
+ a.qaAttack=null;a.qaRest=q.rest;a.qaRestTarget=q.target;a.atkAnim=.3;const T=ENEMY_TYPES[a.mob];
  if(q.ranged){if(a.mob==="thrower"||T.attack==="flame"){for(const b of [p,...petList()])if(b.hp>0&&dist(b,{x:q.tx,y:q.ty})<=(T.lob?.radius||55)+10)hit(a,b,a.dmg);fx.push({x:q.tx,y:q.ty,t:.35,ring:T.lob?.radius||55});}
  else{const n=a.waveAI?.spread&&a.mob==="ranged"?2:1;for(let i=0;i<n;i++){const v=q.ang+(n===2?(i? .09:-.09):0),spd=T.shot||220;mobShots.push({x:a.x,y:a.y-14,vx:Math.cos(v)*spd,vy:Math.sin(v)*spd,left:T.range+80,d:a.dmg*(n===2?.6:1),a,r:7,color:"#c77dff"});}sfx("pistol",a);}}
  else{for(const b of [p,...petList()]){if(b.hp<=0||!clearLine(a,b))continue;const d=dist(a,b),v=Math.atan2(b.y-a.y,b.x-a.x);if(a.mob==="tank"?d<=65:d<=q.range&&Math.abs(Math.atan2(Math.sin(v-q.ang),Math.cos(v-q.ang)))<=Math.PI/3)hit(a,b,a.dmg);}}
@@ -8285,7 +8279,7 @@ function update(dt) {
     // 타격감 타이머 (그림용)
     a.aimT = Math.max(0, (a.aimT || 0) - dt);
     a.hitT = Math.max(0, (a.hitT || 0) - dt);
-    if (a.swing && (a.swing.t += dt) >= a.swing.dur) a.swing = null;
+    if(a.swing){a.swing.t+=dt;if(a.swing.w===2&&!a.swing.shock&&swingPhase(a.swing)[0]===2){a.swing.shock=true;const ang=aimAngle(a),H=handPoint(a,a===p?character:a.visual);fx.push({x:H.x+Math.cos(ang)*30,y:a.y+Math.sin(ang)*24,t:.35,shock:true});}if(a.swing.t>=a.swing.dur)a.swing=null;}
   }
   // 자기장 경고음: 축소 시작, 그리고 내가 자기장 밖에 있으면 3초마다
   if (!singleRun && elapsed - dt < 25 && elapsed >= 25) sfx("zone_warning");
