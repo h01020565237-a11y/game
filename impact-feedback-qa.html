@@ -13088,6 +13088,9 @@ el("prepBack").onclick = () => {
 // ----- 닉네임 팝업 -----
 let nickMode = "register", nickBusy = false, nickDone = null;
 function openNick(mode, done) {
+  closeNick();
+  return; // QA: never request nickname or account registration
+
   nickMode = mode;
   nickDone = done || null;
   el("nickTitle").textContent = mode === "rename" ? "닉네임 변경" : "닉네임 등록";
@@ -16903,7 +16906,21 @@ login();badge();setInterval(()=>{if(!mode.hidden&&!qa())login();badge();},3000);
 </style>
 
 <!-- QA: online help disabled -->
+<style>#nickPopup,#mNickEdit{display:none!important}</style>
 <script id="impact-qa-direct-mode">
-(()=>{function enter(){ROSTER.testMode=true;qaExposeFallen();closeNick();document.getElementById("title").hidden=true;document.getElementById("titleSettingsPanel").hidden=true;document.body.classList.remove("titleOpen");document.getElementById("modePanel").hidden=false;document.body.classList.add("modeOpen");try{openModePanel();}catch(e){console.warn("QA mode preview",e);}}document.getElementById("mNickEdit").hidden=true;document.getElementById("titleStart").onclick=enter;if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",enter,{once:true});else enter();})();
+(()=>{function enter(){
+  const hide=id=>{const node=document.getElementById(id);if(node)node.hidden=true;};
+  hide("nickPopup");hide("title");hide("titleSettingsPanel");hide("mNickEdit");
+  document.body.classList.remove("titleOpen","nickOpen");
+  const mode=document.getElementById("modePanel");if(mode)mode.hidden=false;
+  document.body.classList.add("modeOpen");
+  try{ROSTER.testMode=true;}catch(e){console.warn("QA flag",e);}
+  try{if(typeof qaExposeFallen==="function")qaExposeFallen();}catch(e){console.warn("QA roster",e);}
+  try{if(typeof openModePanel==="function")openModePanel();}catch(e){console.warn("QA mode",e);}
+}
+const button=document.getElementById("titleStart");if(button)button.onclick=enter;
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",enter,{once:true});else enter();
+window.addEventListener("pageshow",()=>{if(!document.getElementById("title").hidden)enter();});
+})();
 </script>
 
