@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261205-melee-audio-v1">
+  <meta name="juyeop-live-version" content="20261205-hd-purple-v1">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261205-melee-audio-v1";
+const VERSION="20261205-hd-purple-v1";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -3336,7 +3336,7 @@ const RARITY_LOOK = { common: { name: "일반", color: "#9fb4dc" }, rare: { name
 // 자동 생성: tools/import_wave_maps.py (Juyeop_Wave_Maps_V2 + Juyeop_Hyeongon_Arena_V1). 직접 고치지 말고 원본 JSON 수정 후 다시 생성
 // 무한 생존 전용 맵. 스토리 미션·PvP는 정글 맵 그대로
 // 순환: cycle[Math.floor(wave / 5) % cycle.length], 현곤 보스 웨이브만 경기장(arenaBoss)
-const WAVE_MAPS = {"schoolyard":{"id":"schoolyard","name":"주엽공고 운동장","sub":"넓은 운동장 · 기본 전투","width":1600,"height":1000,"background":"assets/maps/map-002.webp","walls":[[0,0,1600,72],[0,928,1600,72],[0,0,72,1000],[1528,0,72,1000],[240,220,140,66],[1220,220,140,66],[240,714,140,66],[1220,714,140,66],[460,110,180,65],[960,825,180,65]],"playerSpawn":[800,680],"bossSpawn":[800,320],"enemySpawns":[[160,150],[800,150],[1440,150],[1450,500],[1440,850],[800,850],[160,850],[150,500]],"spawnMin":240},"gym":{"id":"gym","name":"학교 체육관","sub":"코트 · 엄폐와 돌진","width":1600,"height":1000,"background":"assets/maps/map-003.webp","walls":[[0,0,1600,72],[0,928,1600,72],[0,0,72,1000],[1528,0,72,1000],[220,240,155,75],[1225,240,155,75],[220,685,155,75],[1225,685,155,75],[655,115,290,65],[655,820,290,65]],"playerSpawn":[800,680],"bossSpawn":[800,320],"enemySpawns":[[160,150],[1440,150],[1450,500],[1440,850],[160,850],[150,500],[530,180],[1070,180]],"spawnMin":240},"rooftop":{"id":"rooftop","name":"노을빛 옥상","sub":"넓은 옥상 · 사선 회피","width":1600,"height":1000,"background":"assets/maps/map-004.webp","walls":[[0,0,1600,72],[0,928,1600,72],[0,0,72,1000],[1528,0,72,1000],[220,190,155,90],[1225,190,155,90],[220,720,155,90],[1225,720,155,90],[425,405,85,170],[1090,425,85,170]],"playerSpawn":[800,680],"bossSpawn":[800,320],"enemySpawns":[[160,150],[800,150],[1440,150],[1450,500],[1440,850],[800,850],[160,850],[150,500]],"spawnMin":240},"nightstreet":{"id":"nightstreet","name":"네온 번화가","sub":"광장 · 측면 우회","width":1600,"height":1000,"background":"assets/maps/map-005.webp","walls":[[0,0,1600,72],[0,928,1600,72],[0,0,72,1000],[1528,0,72,1000],[215,190,190,80],[1195,190,190,80],[215,730,190,80],[1195,730,190,80],[420,435,85,130],[1095,435,85,130]],"playerSpawn":[800,680],"bossSpawn":[800,320],"enemySpawns":[[160,150],[800,150],[1440,150],[1450,500],[1440,850],[800,850],[160,850],[150,500]],"spawnMin":240},"temple":{"id":"temple","name":"잊혀진 정글 신전","sub":"신전 광장 · 최종 난전","width":1600,"height":1000,"background":"assets/maps/map-006.webp","walls":[[0,0,1600,72],[0,928,1600,72],[0,0,72,1000],[1528,0,72,1000],[230,200,145,85],[1225,200,145,85],[230,715,145,85],[1225,715,145,85],[475,115,155,80],[970,805,155,80],[405,460,80,80],[1115,460,80,80]],"playerSpawn":[800,680],"bossSpawn":[800,320],"enemySpawns":[[160,150],[800,150],[1440,150],[1450,500],[1440,850],[800,850],[160,850],[150,500]],"spawnMin":240},"hyeongon_stadium":{"id":"hyeongon_stadium","name":"현곤 전용 포켓몬 경기장","sub":"현곤 보스 전용","width":1672,"height":941,"background":"assets/maps/map-007.webp","walls":[[0,0,1672,276],[0,831,1672,110],[0,276,249,37],[1420,276,252,37],[0,313,242,37],[1427,313,245,37],[0,350,235,37],[1434,350,238,37],[0,387,227,37],[1442,387,230,37],[0,424,220,37],[1449,424,223,37],[0,461,212,37],[1457,461,215,37],[0,498,205,37],[1464,498,208,37],[0,535,197,37],[1472,535,200,37],[0,572,190,37],[1479,572,193,37],[0,609,182,37],[1487,609,185,37],[0,646,175,37],[1494,646,178,37],[0,683,167,37],[1502,683,170,37],[0,720,160,37],[1509,720,163,37],[0,757,152,37],[1517,757,155,37],[0,794,145,37],[1524,794,148,37],[390,303,93,49],[1190,303,92,49],[760,309,152,51],[500,404,95,32],[1078,404,94,32],[259,484,66,111],[1348,484,67,111],[470,625,108,40],[1095,625,107,40],[318,716,111,65],[1244,716,110,65],[749,731,174,62]],"playerSpawn":[836,664],"bossSpawn":[836,436],"enemySpawns":[[330,416],[1339,416],[401,527],[1273,527],[543,766],[1126,766],[659,340],[1013,340]],"spawnMin":240}};
+const WAVE_MAPS = {"schoolyard":{"id":"schoolyard","name":"주엽공고 운동장","sub":"넓은 운동장 · 기본 전투","width":1600,"height":1000,"background":"assets/maps/live-hd-schoolyard.webp","walls":[[0,0,1600,150],[0,885,1600,115],[0,150,75,735],[1525,150,75,735],[190,78,340,220],[1145,135,190,170],[80,368,70,180],[1445,368,70,180],[255,655,225,140],[1145,680,200,105]],"playerSpawn":[800,660],"bossSpawn":[800,320],"enemySpawns":[[368,336],[800,280],[1232,336],[1264,520],[1232,640],[800,720],[368,624],[336,520]],"spawnMin":240},"gym":{"id":"gym","name":"화정 — 우리가 함께했던 거리","sub":"코트 · 엄폐와 돌진","width":1600,"height":1000,"background":"assets/maps/live-hd-gym.webp","walls":[[0,0,1600,250],[0,765,1600,235],[0,250,50,515],[1550,250,50,515],[70,265,150,140],[1380,265,150,140],[55,560,165,180],[1390,580,155,155],[401,271,98,29],[751,271,98,29],[1101,271,98,29],[401,721,98,29],[751,721,98,29],[1101,721,98,29]],"playerSpawn":[800,400],"bossSpawn":[800,580],"enemySpawns":[[310,340],[800,350],[1290,340],[1320,500],[1290,680],[800,680],[310,680],[280,500]],"spawnMin":240},"rooftop":{"id":"rooftop","name":"노을빛 옥상","sub":"넓은 옥상 · 사선 회피","width":1600,"height":1000,"background":"assets/maps/live-hd-rooftop.webp","walls":[[0,0,1600,175],[0,880,1600,120],[0,175,100,705],[1500,175,100,705],[220,215,300,90],[220,275,85,150],[1045,195,165,145],[1275,280,150,145],[190,490,220,330],[1090,630,290,155]],"playerSpawn":[800,660],"bossSpawn":[800,320],"enemySpawns":[[368,336],[800,280],[1248,240],[1264,520],[1200,592],[800,720],[448,704],[336,448]],"spawnMin":240},"nightstreet":{"id":"nightstreet","name":"버려진 폐공장","sub":"공장 야적장","width":1600,"height":1000,"background":"assets/maps/live-hd-nightstreet.webp","walls":[[0,0,1600,145],[0,915,1600,85],[0,145,70,770],[1530,145,70,770],[180,135,255,285],[1045,190,365,115],[1340,270,90,165],[105,595,420,230],[1020,690,205,140],[1130,575,215,190],[1290,485,180,195]],"playerSpawn":[800,660],"bossSpawn":[800,320],"enemySpawns":[[464,304],[800,280],[1232,336],[1248,512],[1264,800],[800,720],[368,560],[304,496]],"spawnMin":240},"temple":{"id":"temple","name":"잊혀진 정글 신전","sub":"신전 광장 · 최종 난전","width":1600,"height":1000,"background":"assets/maps/live-hd-temple.webp","walls":[[0,0,1600,135],[0,905,1600,95],[0,135,90,770],[1510,135,90,770],[220,145,100,235],[220,255,335,155],[1045,140,112,220],[1250,200,115,235],[165,560,390,255],[1030,695,245,145],[1130,620,215,145],[1225,550,190,110]],"playerSpawn":[800,660],"bossSpawn":[800,320],"enemySpawns":[[368,224],[800,280],[1216,304],[1264,520],[1184,592],[800,720],[368,848],[336,520]],"spawnMin":240},"hyeongon_stadium":{"id":"hyeongon_stadium","name":"현곤 기존 경기장 HD 리마스터","sub":"현곤 보스 전용","width":1672,"height":941,"background":"assets/maps/live-hd-hyeongon_stadium.webp","walls":[[0,0,1672,246],[0,855,1672,86],[0,276,227,37],[1442,276,230,37],[0,313,220,37],[1449,313,223,37],[0,350,213,37],[1456,350,216,37],[0,387,205,37],[1464,387,208,37],[0,424,198,37],[1471,424,201,37],[0,461,190,37],[1479,461,193,37],[0,498,183,37],[1486,498,186,37],[0,535,175,37],[1494,535,178,37],[0,572,168,37],[1501,572,171,37],[0,609,160,37],[1509,609,163,37],[0,646,153,37],[1516,646,156,37],[0,683,145,37],[1524,683,148,37],[0,720,138,37],[1531,720,141,37],[0,757,130,37],[1539,757,133,37],[0,794,123,37],[1546,794,126,37],[391,310,92,45],[1190,310,92,45],[760,319,152,46],[501,406,94,32],[1078,406,94,32],[263,485,58,108],[1352,485,59,108],[472,626,104,38],[1097,626,103,38],[321,721,105,59],[1247,721,104,59],[751,737,170,55],[170,203,94,105],[1410,203,94,105],[65,750,110,105],[1500,750,110,105]],"playerSpawn":[836,664],"bossSpawn":[836,436],"enemySpawns":[[330,416],[1339,416],[401,527],[1273,527],[543,766],[1126,766],[659,340],[1013,340]],"spawnMin":240}};
 const WAVE_MAP_RULES = {"cycle": ["schoolyard", "gym", "rooftop", "nightstreet", "temple"], "every": 5, "arena": "hyeongon_stadium", "arenaBoss": "summoner", "fadeOut": 0.4, "fadeIn": 0.5, "nameBanner": 2.2};
 </script>
   <script>/* js/data/vision.js */
@@ -3486,19 +3486,14 @@ const AUDIO_DEFAULTS = { bgm: 0.35, sfx: 0.8, voice: 0.9, muted: false }; // voi
 
 const c = document.querySelector("canvas"), g = c.getContext("2d");
 const assetList = [];
+const HD_ASSETS={"assets/maps/live-hd-schoolyard.webp":["assets/maps/wave-schoolyard-cover-hd.js","WAVE_HD_ART","schoolyard"],"assets/maps/live-hd-gym.webp":["assets/maps/hwajeong-hd-v4.js","HWAJEONG_HD_ART","gym"],"assets/maps/live-hd-rooftop.webp":["assets/maps/wave-rooftop-cover-hd.js","WAVE_HD_ART","rooftop"],"assets/maps/live-hd-nightstreet.webp":["assets/maps/wave-nightstreet-cover-hd.js","WAVE_HD_ART","nightstreet"],"assets/maps/live-hd-temple.webp":["assets/maps/wave-temple-cover-hd.js","WAVE_HD_ART","temple"],"assets/maps/live-hd-hyeongon_stadium.webp":["assets/maps/wave-hyeongon_remaster-cover-hd.js","WAVE_HD_ART","hyeongon_remaster"],"assets/maps/live-hd-jichan.webp":["assets/maps/raid-flat-hd.js","RAID_HD_ART","flat"],"assets/raid/jichan/purple-walk.webp":["assets/raid/jichan/purple-walk.js","JICHAN_PURPLE_ART","walk"],"assets/raid/jichan/purple-skills.webp":["assets/raid/jichan/purple-skills.js","JICHAN_PURPLE_ART","skills"]},hdPromises=new Map();
+function hdSource(src){const a=HD_ASSETS[src];if(!a)return Promise.resolve(src);if(!hdPromises.has(src)){hdPromises.set(src,new Promise((resolve,reject)=>{const get=()=>a[1]==="HWAJEONG_HD_ART"?window[a[1]]:window[a[1]]?.[a[2]];if(get()){resolve(get());return;}const sc=document.createElement("script");sc.src=a[0]+"?v=20261205-hd-purple-v1";sc.onload=()=>{const v=get();v?resolve(v):reject(Error("HD 리소스 없음"));sc.remove();};sc.onerror=()=>{sc.remove();reject(Error("HD 리소스 로딩 실패"));};document.head.append(sc);}));}return hdPromises.get(src);}
 function loadImage(src) {
-  const im = new Image();
-  im.src = src;
-  const entry = { im, src, done: false, failed: false };
-  const finish = (ok) => {
-    entry.done = true;
-    entry.failed = !ok;
-    if (!ok) console.warn("이미지 로딩 실패:", src);
-  };
-  // decode(): 첫 그리기 때 디코딩으로 멈추는 현상 방지
-  im.decode ? im.decode().then(() => finish(true), () => finish(im.naturalWidth > 0)) : (im.onload = () => finish(true), im.onerror = () => finish(false));
-  assetList.push(entry);
-  return im;
+ const im=new Image(),entry={im,src,done:false,failed:false};assetList.push(entry);
+ const finish=ok=>{entry.done=true;entry.failed=!ok;if(!ok)console.warn("이미지 로딩 실패:",src);};
+ const assign=url=>{if(im.decode){im.src=url;im.decode().then(()=>finish(true),()=>finish(im.naturalWidth>0));}else{im.onload=()=>finish(true);im.onerror=()=>finish(false);im.src=url;}};
+ if(HD_ASSETS[src])hdSource(src).then(assign,()=>finish(false));else assign(src);
+ return im;
 }
 function assetsProgress() {
   return assetList.filter((e) => e.done).length / assetList.length;
@@ -9920,6 +9915,24 @@ function coneDraw(x, y, ang, r, half, alpha = 0.22) {
   g.stroke();
   g.restore();
 }
+;window.drawStreetSleeper=function(g){
+ const x=800,y=282;g.save();g.translate(x,y);g.fillStyle='#15232866';g.beginPath();g.ellipse(0,5,43,9,0,0,7);g.fill();
+ // Reuse the existing Jichan raid character artwork, prone animation frame.
+ if(typeof jcSkill!=='undefined'&&jcSkill.naturalWidth>=2048&&jcSkill.naturalHeight>=2048){g.drawImage(jcSkill,7*256,7*256,256,256,-55,-66,110,88);}
+ else if(typeof jcWalk!=='undefined'&&jcWalk.naturalWidth){g.save();g.rotate(Math.PI/2);g.drawImage(jcWalk,0,4*192,192,192,-35,-51,70,70);g.restore();}
+ const t=typeof elapsed==='number'?elapsed:0;g.font='bold 14px sans-serif';g.fillStyle='#d4e7ed';g.textAlign='center';g.fillText('지찬',0,-40);g.font='bold 13px sans-serif';g.fillText('Z z z',38,-32-Math.sin(t*2)*4);g.restore();
+};
+;(()=>{let result;
+window.waveStreetHD=(im)=>{if(result)return result;if(!im?.naturalWidth)return null;const c=document.createElement('canvas');c.width=1600;c.height=1000;const g=c.getContext('2d');g.drawImage(im,0,0,1600,1000);
+function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}
+function line(x,y,X,Y,col,w){g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.lineWidth=w;g.strokeStyle=col;g.stroke()}
+function bench(x,y){g.save();g.translate(x,y);g.fillStyle='#0d131a88';g.beginPath();g.ellipse(7,7,57,12,0,0,7);g.fill();for(const X of [-40,40]){line(X,-16,X+2,7,'#242c30',5);line(X-1,0,X-5,10,'#161e24',4)}for(let i=0;i<3;i++){let Y=-21+i*6;let a=g.createLinearGradient(0,Y,0,Y+5);a.addColorStop(0,'#bca381');a.addColorStop(.5,'#8e7359');a.addColorStop(1,'#4c3b2e');rect(-49,Y,98,5,a);for(let j=0;j<8;j++)line(-46+j*12,Y+2,-39+j*12,Y+2,'#d6c5a12a',.6)}g.fillStyle='#9c7d5c';g.beginPath();g.moveTo(-49,-4);g.lineTo(49,-4);g.lineTo(44,5);g.lineTo(-44,5);g.fill();rect(-44,5,88,3,'#3c3027');for(const X of [-46,46])line(X,-6,X,-15,'#59615c',3);g.restore()}
+for(const y of [292,742])for(const x of [450,800,1150])bench(x,y);
+function bottle(x,y,a){g.save();g.translate(x,y);g.rotate(a);let b=g.createLinearGradient(-4,0,4,0);b.addColorStop(0,'#173b2c');b.addColorStop(.5,'#6b9b75');b.addColorStop(1,'#183c2f');rect(-4,-10,8,13,b);rect(-2,-16,4,7,'#568568');rect(-3,-16,6,2,'#e4deba');rect(-3,-6,6,5,'#d9dfc7');g.restore()}
+bottle(773,307,0);bottle(787,307,0);bottle(806,307,Math.PI/2);
+rect(894,180,53,67,'#bca98b');g.font='bold 10px sans-serif';g.textAlign='center';g.fillStyle='#40372f';for(const [i,t] of ['그동안','찾아주셔서','감사했습니다.','그리고','죄송합니다.'].entries())g.fillText(t,920,192+i*11);
+result=c;return c;};
+})();
 function draw() {
   octoCleanup();
   const camF = (typeof dgCamFocus === "function" && dgCamFocus()) || p; // 대건 영입 시험: 첫 만남엔 둘의 가운데
@@ -9941,6 +9954,7 @@ function draw() {
     g.fillStyle = "#5b6470";
     for (const [x, y, w, h] of walls) g.fillRect(x, y, w, h);
   }
+  if(singleRun?.endless&&!singleRun.story&&!singleRun.raid&&activeMap.id==='gym'&&mapImg?.naturalWidth){const hd=window.waveStreetHD(mapImg);if(hd)g.drawImage(hd,camX,camY,VW,VH,camX,camY,VW,VH);window.drawStreetSleeper(g);}
   impactDrawGround();
   if (summonAim && p.hp > 0) drawSummonAim();
   drawUltGround();
@@ -14805,9 +14819,9 @@ const RAID_ITEMS=[{name:'탈취제',icon:'🧴'},{name:'에너지 드링크',ico
  {name:'프라이팬',icon:'🍳',desc:'사용 후 1.5초 안에 「따쉬!」를 맞으면 무효화 · 지영 3초 그로기 (막지 못하면 소모 안 됨)',jy:true}];
 const JY_ITEM={energy:6,pan:7,energyDur:3,energyMul:1.3,panWindow:1.5,panStun:3};
 const JY_DROP_TABLE=[JY_ITEM.energy,JY_ITEM.pan,4]; // 지영 레이드 보급: 에너지 드링크·프라이팬·궁극기 충전팩 1/3씩 (치킨·탈취제 제외)
-const RAID_MAP={id:'jichan_raid',width:1120,height:760,playerSpawn:[560,550],bossSpawn:[560,355],walls:[[0,0,1120,24],[0,736,1120,24],[0,0,24,760],[1096,0,24,760],[430,108,260,85]],bushes:[],background:'assets/maps/map-016.webp'};
+const RAID_MAP={id:'jichan_raid',width:1120,height:760,playerSpawn:[560,550],bossSpawn:[560,355],walls:[[0,0,1120,140],[0,720,1120,40],[0,140,65,580],[1055,140,65,580],[425,108,270,95]],bushes:[],background:'assets/maps/live-hd-jichan.webp'};
 const raidArt=new Image();raidArt.src='assets/characters/sprite-040.webp';
-const raidAttackArt=loadImage('assets/characters/sprite-041.webp'),jcWalk=loadImage('assets/raid/jichan/walk.webp'),jcSkill=loadImage('assets/raid/jichan/skills.webp');
+const raidAttackArt=loadImage('assets/characters/sprite-041.webp'),jcWalk=loadImage('assets/raid/jichan/purple-walk.webp'),jcSkill=loadImage('assets/raid/jichan/purple-skills.webp');
 const RAID_LIMIT=3, RAID_DURATION=180;let raidQaState=null;
 function raidDay(now=Date.now()){return new Date(now+9*3600000).toISOString().slice(0,10);}
 function raidNormalize(v){const day=raidDay();const damage=clamp(Number(v?.damage)||0,0,RAID_MAX);let left=damage;const contributors=[];const seen=new Set();for(const q of (Array.isArray(v?.contributors)?v.contributors:[])){if(!q||typeof q.id!=="string"||seen.has(q.id))continue;const d=Math.min(left,Math.max(0,Number(q.damage)||0));if(!d)continue;seen.add(q.id);contributors.push({id:q.id,name:String(q.name||'플레이어').slice(0,30),character:String(q.character||''),damage:d});left-=d;}return {damage,day,attempts:v?.day===day?clamp(Math.floor(Number(v.attempts)||0),0,RAID_LIMIT):0,contributors};}
