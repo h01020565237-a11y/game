@@ -5276,13 +5276,14 @@ function updateMobShots(dt) {
         s.dead = true;
         if (s.blast) hazards.push({ x: s.x, y: s.y, r: s.blast, t: 0.01, dur: 0.01, dmg: s.d * 0.6, a: s.a, color: "211, 155, 255" });
       } else if (p.hp > 0 && Math.hypot(p.x - s.x, p.y - 14 - s.y) < 18 + s.r * 0.5) {
-        const inkMiss=hit(s.a, p, s.d,{curse:s.curse})==="inkMiss";
+        const outcome=hit(s.a,p,s.d,{curse:s.curse,precision:s.precision===true});
+        const inkMiss=outcome==="inkMiss"||outcome==="precisionDodge";
         if (!inkMiss && s.slow) p.slow = Math.max(p.slow || 0, s.slow);
         if (!inkMiss && s.push) { // 물대포: 맞은 방향으로 밀림 (벽 통과 없음)
           const n = Math.hypot(s.vx, s.vy) || 1;
           for (let k = 0; k < 6; k++) moveRaw(p, s.vx / n, s.vy / n, s.push / 6);
         }
-        if (s.blast) hazards.push({ x: s.x, y: s.y, r: s.blast, t: 0.01, dur: 0.01, dmg: s.d * 0.6, a: s.a, color: "211, 155, 255" });
+        if (s.blast&&outcome!=="precisionDodge") hazards.push({ x: s.x, y: s.y, r: s.blast, t: 0.01, dur: 0.01, dmg: s.d * 0.6, a: s.a, color: "211, 155, 255" });
         s.dead = true;
       } else if (petList().some(pt => pt.hp > 0 && Math.hypot(pt.x-s.x,pt.y-14-s.y)<20+s.r*.5)) {
         const pt=petList().find(pt=>pt.hp>0 && Math.hypot(pt.x-s.x,pt.y-14-s.y)<20+s.r*.5);
@@ -5785,9 +5786,9 @@ function qaAttackTick(a,dt){
  if(a.stun>0||a.boastFearT>0||Math.hypot(a.x-q.x,a.y-q.y)>25){a.qaAttack=null;a.qaRest=.2;return false;}
  q.t-=dt;a.atkT-=dt;a.moving=false;if(q.t>0){if(singleRun.wave>=20&&!q.ranged&&q.t>Math.max(.18,q.dur*.55)&&q.target?.hp>0&&visible(a,q.target)){q.ang=Math.atan2(q.target.y-a.y,q.target.x-a.x);faceTo(a,q.target.x,q.target.y);}return true;}
  a.qaAttack=null;a.qaRest=q.rest;a.qaRestTarget=q.target;a.atkAnim=.3;const T=ENEMY_TYPES[a.mob];
- if(q.ranged){if(a.mob==="thrower"||T.attack==="flame"){for(const b of [p,...petList()])if(b.hp>0&&dist(b,{x:q.tx,y:q.ty})<=(T.lob?.radius||55)+10)hit(a,b,a.dmg);fx.push({x:q.tx,y:q.ty,t:.35,ring:T.lob?.radius||55});}
- else{const n=a.waveAI?.spread&&a.mob==="ranged"?2:1;for(let i=0;i<n;i++){const v=q.ang+(n===2?(i? .09:-.09):0),spd=T.shot||220;mobShots.push({x:a.x,y:a.y-14,vx:Math.cos(v)*spd,vy:Math.sin(v)*spd,left:T.range+80,d:a.dmg*(n===2?.6:1),a,r:7,color:"#c77dff"});}sfx("pistol",a);}}
- else{for(const b of [p,...petList()]){if(b.hp<=0||!clearLine(a,b))continue;const d=dist(a,b),v=Math.atan2(b.y-a.y,b.x-a.x);if(a.mob==="tank"?d<=65:d<=q.range&&Math.abs(Math.atan2(Math.sin(v-q.ang),Math.cos(v-q.ang)))<=Math.PI/3)hit(a,b,a.dmg);}}
+ if(q.ranged){if(a.mob==="thrower"||T.attack==="flame"){for(const b of [p,...petList()])if(b.hp>0&&dist(b,{x:q.tx,y:q.ty})<=(T.lob?.radius||55)+10)hit(a,b,a.dmg,{precision:true});fx.push({x:q.tx,y:q.ty,t:.35,ring:T.lob?.radius||55});}
+ else{const n=a.waveAI?.spread&&a.mob==="ranged"?2:1;for(let i=0;i<n;i++){const v=q.ang+(n===2?(i? .09:-.09):0),spd=T.shot||220;mobShots.push({x:a.x,y:a.y-14,vx:Math.cos(v)*spd,vy:Math.sin(v)*spd,left:T.range+80,d:a.dmg*(n===2?.6:1),a,r:7,color:"#c77dff",precision:true});}sfx("pistol",a);}}
+ else{for(const b of [p,...petList()]){if(b.hp<=0||!clearLine(a,b))continue;const d=dist(a,b),v=Math.atan2(b.y-a.y,b.x-a.x);if(a.mob==="tank"?d<=65:d<=q.range&&Math.abs(Math.atan2(Math.sin(v-q.ang),Math.cos(v-q.ang)))<=Math.PI/3)hit(a,b,a.dmg,{precision:true});}}
  return true;
 }
 function enemyAI(a, dt) {
@@ -6554,6 +6555,13 @@ function rollDrop() {
 }
 
 // 피해 처리 (모든 공격 공통). o: { ult 궁극기 피해(충전 제외), dot 지속 피해 }
+// Wave-only precision dodge: direct, telegraphed normal enemy attacks, not boss patterns or contact.
+function precisionDodgeEligible(a,b,d,o,now=elapsed){
+ return qaWave()&&singleRun.phase==="fight"&&b===p&&p.hp>0&&d>0&&o.precision===true&&!o.dot&&!o.contact&&!o.noDodge&&!god&&!!a?.mob&&!bossControlImmune(a)&&!isMine(a)&&p.precisionMoved===true&&now<=(p.precisionUntil??-1);
+}
+function precisionCounterEligible(a,b,d,o,now=elapsed){
+ return qaWave()&&singleRun.phase==="fight"&&a===p&&b?.max&&b.hp>0&&d>0&&o.basic&&!o.dot&&!isMine(b)&&!bossControlImmune(b)&&now<(p.precisionCounterUntil||0);
+}
 function hit(a, b, d, o = {}) {
   if(singleRun?.raid&&singleRun.bossKey==='jichan'&&singleRun.jcPoisonUntil>elapsed&&(a===p||a?.owner===p||raidHyePets().includes(a)))d*=.8;
   if(b!==p&&b.owner===p&&b.summonGuardUntil>elapsed&&!isMine(a))return;
@@ -6574,6 +6582,10 @@ function hit(a, b, d, o = {}) {
   if (a.miss > 0 && b.max && !o.dot && Math.random() < (a.missChance || 0)) {
     fx.push({ x: b.x, y: b.y - 8, t: 0.85, text: "MISS", tcol: "#f4ccff", big:true });
     return "inkMiss";
+  }
+  if(precisionDodgeEligible(a,b,d,o)){
+    if(!p.precisionAwarded){p.precisionAwarded=true;p.precisionCounterUntil=elapsed+1.5;fx.push({x:p.x,y:p.y-45,t:.8,text:"PERFECT DODGE!",tcol:"#91dbff",big:true});}
+    return "precisionDodge";
   }
   // 동기 위빙: 직접 공격 회피. 독/지속 피해와 레이드 필수 회피 패턴 제외.
   if (b === p && character === "suit" && a !== p && !o.dot && !o.noDodge && Math.random() < boxerDodgeChance()) {
@@ -6652,6 +6664,7 @@ function hit(a, b, d, o = {}) {
   }
   if (b.max) b.lastHurt = elapsed; // 은숙 패시브: 맞으면 회복 중단
   if (b === p && character === "octo" && b.max) p.sulk = Math.min(1, (p.sulk || 0) + d / SKILL_DATA.octo.passive.perDmg);
+  if(precisionCounterEligible(a,b,d,o)){d*=1.15;p.precisionCounterUntil=0;fx.push({x:b.x,y:b.y-42,t:.7,text:"COUNTER!",tcol:"#ffd77c",big:true});}
   const real = b.max ? Math.min(d, Math.max(0, b.hp)) : d;
   if(b.raidBoss && singleRun?.raid && isMine(a) && !singleRun.finished && real>0){const k=raidDamageSource(a,o);singleRun.damageBy[k]=(singleRun.damageBy[k]||0)+real;}
   const ward = singleRun?.ward;
@@ -7082,6 +7095,7 @@ function castDash(aim) {
   p.dy = y;
   p.dash = DASH.t;
   p.dashCD = DASH.cd;
+  p.precisionUntil=elapsed+DASH.t; p.precisionMoved=false; p.precisionAwarded=false;
   faceVec(x, y);
   sfx("dash", p);
   qaFlash("dashBtn");
@@ -8331,7 +8345,10 @@ function update(dt) {
   } else if (p.dash > 0) {
     fx.push({ x: p.x, y: p.y, t: 0.18, trail: true, dir: p.dir, frame: Math.floor(p.frame) });
     let step = Math.min(dt, p.dash);
+    const px=p.x,py=p.y;
     const stopped=moveRaw(p,p.dx,p.dy,DASH.range*step/DASH.t,true);
+    p.precisionMoved=p.precisionMoved||Math.hypot(p.x-px,p.y-py)>1;
+    if(stopped)p.precisionUntil=-1;
     p.dash=stopped?0:Math.max(0,p.dash-step);
   } else {
     let [ix, iy] = p.moveLock ? [p.moveLock.x, p.moveLock.y] : tackleInput();
@@ -10870,7 +10887,7 @@ function tickSkillAim() {
   if(character==="yungon"&&skillAim?.slot==="r"&&Number.isFinite(skillAim.ygOffsetX)){skillAim.x=p.x+skillAim.ygOffsetX;skillAim.y=p.y+skillAim.ygOffsetY;}
 }
 function dashTipModel() {
-  return { title: DASH.name, desc: skillText(DASH), chips: skillChips(DASH) };
+  return { title: DASH.name, desc: skillText(DASH)+(qaWave()?" · 일반 적 공격에 맞춰 대시하면 PERFECT DODGE. 1.5초 내 첫 기본 공격 명중 피해 +15%.":""), chips: skillChips(DASH) };
 }
 const SKILL_HOLD = 0.5;
 
