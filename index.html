@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261205-event-scroll-v2">
+  <meta name="juyeop-live-version" content="20261205-melee-audio-v1">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261205-event-scroll-v2";
+const VERSION="20261205-melee-audio-v1";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -3419,6 +3419,9 @@ const TITLE_IMAGE = {
 // - vol: 기본 음량(0~1), max: 같은 소리 동시 재생 최대 수, gap: 같은 소리 최소 간격(초)
 // - 이벤트가 실제로 일어났을 때만 재생 (버튼 입력 시도만으로는 재생하지 않음)
 const SOUNDS = {
+  punchCustom: { src: "assets/sounds/punch-custom.mp3", vol: .7, max: 3, gap: .03 },
+  boxerCustom: { src: "assets/sounds/boxer-custom.mp3", vol: .7, max: 3, gap: .03 },
+  swordDeath: { src: "assets/sounds/sword-death.mp3", vol: .85, max: 2, gap: .09 },
   punch: { src: "assets/sounds/punch-001.flac", vol: 0.7 },
   sword: { src: "assets/weapon-feedback/sword.flac", vol: 0.7 },
   hammer: { src: "assets/weapon-feedback/hammer.flac", vol: 0.8 },
@@ -6711,7 +6714,8 @@ function hit(a, b, d, o = {}) {
       b.impactFrame=b.moving?Math.floor(b.frame||0)%8:0;
     }
   }
-  b.hp -= d; if(b===p && o.curse && b.hp>0 && !god) applyCurse(b,o.curse);
+  const swordKilled = b.hp>0 && b.max && isMine(a) && !isMine(b) && a.w===1 && o.basic && o.meleeWeapon && !o.dgKick && d>=b.hp && !b.dgTrialBoss;
+  b.hp -= d; if(swordKilled)sfx("swordDeath",b); if(b===p && o.curse && b.hp>0 && !god) applyCurse(b,o.curse);
   if(b===p&&character==="fallen_support"&&d>0){p.fallenAnim={kind:p.hp<=0?"death":"hit",at:elapsed,dur:p.hp<=0?.6:.20};}
   if (!b.max) b.flash = elapsed + 0.12;
   // 타격감: 피격 깜빡임·밀림 흔들림, 타격 이펙트, 효과음, 내가 맞으면 화면 흔들림
@@ -6961,7 +6965,7 @@ function attack(a, x, y) {
   if(a===p&&!p.rehanSlide)a.skillMotion=null;
   a.swing = { kind, w: a.w, t: 0, dur: WEAPON_FEEL[a.w].dur };
   if(a===p&&character==="fallen_support")p.fallenAnim={kind:"attack",at:elapsed,dur:.36};
-  if(kind!=="gun")sfx(WEAPON_FEEL[a.w].sound, a);
+  if(kind!=="gun"){if(a===p&&a.w===0&&!basicOf(a))sfx(["suit","daegeon"].includes(character)?"boxerCustom":"punchCustom",a);else sfx(WEAPON_FEEL[a.w].sound,a);}
   if (a === p && kind!=="gun" && WEAPON_FEEL[a.w].kick) shake(WEAPON_FEEL[a.w].kick);
   // 탄창 1발 소모, 다음 발까지 짧은 간격만 둠 (충전은 reloadTime 마다 1발)
   if (!(a.reloadTarget > 0)) a.reloadTarget = reloadTime(a);
