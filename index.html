@@ -6559,6 +6559,38 @@ function rollDrop() {
 function precisionDodgeEligible(a,b,d,o,now=elapsed){
  return qaWave()&&singleRun.phase==="fight"&&b===p&&p.hp>0&&d>0&&o.precision===true&&!o.dot&&!o.contact&&!o.noDodge&&!god&&!!a?.mob&&!bossControlImmune(a)&&!isMine(a)&&p.precisionMoved===true&&now<=(p.precisionUntil??-1);
 }
+// Small, single-use counter styles; no new permanent stats or equipment effects.
+const PRECISION_STYLES={
+ suit:{label:"복싱 반격",type:"melee",value:.25},
+ summoner:{label:"소환 연계",type:"pet",value:.25},
+ support:{label:"회복 반격",type:"heal",value:.012},
+ runner:{label:"자신감",type:"energy",value:4},
+ octo:{label:"먹물 연계",type:"marked",value:.25},
+ stripe:{label:"기습 반격",type:"rear",value:.25},
+ soccer:{label:"축구 연계",type:"native",value:.25},
+ bear:{label:"버티기",type:"heal",value:.018},
+ fallen_support:{label:"타락한 회복",type:"heal",value:.012},
+ gyeongchan:{label:"방어 태세",type:"cooldown",value:.35},
+ jiyoung:{label:"귀찮은 반격",type:"native",value:.25},
+ daegeon:{label:"한놈만",type:"melee",value:.25},
+ yungon:{label:"꼬치 반격",type:"native",value:.25}
+};
+function precisionStyleBonus(k,style,ctx){
+ if(!style)return .15;
+ const qualified=style.type==="melee"?ctx.melee:style.type==="pet"?ctx.pet:style.type==="marked"?ctx.marked:style.type==="rear"?ctx.rear:style.type==="native"?ctx.native:false;
+ return qualified?style.value:.15;
+}
+function applyPrecisionStyle(a,b,d,o){
+ const s=PRECISION_STYLES[character],angle=(b.dir||0)*Math.PI/4;
+ const context={melee:a.w===0||a.w===1||a.w===2,pet:petList().some(pt=>pt.hp>0&&dist(pt,b)<=150),marked:b.miss>0,rear:(a.x-b.x)*Math.sin(angle)-(a.y-b.y)*Math.cos(angle)<0,native:a.w===0};
+ const bonus=precisionStyleBonus(character,s,context);
+ if(s?.type==="heal")healActor(p,p.max*s.value,true);
+ else if(s?.type==="energy")boastGain(s.value);
+ else if(s?.type==="cooldown"&&p.skcd)for(const k of ["q","e"])p.skcd[k]=Math.max(0,(p.skcd[k]||0)-s.value);
+ p.precisionCounterUntil=0;
+ fx.push({x:b.x,y:b.y-42,t:.7,text:"COUNTER!"+(s?" · "+s.label:""),tcol:"#ffd77c",big:true});
+ return d*(1+bonus);
+}
 function precisionCounterEligible(a,b,d,o,now=elapsed){
  return qaWave()&&singleRun.phase==="fight"&&a===p&&b?.max&&b.hp>0&&d>0&&o.basic&&!o.dot&&!isMine(b)&&!bossControlImmune(b)&&now<(p.precisionCounterUntil||0);
 }
@@ -6664,7 +6696,7 @@ function hit(a, b, d, o = {}) {
   }
   if (b.max) b.lastHurt = elapsed; // 은숙 패시브: 맞으면 회복 중단
   if (b === p && character === "octo" && b.max) p.sulk = Math.min(1, (p.sulk || 0) + d / SKILL_DATA.octo.passive.perDmg);
-  if(precisionCounterEligible(a,b,d,o)){d*=1.15;p.precisionCounterUntil=0;fx.push({x:b.x,y:b.y-42,t:.7,text:"COUNTER!",tcol:"#ffd77c",big:true});}
+  if(precisionCounterEligible(a,b,d,o))d=applyPrecisionStyle(a,b,d,o);
   const real = b.max ? Math.min(d, Math.max(0, b.hp)) : d;
   if(b.raidBoss && singleRun?.raid && isMine(a) && !singleRun.finished && real>0){const k=raidDamageSource(a,o);singleRun.damageBy[k]=(singleRun.damageBy[k]||0)+real;}
   const ward = singleRun?.ward;
@@ -10887,7 +10919,7 @@ function tickSkillAim() {
   if(character==="yungon"&&skillAim?.slot==="r"&&Number.isFinite(skillAim.ygOffsetX)){skillAim.x=p.x+skillAim.ygOffsetX;skillAim.y=p.y+skillAim.ygOffsetY;}
 }
 function dashTipModel() {
-  return { title: DASH.name, desc: skillText(DASH)+(qaWave()?" · 일반 적 공격에 맞춰 대시하면 PERFECT DODGE. 1.5초 내 첫 기본 공격 명중 피해 +15%.":""), chips: skillChips(DASH) };
+  return { title: DASH.name, desc: skillText(DASH)+(qaWave()?" · 일반 적 공격에 맞춰 대시하면 PERFECT DODGE. 1.5초 내 첫 기본 공격 명중 피해 +15%, 캐릭터별 추가 효과.":""), chips: skillChips(DASH) };
 }
 const SKILL_HOLD = 0.5;
 
