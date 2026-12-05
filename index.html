@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261205-weapon-feedback-v2">
+  <meta name="juyeop-live-version" content="20261205-weapon-feedback-v3">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261205-weapon-feedback-v2";
+const VERSION="20261205-weapon-feedback-v3";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -3814,7 +3814,7 @@ function move(a, dx, dy, dt, stopOnImpact=false) {
   if(a===p&&singleRun?.raid&&singleRun.energy>0)dt*=1.2;
   const jySlow=singleRun?.boss?.jy;
   if(a===p&&singleRun?.bossKey==='jiyoung'&&jySlow&&jySlow.t<jySlow.slowUntil&&!(a.dash>0))dt*=1-jySlow.slowAmount;
-  if (a.stun > 0 || a.root > 0 || (a === p && p.jump)) { // 기절·이동불가(촉수 함정)·점프 중
+  if (feedbackFrozen(a) || a.stun > 0 || a.root > 0 || (a === p && p.jump)) { // 기절·이동불가(촉수 함정)·점프 중
     a.moving = false;
     return;
   }
@@ -4183,7 +4183,7 @@ let shakeAmt = 0, shakeLast = 0;
 function shake(px) {
   shakeAmt = Math.max(shakeAmt, px);
 }
-let feedbackStopUntil=0,feedbackStopReady=0;
+function feedbackFrozen(a){return (a.feedbackFreezeUntil||0)>elapsed;}
 let gunCameraKick=2.4,feedbackKickAt=-1000,feedbackKickDir=0,feedbackFrame=0;
 function shakeOffset() {
   const now = performance.now(), dt = Math.min(0.1, (now - shakeLast) / 1000 || 0);
@@ -5066,6 +5066,7 @@ function updateWave(dt) {
       a.spawnT -= dt;
       continue;
     }
+    if (feedbackFrozen(a)) continue;
     if (a.stun > 0) continue;
     if(a.boastFearT>0){boastFlee(a,dt);continue;}
     if (playerHidden() && !a.tele) searchGhost(a, dt); // 은신: 실제 위치를 모르고 은신 시작 위치만 수색
@@ -5643,6 +5644,7 @@ function updateEndless(dt) {
       continue;
     }
     if (bossControlImmune(a)) clearBossControl(a);
+    if (feedbackFrozen(a)) continue;
     if(a.waveDash && (a.stun>0 || a.root>0 || (a.waveDash.t>0 && !visible(a,p)))) a.waveDash=null;
     if(a.bossId===GC_ID&&a.gcImmune>0){gcBossAI(a,dt);continue;}
     if(a.dgChaser&&typeof dgChaserAI==="function"){dgChaserAI(a,dt);continue;} // 대건 영입 시험 미로 추격자
@@ -6683,10 +6685,10 @@ function hit(a, b, d, o = {}) {
   }
   if(b===p&&character==="runner"&&(d>0||shieldBefore>(p.shield||0))&&elapsed>=(p.boastHurtAt||0)){p.boastHurtAt=elapsed+1;boastGain(-3);}
   if (b === p && d > 0 && singleRun?.endless) endlessOnHurt(d);
-  if(d>0&&b.max&&!o.dot){
-    const now=performance.now(),heavy=a.w===2;
-    if((a===p||b===p)&&now>=feedbackStopReady){feedbackStopUntil=now+(heavy?48:30);feedbackStopReady=now+130;}
-    if(b.hp>d&&!bossControlImmune(b))b.stun=Math.max(b.stun||0,heavy?.095:.055);
+  // Local impact pause: only the struck hostile actor, never the simulation or allied actors.
+  if(d>0&&b.max&&!o.dot&&isMine(a)&&!isMine(b)&&b.hp>d&&!bossControlImmune(b)&&bots.includes(b)){
+    b.feedbackFreezeUntil=Math.max(b.feedbackFreezeUntil||0,elapsed+(a.w===2?.095:.055));
+    b.moving=false;
   }
   b.hp -= d; if(b===p && o.curse && b.hp>0 && !god) applyCurse(b,o.curse);
   if(b===p&&character==="fallen_support"&&d>0){p.fallenAnim={kind:p.hp<=0?"death":"hit",at:elapsed,dur:p.hp<=0?.6:.20};}
@@ -8329,7 +8331,7 @@ function update(dt) {
   if (p.hp > 0) pickup(p, isFreeLoot);
   // runner gauge is kill-based, not movement-based.
   if (singleRun?.m) updateWave(dt); // 싱글: 웨이브 적은 전용 AI
-  if (!freeze) for (let a of bots.filter((a2) => a2.hp > 0 && !(a2.stun > 0) && !a2.mob)) {
+  if (!freeze) for (let a of bots.filter((a2) => a2.hp > 0 && !(a2.stun > 0) && !feedbackFrozen(a2) && !a2.mob)) {
     if(a.boastFearT>0){boastFlee(a,dt);continue;}
     let l = a.w ? undefined : minBy(loot.filter((l2) => l2.type === 0), (x) => dist(a, x));
     let b = minBy(targets(a), (x) => dist(a, x) + (x.max && !a.w ? 150 : 0));
@@ -14680,8 +14682,7 @@ function loop(t) {
   // 로비·메뉴가 열려 있으면 게임 일시정지
   // 일시정지 메뉴(paused)·로비·컷신·(테스트용 menuOpen) 동안 시뮬레이션 전체 정지: 적 AI·이동·공격·웨이브 타이머·스킬 시간
   if (document.body.classList.contains("paused") || document.body.classList.contains("menuOpen") || document.body.classList.contains("lobbyOpen") || document.body.classList.contains("csOpen")) acc = 0;
-  if(t<feedbackStopUntil)acc=0;
-  while (acc >= STEP - 1e-9 && n < MAX_STEPS && performance.now()>=feedbackStopUntil) {
+  while (acc >= STEP - 1e-9 && n < MAX_STEPS) {
     snapPrev(); // 그리기 보간용: 이번 스텝 전 위치
     updateMouseWorld();
     update(STEP);
@@ -14689,7 +14690,7 @@ function loop(t) {
     acc -= STEP;
     n++;
   }
-  if (n === MAX_STEPS || performance.now()<feedbackStopUntil) acc = 0;
+  if (n === MAX_STEPS) acc = 0;
   const lerped = applyInterp(Math.min(1, acc / STEP)); // 계산은 1/60초 고정, 그림은 그 사이를 이어서 (120Hz·프레임 흔들림에서 끊김 방지)
   // 그리기·HUD 에서 에러가 나도 다음 프레임은 계속 (예전: 에러 한 번에 루프가 끊겨 캐릭터 없는 화면으로 멈춤)
   try {
