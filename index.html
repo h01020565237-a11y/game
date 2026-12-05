@@ -4402,6 +4402,15 @@ function drawSkillMotion(a, pose) {
   }
   g.drawImage(im,f*S.cell,m.dir*S.cell,S.cell,S.cell,a.x-34-pad,a.y-56-pad,size,size);
 }
+// Cheap layered contact shadows; no per-actor blur/filter or extra textures.
+function actorShadow(x,y,r=20,h=0,alpha=1){
+ const scale=1-.3*h,rx=r*scale,ry=r*.46*scale;
+ g.save();g.globalAlpha*=alpha*(1-.45*h);
+ g.fillStyle="#14203324";g.beginPath();g.ellipse(x+rx*.22,y+7,rx*1.22,ry*1.2,0,0,7);g.fill();
+ g.fillStyle="#10182655";g.beginPath();g.ellipse(x,y+6,rx*.85,ry*.75,0,0,7);g.fill();
+ g.restore();
+}
+function actorMotionOffset(a){return a.moving&&!a.swing&&!a.skillMotion&&!a.dash&&!a.jump&&!a.tackle?Math.sin((a.frame||0)*Math.PI/2)*.8:0;}
 function drawActorWithFeel(a, k) {
   const skillPose=activeSkillMotion(a,k);
   if(skillPose){
@@ -4415,7 +4424,7 @@ function drawActorWithFeel(a, k) {
   const jitter = a.hitT > 0 ? Math.sin((.14-a.hitT)*145)*2.5*Math.min(1,a.hitT/.14) : 0;const jcRecoil=a===p&&singleRun?.raid&&singleRun.bossKey==="jichan"&&a.jcHitUntil>elapsed?(a.jcHitUntil-elapsed)/.24*7:0;
   g.save();
   const sway=a===p&&k==="suit"?(p.punchRush?Math.sin(elapsed*Math.PI/SKILL_DATA.suit.r.tick)*11:p.weave>0?Math.sin(p.weave/.24*Math.PI)*9:0):0;
-  g.translate(jitter + Math.cos(ang)*pose.body-Math.sin(ang)*sway+Math.cos(a.jcHitAng||0)*jcRecoil,Math.sin(ang)*pose.body*.6+Math.cos(ang)*sway*.6+Math.sin(a.jcHitAng||0)*jcRecoil);
+  g.translate(jitter + Math.cos(ang)*pose.body-Math.sin(ang)*sway+Math.cos(a.jcHitAng||0)*jcRecoil,Math.sin(ang)*pose.body*.6+Math.cos(ang)*sway*.6+Math.sin(a.jcHitAng||0)*jcRecoil+actorMotionOffset(a));
   const behind = handPoint(a, k).behind;
   if (behind) drawHeldWeapon(a, k, pose);
   drawBody(a, k);
@@ -8372,6 +8381,7 @@ function update(dt) {
     // 타격감 타이머 (그림용)
     a.aimT = Math.max(0, (a.aimT || 0) - dt);
     a.hitT = Math.max(0, (a.hitT || 0) - dt);
+    a.atkAnim=Math.max(0,(a.atkAnim||0)-dt);
     if(a.swing){a.swing.t+=dt;if(a.swing.w===2&&!a.swing.shock&&swingPhase(a.swing)[0]===2){a.swing.shock=true;const ang=aimAngle(a),H=handPoint(a,a===p?character:a.visual);fx.push({x:H.x+Math.cos(ang)*30,y:a.y+Math.sin(ang)*24,t:.35,shock:true});}if(a.swing.t>=a.swing.dur)a.swing=null;}
   }
   // 자기장 경고음: 축소 시작, 그리고 내가 자기장 밖에 있으면 3초마다
@@ -8965,7 +8975,7 @@ function drawMob(a) {
   const appear = a.spawnT > 0 ? 1 - a.spawnT / 0.6 : 1;
   const fade = a.hp <= 0 ? Math.max(0, 1 - a.deadT / 0.6) : 1;
   const alpha = fade * Math.min(1, appear * 1.5) * (a.stealth > 0 ? 0.18 : 1); // 은신: 흐린 실루엣만
-  if (a.atkAnim > 0) a.atkAnim -= 1 / 60;
+  if(a.hp>0)actorShadow(a.x,a.y,20*s,0,alpha);
   drawCorruptAura(a, s, L.aura * (a.mob === "boss" && a.hp <= a.max * MOB_TYPES.boss.enrageAt ? 1.25 : 1), alpha);
   if (a.pk !== undefined) return drawPkMob(a, alpha, appear);
   if(a.curseKind && drawCurseMob(a,alpha,s))return;
@@ -8976,7 +8986,7 @@ function drawMob(a) {
   const recoil=Math.max(0,1-(elapsed-(a.impactAt??-100))/(a.impactRecoilDur||.10))*(a.impactRecoil||4);const x=a.x-w/2+Math.cos(a.impactAng||0)*recoil,y=a.y-w*(56/68)+Math.sin(a.impactAng||0)*recoil;
   g.save();
   g.globalAlpha = alpha;
-  if (L.aura > 0.8) { // 보스: 몸 테두리 빛
+  if (L.aura > 0.8 && !document.body.classList.contains("mobile")) { // 보스: 몸 테두리 빛
     g.shadowColor = "#b35cff";
     g.shadowBlur = 16;
   }
@@ -9188,10 +9198,7 @@ function drawPetArt(pt) {
 function drawPetActor(pt) {
   const col = PET_LOOK[pt.id]?.color || "#ffd23f";
   g.save();
-  g.fillStyle = "#0004"; // 그림자
-  g.beginPath();
-  g.ellipse(pt.x, pt.y + 6, 15, 6, 0, 0, 7);
-  g.fill();
+  actorShadow(pt.x,pt.y,15);
   g.strokeStyle = pt.ult ? "#ffd23f" : col + "aa"; // 동료 표시: 발밑 고리 (궁극기 포켓몬은 금색)
   g.lineWidth = pt.ult ? 3 : 2;
   g.beginPath();
@@ -10192,14 +10199,9 @@ function draw() {
       if(!(a.stealth>0))drawInkMissStatus(a);
       continue;
     }
-    if(a===p&&p.jump){
-      const h=Math.max(0,Math.min(1,(p.jumpZ||0)/95));
-      g.save();g.fillStyle="rgba(20,24,36,"+(.5-.23*h)+")";
-      g.beginPath();g.ellipse(a.x,a.y+8,20*(1-.3*h),10*(1-.3*h),0,0,7);g.fill();g.restore();
-    }else{
-      g.fillStyle = a === p ? "#337ddc" : "#b84949";
-      g.beginPath();g.ellipse(a.x, a.y + 8, 20, 10, 0, 0, 7);g.fill();
-    }
+    const height=a===p&&p.jump?Math.max(0,Math.min(1,(p.jumpZ||0)/95)):0;
+    actorShadow(a.x,a.y,20,height);
+    if(!height){g.save();g.strokeStyle=a===p?"#67b9f2aa":"#db737399";g.lineWidth=1.6;g.beginPath();g.ellipse(a.x,a.y+8,19,9,0,0,7);g.stroke();g.restore();}
     g.save();
     if (a === p && (p.stealth > 0 || inBush(p))) g.globalAlpha = 0.5;
     if (a === p && p.weave > 0) g.globalAlpha = .85; // 위빙 중
