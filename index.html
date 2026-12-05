@@ -6013,6 +6013,15 @@ function bossPhase(a) {
   const f = a.hp / a.max;
   return f > 0.6 ? 0 : f > 0.3 ? 1 : 2;
 }
+// Explicit recovery after selected completed patterns, wave bosses only.
+const BOSS_RECOVERY={suit:{charge:1.0,rush:.9},runner:{charge:.8},bear:{slam:1.0,charge:.9,heal:.65},stripe:{slam:.65},soccer:{blastLine:.65},octo:{traps:.55},support:{aoeHeal:.65},fallen_support:{slam:.75},summoner:{pokemon:.55}};
+function bossRecoveryDuration(id,kind,left=1){return left<=1?(BOSS_RECOVERY[id]?.[kind]||0):0;}
+function bossOpenRecovery(a,kind,left=1){
+ if(!qaWave()||singleRun.phase!=="boss"||a.hp<=0)return;
+ const t=bossRecoveryDuration(a.bossId,kind,left);if(!t)return;
+ a.recoveryUntil=Math.max(a.recoveryUntil||0,elapsed+t);a.patT=Math.max(a.patT||0,t);
+ fx.push({x:a.x,y:a.y-70,t:Math.min(t,.8),text:"공격 기회!",tcol:"#ffe09a"});
+}
 function endlessBossAI(a, dt) {
   if(a.bossId===GC_ID&&singleRun?.id===GC_MISSION)return gcBossAI(a,dt);
   const Bd = ENDLESS_BOSSES[a.bossId], B = BOSS_BASE, ph = bossPhase(a), enr = ph === 2 ? B.enrageMul : 1;
@@ -6029,10 +6038,11 @@ function endlessBossAI(a, dt) {
     const C = a.channel;
     if (a.hitT > 0) {
       a.channel = null;
+      bossOpenRecovery(a,"heal");
       fx.push({ x: a.x, y: a.y - 60, t: 0.7, text: "회복 끊김!", tcol: "#ffffff" });
     } else {
       bossHeal(a, a.max * C.amount * dt / C.dur);
-      if ((C.t -= dt) <= 0) a.channel = null;
+      if ((C.t -= dt) <= 0){a.channel=null;bossOpenRecovery(a,"heal");}
       return;
     }
   }
@@ -6043,6 +6053,7 @@ function endlessBossAI(a, dt) {
       a.rushTick = 0.3;
       hit(a, p, a.rushDmg);
     }
+    if(a.rushT<=0)bossOpenRecovery(a,"rush");
     return;
   }
   if (a.charge) return bossChargeStep(a, dt);
@@ -6064,6 +6075,7 @@ function endlessBossAI(a, dt) {
     if (a.tele.t <= 0) fireBossPat(a);
     return;
   }
+  if(qaWave()&&singleRun.phase==="boss"&&elapsed<(a.recoveryUntil||0)){a.moving=false;return;}
   a.patT -= dt/(singleRun?.story&&!singleRun.raid?1.15:1);
   a.atkT -= dt*(singleRun?.ygRage?[1,1,1.1,1.25][singleRun.ygRage]:1)/(singleRun?.story&&!singleRun.raid?1.15:1);
   const d = dist(a, p);
@@ -6096,7 +6108,8 @@ function startBossTele(a, P, tele, left) {
   faceTo(a, p.x, p.y);
   a.moving = false;
   const ang = Math.atan2(p.y - a.y, p.x - a.x);
-  const tx = P.jump || P.k === "traps" ? p.x : a.x, ty = P.jump || P.k === "traps" ? p.y : a.y;
+  const landing=P.jump&&qaWave()?freeSpot(p.x,p.y,a.r):null;
+  const tx = landing?.x??(P.jump || P.k === "traps" ? p.x : a.x), ty = landing?.y??(P.jump || P.k === "traps" ? p.y : a.y);
   const spots = P.k === "traps" || P.k === "puddle" ? trapSpots(P) : P.k === "blastLine" ? blastSpots(a, P, ang) : null;
   a.tele = { P, t: tele, dur: tele, ang, x: tx, y: ty, spots, left };
 }
@@ -6145,6 +6158,7 @@ function fireBossPat(a) {
   const { P, ang } = a.tele, m = a.dmgMul * (ENDLESS_BOSSES[a.bossId]?.tune?.dmg || 1), T = a.tele;
   a.tele = null;
   a.atkAnim = 0.4;
+  if( !["charge","rush","heal","stealth"].includes(P.k))bossOpenRecovery(a,P.k,T.left||1);
   if (P.k === "charge") a.chainAfter = { P, left: T.left || 1 }; // 돌진은 끝난 뒤 다음 돌진
   else bossChainNext(a, P, T.left || 1);
   switch (P.k) {
@@ -6181,7 +6195,7 @@ function fireBossPat(a) {
     case "barrage": {
       const rep = P.repeat || 1;
       for (let r = 0; r < rep; r++) setTimeoutGame(() => {
-        const a2 = Math.atan2(p.y - a.y, p.x - a.x);
+        const a2 = qaWave()?ang:Math.atan2(p.y - a.y, p.x - a.x);
         for (let i = 0; i < P.n; i++) {
           const v = a2 + (i - (P.n - 1) / 2) * (P.spread || 0.28);
           mobShots.push({ x: a.x, y: a.y - 20, vx: Math.cos(v) * 300, vy: Math.sin(v) * 300, left: 560, d: P.dmg * m, a, r: P.big ? 14 : 8, color: "#d39bff", slow: P.slow, blast: P.blast, boss: true });
@@ -6312,6 +6326,7 @@ function bossChargeStep(a, dt) {
       const C = a.chainAfter;
       a.chainAfter = null;
       bossChainNext(a, C.P, C.left);
+      bossOpenRecovery(a,"charge",C.left);
     }
   }
 }
