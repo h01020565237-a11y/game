@@ -16794,7 +16794,9 @@ function qaSingleDismantle(it){const popup=el('qaPopup'),body=el('qaPopBody'),bt
 #missionHubLive .ml-sub button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;box-shadow:none;color:#a5b9d2;padding:5px 4px;white-space:nowrap}
 #missionHubLive .ml-sub button.chosen{color:#ffdc8c;border-bottom-color:#ffdc8c}
 #missionHubLive .ml-cols{flex:1 1 0;min-height:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,35%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:8px;margin-top:5px}
-#missionHubLive aside,#missionHubLive article{min-height:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+#missionHubLive main:has(.ml-cols){overflow:hidden}
+#missionHubLive aside,#missionHubLive article{min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:none;overscroll-behavior:contain;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+#missionHubLive aside *,#missionHubLive article *{touch-action:none!important}
 #missionHubLive aside{display:flex;flex-direction:column}
 #missionHubLive aside .ml-event{display:flex;flex-direction:column;align-items:center;gap:3px;flex:none;text-align:center;border:0;border-bottom:1px solid #3b526e;border-radius:0;background:transparent;box-shadow:none;padding:8px 4px;white-space:normal;overflow-wrap:anywhere;color:#c3d4e8}
 #missionHubLive aside .ml-event.chosen{background:#244160;color:white}
@@ -16835,6 +16837,34 @@ function grant(k,n){if(k==='raid'){const pool=[...new Set([...GEAR_CHARS,'jiyoun
 function claimDaily(k){const m=state();if(m.daily.claimed[k])return false;if(k==='all'){if(!daily.every(([a,,g])=>(m.daily.counts[a]||0)>=g))return false;grant('box',1);}else{const d=daily.find(x=>x[0]===k);if(!d||(m.daily.counts[k]||0)<d[2])return false;grant(d[3],d[4]);}m.daily.claimed[k]=true;return true;}
 let tab='event',filter='active',selected=events[0].id,msg='';
 const panel=document.createElement('section');panel.id='missionHubLive';panel.className='screen';panel.hidden=true;mode.after(panel);
+// Event list: drag in the actual game orientation; keep taps and mouse wheel intact.
+let eventDrag=null,eventRaf=0,eventBlockUntil=0;
+const eventScrollPos=e=>document.body.classList.contains('rot')?-e.clientX:e.clientY;
+function stopEventScroll(){cancelAnimationFrame(eventRaf);eventRaf=0;}
+panel.addEventListener('pointerdown',e=>{
+ const box=e.target.closest('.ml-cols article,.ml-cols aside');
+ if(!box||e.pointerType==='mouse'||!e.isPrimary)return;
+ stopEventScroll();eventBlockUntil=0;
+ const p=eventScrollPos(e);eventDrag={box,id:e.pointerId,start:p,last:p,t:performance.now(),v:0,moved:false};
+});
+panel.addEventListener('pointermove',e=>{
+ const d=eventDrag;if(!d||d.id!==e.pointerId)return;
+ const p=eventScrollPos(e),now=performance.now();
+ if(!d.moved&&Math.abs(p-d.start)<6)return;
+ if(!d.moved){d.moved=true;try{d.box.setPointerCapture(e.pointerId)}catch{}}
+ const delta=d.last-p;d.box.scrollTop+=delta;d.v=.55*d.v+.45*delta/Math.max(8,now-d.t);d.last=p;d.t=now;
+ if(e.cancelable)e.preventDefault();
+});
+function endEventScroll(e){
+ const d=eventDrag;if(!d||d.id!==e.pointerId)return;eventDrag=null;
+ if(!d.moved)return;eventBlockUntil=performance.now()+400;
+ if(e.type!=='pointerup'||performance.now()-d.t>100)return;
+ let v=Math.max(-2.5,Math.min(2.5,d.v)),last=performance.now();
+ function tick(now){if(!d.box.isConnected||panel.hidden)return;const dt=Math.min(32,now-last);last=now;const old=d.box.scrollTop;d.box.scrollTop+=v*dt;v*=Math.pow(.92,dt/16);if(Math.abs(v)>.025&&d.box.scrollTop!==old)eventRaf=requestAnimationFrame(tick);}
+ eventRaf=requestAnimationFrame(tick);
+}
+panel.addEventListener('pointerup',endEventScroll);panel.addEventListener('pointercancel',endEventScroll);panel.addEventListener('lostpointercapture',endEventScroll);
+panel.addEventListener('click',e=>{if(performance.now()<eventBlockUntil&&e.target.closest('.ml-cols')){e.preventDefault();e.stopImmediatePropagation();}},true);
 const notice=document.createElement('section');notice.id='missionNoticeLive';notice.className='screen';notice.hidden=true;panel.after(notice);
 const nb=document.createElement('button');nb.id='modeNotice';nb.type='button';nb.textContent='공지사항';old.before(nb);
 old.textContent='이벤트';old.title='일일 미션 및 이벤트';old.setAttribute('aria-label','일일 미션 및 이벤트');
@@ -16844,7 +16874,7 @@ function render(){login();achvRefreshDone();const m=state();let body='';const di
 if(tab==='daily'){const count=daily.filter(([k,,g])=>(m.daily.counts[k]||0)>=g).length;body=`<div class="ml-info">매일 00:00 초기화 (한국 시간) · ${count}/5</div>`+daily.map(([k,l,g,t,n])=>bar(l,m.daily.counts[k]||0,g,prize(t,n)+button(m.daily.claimed[k]?'수령 완료':'받기','d:'+k,disabled||!!m.daily.claimed[k]||(m.daily.counts[k]||0)<g,'gold'))).join('')+bar('일일 미션 모두 완료',count,5,prize('box',1)+button(m.daily.claimed.all?'수령 완료':'받기','d:all',disabled||count<5||!!m.daily.claimed.all,'gold'))+button('보상 모두 받기','all',disabled||!daily.some(([k,,g])=>!m.daily.claimed[k]&&(m.daily.counts[k]||0)>=g)&&!(count===5&&!m.daily.claimed.all),'gold');}
 else{body=`<div class="ml-sub">${button('진행 중인 이벤트','active',false,filter==='active'?'chosen':'')}${button('종료된 이벤트','ended',false,filter==='ended'?'chosen':'')}</div>`;
 if(filter==='ended')body+='<div class="ml-empty">종료된 이벤트가 없습니다.</div>';
-else{const list=[...events].sort((a,b)=>Number(done(a))-Number(done(b))||Number(ready(b))-Number(ready(a)));const e=list.find(x=>x.id===selected)||list[0];body+=`<div class="ml-cols"><aside>${list.map(x=>`<button type="button" class="ml-event ${x.id===e.id?'chosen':''}" data-act="e:${x.id}"><span class="ml-icon">${x.icon}</span><b>${esc(x.name)}</b><small>${done(x)?'수령 완료':ready(x)?'보상 가능':'상시 이벤트'}</small></button>`).join('')}</aside><article><h3>${esc(e.name)}</h3><small class="ml-center">기간 제한 없음</small>`;
+else{const list=[...events].sort((a,b)=>Number(done(a))-Number(done(b))||Number(ready(b))-Number(ready(a)));const e=list.find(x=>x.id===selected)||list[0];body+=`<div class="ml-cols"><aside>${list.map(x=>`<button type="button" class="ml-event ${x.id===e.id?'chosen':''}" data-act="e:${x.id}"><span class="ml-icon">${x.icon}</span><b>${esc(x.name)}</b><small>${done(x)?'수령 완료':ready(x)?'보상 가능':'상시 이벤트'}</small></button>`).join('')}</aside><article aria-label="${esc(e.name)} 미션 목록">`;
 if(e.id==='street'){const skin=SKINS.octo?.street;body+=`<div class="ml-reward">${skin?.icon||skin?.face?`<img alt="" src="${esc(skin.icon||skin.face)}">`:''}스트릿 상훈 스킨<small>업적별 보물상자 3개 수령 시 해금</small></div>`+ACHIEVEMENTS.map(a=>bar(a.name,achvProgress(a),a.goal,prize('chest',1)+button(achvSave.claimed[a.id]?'수령 완료':'받기','a:'+a.id,disabled||!!achvSave.claimed[a.id]||!achvSave.done[a.id],'gold'))).join('');}
 else{body+='<div class="ml-reward"><div class="ml-prize">' + sgArt(0,5) + '<b>×1</b></div>무작위 레이드 무기<small>공용 60% · 전용 40% · +0</small></div>'+e.goals.map(([k,l,g])=>bar(l,m.progress[k]||0,g)).join('')+button(done(e)?'보상 수령 완료':'최종 보상 받기','raid',disabled||!ready(e),'gold');}
 body+='</article></div>';}}
