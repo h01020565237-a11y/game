@@ -16904,3 +16904,7 @@ login();badge();setInterval(()=>{if(!mode.hidden&&!qa())login();badge();},3000);
 </style>
 
 <!-- QA: online help disabled -->
+<script id="impact-qa-direct-mode">
+(()=>{function enter(){if(typeof closeTitle==="function" && document.getElementById("title") && !document.getElementById("title").hidden)closeTitle();}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",enter,{once:true});else enter();})();
+</script>
+
