@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261205-weapon-feedback-v1">
+  <meta name="juyeop-live-version" content="20261205-weapon-feedback-v2">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261205-weapon-feedback-v1";
+const VERSION="20261205-weapon-feedback-v2";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -3420,12 +3420,12 @@ const TITLE_IMAGE = {
 // - 이벤트가 실제로 일어났을 때만 재생 (버튼 입력 시도만으로는 재생하지 않음)
 const SOUNDS = {
   punch: { src: "assets/sounds/punch-001.flac", vol: 0.7 },
-  sword: { src: "assets/sounds/sword-001.flac", vol: 0.7 },
-  hammer: { src: "assets/sounds/hammer-001.flac", vol: 0.8 },
-  pistol: { src: "assets/sounds/pistol-001.flac", vol: 0.6 },
+  sword: { src: "assets/weapon-feedback/sword.flac", vol: 0.7 },
+  hammer: { src: "assets/weapon-feedback/hammer.flac", vol: 0.8 },
+  pistol: { src: "assets/weapon-feedback/pistol.flac", vol: 0.6 },
   waterGun: { src: "assets/sounds/water-gun-001.flac", vol: 0.55 }, // 상훈 물총: 한 발에 "촙" 한 번 (합성음)
-  shotgun: { src: "assets/sounds/shotgun-001.flac", vol: 0.75 },
-  sniper: { src: "assets/sounds/sniper-001.flac", vol: 0.8 },
+  shotgun: { src: "assets/weapon-feedback/shotgun.flac", vol: 0.75 },
+  sniper: { src: "assets/weapon-feedback/sniper.flac", vol: 0.8 },
   grenade_throw: { src: "assets/sounds/grenade_throw-001.flac", vol: 0.7 },
   grenade_explode: { src: "assets/sounds/grenade_explode-001.flac", vol: 0.9, max: 3 },
   hit: { src: "assets/sounds/hit-001.flac", vol: 0.55, max: 4, gap: 0.04 },
@@ -3434,7 +3434,7 @@ const SOUNDS = {
   dash: { src: "assets/sounds/dash-001.flac", vol: 0.6 },
   pickup: { src: "assets/sounds/pickup-001.flac", vol: 0.7 },
   heal: { src: "assets/sounds/heal-001.flac", vol: 0.7 },
-  reload: { src: "assets/sounds/reload-001.flac", vol: 0.35 },
+  reload: { src: "assets/weapon-feedback/reload.flac", vol: 0.35 },
   ui_click: { src: "assets/sounds/ui_click-001.flac", vol: 0.6, ui: true },
   stealth_alert: { src: "assets/sounds/stealth_alert-001.flac", vol: 0.7, ui: true, gap: 0.3 }, // 은신 적 근접 감지 (테스트용 합성음)
   zone_warning: { src: "assets/sounds/zone_warning-001.flac", vol: 0.6, ui: true },
@@ -4183,6 +4183,7 @@ let shakeAmt = 0, shakeLast = 0;
 function shake(px) {
   shakeAmt = Math.max(shakeAmt, px);
 }
+let feedbackStopUntil=0,feedbackStopReady=0;
 let gunCameraKick=2.4,feedbackKickAt=-1000,feedbackKickDir=0,feedbackFrame=0;
 function shakeOffset() {
   const now = performance.now(), dt = Math.min(0.1, (now - shakeLast) / 1000 || 0);
@@ -4300,20 +4301,56 @@ function drawHeldWeapon(a, k, pose) {
   g.drawImage(im, -art.grip[0] * sz, -art.grip[1] * sz, sz, sz);
   g.restore();
   // 총구 섬광 (공격 단계에서만)
-  if (pose.flash > 0) {
-    const fl = WEAPON_FEEL[a.swing.w].flash, len = sz * (1 - art.grip[0]) + 4;
-    drawMuzzleAt(hx + Math.cos(ang) * len, hy + Math.sin(ang) * len * 0.8, ang, fl[0], fl[1], pose.flash);
+  if(a.swing?.kind==="gun"){
+    const tick=feedbackFrame-a.swing.firedFrame,age=performance.now()-a.swing.firedAt;
+    const frame=tick<1?-1:tick<=2?tick-1:age<76?2:age<112?3:-1;
+    const tile=uploadedWeaponArt[w]?.[frame];
+    if(tile?.naturalWidth){
+      const len=sz*(1-art.grip[0])+4,wide=[0,0,0,42,58,78][w],high=wide*tile.height/tile.width;
+      a.swing.muzzlePaint={tile,x:hx+Math.cos(ang)*len,y:hy+Math.sin(ang)*len*.8,ang,wide,high,frame,tick:feedbackFrame};
+    }
   }
 }
 
 // 근접 베기 궤적
+const uploadedWeaponArt=Object.fromEntries(Object.entries({"1":["assets/weapon-feedback/frame-0.png","assets/weapon-feedback/frame-1.png","assets/weapon-feedback/frame-2.png","assets/weapon-feedback/frame-3.png","assets/weapon-feedback/frame-4.png","assets/weapon-feedback/frame-5.png","assets/weapon-feedback/frame-6.png","assets/weapon-feedback/frame-7.png"],"2":["assets/weapon-feedback/frame-8.png","assets/weapon-feedback/frame-9.png","assets/weapon-feedback/frame-10.png","assets/weapon-feedback/frame-11.png","assets/weapon-feedback/frame-12.png","assets/weapon-feedback/frame-13.png","assets/weapon-feedback/frame-14.png","assets/weapon-feedback/frame-15.png"],"3":["assets/weapon-feedback/frame-16.png","assets/weapon-feedback/frame-17.png","assets/weapon-feedback/frame-18.png","assets/weapon-feedback/frame-19.png"],"4":["assets/weapon-feedback/frame-20.png","assets/weapon-feedback/frame-21.png","assets/weapon-feedback/frame-22.png","assets/weapon-feedback/frame-23.png"],"5":["assets/weapon-feedback/frame-24.png","assets/weapon-feedback/frame-25.png","assets/weapon-feedback/frame-26.png","assets/weapon-feedback/frame-27.png"]}).map(([k,frames])=>[k,frames.map(src=>{const img=new Image();img.src=src;return img})]));
+function drawImportedSwing(a,pose){
+ const sw=a.swing;if(!sw||!sw.arcRadius||!pose.trail)return false;
+ if(sw.w===1){
+   const id=a===p?character:a.visual,hand=handPoint(a,id),arc=WEAPON_FEEL[1].swing,art=WEAPON_ART[1];
+   const blade=art.size*Math.hypot(.94-art.grip[0],.07-art.grip[1]);
+   const tip=(t,inset)=>{const angle=aimAngle(a)+(t-.5)*arc,reach=4+Math.sin(Math.PI*t)*9;
+     return [hand.x+Math.cos(angle)*(reach+blade-inset),hand.y+Math.sin(angle)*(reach*.8+blade-inset)];};
+   const end=Math.max(0,Math.min(1,pose.trail));
+   const points=[];
+   for(let i=0;i<=24;i++)points.push(tip(end*i/24,0));
+   for(let i=24;i>=0;i--)points.push(tip(end*i/24,2+5*Math.sin(Math.PI*i/24)));
+   g.save();g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.clip();
+   const xs=points.map(v=>v[0]),ys=points.map(v=>v[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
+   g.globalAlpha*=pose.trailFade??1;g.fillStyle="rgba(144,218,255,.68)";g.fillRect(x,y,w,h);
+   const film=uploadedWeaponArt[1][Math.min(7,Math.floor(end*8))];if(film.naturalWidth&&w>0&&h>0)g.drawImage(film,x,y,w,h);
+   g.restore();return true;
+ }
+ const u=Math.min(1,Math.max(0,pose.trail)),tile=uploadedWeaponArt[sw.w][Math.min(7,Math.floor(8*u))];if(!tile.naturalWidth)return false;
+ const radius=sw.arcRadius,half=sw.arcHalf,start=-half,end=start+2*half*u;
+ g.save();g.translate(a.x,a.y);g.rotate(a.attackAng);
+ g.beginPath();g.moveTo(0,0);g.arc(0,0,radius,start,half);g.closePath();g.clip();
+ g.rotate(end);const sz=radius*(sw.w===2?1.06:.95);
+ g.globalAlpha=pose.trailFade??1;g.drawImage(tile,radius*.70-sz/2,-sz*.33,sz,sz*.66);g.restore();return true;
+}
 function drawSlashTrail(a, pose) {
+  if(drawImportedSwing(a,pose))return;
   if (!pose.trail || !a.swing || a.swing.kind !== "melee") return;
   const w = a.swing.w, arc = WEAPON_FEEL[w].swing || 1, ang = aimAngle(a);
   g.save();
-  g.globalAlpha = 0.6 * (pose.trailFade ?? 1);
-  g.strokeStyle = "#ffffff";
-  g.lineWidth = w === 2 ? 8 : w === 0 ? 4 : 5;
+  g.globalAlpha = 0.72 * (pose.trailFade ?? 1);
+  if(w===0){
+    g.translate(a.x,a.y-20);g.rotate(ang);const tip=18+22*pose.trail;
+    const color=g.createLinearGradient(5,0,tip,0);color.addColorStop(0,"#fff2cc00");color.addColorStop(1,"#fff4ce");g.fillStyle=color;
+    g.beginPath();g.moveTo(5,-4);g.quadraticCurveTo(tip-5,-3,tip,0);g.quadraticCurveTo(tip-6,3,5,4);g.fill();g.restore();return;
+  }
+  g.strokeStyle = w===2?"#ffdb90":"#dcf5ff";
+  g.lineWidth=w===2?9:4;
   g.lineCap = "round";
   g.beginPath();
   const r = w === 0 ? 22 : w === 2 ? 40 : 34;
@@ -4392,6 +4429,12 @@ function drawActorWithFeel(a, k) {
   }
   if (!behind) drawHeldWeapon(a, k, pose);
   drawSlashTrail(a, pose);
+  const flash=a.swing?.muzzlePaint;
+  if(flash?.tick===feedbackFrame){
+    g.save();g.translate(flash.x,flash.y);g.rotate(flash.ang);
+    g.globalAlpha*=flash.frame<2?1:(flash.frame===2?.67:.38);
+    g.drawImage(flash.tile,-2,-flash.high/2,flash.wide,flash.high);g.restore();
+  }
   if (window.__showHand) { // 검수 도구(tools/grip_grid.py) 전용: 손 앵커 표시
     const H = handPoint(a, k);
     g.fillStyle = "#ff0000";
@@ -4579,9 +4622,9 @@ function petTarget(pt) {
     pt.combatTarget=null;
     if(dist(pt,p)>L)return null;
   }
-  const foe = minBy(bots.filter(b=>petCanEngage(pt,b)&&visible(pt,b)),b=>dist(pt,b));
+  const foe = minBy(bots.filter(b=>(pt.skipFoe!==b||elapsed>=pt.skipUntil)&&petCanEngage(pt,b)&&visible(pt,b)),b=>dist(pt,b));
   if(foe){if(character==="summoner")pt.combatTarget=foe;return foe;}
-  return minBy(boxes.filter(x=>!x.broken&&x.hp>0&&dist(p,x)<=L&&(!visionOn()||inPlayerVision(x))),x=>dist(pt,x));
+  return minBy(boxes.filter(x=>(pt.skipFoe!==x||elapsed>=pt.skipUntil)&&!x.broken&&x.hp>0&&dist(p,x)<=L&&(!visionOn()||inPlayerVision(x))),x=>dist(pt,x));
 }
 function hyeSlot(id){return id===0?"q":id===hyePsychic?"e":null;}
 function hyeStartCooldown(id){const slot=hyeSlot(id);if(slot&&p.skcd)p.skcd[slot]=SKILL_DATA.summoner[slot].cd;}
@@ -4591,6 +4634,11 @@ function hyeCompanion(id) {
   if(pet){fx.push({x:pet.x,y:pet.y,t:.4,recall:true});hyeStartCooldown(pet.id);}
   pet=null; flight={x:p.x,y:p.y,tx:q.x,ty:q.y,id,t:0,hye:true}; sfx("pet_summon",p);return true;
 }
+function hyeFollow(pt,slot,dt){
+  if(dist(pt,slot)<=PET_AI.arrive){pt.moving=false;return;}
+  // steer walks the collision grid, detects stalls and replans around stationary obstacles.
+  steer(pt,slot.x,slot.y,dt);
+}
 function runPet(pt, dt) {
   pt.life -= dt;
   pt.pose = Math.max(0, (pt.pose || 0) - dt);
@@ -4599,12 +4647,12 @@ function runPet(pt, dt) {
   if (pt.life <= 0 || pt.hp <= 0) return;
   const m = mons[pt.id], dp = dist(pt, p), hye=character==="summoner";
   if(dp>(hye?PET_AI.combatLimit:PET_AI.leash)){pt.returning=true;if(hye){pt.pendingHit=null;pt.combatTarget=null;}}
-  if(hye&&pt.returning&&dp<=PET_AI.leash)pt.returning=false;
+  if(hye&&pt.returning&&dp<=PET_AI.follow[1])pt.returning=false;
   if (pt.returning) {
     if(!hye)petPendingHit(pt,dt);
     const s0 = petSlot(pt);
-    steer(pt, s0.x, s0.y, dt * 1.25);
-    if (dist(pt, p) <= (hye?PET_AI.leash:PET_AI.follow[1])) pt.returning = false;
+    if(hye)hyeFollow(pt,s0,dt);else steer(pt,s0.x,s0.y,dt*1.25);
+    if (dist(pt,p)<=PET_AI.follow[1])pt.returning=false;
     petSeparate(pt);
     return;
   }
@@ -4623,16 +4671,28 @@ function runPet(pt, dt) {
         pt.x=ox;pt.y=oy;
       }
     }
-    if (dist(pt, b) > m[3] || blocked((pt.x + b.x) / 2, (pt.y + b.y) / 2, 2)) {
+    if (dist(pt, b) > m[3] || (hye?!clearLine(pt,b):blocked((pt.x+b.x)/2,(pt.y+b.y)/2,2))) {
       const x0 = pt.x, y0 = pt.y;
-      steer(pt, b.x, b.y, dt); // AI: 경로 탐색
+      steer(pt,b.x,b.y,dt);
+      if(hye){
+        if(pt.chaseWatch?.target!==b)pt.chaseWatch={target:b,x:pt.x,y:pt.y,t:0};
+        const check=pt.chaseWatch;check.t+=dt;
+        if(check.t>=1.25){
+          pt.chaseWatch=null;
+          if(Math.hypot(pt.x-check.x,pt.y-check.y)<8){
+            pt.skipFoe=b;pt.skipUntil=elapsed+2;pt.combatTarget=null;pt.returning=true;pt._nav=null;return;
+          }
+        }
+      }
       if (dist(pt, p) > (hye?Math.max(PET_AI.leash,dp):PET_AI.leash)) { // 교전 중에도 현곤에서 더 멀리 추격하지 않음
         pt.x = x0;
         pt.y = y0;
         pt.moving = false;
+        if(hye){pt.combatTarget=null;pt.returning=true;pt._nav=null;}
       }
     } else {
       pt.moving = false;
+      pt.chaseWatch=null;pt.followWatch=null;
       pt.dir = (Math.round(Math.atan2(b.x - pt.x, pt.y - b.y) / (Math.PI / 4)) + 8) % 8;
       if (pt.cd <= 0) {
         pt.cd = 1.25 * (pt.ult && singleRun?.endless && singleRun.mods.petHaste || 1) / petMul(pt.id, "aspd"); // 무한 생존 카드: 공격 속도
@@ -4644,7 +4704,7 @@ function runPet(pt, dt) {
     }
   } else {
     const s0 = petSlot(pt);
-    if (dist(pt, s0) > PET_AI.arrive) steer(pt, s0.x, s0.y, dt);
+    if(hye)hyeFollow(pt,s0,dt);else if (dist(pt, s0) > PET_AI.arrive) steer(pt, s0.x, s0.y, dt);
     else pt.moving = false;
   }
   petSeparate(pt);
@@ -6623,6 +6683,11 @@ function hit(a, b, d, o = {}) {
   }
   if(b===p&&character==="runner"&&(d>0||shieldBefore>(p.shield||0))&&elapsed>=(p.boastHurtAt||0)){p.boastHurtAt=elapsed+1;boastGain(-3);}
   if (b === p && d > 0 && singleRun?.endless) endlessOnHurt(d);
+  if(d>0&&b.max&&!o.dot){
+    const now=performance.now(),heavy=a.w===2;
+    if((a===p||b===p)&&now>=feedbackStopReady){feedbackStopUntil=now+(heavy?48:30);feedbackStopReady=now+130;}
+    if(b.hp>d&&!bossControlImmune(b))b.stun=Math.max(b.stun||0,heavy?.095:.055);
+  }
   b.hp -= d; if(b===p && o.curse && b.hp>0 && !god) applyCurse(b,o.curse);
   if(b===p&&character==="fallen_support"&&d>0){p.fallenAnim={kind:p.hp<=0?"death":"hit",at:elapsed,dur:p.hp<=0?.6:.20};}
   if (!b.max) b.flash = elapsed + 0.12;
@@ -6904,6 +6969,7 @@ function attack(a, x, y) {
   }
   const suitShadow = a === p && character === "suit" && a.w === 0 && p.shadowT > 0; // 섀도 복싱: 맨손만 (주운 무기 미적용)
   if (suitShadow) r *= 1 + SKILL_DATA.suit.e.rangeUp;
+  if(a.w===1||a.w===2){a.swing.arcRadius=r;a.swing.arcHalf=angles[a.w]*Math.PI/360*(qaWave()&&a===p&&qaWeaponLv(a.w)>=4?1.15:1);}
   if (a === p && a.w !== 6) fx.push({ x: a.x, y: a.y, t: 0.22, cone: true, ang, r, half: angles[a.w] * Math.PI / 360 * (qaWave()&&a===p&&[1,2].includes(a.w)&&qaWeaponLv(a.w)>=4?1.15:1) });
   if (a.w < 3 || (a===p&&character==="summoner"&&p.hyeGuardT>0)) {
     let inArc = hitTargets(a).filter((b) => { // 휘두른 범위 안이면 은신해도 맞음
@@ -9818,7 +9884,6 @@ function coneDraw(x, y, ang, r, half, alpha = 0.22) {
   g.restore();
 }
 function draw() {
-  feedbackFrame++;
   octoCleanup();
   const camF = (typeof dgCamFocus === "function" && dgCamFocus()) || p; // 대건 영입 시험: 첫 만남엔 둘의 가운데
   camX = clamp(camF.x - VW / 2, 0, W - VW);
@@ -10089,6 +10154,12 @@ function draw() {
       g.arc(s.x, by, 12, 0, 7);
       g.fill();
       continue;
+    }
+    if(s.rangedWeapon){
+      const speed=Math.hypot(s.vx,s.vy)||1,dx=s.vx/speed,dy=s.vy/speed;
+      g.save();g.translate(s.x,by);g.rotate(Math.atan2(dy,dx));
+      const color=g.createLinearGradient(-8,0,12,0);color.addColorStop(0,"#ffd66c00");color.addColorStop(.38,"#ffdb7d");color.addColorStop(1,"#ffffd3");g.fillStyle=color;
+      g.beginPath();g.moveTo(-8,0);g.lineTo(0,-1.55);g.lineTo(10,-1.1);g.lineTo(12,0);g.lineTo(10,1.1);g.lineTo(0,1.55);g.closePath();g.fill();g.restore();continue;
     }
     g.strokeStyle = "#fff2a388";
     g.lineWidth = 3;
@@ -14593,6 +14664,7 @@ function frameError(e) { // 같은 에러가 매 프레임 쌓이지 않게 몇 
   if (frameErrs++ < 5) console.error("[frame]", e);
 }
 function loop(t) {
+  feedbackFrame++;
   trackFrame(t);
   beginFrame();
   if (!assetsReady()) {
@@ -14608,7 +14680,8 @@ function loop(t) {
   // 로비·메뉴가 열려 있으면 게임 일시정지
   // 일시정지 메뉴(paused)·로비·컷신·(테스트용 menuOpen) 동안 시뮬레이션 전체 정지: 적 AI·이동·공격·웨이브 타이머·스킬 시간
   if (document.body.classList.contains("paused") || document.body.classList.contains("menuOpen") || document.body.classList.contains("lobbyOpen") || document.body.classList.contains("csOpen")) acc = 0;
-  while (acc >= STEP - 1e-9 && n < MAX_STEPS) {
+  if(t<feedbackStopUntil)acc=0;
+  while (acc >= STEP - 1e-9 && n < MAX_STEPS && performance.now()>=feedbackStopUntil) {
     snapPrev(); // 그리기 보간용: 이번 스텝 전 위치
     updateMouseWorld();
     update(STEP);
@@ -14616,7 +14689,7 @@ function loop(t) {
     acc -= STEP;
     n++;
   }
-  if (n === MAX_STEPS) acc = 0;
+  if (n === MAX_STEPS || performance.now()<feedbackStopUntil) acc = 0;
   const lerped = applyInterp(Math.min(1, acc / STEP)); // 계산은 1/60초 고정, 그림은 그 사이를 이어서 (120Hz·프레임 흔들림에서 끊김 방지)
   // 그리기·HUD 에서 에러가 나도 다음 프레임은 계속 (예전: 에러 한 번에 루프가 끊겨 캐릭터 없는 화면으로 멈춤)
   try {
