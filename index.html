@@ -9922,8 +9922,8 @@ function setText(id, s) {
 function renderActor(a, k) {
   if(k==="runner"&&drawRunnerApproved(a.x,a.y,a.dir,a.moving,a.frame))return true;
   // 윤곤 이동: 8방향 시트 (행 = 방향 ↑↗→↘↓↙←↖, 8프레임, 11fps, 반전 없음). 발 Y=90 → 대기 시트(발 Y=84)와 맞게 6px 위로
-  if(k==="yungon"&&a.moving&&ygRun8.naturalWidth){const f=Math.floor(elapsed*11)%8;g.drawImage(ygRun8,f*96,((a.dir||0)&7)*96,96,96,a.x-34,a.y-56-6*68/96,68,68);return true;}
-  if(k==="yungon"){const im=a.moving?ygRunNew:ygIdleNew;if(im.naturalWidth){const f=Math.floor(a.moving?elapsed*11:elapsed*5)%8;g.save();g.translate(a.x,a.y);if((a.dir||0)>=5)g.scale(-1,1);g.drawImage(im,f*96,0,96,96,-34,-56,68,68);g.restore();return true;}}
+  if(k==="yungon"&&a.moving&&validSpriteGrid(ygRun8,96,8,8)){const f=Math.floor(elapsed*11)%8;g.drawImage(ygRun8,f*96,((a.dir||0)&7)*96,96,96,a.x-34,a.y-56-6*68/96,68,68);return true;}
+  if(k==="yungon"){const im=a.moving?ygRunNew:ygIdleNew;if(validSpriteGrid(im,96,8,1)){const f=Math.floor(a.moving?elapsed*11:elapsed*5)%8;g.save();g.translate(a.x,a.y);if((a.dir||0)>=5)g.scale(-1,1);g.drawImage(im,f*96,0,96,96,-34,-56,68,68);g.restore();return true;}}
   // 곰 Q 질주 전용 시트 (설정에서 켰을 때만)
   if (k === "bear" && a === p && p.run > 0 && CHARACTER_ART.bearSprint && bearSprintImg.naturalWidth) {
     g.drawImage(bearSprintImg, Math.floor(a.frame || 0) % 8 * 96, (a.dir || 0) * 96, 96, 96, a.x - 34, a.y - 56, 68, 68);
@@ -16009,7 +16009,7 @@ if(lobbyArt.gyeongchan)lobbyArt.gyeongchan.face=loadImage("assets/characters/gye
 DISPLAY_NAMES.yungon='윤곤';CHARACTER_STATS.yungon={hp:2800,speed:1,sight:370,defense:0,attack:1};
 SKILL_DATA.yungon={basic:{name:'꼬치 투척',kind:'orb',dmg:120,range:270,speed:650,width:15,reload:.8},q:{name:'뜨거우니 조심하세요!',aim:'dir',preview:'cone',range:155,radius:155,arc:80,dmg:350,cd:8,text:'전방 화염 {dmg} 피해, 3초간 초당 50 화상'},e:{name:'이건 서비스입니다!',aim:'none',cd:12,dur:6,text:'체력 10% 회복 · 6초간 공격력 +15%, 이동속도 +10%'},r:{name:'어이쿠! 나베가!',aim:'point',preview:'circle',range:240,radius:120,dmg:300,dur:4,text:'지정 위치에 끓는 나베 국물 · 4초간 초당 {dmg} 피해 · 이동속도 15% 감소'},passive:{name:'성실한 사장님',every:5,count:3,text:'스킬 {every}회 사용 후 다음 기본 공격에서 꼬치 {count}발 (발당 60%)'}};
 const yd=SKILL_DATA.yungon;CHARACTER_INFO.yungon={name:'윤곤',role:'광역 지속 피해 · 자기 강화',intro:'형님들, 제대로 대접하겠습니다!',skills:[yd.q,yd.e].map(s=>[s.name,s.text]),ult:[yd.r.name,yd.r.text],passive:skillText(yd.passive)};
-LOBBY_ORDER.push('yungon');lobbyArt.yungon={face:loadImage(YG+'face.webp'),full:loadImage(YG+'full.webp')};sheets.yungon=loadImage(YG+'sprite.webp');const ygIdleNew=loadImage(YG+'idle-new.webp'),ygRunNew=loadImage(YG+'run-new.webp'),ygRun8=loadImage(YG+'run-8dir.webp');
+LOBBY_ORDER.push('yungon');lobbyArt.yungon={face:loadImage(YG+'face.webp'),full:loadImage(YG+'full.webp')};const ygIdleNew=loadImage(YG+'idle-new.webp'),ygRunNew=loadImage(YG+'run-new.webp'),ygRun8=loadImage(YG+'run-8dir.webp');sheets.yungon=ygRun8;
 SKILL_ICON_SRC.yungon=Object.fromEntries(['q','e','r','passive','basic'].map(k=>[k,YG+k+'.webp']));
 const ygOpt=document.createElement('option');ygOpt.value='yungon';ygOpt.textContent='윤곤';el('character').append(ygOpt);
 function ygBurn(b){b.ygBurn={left:3,next:1,spread:false};}
