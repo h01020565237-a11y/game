@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261205-map-passage-v3">
+  <meta name="juyeop-live-version" content="20261206-wave-ai-v1">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261205-map-passage-v3";
+const VERSION="20261206-wave-ai-v1";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -3487,7 +3487,7 @@ const AUDIO_DEFAULTS = { bgm: 0.35, sfx: 0.8, voice: 0.9, muted: false }; // voi
 const c = document.querySelector("canvas"), g = c.getContext("2d");
 const assetList = [];
 const HD_ASSETS={"assets/maps/live-hd-schoolyard.webp":["assets/maps/wave-schoolyard-center-hd.js","WAVE_CENTER_ART","schoolyard"],"assets/maps/live-hd-gym.webp":["assets/maps/wave-gym-center-hd.js","WAVE_CENTER_ART","gym"],"assets/maps/live-hd-rooftop.webp":["assets/maps/wave-rooftop-center-hd.js","WAVE_CENTER_ART","rooftop"],"assets/maps/live-hd-nightstreet.webp":["assets/maps/wave-nightstreet-center-hd.js","WAVE_CENTER_ART","nightstreet"],"assets/maps/live-hd-temple.webp":["assets/maps/wave-temple-center-hd.js","WAVE_CENTER_ART","temple"],"assets/maps/live-hd-hyeongon_stadium.webp":["assets/maps/wave-hyeongon_remaster-cover-hd.js","WAVE_HD_ART","hyeongon_remaster"],"assets/maps/live-hd-jichan.webp":["assets/maps/raid-flat-hd.js","RAID_HD_ART","flat"],"assets/raid/jichan/purple-walk.webp":["assets/raid/jichan/purple-walk.js","JICHAN_PURPLE_ART","walk"],"assets/raid/jichan/purple-skills.webp":["assets/raid/jichan/purple-skills.js","JICHAN_PURPLE_ART","skills"]},hdPromises=new Map();
-function hdSource(src){const a=HD_ASSETS[src];if(!a)return Promise.resolve(src);if(!hdPromises.has(src)){hdPromises.set(src,new Promise((resolve,reject)=>{const get=()=>a[1]==="HWAJEONG_HD_ART"?window[a[1]]:window[a[1]]?.[a[2]];if(get()){resolve(get());return;}const sc=document.createElement("script");sc.src=a[0]+"?v=20261205-map-passage-v3";sc.onload=()=>{const v=get();v?resolve(v):reject(Error("HD 리소스 없음"));sc.remove();};sc.onerror=()=>{sc.remove();reject(Error("HD 리소스 로딩 실패"));};document.head.append(sc);}));}return hdPromises.get(src);}
+function hdSource(src){const a=HD_ASSETS[src];if(!a)return Promise.resolve(src);if(!hdPromises.has(src)){hdPromises.set(src,new Promise((resolve,reject)=>{const get=()=>a[1]==="HWAJEONG_HD_ART"?window[a[1]]:window[a[1]]?.[a[2]];if(get()){resolve(get());return;}const sc=document.createElement("script");sc.src=a[0]+"?v=20261206-wave-ai-v1";sc.onload=()=>{const v=get();v?resolve(v):reject(Error("HD 리소스 없음"));sc.remove();};sc.onerror=()=>{sc.remove();reject(Error("HD 리소스 로딩 실패"));};document.head.append(sc);}));}return hdPromises.get(src);}
 function loadImage(src) {
  const im=new Image(),entry={im,src,done:false,failed:false};assetList.push(entry);
  const finish=ok=>{entry.done=true;entry.failed=!ok;if(!ok)console.warn("이미지 로딩 실패:",src);};
@@ -5490,7 +5490,8 @@ function waveMobDifficulty(R = singleRun) {
   if (!R?.endless || R.story || R.spec?.boss || R.phase !== "fight") return null;
   return { rate: 1 + Math.min(qaWave()?(qaEliteWave(R)?.25:.15):.5, Math.max(0, (w - 5) * .02)), dash: w >= 6, ranged: w >= 11, flank: w >= 16, spread: w >= 21 };
 }
-function waveEnemyCD(a, cd) { return cd / (a.waveAI?.rate || 1) * (singleRun?.story&&!singleRun.raid?1.20:1); }
+function aiWaveTuning(){const w=qaWave()?singleRun.wave:0;return w>=40?[.60,.70]:w>=30?[.65,.75]:w>=20?[.75,.85]:w>=10?[.90,.95]:[1,1];}
+function waveEnemyCD(a, cd) { return cd / (a.waveAI?.rate || 1) * (singleRun?.story&&!singleRun.raid?1.20:1)*aiWaveTuning()[1]; }
 // Fixed direction, preview ends before terrain, exactly the same swept collision during movement.
 function waveDashPlan(a, T) {
   const ang = Math.atan2(p.y-a.y,p.x-a.x), vx=Math.cos(ang),vy=Math.sin(ang);
@@ -5520,14 +5521,15 @@ function waveDashTick(a,dt) {
   return true; // contact damage is handled by existing shared cooldown, no extra hit
 }
 function waveFlank(a,dt) {
-  if(!a.waveAI?.flank || !a.flankSide || dist(a,p)<100 || dist(a,p)>360 || !visible(a,p))return false;
+  if((!a.waveAI?.flank && !(qaWave()&&singleRun.wave>=20)) || dist(a,p)<100 || dist(a,p)>360 || !visible(a,p))return false;
+  if(!a.flankSide){if(a._aiFlank===undefined)a._aiFlank=Math.random()<.4?(Math.random()<.5?-1:1):0;if(!a._aiFlank)return false;a.flankSide=a._aiFlank;}
   const R=singleRun, vx=R.waveVX||0,vy=R.waveVY||0;
   const speed=Math.hypot(vx,vy); if(speed<35)return false;
   const nx=vx/speed,ny=vy/speed, r=a.r||16;
   const x=clamp(p.x+nx*95-ny*a.flankSide*48,r+2,W-r-2),y=clamp(p.y+ny*95+nx*a.flankSide*48,r+2,H-r-2);
   if(terrain(x,y,r)||blocked(x,y,r)||nearBox(x,y,r+14))return false;
   // Avoid costly extra path searches; normal chase handles obstacles.
-  if(!walkLine(a.x,a.y,x,y,r))return false;
+  if(!walkLine(a.x,a.y,x,y,r)){if(qaWave()&&R.wave>=30)return steer(a,x,y,dt);return false;}
   move(a,x-a.x,y-a.y,dt);return true;
 }
 // Wave-only attack curve: W1 unarmored Donggi takes 140 from standard melee.
@@ -5780,15 +5782,15 @@ function qaStartAttack(a,target){
  const T=ENEMY_TYPES[a.mob];if(!T||!target)return;
  const ranged=["ranged","support","summoner","thrower","pk_pika","pk_char","pk_squirt"].includes(a.mob);
  const times={melee:[.8,.4],mobile:[.5,.3],tank:[1.2,.8],assassin:[.6,.5],ranged:[.8,.4],thrower:[1,.6],support:[.8,.4],summoner:[.8,.4],minion:[.8,.4]};
- const pair=times[a.mob]||[.8,.4],dur=a.elite?Math.max(1,pair[0]):pair[0],rest=a.elite?Math.max(.7,pair[1]):pair[1];
- const ang=Math.atan2(target.y-a.y,target.x-a.x);a.qaAttack={t:dur,dur,rest,ang,ranged,tx:target.x,ty:target.y,range:T.range+(ranged?0:16),x:a.x,y:a.y};a.atkT=Math.max(dur+rest,waveEnemyCD(a,T.cd||1.2)*(.85+Math.random()*.3));a.moving=false;faceTo(a,target.x,target.y);
+ const pair=times[a.mob]||[.8,.4],tune=aiWaveTuning(),dur=Math.max(.30,(a.elite?Math.max(1,pair[0]):pair[0])*tune[0]),rest=Math.max(.18,(a.elite?Math.max(.7,pair[1]):pair[1])*tune[1]);
+ let tx=target.x,ty=target.y;if(target===p&&singleRun.wave>=20&&ranged){const lead=Math.min(.4,dur*.5),xx=clamp(tx+(singleRun.waveVX||0)*lead,20,W-20),yy=clamp(ty+(singleRun.waveVY||0)*lead,20,H-20);if(!blocked(xx,yy,8)){tx=xx;ty=yy;}}const ang=Math.atan2(ty-a.y,tx-a.x);a.qaAttack={t:dur,dur,rest,ang,ranged,tx,ty,range:T.range+(ranged?0:16),x:a.x,y:a.y};a.atkT=Math.max(dur+rest,waveEnemyCD(a,T.cd||1.2)*(.85+Math.random()*.3));a.moving=false;faceTo(a,target.x,target.y);
 }
 function qaAttackTick(a,dt){
  if(!qaWave())return false;
- if(a.qaRest>0){a.qaRest=Math.max(0,a.qaRest-dt);a.atkT-=dt;a.moving=false;return true;}
+ if(a.qaRest>0){a.qaRest=Math.max(0,a.qaRest-dt);a.atkT-=dt;a.moving=false;if(!a.stun&&!a.root&&!a.boastFearT&&singleRun.wave>=10&&["melee","mobile","assassin","tank","minion"].includes(a.mob)&&dist(a,p)>(ENEMY_TYPES[a.mob]?.range||34)*.75)chase(a,dt*.8);return true;}
  const q=a.qaAttack;if(!q)return false;
  if(a.stun>0||a.boastFearT>0||Math.hypot(a.x-q.x,a.y-q.y)>25){a.qaAttack=null;a.qaRest=.2;return false;}
- q.t-=dt;a.atkT-=dt;a.moving=false;if(q.t>0)return true;
+ q.t-=dt;a.atkT-=dt;a.moving=false;if(q.t>0){if(singleRun.wave>=20&&!q.ranged&&q.t>Math.max(.18,q.dur*.55)&&visible(a,p)){q.ang=Math.atan2(p.y-a.y,p.x-a.x);faceTo(a,p.x,p.y);}return true;}
  a.qaAttack=null;a.qaRest=q.rest;a.atkAnim=.3;const T=ENEMY_TYPES[a.mob];
  if(q.ranged){if(a.mob==="thrower"||T.attack==="flame"){for(const b of [p,...petList()])if(b.hp>0&&dist(b,{x:q.tx,y:q.ty})<=(T.lob?.radius||55)+10)hit(a,b,a.dmg);fx.push({x:q.tx,y:q.ty,t:.35,ring:T.lob?.radius||55});}
  else{const n=a.waveAI?.spread&&a.mob==="ranged"?2:1;for(let i=0;i<n;i++){const v=q.ang+(n===2?(i? .09:-.09):0),spd=T.shot||220;mobShots.push({x:a.x,y:a.y-14,vx:Math.cos(v)*spd,vy:Math.sin(v)*spd,left:T.range+80,d:a.dmg*(n===2?.6:1),a,r:7,color:"#c77dff"});}sfx("pistol",a);}}
@@ -5910,7 +5912,7 @@ function enemyAI(a, dt) {
       break;
   }
   // 근접 공통 (근접·기동·탱커·암살·졸개)
-  if (d > T.range + 16 || !clearLine(a,p)) { if(!clearLine(a,p)||!waveFlank(a,dt)) chase(a,dt); }
+  if (d > T.range + 16 || !clearLine(a,p) || (qaWave()&&singleRun.wave>=10&&a.atkT>0&&d>T.range*.65)) { if(!clearLine(a,p)||!waveFlank(a,dt)) chase(a,dt); }
   else {
     a.moving = false;
     faceTo(a, p.x, p.y);
@@ -6042,7 +6044,7 @@ function endlessBossAI(a, dt) {
   a.patT -= dt/(singleRun?.story&&!singleRun.raid?1.15:1);
   a.atkT -= dt*(singleRun?.ygRage?[1,1,1.1,1.25][singleRun.ygRage]:1)/(singleRun?.story&&!singleRun.raid?1.15:1);
   const d = dist(a, p);
-  if (d > 60) chase(a, dt);
+  if (d > 60 || !clearLine(a,p) || (a.atkT>0&&d>45)) chase(a, dt);
   else if (a.atkT <= 0) {
     a.atkT = 1.2 * enr;
     a.atkAnim = 0.35;
@@ -8160,15 +8162,15 @@ function steer(a, tx, ty, dt) {
   // 끼임 감지: 0.5초 동안 6px 도 못 움직였으면 바로 경로 재탐색
   nav.st += dt;
   let stuck = false;
-  if (nav.st >= 0.5) {
-    stuck = Math.hypot(a.x - nav.sx, a.y - nav.sy) < 6 && Math.hypot(tx - a.x, ty - a.y) > 40;
+  if (nav.st >= 0.25) {
+    stuck = Math.hypot(a.x - nav.sx, a.y - nav.sy) < 3 && Math.hypot(tx - a.x, ty - a.y) > 40;
     nav.sx = a.x;
     nav.sy = a.y;
     nav.st = 0;
   }
   if (elapsed >= nav.t || Math.hypot(tx - nav.tx, ty - nav.ty) > 48 || stuck) {
     if (nav.seq === undefined) nav.seq = navSeq++ % 5;
-    nav.t = elapsed + 0.4 + nav.seq * 0.05;
+    nav.t = elapsed + 0.30 + nav.seq * 0.04;
     nav.tx = tx;
     nav.ty = ty;
     nav.direct = !stuck && walkLine(a.x, a.y, tx, ty, rad);
@@ -14909,7 +14911,7 @@ function raidTick(dt){const R=singleRun,b=R.boss;if(R.finished)return;clearBossC
  if(a.kind==='ultimate'){if(!raidSafeAt(a,p))hit(b,p,1050*mult);raidHyePetHit(b,1050*mult,1,q=>!raidSafeAt(a,q));}
  if(a.kind!=='gas')fx.push({x:b.x,y:b.y,t:.5,ring:a.kind==='slam'?185:100});R.impact={kind:a.kind,x:b.x,y:b.y,t:.65,safes:a.safes};if(a.kind==='slam'||a.kind==='ultimate')shake(5);b.raidCD=jcAfterNormal(b,a.kind);return;}
  if(b.stun>0||b.boastFearT>0)return;
- b.raidCD-=dt;if(b.raidCD>0){if(dist(b,p)>146&&!playerHidden())move(b,p.x-b.x,p.y-b.y,dt);return;}
+ b.raidCD-=dt;if(b.raidCD>0){if(dist(b,p)>146&&!playerHidden())steer(b,p.x,p.y,dt);return;}
  let kind=jcPattern(b);if(kind==='sleep'){raidRest(b,5,'나 좀 쉴게… · 받는 피해 2배');return;}
  const ang=Math.atan2(p.y-b.y,p.x-b.x),t=kind==='ultimate'?[3,2.7,2.4,2.1][raidPhase(b)-1]:kind==='change'?1.8:1.1;const safes=kind==='ultimate'?raidSafeZones(p):[];b.raidTele=jcTele(b,kind,ang,kind==="spin"?.55:t,safes);raidSay({gas:'접근 금지!',slam:'아 귀찮아!!',change:'이쪽으로 할까?',spin:'회전 돌격!',jump:'점프 내려찍기!',cans:'콜라캔 투척!',ultimate:'다 나가!! · 가까운 안전지대로!'}[kind]);if(kind==='ultimate')R.bannerT=t;}
 function raidFinish(){const R=singleRun;if(!R?.raid||R.finished)return;R.finished=true;const dealt=clamp(R.startedHP-Math.max(0,R.boss.hp),0,R.startedHP);R.dealt=dealt;stats.damage=dealt;stats.time=180-R.timer;stats.rank=0;const current=raidState(R.qaOnly);const credited=Math.min(dealt,RAID_MAX-current.damage);const v={...current,damage:Math.min(RAID_MAX,current.damage+credited)};if(!R.qaOnly&&credited>0){const id=profile?.playerId||'local-guest';let entry=v.contributors.find(q=>q.id===id);if(!entry){entry={id,name:profile?.nickname||'내 기록',character,damage:0};v.contributors.push(entry);}entry.name=profile?.nickname||entry.name;entry.character=character;entry.damage+=credited;}R.after=v;if(R.qaOnly)raidQaState=v;else raidSave(v);seasonRaidReward(R);over=p.hp<=0?'패배':'레이드 종료';raidHide();}
