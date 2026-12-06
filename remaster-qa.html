@@ -14785,14 +14785,24 @@ function qaPerfAdd(r,dt,q,res,errors){
  r.qMin=Math.min(r.qMin,q);r.qMax=Math.max(r.qMax,q);
  r.resolutions.add(res);r.errors=Math.max(r.errors,errors-r.errorBase);
 }
+function qaPerfSampleLoad(r,counts,heap){
+ const load=r.load??={samples:0,peak:{},last:{},heapFirst:null,heapLast:null,heapPeak:null};
+ load.samples++;
+ for(const [key,value] of Object.entries(counts)){if(!Number.isFinite(value)||value<0)continue;load.last[key]=value;load.peak[key]=Math.max(load.peak[key]??0,value);}
+ if(Number.isFinite(heap)&&heap>=0){load.heapFirst??=heap;load.heapLast=heap;load.heapPeak=Math.max(load.heapPeak??0,heap);}
+}
+function qaPerfLoadSnapshot(r){
+ const d=r.load;if(!d)return null;
+ return {samples:d.samples,peak:{...d.peak},last:{...d.last},heapFirst:d.heapFirst,heapLast:d.heapLast,heapPeak:d.heapPeak};
+}
 function qaPerfStats(r){
- if(!r.n)return {wave:r.wave,label:r.label,frames:0,seconds:0,fps:null,p95:null,low1:null,maxMs:0,slow50:0,freeze1000:0,qualityMin:null,qualityMax:null,resolutions:[],errors:r.errors};
+ if(!r.n)return {wave:r.wave,label:r.label,frames:0,seconds:0,fps:null,p95:null,low1:null,maxMs:0,slow50:0,freeze1000:0,qualityMin:null,qualityMax:null,resolutions:[],errors:r.errors,load:qaPerfLoadSnapshot(r)};
  const bins=Array.from(r.bins).sort((a,b)=>a[0]-b[0]),rank=Math.ceil(r.n*.95);
  let seen=0,p95=0;
  for(const [k,n] of bins){seen+=n;if(seen>=rank){p95=k/10;break;}}
  const tail=Math.max(1,Math.ceil(r.n*.01));let left=tail,sum=0;
  for(let i=bins.length-1;i>=0&&left>0;i--){const [k,n]=bins[i],take=Math.min(n,left);sum+=k/10*take;left-=take;}
- return {wave:r.wave,label:r.label,frames:r.n,seconds:r.ms/1000,fps:1000*r.n/r.ms,p95,low1:1000/(sum/tail),maxMs:r.max,slow50:r.slow,freeze1000:r.freeze,qualityMin:r.qMin,qualityMax:r.qMax,resolutions:Array.from(r.resolutions),errors:r.errors};
+ return {wave:r.wave,label:r.label,frames:r.n,seconds:r.ms/1000,fps:1000*r.n/r.ms,p95,low1:1000/(sum/tail),maxMs:r.max,slow50:r.slow,freeze1000:r.freeze,qualityMin:r.qMin,qualityMax:r.qMax,resolutions:Array.from(r.resolutions),errors:r.errors,load:qaPerfLoadSnapshot(r)};
 }
 function qaPerfActive(run,ready,hidden,classes,finished){
  return !!run&&ready&&!hidden&&!finished&&!["paused","lobbyOpen","menuOpen","csOpen"].some(k=>classes.contains(k))&&(!run.endless||run.story||run.raid||["fight","boss"].includes(run.phase));
@@ -14814,8 +14824,10 @@ function qaPerfTick(t){
  qaPerf.last=t;
  r.errors=Math.max(r.errors,frameErrs-r.errorBase);
  if(t-qaPerf.windowAt>=1000){
+  let alive=0;for(const b of bots)if(b.hp>0)alive++;
+  qaPerfSampleLoad(r,{alive,bots:bots.length,shots:shots.length,mobShots:mobShots.length,fx:fx.length,hazards:hazards.length,loot:loot.length,pets:petList().length,clones:clones.length,assets:assetList.length,maps:Object.keys(mapImgs).length},performance.memory?.usedJSHeapSize);
   const x=qaPerfStats(r),fmt=v=>v===null?"--":v.toFixed(1);
-  hud.textContent=label+" | AVG "+fmt(x.fps)+" FPS | 1% LOW "+fmt(x.low1)+" | P95 "+fmt(x.p95)+"ms\nMAX "+fmt(x.maxMs)+"ms | 50ms+ "+x.slow50+" | 1s+ "+x.freeze1000+" | 오류 "+x.errors+"\n"+c.width+"×"+c.height+" | Q "+Math.round(qualityScale*100)+"% | "+(document.body.classList.contains("mobile")?"mobile":"desktop");
+  hud.textContent=label+" | AVG "+fmt(x.fps)+" FPS | 1% LOW "+fmt(x.low1)+" | P95 "+fmt(x.p95)+"ms\nMAX "+fmt(x.maxMs)+"ms | 50ms+ "+x.slow50+" | 1s+ "+x.freeze1000+" | 오류 "+x.errors+"\n"+c.width+"×"+c.height+" | Q "+Math.round(qualityScale*100)+"% | "+(document.body.classList.contains("mobile")?"mobile":"desktop")+"\n적 "+alive+"/"+r.load.peak.alive+" | 탄 "+(shots.length+mobShots.length)+" | FX "+fx.length+" (최대 "+r.load.peak.fx+")";
   qaPerf.windowAt=t;
  }
 }
