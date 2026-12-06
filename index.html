@@ -3503,7 +3503,7 @@ function loadImage(src) {
    im.onerror=()=>settle(false);
    im.src=versioned(url,n);
    if(im.complete&&im.naturalWidth>0)settle(true);
-   else if(!retryAsset&&im.decode)im.decode().then(()=>settle(im.naturalWidth>0&&im.naturalHeight>0),()=>settle(false));
+   else if(!retryAsset&&im.decode)im.decode().then(()=>settle(true),()=>settle(im.naturalWidth>0));
  };
  if(HD_ASSETS[src]){const attempt=(n)=>hdSource(src).then(assign,()=>{hdPromises.delete(src);if(n<3)setTimeout(()=>attempt(n+1),180*n);else finish(false);});attempt(1);}else assign(src);
  return im;
