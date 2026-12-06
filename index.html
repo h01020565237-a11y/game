@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261206-remaster-v4-combat-mapfix">
+  <meta name="juyeop-live-version" content="20261206-remaster-v4-combat-map-direct-v2">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261206-remaster-v4-combat-mapfix";
+const VERSION="20261206-remaster-v4-combat-map-direct-v2";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -3488,21 +3488,22 @@ const AUDIO_DEFAULTS = { bgm: 0.35, sfx: 0.8, voice: 0.9, muted: false }; // voi
 const c = document.querySelector("canvas"), g = c.getContext("2d");
 const assetList = [];
 const HD_ASSETS={"assets/characters/runner-black-shorts-run.webp":["assets/characters/runner-black-shorts-run.js","RUNNER_APPROVED_ART",""],"assets/maps/live-hd-schoolyard.webp":["assets/maps/wave-schoolyard-center-hd.js","WAVE_CENTER_ART","schoolyard"],"assets/maps/live-hd-gym.webp":["assets/maps/wave-gym-center-hd.js","WAVE_CENTER_ART","gym"],"assets/maps/live-hd-rooftop.webp":["assets/maps/wave-rooftop-center-hd.js","WAVE_CENTER_ART","rooftop"],"assets/maps/live-hd-nightstreet.webp":["assets/maps/wave-nightstreet-center-hd.js","WAVE_CENTER_ART","nightstreet"],"assets/maps/live-hd-temple.webp":["assets/maps/wave-temple-center-hd.js","WAVE_CENTER_ART","temple"],"assets/maps/live-hd-hyeongon_stadium.webp":["assets/maps/wave-hyeongon_remaster-cover-hd.js","WAVE_HD_ART","hyeongon_remaster"],"assets/maps/live-hd-jichan.webp":["assets/maps/raid-flat-hd.js","RAID_HD_ART","flat"],"assets/raid/jichan/purple-walk.webp":["assets/raid/jichan/purple-walk.js","JICHAN_PURPLE_ART","walk"],"assets/raid/jichan/purple-skills.webp":["assets/raid/jichan/purple-skills.js","JICHAN_PURPLE_ART","skills"]},hdPromises=new Map();
-function hdSource(src){const a=HD_ASSETS[src];if(!a)return Promise.resolve(src);if(!hdPromises.has(src)){hdPromises.set(src,new Promise((resolve,reject)=>{const get=()=>(a[1]==="HWAJEONG_HD_ART"||a[1]==="RUNNER_APPROVED_ART")?window[a[1]]:window[a[1]]?.[a[2]];if(get()){resolve(get());return;}const sc=document.createElement("script");sc.src=a[0]+"?v=20261206-remaster-v4-combat-mapfix";sc.onload=()=>{const v=get();v?resolve(v):reject(Error("HD 리소스 없음"));sc.remove();};sc.onerror=()=>{sc.remove();reject(Error("HD 리소스 로딩 실패"));};document.head.append(sc);}));}return hdPromises.get(src);}
+function hdSource(src){const a=HD_ASSETS[src];if(!a)return Promise.resolve(src);if(!hdPromises.has(src)){hdPromises.set(src,new Promise((resolve,reject)=>{const get=()=>(a[1]==="HWAJEONG_HD_ART"||a[1]==="RUNNER_APPROVED_ART")?window[a[1]]:window[a[1]]?.[a[2]];if(get()){resolve(get());return;}const sc=document.createElement("script");sc.src=a[0]+"?v=20261206-remaster-v4-combat-map-direct-v2";sc.onload=()=>{const v=get();v?resolve(v):reject(Error("HD 리소스 없음"));sc.remove();};sc.onerror=()=>{sc.remove();reject(Error("HD 리소스 로딩 실패"));};document.head.append(sc);}));}return hdPromises.get(src);}
 function loadImage(src) {
  const im=new Image(),entry={im,src,done:false,failed:false,attempts:0};assetList.push(entry);
  const characterAsset=/^assets\/(characters|portraits|raid)\//.test(src);
+ const retryAsset=characterAsset||/^assets\/maps\//.test(src);
  const finish=ok=>{entry.done=true;entry.failed=!ok;if(!ok)console.warn("이미지 로딩 실패:",src);};
- const versioned=(url,n)=>{if(!characterAsset||/^(data:|blob:)/.test(url))return url;const u=new URL(url,location.href);u.searchParams.set("v","20261206-remaster-v4-combat-mapfix");if(n>1)u.searchParams.set("retry",String(n));return u.href;};
+ const versioned=(url,n)=>{if(!retryAsset||/^(data:|blob:)/.test(url))return url;const u=new URL(url,location.href);u.searchParams.set("v","20261206-remaster-v4-combat-map-direct-v2");if(n>1)u.searchParams.set("retry",String(n));return u.href;};
  const assign=url=>{
    const n=++entry.attempts;let settled=false;
    const settle=ok=>{if(settled||entry.attempts!==n)return;settled=true;im.onload=null;im.onerror=null;
-     if(!ok&&characterAsset&&n<3){setTimeout(()=>assign(url),180*n);return;}finish(ok);};
+     if(!ok&&retryAsset&&n<3){setTimeout(()=>assign(url),180*n);return;}finish(ok);};
    im.onload=()=>settle(im.naturalWidth>0&&im.naturalHeight>0);
    im.onerror=()=>settle(false);
    im.src=versioned(url,n);
    if(im.complete&&im.naturalWidth>0)settle(true);
-   else if(!characterAsset&&im.decode)im.decode().then(()=>settle(true),()=>settle(im.naturalWidth>0));
+   else if(!retryAsset&&im.decode)im.decode().then(()=>settle(im.naturalWidth>0&&im.naturalHeight>0),()=>settle(false));
  };
  if(HD_ASSETS[src]){const attempt=(n)=>hdSource(src).then(assign,()=>{hdPromises.delete(src);if(n<3)setTimeout(()=>attempt(n+1),180*n);else finish(false);});attempt(1);}else assign(src);
  return im;
@@ -10243,9 +10244,11 @@ function draw() {
   const mapImg = activeMap===GC_SCHOOL?null:mapImage();
   if(activeMap===GC_SCHOOL){const bg=gcSchoolStatic();g.drawImage(bg,0,0);}
   else if (mapImg.naturalWidth) {
-    const art=gfxActive()&&activeMap.id!=="gym"?(gfxMap(mapImg)||mapImg):mapImg;
-    const sx = (art.naturalWidth||art.width) / W, sy = (art.naturalHeight||art.height) / H;
-    g.drawImage(art, camX * sx, camY * sy, VW * sx, VH * sy, camX, camY, VW, VH);
+    // Draw the original map directly; an intermediate canvas can retain only lighting on mobile.
+    const sx = mapImg.naturalWidth / W, sy = mapImg.naturalHeight / H;
+    try { g.drawImage(mapImg, camX * sx, camY * sy, VW * sx, VH * sy, camX, camY, VW, VH); }
+    catch (err) { g.fillStyle="#5b6470"; for(const [x,y,w,h] of walls)g.fillRect(x,y,w,h); }
+    // Keep character effects and vision unchanged; avoid the full-map lighting cache.
   } else if (activeMap === MAP_JUNGLE) scenery();
   else { // 웨이브 맵 그림을 아직 못 불러옴: 벽만 단순하게 (충돌과 같은 위치)
     g.fillStyle = "#5b6470";
