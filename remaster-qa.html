@@ -14773,20 +14773,58 @@ let frameErrs = 0;
 function frameError(e) { // 같은 에러가 매 프레임 쌓이지 않게 몇 번만 기록
   if (frameErrs++ < 5) console.error("[frame]", e);
 }
-const qaPerf={run:null,last:0,samples:[],frameCount:0,ms:0,windowAt:0};
-function qaPerfTick(t){
- const active=!!singleRun&&assetsReady()&&!document.hidden&&!document.body.classList.contains("paused")&&!document.body.classList.contains("lobbyOpen")&&!document.body.classList.contains("menuOpen")&&!over;
- let hud=document.getElementById("remasterPerf");
- if(!active){qaPerf.last=0;if(hud)hud.hidden=true;return;}
- if(qaPerf.run!==singleRun){Object.assign(qaPerf,{run:singleRun,last:0,samples:[],frameCount:0,ms:0,windowAt:t});}
- if(!hud){hud=document.createElement("div");hud.id="remasterPerf";hud.style.cssText="position:absolute;left:8px;bottom:8px;z-index:8;background:#10182cdd;color:#fff;font:11px monospace;padding:4px 6px;pointer-events:none;border-radius:4px";document.getElementById("arena").append(hud);}
- hud.hidden=false;
- if(qaPerf.last){const dt=t-qaPerf.last;if(dt>0&&dt<1000){qaPerf.samples.push(dt);if(qaPerf.samples.length>600)qaPerf.samples.shift();qaPerf.frameCount++;qaPerf.ms+=dt;}}
- qaPerf.last=t;
- if(t-qaPerf.windowAt>=1000&&qaPerf.samples.length){const avg=qaPerf.samples.reduce((a,b)=>a+b,0)/qaPerf.samples.length,ordered=qaPerf.samples.slice().sort((a,b)=>a-b),p95=ordered[Math.floor((ordered.length-1)*.95)];hud.textContent="QA FPS "+(1000/avg).toFixed(1)+" | P95 "+p95.toFixed(1)+" ms | "+c.width+"×"+c.height+" | "+(document.body.classList.contains("mobile")?"mobile":"desktop")+" | 오류 "+frameErrs;qaPerf.windowAt=t;}
+const qaPerf={run:null,last:null,key:null,windowAt:0,records:new Map()};
+function qaPerfNew(wave,label,errorBase){
+ return {wave,label,errorBase,n:0,ms:0,max:0,slow:0,freeze:0,bins:new Map(),qMin:Infinity,qMax:0,resolutions:new Set(),errors:0};
 }
+function qaPerfAdd(r,dt,q,res,errors){
+ if(!Number.isFinite(dt)||dt<=0)return;
+ r.n++;r.ms+=dt;r.max=Math.max(r.max,dt);
+ if(dt>=50)r.slow++;
+ if(dt>=1000)r.freeze++;
+ const bin=Math.max(1,Math.round(dt*10));
+ r.bins.set(bin,(r.bins.get(bin)||0)+1);
+ r.qMin=Math.min(r.qMin,q);r.qMax=Math.max(r.qMax,q);
+ r.resolutions.add(res);r.errors=Math.max(r.errors,errors-r.errorBase);
+}
+function qaPerfStats(r){
+ if(!r.n)return {wave:r.wave,label:r.label,frames:0,seconds:0,fps:null,p95:null,low1:null,maxMs:0,slow50:0,freeze1000:0,qualityMin:null,qualityMax:null,resolutions:[],errors:r.errors};
+ const bins=Array.from(r.bins).sort((a,b)=>a[0]-b[0]),rank=Math.ceil(r.n*.95);
+ let seen=0,p95=0;
+ for(const [k,n] of bins){seen+=n;if(seen>=rank){p95=k/10;break;}}
+ const tail=Math.max(1,Math.ceil(r.n*.01));let left=tail,sum=0;
+ for(let i=bins.length-1;i>=0&&left>0;i--){const [k,n]=bins[i],take=Math.min(n,left);sum+=k/10*take;left-=take;}
+ return {wave:r.wave,label:r.label,frames:r.n,seconds:r.ms/1000,fps:1000*r.n/r.ms,p95,low1:1000/(sum/tail),maxMs:r.max,slow50:r.slow,freeze1000:r.freeze,qualityMin:r.qMin,qualityMax:r.qMax,resolutions:Array.from(r.resolutions),errors:r.errors};
+}
+function qaPerfActive(run,ready,hidden,classes,finished){
+ return !!run&&ready&&!hidden&&!finished&&!["paused","lobbyOpen","menuOpen","csOpen"].some(k=>classes.contains(k))&&(!run.endless||run.story||run.raid||["fight","boss"].includes(run.phase));
+}
+function qaPerfTick(t){
+ const active=qaPerfActive(singleRun,assetsReady(),document.hidden,document.body.classList,over);
+ let hud=document.getElementById("remasterPerf");
+ if(!active){qaPerf.last=null;if(hud)hud.hidden=true;return;}
+ if(qaPerf.run!==singleRun){qaPerf.run=singleRun;qaPerf.last=null;qaPerf.key=null;qaPerf.records.clear();}
+ const wave=Number.isFinite(singleRun.wave)?singleRun.wave:null;
+ const mode=singleRun.raid?"RAID":singleRun.story?"STORY":singleRun.endless?"WAVE":"BATTLE";
+ const label=mode+(wave===null?"":" "+wave),key=label;
+ if(qaPerf.key!==key){qaPerf.key=key;qaPerf.last=null;qaPerf.windowAt=t-1000;}
+ if(!qaPerf.records.has(key))qaPerf.records.set(key,qaPerfNew(wave,label,frameErrs));
+ const r=qaPerf.records.get(key);
+ if(!hud){hud=document.createElement("div");hud.id="remasterPerf";hud.style.cssText="position:absolute;left:8px;bottom:8px;z-index:8;background:#10182cdd;color:#fff;font:10px monospace;padding:4px 6px;pointer-events:none;border-radius:4px;white-space:pre-line;max-width:calc(100% - 16px)";document.getElementById("arena").append(hud);}
+ hud.hidden=false;
+ if(qaPerf.last!==null)qaPerfAdd(r,t-qaPerf.last,qualityScale,c.width+"×"+c.height,frameErrs);
+ qaPerf.last=t;
+ r.errors=Math.max(r.errors,frameErrs-r.errorBase);
+ if(t-qaPerf.windowAt>=1000){
+  const x=qaPerfStats(r),fmt=v=>v===null?"--":v.toFixed(1);
+  hud.textContent=label+" | AVG "+fmt(x.fps)+" FPS | 1% LOW "+fmt(x.low1)+" | P95 "+fmt(x.p95)+"ms\nMAX "+fmt(x.maxMs)+"ms | 50ms+ "+x.slow50+" | 1s+ "+x.freeze1000+" | 오류 "+x.errors+"\n"+c.width+"×"+c.height+" | Q "+Math.round(qualityScale*100)+"% | "+(document.body.classList.contains("mobile")?"mobile":"desktop");
+  qaPerf.windowAt=t;
+ }
+}
+document.addEventListener("visibilitychange",()=>{qaPerf.last=null;});
+window.remasterPerfReport=()=>Array.from(qaPerf.records.values(),qaPerfStats);
 function loop(t) {
-  qaPerfTick(t);
+  try { qaPerfTick(t); } catch(e) { if(!qaPerf.reported){qaPerf.reported=true;console.warn('[QA FPS]',e);} }
   feedbackFrame++;
   trackFrame(t);
   beginFrame();
