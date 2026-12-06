@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261206-remaster-v4-combat">
+  <meta name="juyeop-live-version" content="20261206-remaster-v4-combat-mapfix">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261206-remaster-v4-combat";
+const VERSION="20261206-remaster-v4-combat-mapfix";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -3488,12 +3488,12 @@ const AUDIO_DEFAULTS = { bgm: 0.35, sfx: 0.8, voice: 0.9, muted: false }; // voi
 const c = document.querySelector("canvas"), g = c.getContext("2d");
 const assetList = [];
 const HD_ASSETS={"assets/characters/runner-black-shorts-run.webp":["assets/characters/runner-black-shorts-run.js","RUNNER_APPROVED_ART",""],"assets/maps/live-hd-schoolyard.webp":["assets/maps/wave-schoolyard-center-hd.js","WAVE_CENTER_ART","schoolyard"],"assets/maps/live-hd-gym.webp":["assets/maps/wave-gym-center-hd.js","WAVE_CENTER_ART","gym"],"assets/maps/live-hd-rooftop.webp":["assets/maps/wave-rooftop-center-hd.js","WAVE_CENTER_ART","rooftop"],"assets/maps/live-hd-nightstreet.webp":["assets/maps/wave-nightstreet-center-hd.js","WAVE_CENTER_ART","nightstreet"],"assets/maps/live-hd-temple.webp":["assets/maps/wave-temple-center-hd.js","WAVE_CENTER_ART","temple"],"assets/maps/live-hd-hyeongon_stadium.webp":["assets/maps/wave-hyeongon_remaster-cover-hd.js","WAVE_HD_ART","hyeongon_remaster"],"assets/maps/live-hd-jichan.webp":["assets/maps/raid-flat-hd.js","RAID_HD_ART","flat"],"assets/raid/jichan/purple-walk.webp":["assets/raid/jichan/purple-walk.js","JICHAN_PURPLE_ART","walk"],"assets/raid/jichan/purple-skills.webp":["assets/raid/jichan/purple-skills.js","JICHAN_PURPLE_ART","skills"]},hdPromises=new Map();
-function hdSource(src){const a=HD_ASSETS[src];if(!a)return Promise.resolve(src);if(!hdPromises.has(src)){hdPromises.set(src,new Promise((resolve,reject)=>{const get=()=>(a[1]==="HWAJEONG_HD_ART"||a[1]==="RUNNER_APPROVED_ART")?window[a[1]]:window[a[1]]?.[a[2]];if(get()){resolve(get());return;}const sc=document.createElement("script");sc.src=a[0]+"?v=20261206-remaster-v4-combat";sc.onload=()=>{const v=get();v?resolve(v):reject(Error("HD 리소스 없음"));sc.remove();};sc.onerror=()=>{sc.remove();reject(Error("HD 리소스 로딩 실패"));};document.head.append(sc);}));}return hdPromises.get(src);}
+function hdSource(src){const a=HD_ASSETS[src];if(!a)return Promise.resolve(src);if(!hdPromises.has(src)){hdPromises.set(src,new Promise((resolve,reject)=>{const get=()=>(a[1]==="HWAJEONG_HD_ART"||a[1]==="RUNNER_APPROVED_ART")?window[a[1]]:window[a[1]]?.[a[2]];if(get()){resolve(get());return;}const sc=document.createElement("script");sc.src=a[0]+"?v=20261206-remaster-v4-combat-mapfix";sc.onload=()=>{const v=get();v?resolve(v):reject(Error("HD 리소스 없음"));sc.remove();};sc.onerror=()=>{sc.remove();reject(Error("HD 리소스 로딩 실패"));};document.head.append(sc);}));}return hdPromises.get(src);}
 function loadImage(src) {
  const im=new Image(),entry={im,src,done:false,failed:false,attempts:0};assetList.push(entry);
  const characterAsset=/^assets\/(characters|portraits|raid)\//.test(src);
  const finish=ok=>{entry.done=true;entry.failed=!ok;if(!ok)console.warn("이미지 로딩 실패:",src);};
- const versioned=(url,n)=>{if(!characterAsset||/^(data:|blob:)/.test(url))return url;const u=new URL(url,location.href);u.searchParams.set("v","20261206-remaster-v4-combat");if(n>1)u.searchParams.set("retry",String(n));return u.href;};
+ const versioned=(url,n)=>{if(!characterAsset||/^(data:|blob:)/.test(url))return url;const u=new URL(url,location.href);u.searchParams.set("v","20261206-remaster-v4-combat-mapfix");if(n>1)u.searchParams.set("retry",String(n));return u.href;};
  const assign=url=>{
    const n=++entry.attempts;let settled=false;
    const settle=ok=>{if(settled||entry.attempts!==n)return;settled=true;im.onload=null;im.onerror=null;
@@ -3894,7 +3894,8 @@ function fitCanvas() {
     vw = Math.round(clamp(vh * sw / playH, 480, W));
     k = clamp(sh * (window.devicePixelRatio || 1) / vh, 1, 2);
     k = Math.min(k, Math.sqrt(MAX_BACKING_PIXELS / (vw * vh)));
-    k = Math.max(0.65, k * qualityScale);
+    // Preserve at least one backing pixel per world pixel; avoid visibly pixelated HD maps.
+    k = Math.max(1, k * qualityScale);
   }
   VW = vw;
   VH = vh;
@@ -3909,6 +3910,8 @@ function fitCanvas() {
 // 매 프레임 그리기 전에 호출: 논리 좌표(VW×VH)로 그리도록 배율 설정
 function beginFrame() {
   g.setTransform(viewScale, 0, 0, viewScale, 0, 0);
+  g.imageSmoothingEnabled=true;
+  g.imageSmoothingQuality="high";
 }
 
 window.addEventListener("resize", fitCanvas);
@@ -5044,6 +5047,7 @@ const BOT_VISUAL_ORDER = ["suit", "octo", "stripe", "soccer", "support", "summon
 // 결과 화면용 집계 (실제로 일어난 일만 기록, 게임 규칙에는 영향 없음)
 let stats = { kills: 0, damage: 0, rank: 0, time: 0 };
 function reset() {
+  qualityScale=1; resetPerfWin();
   stats = { kills: 0, damage: 0, rank: 0, time: 0 };
   if(typeof curseHud!=="undefined")curseHud.hidden=true;
   elapsed = 0;
@@ -5053,6 +5057,7 @@ function reset() {
   pet = null;
   summonCD = Array(mons.length).fill(0);
   setActiveMap(MAP_JUNGLE); // 배틀로얄·스토리는 정글 (무한 생존은 setupEndless 에서 웨이브 맵으로)
+  fitCanvas();
   if (typeof resetNav === "function") resetNav(); // 길찾기 격자: 상자 상태·맵이 바뀌었을 수 있음
   skillCD = 0;
   swapCD = 0;
