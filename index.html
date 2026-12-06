@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261206-remaster-v1">
+  <meta name="juyeop-live-version" content="20261206-remaster-v2-spritefix">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261206-remaster-v1";
+const VERSION="20261206-remaster-v2-spritefix";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -3487,14 +3487,26 @@ const AUDIO_DEFAULTS = { bgm: 0.35, sfx: 0.8, voice: 0.9, muted: false }; // voi
 const c = document.querySelector("canvas"), g = c.getContext("2d");
 const assetList = [];
 const HD_ASSETS={"assets/characters/runner-black-shorts-run.webp":["assets/characters/runner-black-shorts-run.js","RUNNER_APPROVED_ART",""],"assets/maps/live-hd-schoolyard.webp":["assets/maps/wave-schoolyard-center-hd.js","WAVE_CENTER_ART","schoolyard"],"assets/maps/live-hd-gym.webp":["assets/maps/wave-gym-center-hd.js","WAVE_CENTER_ART","gym"],"assets/maps/live-hd-rooftop.webp":["assets/maps/wave-rooftop-center-hd.js","WAVE_CENTER_ART","rooftop"],"assets/maps/live-hd-nightstreet.webp":["assets/maps/wave-nightstreet-center-hd.js","WAVE_CENTER_ART","nightstreet"],"assets/maps/live-hd-temple.webp":["assets/maps/wave-temple-center-hd.js","WAVE_CENTER_ART","temple"],"assets/maps/live-hd-hyeongon_stadium.webp":["assets/maps/wave-hyeongon_remaster-cover-hd.js","WAVE_HD_ART","hyeongon_remaster"],"assets/maps/live-hd-jichan.webp":["assets/maps/raid-flat-hd.js","RAID_HD_ART","flat"],"assets/raid/jichan/purple-walk.webp":["assets/raid/jichan/purple-walk.js","JICHAN_PURPLE_ART","walk"],"assets/raid/jichan/purple-skills.webp":["assets/raid/jichan/purple-skills.js","JICHAN_PURPLE_ART","skills"]},hdPromises=new Map();
-function hdSource(src){const a=HD_ASSETS[src];if(!a)return Promise.resolve(src);if(!hdPromises.has(src)){hdPromises.set(src,new Promise((resolve,reject)=>{const get=()=>(a[1]==="HWAJEONG_HD_ART"||a[1]==="RUNNER_APPROVED_ART")?window[a[1]]:window[a[1]]?.[a[2]];if(get()){resolve(get());return;}const sc=document.createElement("script");sc.src=a[0]+"?v=20261206-remaster-v1";sc.onload=()=>{const v=get();v?resolve(v):reject(Error("HD 리소스 없음"));sc.remove();};sc.onerror=()=>{sc.remove();reject(Error("HD 리소스 로딩 실패"));};document.head.append(sc);}));}return hdPromises.get(src);}
+function hdSource(src){const a=HD_ASSETS[src];if(!a)return Promise.resolve(src);if(!hdPromises.has(src)){hdPromises.set(src,new Promise((resolve,reject)=>{const get=()=>(a[1]==="HWAJEONG_HD_ART"||a[1]==="RUNNER_APPROVED_ART")?window[a[1]]:window[a[1]]?.[a[2]];if(get()){resolve(get());return;}const sc=document.createElement("script");sc.src=a[0]+"?v=20261206-remaster-v2-spritefix";sc.onload=()=>{const v=get();v?resolve(v):reject(Error("HD 리소스 없음"));sc.remove();};sc.onerror=()=>{sc.remove();reject(Error("HD 리소스 로딩 실패"));};document.head.append(sc);}));}return hdPromises.get(src);}
 function loadImage(src) {
- const im=new Image(),entry={im,src,done:false,failed:false};assetList.push(entry);
+ const im=new Image(),entry={im,src,done:false,failed:false,attempts:0};assetList.push(entry);
+ const characterAsset=/^assets\/(characters|portraits)\//.test(src);
  const finish=ok=>{entry.done=true;entry.failed=!ok;if(!ok)console.warn("이미지 로딩 실패:",src);};
- const assign=url=>{if(im.decode){im.src=url;im.decode().then(()=>finish(true),()=>finish(im.naturalWidth>0));}else{im.onload=()=>finish(true);im.onerror=()=>finish(false);im.src=url;}};
+ const versioned=(url,n)=>{if(!characterAsset||/^(data:|blob:)/.test(url))return url;const u=new URL(url,location.href);u.searchParams.set("v","20261206-remaster-v2-spritefix");if(n>1)u.searchParams.set("retry",String(n));return u.href;};
+ const assign=url=>{
+   const n=++entry.attempts;let settled=false;
+   const settle=ok=>{if(settled||entry.attempts!==n)return;settled=true;im.onload=null;im.onerror=null;
+     if(!ok&&characterAsset&&n<3){setTimeout(()=>assign(url),180*n);return;}finish(ok);};
+   im.onload=()=>settle(im.naturalWidth>0&&im.naturalHeight>0);
+   im.onerror=()=>settle(false);
+   im.src=versioned(url,n);
+   if(im.complete&&im.naturalWidth>0)settle(true);
+   else if(!characterAsset&&im.decode)im.decode().then(()=>settle(true),()=>settle(im.naturalWidth>0));
+ };
  if(HD_ASSETS[src])hdSource(src).then(assign,()=>finish(false));else assign(src);
  return im;
 }
+window.remasterAssetFailures=()=>assetList.filter(e=>e.failed).map(e=>({src:e.src,attempts:e.attempts}));
 function assetsProgress() {
   return assetList.filter((e) => e.done).length / assetList.length;
 }
@@ -4483,7 +4495,7 @@ function drawBody(a, k) {
   }
   const d = a.dir;
   a.dir = faceDir(a);
-  try{renderActor(a,k);}finally{a.dir=d;}
+  try{if(!renderActor(a,k))drawSameCharacterFallback(a,k);}finally{a.dir=d;}
 }
 
 // 망치 충격파 (fx.shock)
@@ -9930,7 +9942,7 @@ function renderActor(a, k) {
     return true;
   }
   let im = k === "bear" && !CHARACTER_ART.bearSheet ? null : a === p ? playerSheet(k) : sheets[k]; // 플레이어 본인만 스킨 이동 시트
-  if(k==="fallen_support" && im?.naturalWidth){drawFallenFrame(a,68);return true;}
+  if(k==="fallen_support" && drawFallenFrame(a,68))return true;
   // 스킨 대기 모션: 멈춰 있으면 대기 시트를 반복 재생 (그림 전용, 판정·이동과 무관)
   if (a === p && !a.moving) {
     const idle = playerIdleSheet(k);
@@ -9949,6 +9961,24 @@ function renderActor(a, k) {
     g.drawImage(bearImg, (a.dir || 0) * 80, 0, 80, 80, a.x - 34, a.y - 56, 68, 68);
     return true;
   }
+  return false;
+}
+// Preserve the selected character's identity if its movement texture is unavailable.
+const missingActorArt=new Set();
+function drawSameCharacterFallback(a,k){
+  const dir=(a.dir||0)&7;
+  const candidates=[sheets[k],attackSheets[k],...(k==="fallen_support"?Object.values(FALLEN_MOTIONS):[])];
+  for(const im of candidates){
+    if(validSpriteGrid(im,96,1,8)){g.drawImage(im,0,dir*96,96,96,a.x-34,a.y-56,68,68);return true;}
+  }
+  const im=lobbyArt[k]?.full;
+  if(im?.naturalWidth&&im.naturalHeight){
+    const scale=Math.min(58/im.naturalWidth,62/im.naturalHeight),w=im.naturalWidth*scale,h=im.naturalHeight*scale;
+    g.drawImage(im,a.x-w/2,a.y+8-h,w,h);
+    return true;
+  }
+  if(!missingActorArt.has(k)){missingActorArt.add(k);console.warn("캐릭터 전투 리소스 없음:",k);}
+  g.save();g.fillStyle="#ffdf99";g.font="bold 12px sans-serif";g.textAlign="center";g.fillText("이미지 오류",a.x,a.y-20);g.restore();
   return false;
 }
 function bar(x, y, hp, max) {
@@ -14473,7 +14503,14 @@ function endCurse(a,k){if(k==="curse_hp"&&a.curseBaseMax){a.max=a.curseBaseMax;d
 function clearCurses(a){for(const k of Object.keys(a.curse||{}))if(a.curse[k]>0)endCurse(a,k);a.curse={};a.curseImmune={};}
 function tickCurses(a,dt){for(const k of Object.keys(a.curseImmune||{}))a.curseImmune[k]=Math.max(0,a.curseImmune[k]-dt);for(const k of Object.keys(a.curse||{}))if(a.curse[k]>0){a.curse[k]-=dt;if(a.curse[k]<=0)endCurse(a,k);}}
 function drawCurseMob(a,alpha,s){const im=CURSE_ART[a.curseKind];if(!im?.naturalWidth)return false;const w=68*s,pose=a.curseCast||a.atkAnim>0?2:a.moving?(Math.floor((a.frame||0)/2)%2):0;g.save();g.globalAlpha=alpha;g.drawImage(im,pose*96,(a.dir||0)*96,96,96,a.x-w/2,a.y-w*.82,w,w);if(a.curseCast){g.strokeStyle=CURSE_DEFS[a.curseKind].color;g.lineWidth=2;g.beginPath();g.arc(a.x,a.y,25,0,7);g.stroke();}g.restore();if(a.hp>0)bar(a.x,a.y-w*.82-6,a.hp,a.max);drawFallenDebuff(a,a.y-w*.82-15);return true;}
-function drawFallenFrame(a,w){let im=sheets.fallen_support,col=a.moving?Math.floor(a.frame||0)%8:0;const A=a.fallenAnim;if(A&&elapsed-A.at<A.dur&&FALLEN_MOTIONS[A.kind]?.naturalWidth){im=FALLEN_MOTIONS[A.kind];col=Math.min(im.naturalWidth/96-1,Math.max(0,Math.floor((elapsed-A.at)/A.dur*(im.naturalWidth/96))));}g.save();g.drawImage(im,col*96,(a.dir||0)*96,96,96,a.x-w/2,a.y-w*.82,w,w);g.restore();}
+function drawFallenFrame(a,w){
+  const dir=(a.dir||0)&7,A=a.fallenAnim;let im=sheets.fallen_support,col=a.moving?Math.floor(a.frame||0)%8:0;
+  if(A&&elapsed>=A.at&&elapsed-A.at<A.dur&&validSpriteGrid(FALLEN_MOTIONS[A.kind],96,1,8)){
+    im=FALLEN_MOTIONS[A.kind];const n=Math.floor(im.naturalWidth/96);
+    col=Math.min(n-1,Math.max(0,Math.floor((elapsed-A.at)/A.dur*n)));
+  }else if(!validSpriteGrid(im,96,8,8))return false;
+  g.save();g.drawImage(im,col*96,dir*96,96,96,a.x-w/2,a.y-w*.82,w,w);g.restore();return true;
+}
 ENDLESS_CARDS.push({id:"shield",name:"보호막",icon:"🛡️",cat:"방어",tiers:{common:.03,rare:.05,legend:.08},cap:99,text:"웨이브 시작 보호막 +{v%} (최대 HP 기준)"});
 ENDLESS_CARDS.push({id:"qa_crit",name:"치명타 확률",icon:"🎯",cat:"공격",tiers:{common:.03,rare:.05,legend:.08},cap:99,text:"치명타 확률 +{v%}"});
 const CARD_LIMITS={qa_crit:.20,shield:.15,atk:1,maxhp:.8,armor:.25,aspd:.4,ultc:.6,regen:.015,steal:.06,cdr:.35,speed:.2,sight:.4,support_shield:.1};
