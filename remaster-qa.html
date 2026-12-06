@@ -3859,34 +3859,32 @@ window.addEventListener("orientationchange", () => setTimeout(fitCanvas, 200));
 
 // 자동 화질 조절: 최근 2초 평균 프레임 간격이 22ms(약 45fps)보다 길면 해상도를 한 단계 낮추고,
 // 5초 이상 여유(14ms 이하)가 있으면 한 단계 올림. 모바일에서만 동작
-const perfWin = { sum: 0, n: 0, since: 0, last: 0 };
+const perfWin = { sum: 0, n: 0, since: null, last: null };
+function resetPerfWin(t=null) {
+  Object.assign(perfWin,{sum:0,n:0,since:t,last:t});
+}
+document.addEventListener("visibilitychange",()=>resetPerfWin());
 function trackFrame(t) {
-  if (!document.body.classList.contains("mobile")) return;
-  if(document.hidden||!singleRun||!assetsReady()){Object.assign(perfWin,{sum:0,n:0,since:0,last:0});return;}
-  if (perfWin.last) {
-    const d = t - perfWin.last;
-    if (d < 250) { // 백그라운드 복귀 등 긴 공백은 제외
-      perfWin.sum += d;
-      perfWin.n++;
-    }
+  if (!document.body.classList.contains("mobile") ||
+      !qaPerfActive(singleRun,assetsReady(),document.hidden,document.body.classList,over)) {
+    resetPerfWin(); return;
   }
-  perfWin.last = t;
-  if (!perfWin.since) perfWin.since = t;
-  const span = t - perfWin.since;
-  if (span < 2000 || perfWin.n < 30) return;
-  const avg = perfWin.sum / perfWin.n;
-  let q = qualityScale;
-  if (avg > 22 && q > 0.65) q = Math.max(0.65, q - 0.15);
-  else if (avg < 18 && span > 5000 && q < 1) q = Math.min(1, q + 0.15);
-  else if (avg <= 22 && !(avg < 18 && span > 5000)) {
-    if (span > 5000) Object.assign(perfWin, { sum: 0, n: 0, since: t });
-    return;
-  }
-  Object.assign(perfWin, { sum: 0, n: 0, since: t });
-  if (q !== qualityScale) {
-    qualityScale = q;
-    fitCanvas();
-  }
+  if(perfWin.last===null){resetPerfWin(t);return;}
+  const d=t-perfWin.last;
+  perfWin.last=t;
+  if(!Number.isFinite(d)||d<=0){resetPerfWin(t);return;}
+  perfWin.sum+=d; perfWin.n++;
+  const span=t-perfWin.since;
+  if(span<2000)return;
+  const avg=perfWin.sum/perfWin.n;
+  let q=qualityScale;
+  if(avg>22){
+    q=Math.max(.65,q-.15);
+  }else if(span>=5000){
+    if(avg<18&&perfWin.n>=30)q=Math.min(1,q+.15);
+  }else{return;}
+  resetPerfWin(t);
+  if(q!==qualityScale){qualityScale=q;fitCanvas();}
 }
 </script>
   <script>/* js/engine/audio.js */
