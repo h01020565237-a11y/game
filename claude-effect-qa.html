@@ -3850,7 +3850,7 @@ function fitCanvas() {
     vw = Math.round(clamp(vh * sw / playH, 480, W));
     k = clamp(sh * (window.devicePixelRatio || 1) / vh, 1, 2);
     k = Math.min(k, Math.sqrt(MAX_BACKING_PIXELS / (vw * vh)));
-    k = Math.max(0.65, k * qualityScale);
+    k = Math.max(1, k * qualityScale);
   }
   VW = vw;
   VH = vh;
@@ -3865,6 +3865,7 @@ function fitCanvas() {
 // 매 프레임 그리기 전에 호출: 논리 좌표(VW×VH)로 그리도록 배율 설정
 function beginFrame() {
   g.setTransform(viewScale, 0, 0, viewScale, 0, 0);
+  g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
 }
 
 window.addEventListener("resize", fitCanvas);
@@ -15436,7 +15437,7 @@ function loop(t) {
     requestAnimationFrame(loop);
     return;
   }
-  acc += Math.min(MAX_STEPS * STEP, (t - last) / 1e3 || 0);
+  acc += Math.min(MAX_STEPS * STEP, ((t - last) / 1e3 || 0)*(window.claudeQaSpeed||1));
   last = t;
   let n = 0;
   // 모바일 메뉴가 열려 있으면 게임 일시정지
@@ -17844,4 +17845,17 @@ setInterval(attendanceRefresh,3000);
 
 
 
-<script>setQaUnlock(true);refreshQaUi();const qaLabel=document.createElement("div");qaLabel.textContent="CLAUDE EFFECT QA · 저장/서버 차단";qaLabel.style.cssText="position:fixed;top:4px;left:8px;z-index:99999;color:#ffe4a0;background:#17232bcc;padding:3px 7px;font:11px system-ui;pointer-events:none";document.body.append(qaLabel);</script>
+<script>setQaUnlock(true);refreshQaUi();const qaLabel=document.createElement("div");qaLabel.textContent="CLAUDE EFFECT QA V2 · 저장/서버 차단";qaLabel.style.cssText="position:fixed;top:4px;left:8px;z-index:99999;color:#ffe4a0;background:#17232bcc;padding:3px 7px;font:11px system-ui;pointer-events:none";document.body.append(qaLabel);</script>
+
+<script>
+(()=>{const panel=document.createElement('div');panel.style.cssText='position:fixed;bottom:5px;left:5px;z-index:99999;background:#17232bee;color:#fff;border:1px solid #60829b;padding:5px;border-radius:8px;font:12px system-ui;display:flex;gap:5px;flex-wrap:wrap;max-width:95vw;align-items:center';
+const label=document.createElement('span');label.textContent='새 이펙트: 대기';panel.append(label);
+function btn(t,fn){const b=document.createElement('button');b.textContent=t;b.style.cssText='margin:0;padding:5px;color:#fff;background:#294d63;border:1px solid #819aac;border-radius:4px';b.onclick=fn;panel.append(b);return b;}
+const slow=btn('슬로모션 OFF',()=>{window.claudeQaSpeed=window.claudeQaSpeed===.25?1:.25;slow.textContent='슬로모션 '+(window.claudeQaSpeed===.25?'ON':'OFF');});
+btn('궁극기 충전',()=>{if(p&&singleRun)p.ult=1;});btn('Q/E 초기화',()=>{if(p&&singleRun&&p.skcd){p.skcd.q=0;p.skcd.e=0;}});
+const counts={};const pulse=(name)=>{counts[name]=(counts[name]||0)+1;label.textContent='새 이펙트: '+name+' ×'+counts[name];};
+const wrap=(fn,name)=>function(){const x=fn.apply(this,arguments);pulse(name);return x;};
+dfxQStart=wrap(dfxQStart,'동기 Q');dfxShadowStart=wrap(dfxShadowStart,'동기 E');dfxRushTick=wrap(dfxRushTick,'동기 R');dfxPunch=wrap(dfxPunch,'동기 타격');
+ffxE=wrap(ffxE,'타락 은숙 E');ffxUltCircle=wrap(ffxUltCircle,'타락 은숙 R');ffxShatter=wrap(ffxShatter,'타락 은숙 Q');hfxSummon=wrap(hfxSummon,'현곤 소환');hfxNurseAppear=wrap(hfxNurseAppear,'현곤 E');hfxUltCast=wrap(hfxUltCast,'현곤 R');sufxE=wrap(sufxE,'은숙 E');sufxQHit=wrap(sufxQHit,'은숙 Q 명중');dmgArcPush=wrap(dmgArcPush,'데미지 숫자');
+document.body.append(panel);})();
+</script>
