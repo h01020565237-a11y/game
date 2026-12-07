@@ -15,7 +15,7 @@
   }
   const H=window.QAHost={launching:false,last:null,onShow:null,toast:null,onLive:null};
   const f=document.createElement('iframe');
-  f.id='qaShell';f.src='v22-toon.html?host=1';f.title='주엽공고';f.hidden=true;f.setAttribute('allow','autoplay');
+  f.id='qaShell';f.src='v22-toon.html?host=1&v=20261207c';f.title='주엽공고';f.hidden=true;f.setAttribute('allow','autoplay');
   f.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;border:0;z-index:2147483000;background:#0b1222';
   f.setAttribute('scrolling','no');
   document.body.append(f);
