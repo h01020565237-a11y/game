@@ -261,7 +261,7 @@ html.toon #app .stat span[data-ico=clock]::before{--c1:#9fe0ff;--c2:#2f95d6;--ic
 #qaToonToggle{bottom:auto!important;top:4px;font-size:10px!important;padding:3px 8px!important;opacity:.75}
 
 /* ---------- QA 스토리 미션 목록 · 확률표 (모든 테마 공통 기본) ---------- */
-#subPage.qaStory{display:flex!important;flex-direction:column;gap:8px;overflow:hidden}
+#subPage.qaStory:not([hidden]){display:flex!important;flex-direction:column;gap:8px;overflow:hidden}
 .qaStoryList{flex:1;min-height:0;overflow:auto;display:grid;gap:6px;align-content:start;padding:2px 4px 4px 2px}
 .qaMission{display:grid;grid-template-columns:2.2em 48px minmax(0,1fr) auto;align-items:center;gap:10px;padding:7px 10px;
   background:#29394b;border:1px solid #786749;border-radius:6px}

@@ -17,7 +17,18 @@
   const f=document.createElement('iframe');
   f.id='qaShell';f.src='v22-toon.html?host=1';f.title='주엽공고';f.hidden=true;f.setAttribute('allow','autoplay');
   f.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;border:0;z-index:2147483000;background:#0b1222';
+  f.setAttribute('scrolling','no');
   document.body.append(f);
+  /* 아이폰은 iframe 크기를 내용물에 맞춰 늘려 버림 → 실제 화면 크기를 px로 고정하고, 새 UI에 숫자로 알려 줌
+     (새 UI가 세로 화면에서 90도 돌릴 때 이 값을 씀) */
+  function fit(){
+    const vv=window.visualViewport,W=Math.round(vv?vv.width:innerWidth),Hh=Math.round(vv?vv.height:innerHeight);
+    f.style.width=W+'px';f.style.height=Hh+'px';
+    try{const r=f.contentDocument&&f.contentDocument.documentElement;if(r){r.style.setProperty('--qaW',W+'px');r.style.setProperty('--qaH',Hh+'px')}}catch{}
+  }
+  fit();f.addEventListener('load',fit);addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));
+  if(window.visualViewport)visualViewport.addEventListener('resize',fit);
+  setInterval(fit,1000); // 카카오톡 등 인앱 브라우저는 주소창이 접힐 때 resize가 늦게 올 때가 있음
   const st=document.createElement('style');st.textContent='#qaShell[hidden]{display:none!important}body.qaTheaterPlay #modePanel,body.qaTheaterPlay #lobby{visibility:hidden!important}';document.head.append(st);
   const copy=v=>v==null?v:JSON.parse(JSON.stringify(v));
   const vis=id=>{const e=$(id);return !!e&&!e.hidden&&e.getClientRects().length>0};

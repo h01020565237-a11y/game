@@ -9,6 +9,17 @@
     const c=document.documentElement.classList;c.remove('pastel');c.add('toon','lobby','rpg');
     const t=document.getElementById('qaToonToggle');if(t)t.remove();
   }
+  { // 세로로 든 폰: 바깥(라이브)이 잰 실제 화면 크기(--qaW·--qaH)로 돌림. 아이폰 iframe 크기 버그로 밀리거나 잘리는 것 방지
+    const s=document.createElement('style');
+    s.textContent='html,body{overflow:hidden!important;max-width:100%;max-height:100%}'+
+      '@media(pointer:coarse) and (orientation:portrait){#app{position:absolute!important;top:0!important;left:0!important;margin:0!important;width:var(--qaH,100dvh)!important;height:var(--qaW,100vw)!important}'+
+      // 팝업·설정 창도 화면과 같이 90도 돌림 (화면 가운데 기준)
+      'dialog[open]{transform:rotate(90deg);max-width:calc(var(--qaH,100dvh) - 24px)!important;max-height:calc(var(--qaW,100vw) - 24px)!important}'+
+      '#qaSetPop{top:50%!important;left:50%!important;transform:translate(-50%,-50%) rotate(90deg);max-height:calc(var(--qaW,100vw) - 24px)!important}'+
+      '#qaSetPop::before,#qaSetPop::after{display:none}'+
+      '#qaToast{transform:translate(-50%,-50%) rotate(90deg)!important;top:50%!important;left:50%!important;bottom:auto!important}}';
+    document.head.append(s);
+  }
   const $id=id=>document.getElementById(id);
   const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
   const liveKey=k=>typeof qaKey==='function'?qaKey(k):k;
