@@ -1,0 +1,86 @@
+/* =========================================================================
+   카툰 UI · 파스텔 테마 (html.toon.pastel) — "너무 보라" 피드백 반영
+   참고 화면: 연보라-하늘 배경 + 밝은 회청색 패널 + 민트 머리띠/버튼 + 등급색 장비 타일.
+   toon-ui.css 위에 덮어쓰기만 함. 배치·크기 변화 없음.
+   ========================================================================= */
+html.toon.pastel{
+  --ink:#2c3560;
+  --paper:#f3f5fc; --paper2:#e3e8f7;
+  --btn:#ffffff;  --btn2:#dfe6f7;
+  --text:#2c3560; --sub:#66709a;
+  --grape:#3cc3b6;
+  --outline:-1px -1px 0 var(--ink),1px -1px 0 var(--ink),-1px 1px 0 var(--ink),1px 1px 0 var(--ink),1px 2px 0 var(--ink);
+}
+html.toon.pastel body{background:#8f9ce6}
+html.toon.pastel #app{
+  background:
+    radial-gradient(circle at 1px 1px,rgba(255,255,255,.22) 1.4px,transparent 1.9px) 0 0/18px 18px,
+    radial-gradient(60% 50% at 50% 42%,rgba(255,255,255,.45),transparent 70%),
+    linear-gradient(160deg,#c3cdfb 0%,#a6b4f4 45%,#8c9be8 100%);
+}
+html.toon.pastel #app::before{background:
+  repeating-conic-gradient(from 0deg at 50% 42%,rgba(255,255,255,.10) 0 3deg,transparent 3deg 15deg)}
+html.toon.pastel #app.homeView{background:#8f9ce6}
+
+/* 제목: 흰 글씨 + 남색 외곽 (보라 대신) */
+html.toon.pastel #app > header h1{color:#fff}
+html.toon.pastel #app > header small{background:#fff;color:var(--sub)}
+
+/* 패널: 밝은 회청색, 테두리는 남색이되 그림자 부드럽게 */
+html.toon.pastel #app .panel{
+  box-shadow:0 0 0 3px var(--ink),4px 5px 0 3px rgba(44,53,96,.55),inset 0 2px 0 #fff,inset 0 -12px 22px -14px rgba(44,53,96,.25)}
+html.toon.pastel #app .gearSlot,html.toon.pastel #app .skillRow,html.toon.pastel #app .rankLine,html.toon.pastel #app .utilityBottom,
+html.toon.pastel #app #skillTip,html.toon.pastel :is(#app,dialog) .gearCompare,html.toon.pastel :is(#app,dialog) .rewardCard{
+  background:linear-gradient(#ffffff,#eaeefa)!important;
+  box-shadow:0 0 0 2px var(--ink),2px 3px 0 2px rgba(44,53,96,.45),inset 0 1.5px 0 #fff}
+/* 패널 제목: 민트 머리띠 */
+html.toon.pastel #app .panel > h3,html.toon.pastel #app .panel > div > h3,html.toon.pastel dialog h3{
+  background:linear-gradient(#8ff0e4,#3cc3b6);color:#fff;text-shadow:var(--outline);
+  box-shadow:3px 3px 0 var(--ink),inset 0 2px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.12)}
+html.toon.pastel #app .panel h3 small{color:#fff!important}
+
+/* 기본 버튼: 흰 젤리 / 선택: 민트 */
+html.toon.pastel :is(#app,dialog) button:where(:not(#lobby button,.ygActor,.smithActor,.gearTile,.skillSquare)){
+  background:var(--gloss),linear-gradient(#ffffff,#dce3f6)!important;color:var(--ink)!important}
+html.toon.pastel :is(#app,dialog) button[aria-pressed=true]:where(:not(#lobby button,.gearTile,.skillSquare)),
+html.toon.pastel :is(#app,dialog) button.selected:where(:not(.gearTile)){background:var(--gloss),linear-gradient(#a6f5ea,#46cbbd)!important;color:var(--ink)!important}
+html.toon.pastel :is(#app,dialog) button small{color:var(--sub)!important}
+html.toon.pastel :is(#app,dialog) button.gold{background:var(--gloss),linear-gradient(#ffd75a,#ff8a2a)!important;color:#fff!important}
+html.toon.pastel :is(#app,dialog) button:disabled{filter:grayscale(.6);opacity:.6}
+
+/* 능력치 줄 · 값 알약 */
+html.toon.pastel #app .stat{border-bottom-color:rgba(44,53,96,.15)}
+html.toon.pastel #app .stat b,html.toon.pastel .qaChip{
+  color:#fff;background:linear-gradient(#4a5590,var(--ink));border-color:var(--ink);box-shadow:0 0 0 1.5px #c9d2f3,inset 0 1px 0 rgba(255,255,255,.2)}
+html.toon.pastel .qaChip{color:#ffe17a}
+html.toon.pastel #app .skillRow b{background:var(--grape)}
+
+/* 입력 · 스킬칸 */
+html.toon.pastel #app select{background:#fff;color:var(--ink)}
+html.toon.pastel #app .skillSquare{background:linear-gradient(#ffffff,#dfe5f6)!important}
+
+/* 장비 타일: 참고 화면처럼 등급색 바탕 */
+html.toon.pastel #app .gearTile{background:linear-gradient(color-mix(in srgb,var(--rarity) 55%,#fff),color-mix(in srgb,var(--rarity) 80%,#2c3560))!important}
+html.toon.pastel #app .gearTile :is(b,small){color:#fff!important;text-shadow:var(--outline)}
+html.toon.pastel #app .gearTile.selected{background:linear-gradient(color-mix(in srgb,var(--rarity) 40%,#fff),var(--rarity))!important}
+
+/* 팝업 · 룰렛 */
+html.toon.pastel dialog{box-shadow:0 0 0 3px var(--ink),5px 6px 0 3px rgba(44,53,96,.55),0 0 0 9px rgba(255,255,255,.45)}
+html.toon.pastel dialog :is(h2,h3,#mt){color:#fff}
+html.toon.pastel dialog p{color:var(--sub)}
+html.toon.pastel dialog::backdrop{background:rgba(60,70,130,.55)}
+html.toon.pastel :is(#app,dialog) .reelWin{background:linear-gradient(#3a4478,#2c3560)}
+html.toon.pastel :is(#app,dialog) .reelTile{background:linear-gradient(#ffffff,#e3e8f7)}
+html.toon.pastel :is(#app,dialog) .reelTile span:not(.itemArt){color:var(--ink)}
+html.toon.pastel :is(#app,dialog) .rewardCard b{text-shadow:none;color:color-mix(in srgb,var(--reward-color) 55%,#2c3560)}
+
+/* 이벤트 · 상점 · 말풍선 */
+html.toon.pastel #app .stamps i{background:#fff;color:#a9b2d8}
+html.toon.pastel #app #subPage.shopLayout{background:radial-gradient(ellipse at 35% 45%,#c9d2fb,#8c9be8 80%)!important}
+html.toon.pastel #app #subPage.shopLayout .shopMenu button span{color:#d8791a}
+html.toon.pastel #app #subPage.shopLayout .shopMenu > strong{color:var(--ink)}
+html.toon.pastel #app .ygActor .ygBubble,html.toon.pastel #app .smithActor span,html.toon.pastel #app .hero #desc{background:#fff}
+html.toon.pastel #app .ygBubble:after{background:#fff}
+html.toon.pastel #app .hero #desc::after{border-right-color:#fff}
+html.toon.pastel #app .hero article{background:linear-gradient(transparent,rgba(44,53,96,.9) 42%)}
+html.toon.pastel #app .stat span[data-ico=gold]::before{--c1:#ffffff;--c2:#dfe5f6}

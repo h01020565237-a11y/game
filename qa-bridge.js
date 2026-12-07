@@ -1,0 +1,362 @@
+/* 통합 QA 빌드 (새 UI 쪽): 라이브 index-qa.html 안에서 열렸을 때만 동작. 단독으로 열면 아무 것도 바꾸지 않음.
+   - 화면은 새 UI 그대로. 버튼을 누르면 라이브 함수(QAHost)가 실제 처리(저장·서버·보상)하고, 새 UI는 결과만 다시 읽어 그림
+   - 새 UI 자체의 시연용 지급(qaRewardGrant 등)은 통합 빌드에서 전부 꺼서 중복 지급이 생기지 않게 함 */
+(function(){
+  let H=null;try{H=window.parent!==window&&window.parent.QAHost}catch{}
+  if(!H)return;
+  document.documentElement.classList.add('qaHosted');
+  { // 통합 빌드는 확정 디자인(남색+금테 RPG) 하나로 고정, 시안 전환 버튼 숨김
+    const c=document.documentElement.classList;c.remove('pastel');c.add('toon','lobby','rpg');
+    const t=document.getElementById('qaToonToggle');if(t)t.remove();
+  }
+  const $id=id=>document.getElementById(id);
+  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+  const liveKey=k=>typeof qaKey==='function'?qaKey(k):k;
+  window.QA_LIVE=H; // qa-missions.js · qa-settings.js · qa-gear.js 가 통합 모드인지 확인할 때 씀
+
+  /* ---------- 저장 다시 읽기: 라이브 메모리의 최신 상태 → 새 UI ---------- */
+  function reload(){
+    try{
+      const snap=H.snapshot(),orig=qaReadKey;
+      qaReadKey=k=>{try{return JSON.parse(snap[k]||'null')}catch{return null}};
+      try{qaImportSnapshot()}finally{qaReadKey=orig}
+      if(H.qa.on()){qaRecruit=null;qaSnapshotMessage='라이브 QA 모드 · 진행 저장 안 됨'}
+      else qaSnapshotMessage='라이브 저장 데이터 연결됨';
+      if(qaProfileName==='—'||!qaProfileName){const me=H.rank.me();qaProfileName=me.nickname||'—'}
+    }catch(e){console.error('[bridge] reload',e)}
+  }
+  window.QA_RELOAD=reload;
+  reload();
+
+  /* ---------- 시연용 지급 끄기 (라이브가 이미 지급함) ---------- */
+  qaRewardGrant=function(){};
+
+  /* ---------- 전투 시작 ---------- */
+  window.QA_LAUNCH_STORY=(id,who)=>H.story(id,liveKey(who));
+  const btn=$id('start'),origStart=btn.onclick;
+  btn.onclick=function(){
+    if(typeof preparing!=='undefined'&&preparing&&typeof managing!=='undefined'&&!managing){
+      const k=liveKey(roster[chosen][1]);
+      if(selected===1){const s=$id('prepOptions').querySelector('select');return H.wave(k,Number(s&&s.value)||1)}
+      if(selected===2)return H.raid(k);
+      if(selected===0&&window.QA_STORY_M){
+        const s=$id('prepOptions').querySelector('select'),m=window.QA_STORY_M[Number(s&&s.value)||0];
+        if(m){const who=m.players.includes(roster[chosen][1])?roster[chosen][1]:m.players[0];return H.story(m.id,liveKey(who))}
+      }
+    }
+    return origStart.apply(this,arguments);
+  };
+  if(typeof setPrep==='function'){
+    const op=setPrep;
+    setPrep=function(on){
+      const r=op.apply(this,arguments);
+      if(on&&selected===1){const s=$id('prepOptions').querySelector('select');
+        if(s){const resume=H.resumeWave(liveKey(roster[chosen][1]));s.replaceChildren(new Option('W1 처음부터','1'));if(resume>1)s.add(new Option('W'+resume+' 빠른 시작',String(resume)))}}
+      return r;
+    };
+  }
+  H.toast=msg=>open('전투 시작 불가',msg);
+
+  /* ---------- 다시 보일 때: 최신 상태로 지금 화면 다시 그림 ---------- */
+  H.onShow=last=>{
+    reload();
+    if(last==='single'){showStory();return}
+    if(last==='wave'||last==='raid'){
+      showHome();goModes();selected=last==='raid'?2:1;render();
+      $id('app').classList.add('challengeOnly');document.querySelector('header h1').textContent='도전';return;
+    }
+    repaint();
+  };
+  function repaint(){
+    try{
+      if(typeof gearing!=='undefined'&&gearing){paintGear();return}
+      const sp=typeof subPage!=='undefined'?subPage:'';
+      if(sp==='shop')showShop();else if(sp==='event')showEvent();else if(sp==='story')showStory();
+      else if(sp==='profile')showProfile();else if(sp==='rank')showRank();
+      else if(typeof preparing!=='undefined'&&preparing)setPrep(true);
+      else if(!sp)render();
+    }catch(e){console.error('[bridge] repaint',e)}
+  }
+  window.QA_REPAINT=repaint;
+
+  /* ---------- 장비: 라이브 장비 함수로 ---------- */
+  let gearMsg='';
+  const allItems=()=>{const m=new Map();for(const list of Object.values(qaGearBags))for(const it of list||[])if(it&&it.id)m.set(it.id,it);return [...m.values()]};
+  function selectById(id){ // 다시 읽은 뒤 같은 장비를 계속 선택
+    if(!id){gearPick=-1;return}
+    for(const s of [gearSlotIndex,0,1,2,3]){const i=gearChoices(s).findIndex(x=>x&&x.id===id);if(i>=0){gearSlotIndex=s;gearPick=i;return}}
+    gearPick=-1;
+  }
+  function after(r,keepId){gearMsg=r.msg||'';reload();selectById(keepId);paintGear()}
+  const picked=()=>{const it=gearChoices(gearSlotIndex)[gearPick];return it&&!it.removed?it:null};
+  function liveEquip(){const it=picked();if(!it)return;
+    const on=gearState()[gearSlotIndex]===gearPick;
+    after(on?H.gear.unequip(it.id):H.gear.equip(it.id,liveKey(roster[chosen][1])),it.id)}
+  function liveUpgrade(){const it=picked();if(!it)return;after(H.gear.upgrade(it.id),it.id)}
+  function liveLock(){const it=picked();if(!it)return;after(H.gear.lock(it.id),it.id)}
+  function liveDismantle(){const it=picked();if(!it)return;
+    const stones=1+it.grade+Math.floor(it.lv/2),mats=1+it.grade;
+    const wrap=el('div'),p=el('p',null,it.name+' +'+it.lv+' 분해 · 강화석 '+stones+' / 제작 재료 '+mats+' 획득'),b=el('button','gold','분해 확인');
+    b.onclick=()=>{if(b.disabled)return;b.disabled=true;$id('modal').close();after(H.gear.dismantle([it.id]),null)};
+    wrap.append(p,b);open('장비 분해',wrap)}
+  window.QA_GEAR_LIVE={
+    breakMany:ids=>{const r=H.gear.dismantle(ids);after(r,null);return r},
+    craft:slot=>{const r=H.gear.craft(slot);gearMsg=r.ok?'제작 완료 · '+r.name:r.msg;reload();paintGear();
+      return r.ok?allItems().find(x=>x.id===r.id)||null:null}
+  };
+  if(typeof paintGear==='function'){
+    const pg=paintGear;
+    paintGear=function(){
+      const r=pg.apply(this,arguments);
+      try{
+        $id('gearEquip').onclick=liveEquip;
+        if($id('qaGearUpgrade'))$id('qaGearUpgrade').onclick=liveUpgrade;
+        if($id('qaGearLock'))$id('qaGearLock').onclick=liveLock;
+        if($id('qaGearDismantle'))$id('qaGearDismantle').onclick=liveDismantle;
+        const gc=$id('gearChar');if(gc)gc.textContent=gc.textContent.replace(' · QA 시연','');
+        $id('gearNotice').textContent=gearMsg||'라이브 저장 데이터와 연결됨 · 변경 즉시 저장';
+        const note=document.querySelector('.qaCraftNote');if(note)note.textContent='전용이 나오면 그 캐릭터 보관함으로 들어갑니다. 결과는 바로 저장됩니다.';
+      }catch(e){console.error(e)}
+      return r};
+  }
+  if(typeof openGear==='function'){const og=openGear;openGear=function(){gearMsg='';reload();return og.apply(this,arguments)}}
+
+  /* ---------- 어달밤: 라이브 eoPurchase · eoClaim ---------- */
+  let forced=null,forcedItem=null;
+  const qmr=qaMenuReward;qaMenuReward=function(){if(forced){const r=forced;forced=null;return r}return qmr.apply(this,arguments)};
+  const qdi=qaDrawItem;qaDrawItem=function(){if(forcedItem){const r=forcedItem;forcedItem=null;return r}return qdi.apply(this,arguments)};
+  const findItem=id=>allItems().find(x=>x.id===id)||null;
+  const reel=rewardReel;
+  rewardReel=function(m){
+    if(m.preview||typeof rolling!=='undefined'&&rolling)return reel.apply(this,arguments);
+    if(!m.weights){ // 이벤트 '레이드 무기 확정권' → 라이브 이벤트 최종 보상
+      const r=H.mission.act('raid');if(!r.ok){open('레이드 무기 획득 대작전',r.msg||'받을 수 없어요.');reload();return}
+      reload();forcedItem=r.items[0]?findItem(r.items[0].id):null;
+      if(!forcedItem){open('레이드 무기 획득 대작전','보상이 지급되었습니다. 장비 관리에서 확인하세요.');return}
+      return reel.apply(this,arguments);
+    }
+    const i=eoMenus.indexOf(m),r=H.eo.buy(i);
+    if(!r.ok){open('어달밤',r.msg);reload();showShop();return}
+    reload();
+    forced=r.k<2?{name:rewardNames[r.k],amount:r.amount,symbol:rewardIcons[r.k],color:rewardColors[r.k]}:{item:findItem(r.item&&r.item.id)||{name:r.item?r.item.name:'장비',grade:r.k-2,owner:null,kind:'공용',icon:-1,emoji:'◇'}};
+    qaGearGold+=m.price;eoCount--; // 원래 함수가 다시 빼므로 미리 되돌려 둠(표시용)
+    const out=reel.apply(this,arguments);
+    reload();return out;
+  };
+  if(typeof showShop==='function'){
+    const ss=showShop;
+    showShop=function(){
+      const r=ss.apply(this,arguments);
+      const p=$id('subPage');
+      const g=p&&p.querySelector('.shopMenu strong');if(g)g.textContent='보유 골드 '+qaGearGold.toLocaleString()+'G';
+      const claim=p&&[...p.querySelectorAll('.shopFooter button')].find(b=>/보상받기|수령 완료/.test(b.textContent));
+      if(claim){claim.disabled=eoClaimed||eoCount<30;claim.onclick=()=>{if(claim.disabled)return;claim.disabled=true;const x=H.eo.claim();if(!x.ok){open('단골 특별 보상',x.msg);reload();showShop()}}}
+      return r};
+  }
+
+  /* ---------- 스토리 다시보기: 라이브 영입 스토리 극장 (컷신·음성 그대로) ---------- */
+  showTheaterPopup=function(){
+    const list=H.theater.list(),wrap=el('div','theaterPopup qaTheater');
+    const owned=list.filter(e=>e.owned);
+    if(!owned.length)wrap.append(el('p','emptyState','캐릭터를 영입하면 스토리를 다시 볼 수 있어요.'));
+    for(const e of owned){
+      const b=el('button','qaTheaterRow');b.type='button';
+      if(e.face){const im=el('img');im.alt='';im.src=e.face;b.append(im)}
+      const t=el('span');t.append(el('b',null,e.name),el('small',null,e.title));b.append(t,el('i',null,'▶'));
+      b.onclick=()=>{$id('modal').close();if(!H.theater.play(e.key))open('스토리 다시보기','재생할 수 없어요.')};
+      wrap.append(b);
+    }
+    const locked=list.length-owned.length;if(locked)wrap.append(el('small','qaTheaterNote','아직 영입하지 않은 이야기 '+locked+'개'));
+    open('스토리 다시보기',wrap);
+  };
+
+  /* ---------- 캐릭터 화면: 스킨 (라이브 SKINS · equipSkin) ---------- */
+  function showSkins(){
+    const k=liveKey(roster[chosen][1]),list=H.skin.list(k),wrap=el('div','qaSkins');
+    if(!list.length)wrap.append(el('p','emptyState',roster[chosen][0]+'은(는) 아직 스킨이 없어요.'));
+    for(const s of list){
+      const b=el('button','qaSkinRow'+(s.equipped?' on':''));b.type='button';b.disabled=!s.owned;
+      if(s.face){const im=el('img');im.alt='';im.src=s.face;b.append(im)}
+      const t=el('span');t.append(el('b',null,s.name),el('small',null,s.equipped?'착용 중':s.owned?(s.desc||'보유'):'미보유 · 이벤트에서 획득'));b.append(t);
+      b.onclick=()=>{if(!s.owned||s.equipped)return;H.skin.equip(k,s.id);showSkins()};wrap.append(b);
+    }
+    open('스킨 · '+roster[chosen][0],wrap);
+  }
+  window.QA_SHOW_SKINS=showSkins;
+  if(typeof goChars==='function'){
+    const gc=goChars;
+    goChars=function(){
+      const r=gc.apply(this,arguments);
+      const head=document.querySelector('#prep .prepGear h3')||document.querySelector('#prep h3');
+      if(head&&!$id('qaSkinBtn')){const b=el('button','qaSkinBtn','스킨');b.id='qaSkinBtn';b.type='button';b.onclick=showSkins;head.after(b)}
+      return r};
+  }
+
+  /* ---------- 이벤트 · 일일 미션 · 업적 · 공지: 라이브 mission-live 그대로 ---------- */
+  const DAILY=[['login','게임 접속하기',1,'gold',200],['kill','적 100마리 처치',100,'gold',300],['waveRun','웨이브 모드 완료',1,'stones',5],['raid','월드 레이드 참여',1,'gold',300],['skill','스킬 20회 사용',20,'mats',5]];
+  const EV_GOALS=[['login','출석하기',1],['raid','월드 레이드 참여',3],['wave','누적 웨이브 클리어',15]];
+  const NOTICES=[{id:'20261203-missions',title:'일일 미션 및 이벤트 추가',type:'업데이트',date:'2026.12.03',body:'일일 미션 및 이벤트가 추가되었습니다.\n일일 미션을 완료하고 보상을 받아 보세요. 레이드 무기 획득 대작전과 스트릿 상훈 스킨 획득 이벤트를 진행할 수 있습니다.\n기존 상훈 업적 진행도와 수령 기록은 그대로 유지됩니다.'}];
+  const CUR={gold:['골드','cur-gold.png'],stones:['강화석','cur-stone.png'],mats:['제작 재료','cur-material.png'],shards:['지찬의 냄새나는 양말','cur-sock.png']};
+  let MS=null; // 마지막으로 읽은 라이브 미션 상태
+  const ms=()=>(MS=H.mission.state());
+  const dailyOf=m=>{const d=m.daily||{};return {c:d.counts||{},cl:d.claimed||{}}};
+  const canD=(m,k)=>{const {c,cl}=dailyOf(m);if(k==='all')return !cl.all&&DAILY.every(([x,,g])=>(c[x]||0)>=g);const d=DAILY.find(x=>x[0]===k);return !cl[k]&&(c[k]||0)>=d[2]};
+  const evDone=m=>!!(m.claimed||{})['raid-weapon-v1'];
+  const evReady=m=>!evDone(m)&&EV_GOALS.every(([k,,g])=>((m.progress||{})[k]||0)>=g);
+  const achCan=a=>a.done&&!a.claimed;
+  const unread=s=>NOTICES.some(n=>!s.read.includes(n.id));
+  function claimableLive(){try{const s=MS||ms();return DAILY.some(d=>canD(s.m,d[0]))||canD(s.m,'all')||evReady(s.m)||s.ach.some(achCan)||unread(s)}catch{return false}}
+  window.QA_CLAIMABLE=claimableLive;
+  function chip(kind,n){const c=el('span','qaPrize');
+    if(CUR[kind]){const im=el('img');im.alt='';im.src='qa-assets/'+CUR[kind][1];c.append(im);c.title=CUR[kind][0]}
+    else c.append(el('i',null,kind==='box'?'🎁':kind==='weapon'?'⚔':'🧰'));
+    c.append(el('b',null,'×'+n));return c}
+  function goal(label,n,max,prize,btn,sub){const r=el('div','eventGoal qaGoal');const x=el('span');x.append(el('b',null,label));if(sub)x.append(el('small',null,sub));
+    const bar=document.createElement('progress');bar.max=max;bar.value=Math.min(n,max);
+    r.append(x,bar,el('b','qaNum',Math.min(n,max).toLocaleString()+'/'+max.toLocaleString()),prize||el('span'),btn||el('span'));return r}
+  function gotLines(r){const L=[];
+    for(const k of ['gold','stones','mats','shards'])if(r[k]>0)L.push(CUR[k][0]+' +'+r[k].toLocaleString());
+    for(const it of r.items||[])L.push('장비 · '+it.name);
+    if(r.skin&&!MS?.skin)L.push('스트릿 상훈 스킨 해금!');
+    return L}
+  function claim(act,tab){ // 라이브 버튼을 그대로 누름 → 결과만 보여 줌. 한 번 누르면 버튼 잠금
+    const r=H.mission.act(act,tab),L=gotLines(r);reload();showEvent();
+    const box=el('div','qaGot');
+    if(!L.length)box.append(el('p',null,r.msg||(r.ok?'수령 완료':'받을 수 있는 보상이 없어요.')));for(const l of L)box.append(el('p',null,l));
+    box.append(el('small',null,'라이브 저장 데이터에 바로 지급되었습니다.'));open(r.ok?'보상 획득':'보상 받기',box);
+  }
+  const cbtn=(done,ok,fn)=>{const b=el('button',ok?'gold':'',done?'수령 완료':'받기');b.type='button';b.disabled=done||!ok;b.onclick=()=>{if(b.disabled)return;b.disabled=true;fn()};return b};
+  function notices(id){
+    const n=NOTICES.find(x=>x.id===id),wrap=el('div','qaNotice');
+    if(n){H.mission.read(n.id);if(MS&&!MS.read.includes(n.id))MS.read.push(n.id);markLobby();
+      const back=el('button',null,'〈 목록');back.type='button';back.onclick=()=>notices();
+      wrap.append(back,el('h3',null,n.title),el('small',null,n.type+' · '+n.date));for(const t of n.body.split('\n'))wrap.append(el('p',null,t));
+    }else for(const x of NOTICES){const b=el('button','qaNoticeRow');b.type='button';const t=el('b',null,x.title);if(!(MS||ms()).read.includes(x.id))t.append(el('em',null,'N'));
+      b.append(el('small',null,x.type+' · '+x.date),t);b.onclick=()=>notices(x.id);wrap.append(b)}
+    open('공지사항',wrap);
+  }
+  showEvent=function(){
+    const s=ms(),m=s.m,{c,cl}=dailyOf(m);
+    if(!['daily','active','achv','attend','ended'].includes(eventTab))eventTab='active';
+    const p=showSub('event','이벤트');p.classList.add('eventLayout');
+    const tabs=el('div','eventTabs');
+    for(const [k,l] of [['daily','일일 미션'],['active','진행 중'],['achv','업적'],['attend','출석 체크'],['ended','종료']]){
+      const b=el('button',null,l);b.setAttribute('aria-pressed',String(eventTab===k));
+      if(k==='daily'&&(DAILY.some(d=>canD(m,d[0]))||canD(m,'all'))||k==='active'&&evReady(m)||k==='achv'&&s.ach.some(achCan))b.classList.add('qaDot');
+      b.onclick=()=>{eventTab=k;showEvent()};tabs.append(b)}
+    const nb=el('button','qaNoticeBtn','공지사항');nb.type='button';if(unread(s))nb.classList.add('qaDot');nb.onclick=()=>notices();tabs.append(nb);
+    const body=el('div','eventBody');p.append(tabs,body);
+    if(s.test)body.append(el('small','qaLiveWarn','QA 모드가 켜져 있어 진행도·보상이 저장되지 않습니다.'));
+    if(eventTab==='daily'){
+      const n=DAILY.filter(([k,,g])=>(c[k]||0)>=g).length;
+      const head=el('div','qaDailyHead');head.append(el('h3',null,'일일 미션'),el('small',null,'매일 00:00 초기화 (한국 시간) · '+n+'/'+DAILY.length));body.append(head);
+      for(const [k,l,g,t,amt] of DAILY)body.append(goal(l,c[k]||0,g,chip(t,amt),cbtn(!!cl[k],canD(m,k),()=>claim('d:'+k,'daily'))));
+      body.append(goal('일일 미션 모두 완료',n,DAILY.length,chip('box',1),cbtn(!!cl.all,canD(m,'all'),()=>claim('d:all','daily'))));
+      const any=DAILY.some(d=>canD(m,d[0]))||canD(m,'all');
+      const all=el('button','gold','보상 모두 받기');all.type='button';all.disabled=!any;all.onclick=()=>{if(all.disabled)return;all.disabled=true;claim('all','daily')};
+      body.append(all,el('small',null,'진행도는 전투에서 자동으로 올라갑니다 · 라이브 기록과 같음'));
+    }else if(eventTab==='active'){
+      body.append(el('h3',null,'레이드 무기 획득 대작전'));
+      for(const [k,l,g] of EV_GOALS)body.append(goal(l,(m.progress||{})[k]||0,g,null,null));
+      const done=evDone(m),b=el('button','gold',done?'수령 완료':'레이드 무기 보상받기');b.type='button';b.disabled=done||!evReady(m);
+      b.onclick=()=>{if(b.disabled)return;b.disabled=true;rewardReel({name:'레이드 무기 확정권',weights:null})};
+      const test=el('button',null,'룰렛만 체험');test.type='button';test.onclick=()=>rewardReel({name:'레이드 무기 확정권',weights:null,preview:true});
+      body.append(b,test,el('small',null,'보상: 무작위 레이드 무기 1개 (공용 60% · 전용 40% · +0)'));
+      const other=el('button',null,'스트릿 상훈 스킨 획득 ›');other.type='button';other.onclick=()=>{eventTab='achv';showEvent()};body.append(other);
+    }else if(eventTab==='achv'){
+      const top=el('div','qaSkinCard'+(s.skin?' done':''));const im=el('img');im.alt='';im.src='assets/skins/octo/street/icon.webp';im.onerror=()=>im.remove();
+      const tx=el('div');tx.append(el('b',null,'스트릿 상훈 스킨'),el('small',null,s.skin?'해금 완료 · 캐릭터 화면 › 스킨에서 착용':'업적별 보물상자 3개 수령 시 해금'));top.append(im,tx);body.append(top);
+      for(const a of s.ach)body.append(goal(a.name,a.progress,a.goal,chip('chest',1),cbtn(a.claimed,achCan(a),()=>claim('a:'+a.id,'event')),a.desc));
+      body.append(el('small',null,'보물상자: 장비 40% · 골드 40% · 양말 20% (장비 등급 일반 20 · 고급 35 · 희귀 30 · 영웅 12 · 전설 3)'));
+    }else if(eventTab==='attend'){
+      const on=Number(c.login)>=1;
+      body.append(el('h3',null,'오늘의 출석'),el('p',null,on?'출석 완료 · 1/1':'출석 미완료 · 0/1'),el('small',null,'게임에 접속하면 자동으로 출석됩니다. 출석 보상은 일일 미션 › 게임 접속하기에서 받으세요.'));
+    }else body.append(el('p','emptyState','종료된 이벤트가 없습니다.'));
+    markLobby();
+  };
+  function markLobby(){const b=document.querySelector('#lobby [data-nav="event"]');if(b)b.classList.toggle('qaDot',claimableLive())}
+
+  /* ---------- 랭킹: 라이브 서버 순위 · 보상 수령 ---------- */
+  window.QA_LIVE_RANK=true;
+  let rankSeq=0;
+  const nameOf=k=>{const r=roster.find(v=>v[1]===k);return r?r[0]:k};
+  function rankRow(a,b,c,cls){const l=el('div','rankLine qaRankRow'+(cls?' '+cls:''));l.append(el('span',null,a),el('span',null,b),c instanceof Node?c:el('span',null,c));return l}
+  const waveBox=r=>r===1?'황금 장비 상자':r<=3?'은빛 장비 상자':'동빛 장비 상자';
+  if(typeof showRank==='function'){
+    const sr=showRank;
+    showRank=function(){
+      const out=sr.apply(this,arguments),seq=++rankSeq,tab=rankTab,per=rankPeriod,ch=rankCharacter;
+      const page=$id('subPage'),list=page&&page.querySelector('.utilityScroll'),empty=list&&list.querySelector('.emptyState'),bottom=page&&page.querySelector('.utilityBottom');
+      if(!list)return out;
+      if(empty)empty.textContent='서버에서 불러오는 중…';
+      const done=()=>seq===rankSeq&&$id('subPage')===page&&page.isConnected;
+      const fill=rows=>{if(empty)empty.remove();
+        if(!rows.length)list.append(el('p','emptyState','아직 기록이 없어요.'));
+        let mine=null;
+        rows.forEach((x,i)=>{const n=x.rank||i+1;if(x.mine)mine={n,x};
+          list.append(rankRow(['🥇','🥈','🥉'][n-1]||String(n),x.name+(x.character?' · '+x.character:''),tab==='wave'?'W'+(x.wave||0):(Number(x.damage)||0).toLocaleString(),(n<=3?'top'+n:'')+(x.mine?' mine':'')))});
+        if(bottom)bottom.textContent=mine?'내 순위 '+mine.n+'위 · '+(tab==='wave'?'W'+mine.x.wave:(Number(mine.x.damage)||0).toLocaleString()):bottom.textContent.replace(/내 순위 —$/,'내 순위 순위권 밖');
+      };
+      const rewards=(items,label)=>{if(empty)empty.remove();
+        const head=list.querySelector('.rankLine');if(head)[...head.children].forEach((s,i)=>s.textContent=['순위','보상','받기'][i]);
+        if(!items.length)list.append(el('p','emptyState','받을 수 있는 보상이 없어요.'));
+        for(const r of items){
+          const b=el('button',r.can?'gold':'',r.state==='claimed'||r.state==='done'?'수령 완료':r.can?'받기':'대기');b.type='button';b.disabled=!r.can;
+          b.onclick=async()=>{if(b.disabled)return;b.disabled=true;b.textContent='받는 중…';
+            let x;try{x=tab==='wave'?await H.rank.claimWave(r.id):await H.rank.claimRaid(r.id)}catch(e){x={ok:false,msg:e.message||'수령 실패'}}
+            reload();if(done()||$id('subPage')?.isConnected)showRank();open(x.ok?'보상 획득':'보상 받기',x.msg)};
+          list.append(rankRow(...label(r),b));
+        }
+        const rules=tab==='wave'?'1위 황금 · 2~3위 은빛 · 4위 이하 동빛 장비 상자 (시즌 종료 시)':'1위 양말15·강화석5 · 2위 12·4 · 3위 10·3 · 4~5위 7·2 · 6위 이하 5·1 (누적 피해 1,000 이상)';
+        list.append(el('small','qaRankNote',rules));
+      };
+      const fail=e=>{if(!done())return;if(empty)empty.textContent=(e&&e.message)||'서버에 연결하지 못했어요.'};
+      (async()=>{try{
+        if(tab==='wave'){
+          if(per==='reward'){const v=await H.rank.wave('rewards');if(done())rewards(v.rewards,r=>[r.rank+'위 · '+(r.period||''),waveBox(r.rank)]);return}
+          const v=await H.rank.wave(per==='past'?'all':'period');if(!done())return;
+          fill(v.rows.filter(x=>ch==='all'||x.character===nameOf(ch)));
+          if(per==='past')list.append(el('small','qaRankNote','전체 기간 최고 기록'));
+        }else{
+          const v=await H.rank.raid();if(!done())return;
+          if(per==='reward')rewards(v.rewards,r=>[r.label,[r.shards?'양말 '+r.shards:'',r.stones?'강화석 '+r.stones:'',r.gold?'골드 '+r.gold.toLocaleString():'',r.id==='recruit:jiyoung'?'지영 영입':''].filter(Boolean).join(' · ')||'보상']);
+          else{const rows=per==='past'?v.yesterday:v.today;fill(rows);
+            if(bottom&&!rows.some(x=>x.mine))bottom.textContent=(per==='past'?'어제 기록':'오늘 내 피해 '+(v.myDamage||0).toLocaleString())+' / 내 순위 순위권 밖'}
+        }
+      }catch(e){fail(e)}})();
+      return out;
+    };
+  }
+
+  /* ---------- 모드 선택 · 내 정보: 라이브 레이드 값 ---------- */
+  function raidStats(){
+    const S=window.QA_MISSIONS&&window.QA_MISSIONS.state;if(!S)return;S.live=true;
+    const r=H.rank.raidMenu();
+    if(r){S.raidLeft=r.left;S.raidDmg=r.my;S.raidHp=r.max?Math.max(0,Math.round(r.hp/r.max*100))+'%':'—'}
+    else{S.raidLeft=3;S.raidDmg=0;S.raidHp=H.rank.me().nickname?'불러오는 중':'닉네임 등록 후 표시'}
+  }
+  const rl=reload;reload=function(){rl();raidStats()};window.QA_RELOAD=reload;raidStats();
+  H.rank.raidRefresh().then(v=>{if(v){raidStats();if(typeof subPage==='undefined'||!subPage)try{render()}catch{}}});
+
+  /* ---------- 문구: 시연 → 라이브 연결 ---------- */
+  const PHRASES=[
+    [/^.*저장 데이터 사본만 사용.*$/,'통합 QA · 라이브 저장 연결'],
+    [/^.*QA 사본 · 실제 전투 및 원본 저장 변경 없음.*$/,'통합 QA 빌드 · 전투·저장은 라이브와 같음'],
+    ['QA 시연 · 실제 계정 지급 없음','라이브 저장 데이터에 지급됨'],
+    ['윤곤 영입 시연 · 실제 영입 및 데이터 변경 없음','단골 30회 달성 시 윤곤 영입 (라이브와 같음)'],
+    ['시연 데이터 · 실제 계정 미연결','라이브 저장 데이터 연결됨'],
+    ['QA 시연 확률표','라이브와 같은 확률표'],
+    ['시연 보상 수령 완료','보상 수령 완료'],['시연 보상 받기','보상 받기'],
+    ['시연 골드 ','보유 골드 '],[' · QA 시연',''],[' · QA 시연',''],
+  ];
+  function relabel(){
+    const sb=$id('qaSkinBtn');if(sb){let n=0;try{n=H.skin.list(liveKey(roster[chosen][1])).length}catch{}if(sb.hidden!==(n<2))sb.hidden=n<2} // 스킨이 있는 캐릭터만
+    const tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+    while((n=tw.nextNode())){
+      const v=n.nodeValue;if(!v||!/시연|사본/.test(v))continue;let x=v;
+      for(const [a,b] of PHRASES)x=typeof a==='string'?x.split(a).join(b):x.replace(a,b);
+      if(x!==v)n.nodeValue=x;
+    }
+  }
+  relabel();new MutationObserver(relabel).observe(document.body,{childList:true,subtree:true,characterData:true});
+})();

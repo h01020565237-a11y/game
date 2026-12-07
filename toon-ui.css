@@ -1,0 +1,546 @@
+/* =========================================================================
+   주엽공고 V22 · 카툰 UI 스킨 v3 (QA 전용, ui_cartoon.html 시안 기준 · 다크 패널)
+   - <html class="toon"> 일 때만 적용. 원본 V22 HTML/JS 는 그대로, 켜고 끌 수 있음.
+   - 화면 배치(그리드·위치·크기)는 유지. 외곽선·그림자·스티커는 box-shadow / 가상요소 / transform 으로만.
+   - 넓은 면(패널·기본 버튼)은 어두운 보라 종이, 강조만 밝은 색 → 눈부심 줄임.
+   - 홈 로비(그림 + 투명 버튼), NPC·장인 캔버스는 제외.
+   ========================================================================= */
+html.toon{
+  --ink:#140c2b;
+  --paper:#2f2566; --paper2:#261d55;      /* 패널 */
+  --btn:#4b3d9e;  --btn2:#3d3186;         /* 기본 버튼 */
+  --text:#fff3dc; --sub:#c6baf0;
+  --sky:#5cc8ff; --mint:#5fe0a8; --sun:#ffc93c; --orange:#ff8a2a; --pink:#ff6b9a; --grape:#8b6cff;
+  --ring:0 0 0 3px var(--ink);
+  --pop:0 0 0 3px var(--ink), 5px 6px 0 3px var(--ink);
+  --pop-s:0 0 0 3px var(--ink), 3px 4px 0 3px var(--ink);
+  --press:0 0 0 3px var(--ink), 0 5px 0 3px var(--ink);
+  --gloss:linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.35)) 10px 5px / calc(100% - 20px) 6px no-repeat;
+  --title:"Jua",sans-serif;
+  --outline:-1px -1px 0 var(--ink),1px -1px 0 var(--ink),-1px 1px 0 var(--ink),1px 1px 0 var(--ink),1px 2px 0 var(--ink);
+}
+html.toon body{background:#0e0920}
+
+/* ---------- 바탕: 보라 + 망점 + 집중선 ---------- */
+html.toon #app{
+  color:var(--text);
+  position:relative;isolation:isolate;
+  background:
+    radial-gradient(circle at 1px 1px,rgba(255,255,255,.08) 1.6px,transparent 2px) 0 0/16px 16px,
+    radial-gradient(120% 90% at 50% 0%,#4a339a 0%,#2c1c68 45%,#1a1144 100%);
+  box-shadow:0 0 0 4px var(--ink);border-radius:18px;
+}
+html.toon #app::before{content:"";position:absolute;inset:-40%;z-index:-1;pointer-events:none;
+  background:repeating-conic-gradient(from 0deg at 50% 45%,rgba(255,255,255,.04) 0 4deg,transparent 4deg 12deg)}
+html.toon #app.homeView{background:#0e0920;box-shadow:none;border-radius:0}
+html.toon #app.homeView::before{display:none}
+
+/* ---------- 상단: 홈 버튼 · 제목 · QA 스티커 ---------- */
+html.toon #app > header h1{font-family:var(--title);font-weight:normal;color:var(--sun);
+  text-shadow:var(--outline);
+  transform:rotate(-2deg) scale(1.45);transform-origin:left center;letter-spacing:.03em;margin-left:.4em}
+html.toon #app > header small{color:var(--sub);background:var(--paper);border:2px solid var(--ink);border-radius:8px;
+  padding:2px 9px;transform:rotate(1.5deg);box-shadow:2px 2px 0 var(--ink)}
+html.toon #app #home{border-radius:999px!important}
+
+/* ---------- 공통 버튼 (로비 투명 버튼·NPC·타일 제외): 보라 젤리 ---------- */
+html.toon :is(#app,dialog) button:where(:not(#lobby button,.ygActor,.smithActor,.gearTile,.skillSquare)){
+  background:var(--gloss),linear-gradient(var(--btn),var(--btn2))!important;
+  border-color:var(--ink)!important;color:var(--text)!important;
+  box-shadow:var(--press)!important;border-radius:14px!important;
+  transition:transform .08s,box-shadow .08s,filter .12s;
+}
+html.toon :is(#app,dialog) button:where(:not(#lobby button,.ygActor,.smithActor,:disabled)):hover{filter:brightness(1.12)}
+html.toon :is(#app,dialog) button:where(:not(#lobby button,.ygActor,.smithActor,:disabled)):active{transform:translateY(5px)!important;box-shadow:var(--ring)!important}
+html.toon :is(#app,dialog) button:disabled{filter:grayscale(.75);opacity:.55}
+html.toon :is(#app,dialog) button small{color:var(--sub)!important}
+/* 선택 상태: 노랑 + 잉크 글씨 */
+html.toon :is(#app,dialog) button[aria-pressed=true]:where(:not(#lobby button,.gearTile,.skillSquare)),
+html.toon :is(#app,dialog) button.selected:where(:not(.gearTile)){background:var(--gloss),linear-gradient(#ffd75a,#f2b52a)!important;color:var(--ink)!important}
+html.toon :is(#app,dialog) button[aria-pressed=true] small,html.toon :is(#app,dialog) button.selected small{color:#4a3a1a!important}
+
+/* 정보 패널의 두 버튼: 하늘·민트 (잉크 글씨) */
+html.toon #app #guide{background:var(--gloss),linear-gradient(#7fd2ff,#3fb3ef)!important;color:var(--ink)!important}
+html.toon #app #rank{background:var(--gloss),linear-gradient(#7fe8b8,#3fcf91)!important;color:var(--ink)!important}
+
+/* 주 버튼(.gold): 전투 준비·장착 등 — 크고 두근두근 */
+html.toon :is(#app,dialog) button.gold{
+  letter-spacing:.02em;transform-origin:right center;
+  background:var(--gloss),linear-gradient(#ffd75a,var(--orange))!important;
+  color:#fff!important;text-shadow:var(--outline);
+  box-shadow:0 0 0 4px var(--ink),0 6px 0 4px var(--ink)!important;border-radius:16px!important;
+  animation:toonGlow 1.4s ease-in-out infinite;
+}
+/* 크게 커지며 두근대는 건 하단 '전투 준비'(#start)만. 패널 안 버튼(장착·보상받기 등)은 크기 그대로 + 빛만 → UI 밖으로 안 튀어나감 */
+html.toon #app footer button.gold#start{animation-name:toonPulse}
+html.toon :is(#app,dialog) button.gold:not(#start){box-shadow:0 0 0 2.5px var(--ink),0 3px 0 2.5px var(--ink)!important;border-radius:12px!important}
+html.toon :is(#app,dialog) button.gold:disabled{animation:none}
+@keyframes toonPulse{0%,100%{transform:scale(1.12)}50%{transform:scale(1.18) rotate(-1deg)}}
+@keyframes toonGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.15) drop-shadow(0 0 6px rgba(255,190,80,.75))}}
+
+/* ---------- 모드 탭: 모드별 색 · 선택 탭은 들리고 기울고 별 스티커 ---------- */
+html.toon #app nav button{position:relative;overflow:visible!important;color:var(--ink)!important}
+html.toon #app nav button b{color:#fff;text-shadow:var(--outline);letter-spacing:.02em}
+html.toon #app nav button small{color:var(--ink)!important;opacity:.8;letter-spacing:.06em}
+html.toon #app nav button:nth-child(1){background:var(--gloss),#43b6ef!important}
+html.toon #app nav button:nth-child(2){background:var(--gloss),#3fcf91!important}
+html.toon #app nav button:nth-child(3){background:var(--gloss),linear-gradient(#f5b92e,#f07a1c)!important}
+html.toon #app nav button:nth-child(4){background:var(--gloss),#8f88a8!important}
+html.toon #app nav button:nth-child(4) small{position:absolute;right:6px;top:46%;transform:rotate(-10deg);background:var(--sun);
+  border:2px solid var(--ink);padding:1px 9px;box-shadow:2px 2px 0 var(--ink);opacity:1;white-space:nowrap}
+html.toon #app nav button[aria-pressed=true]{
+  transform:translateY(-5px) rotate(-1.2deg) scale(1.03);z-index:2;
+  box-shadow:0 0 0 3px var(--ink),5px 6px 0 3px var(--ink),0 0 0 7px rgba(255,201,60,.35)!important;
+}
+html.toon #app nav button[aria-pressed=true]::after{content:"";position:absolute;right:10px;top:-14px;width:30px;height:30px;
+  background:var(--pink);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+  animation:toonSpin 3s linear infinite}
+@keyframes toonSpin{to{transform:rotate(360deg)}}
+
+/* ---------- 큰 그림 카드: 망점 · 폭발 스티커 · 리본 · 말풍선 ---------- */
+html.toon #app .hero{border-color:var(--ink)!important;box-shadow:var(--pop);border-radius:20px}
+html.toon #app .hero img{filter:saturate(1.2) contrast(1.06)}
+html.toon #app .hero::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;
+  background:radial-gradient(circle,rgba(20,12,43,.14) 1.1px,transparent 1.6px) 0 0/7px 7px,
+             radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(20,12,43,.5) 100%)}
+html.toon #app .hero::before{content:"GO!";position:absolute;right:4%;top:6%;z-index:3;width:clamp(56px,15cqh,104px);aspect-ratio:1;
+  display:grid;place-items:center;background:var(--pink);color:#fff;font:clamp(13px,3.4cqh,22px) var(--title);
+  text-shadow:var(--outline);
+  clip-path:polygon(50% 0,60% 18%,79% 6%,79% 27%,100% 26%,88% 44%,100% 60%,80% 66%,86% 88%,64% 82%,50% 100%,38% 82%,15% 90%,20% 67%,0 60%,12% 43%,0 25%,22% 27%,21% 5%,40% 18%);
+  animation:toonWobble 1.6s ease-in-out infinite}
+html.toon #app:has(nav button:nth-child(3)[aria-pressed=true]) .hero::before{content:"BOSS!"}
+html.toon #app:has(nav button:nth-child(1)[aria-pressed=true]) .hero::before{content:"NEW!";background:var(--sky)}
+@keyframes toonWobble{0%,100%{transform:rotate(8deg) scale(1)}50%{transform:rotate(2deg) scale(1.08)}}
+html.toon #app .hero article{z-index:2;background:linear-gradient(transparent,rgba(26,17,68,.92) 42%)}
+html.toon #app .hero #kicker{display:inline-block;width:max-content;color:#fff;background:var(--pink);border:3px solid var(--ink);
+  padding:1px 12px;letter-spacing:.08em;transform:rotate(-3deg);box-shadow:2px 2px 0 var(--ink)}
+html.toon #app .hero h2{font-weight:normal;color:var(--sun);
+  text-shadow:var(--outline);letter-spacing:.02em}
+html.toon #app .hero #desc{position:relative;width:fit-content;max-width:calc(100% - 14px);color:var(--ink);background:#efe9ff;border:3px solid var(--ink);
+  border-radius:16px;padding:.3em .9em;box-shadow:3px 3px 0 var(--ink);margin-left:12px}
+html.toon #app .hero #desc::before{content:"";position:absolute;left:-15px;top:30%;border:8px solid transparent;border-right:12px solid var(--ink)}
+html.toon #app .hero #desc::after{content:"";position:absolute;left:-8px;top:calc(30% + 2px);border:6px solid transparent;border-right:9px solid #efe9ff}
+
+/* ---------- 정보 패널·팝업·카드: 어두운 보라 종이 + 두꺼운 잉크 ---------- */
+html.toon #app .panel,
+html.toon dialog,
+html.toon #app .gearSlot,
+html.toon #app .skillRow,
+html.toon #app .rankLine,
+html.toon #app .utilityBottom,
+html.toon #app #skillTip,
+html.toon :is(#app,dialog) .gearCompare,
+html.toon :is(#app,dialog) .rewardCard{
+  background:linear-gradient(var(--paper),var(--paper2))!important;
+  border-color:var(--ink)!important;color:var(--text)!important;
+}
+html.toon #app .gearSlot,html.toon #app .skillRow,html.toon #app .rankLine,html.toon #app .utilityBottom,
+html.toon #app #skillTip,html.toon :is(#app,dialog) .gearCompare,html.toon :is(#app,dialog) .rewardCard{background:#3a2f7a!important}
+html.toon #app .panel,html.toon dialog{box-shadow:var(--pop);border-radius:20px}
+html.toon #app .gearSlot,html.toon #app .skillRow,html.toon #app .rankLine,html.toon #app .utilityBottom,
+html.toon #app #skillTip,html.toon :is(#app,dialog) .gearCompare,html.toon :is(#app,dialog) .rewardCard{box-shadow:0 0 0 2px var(--ink),3px 3px 0 2px var(--ink)}
+/* 패널 제목: 보라 알약 */
+html.toon #app .panel > h3,html.toon #app .panel > div > h3,html.toon dialog h3{
+  justify-self:start;width:max-content;max-width:100%;
+  background:var(--grape);color:#fff;
+  border:3px solid var(--ink);border-radius:12px;padding:0 .6em;transform:rotate(-2deg);box-shadow:3px 3px 0 var(--ink)}
+html.toon #app .panel h3 small{-webkit-text-stroke:0;color:#fff!important}
+html.toon #app .panel small,html.toon dialog small,html.toon #app .gearSlot small,html.toon #app .gearItem small,
+html.toon #app .rankLine small,html.toon #app .emptyState,html.toon #app #options{color:var(--sub)!important}
+/* 능력치 줄: 아이콘 배지 + 알약 값 */
+html.toon #app .stat{border-bottom:2.5px dashed rgba(198,186,240,.22);align-items:center}
+html.toon #app .stat span{display:flex;align-items:center;gap:.45em}
+/* 배지: 글자 기호 대신 광택 보석 + 선명한 SVG 아이콘 (qa-currency.js가 라벨 보고 data-ico 지정) */
+html.toon #app .stat span::before{content:"";flex:none;width:1.75em;height:1.75em;border-radius:.55em;
+  border:2px solid var(--ink);--c1:#ffe48a;--c2:#e9a514;
+  background:var(--ico) center/64% no-repeat,radial-gradient(circle at 32% 22%,rgba(255,255,255,.7),rgba(255,255,255,0) 42%),linear-gradient(var(--c1),var(--c2));
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.35),1.5px 2px 0 var(--ink);
+  --ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='%23140c2b' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z'/%3E%3C/svg%3E")}
+html.toon #app .stat span[data-ico=trophy]::before{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='%23140c2b' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M4 4h3v4a3 3 0 0 1-3-3z M20 4h-3v4a3 3 0 0 0 3-3z'/%3E%3Cpath d='M7 3h10v5a5 5 0 0 1-10 0z'/%3E%3Cpath d='M10.5 13h3v4h-3z M7.5 17h9v4h-9z'/%3E%3C/svg%3E")}
+html.toon #app .stat span[data-ico=gift]::before{--c1:#ff9ec8;--c2:#e2407f;--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='%23140c2b' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M12 7C10 2 6 3 7 6c.5 1 3 1 5 1zm0 0c2-5 6-4 5-1-.5 1-3 1-5 1z'/%3E%3Crect x='3' y='7' width='18' height='4.5' rx='1'/%3E%3Crect x='4.5' y='11.5' width='15' height='9' rx='1'/%3E%3Cpath d='M12 7v13.5' fill='none'/%3E%3C/svg%3E")}
+html.toon #app .stat span[data-ico=growth]::before{--c1:#8ff0bd;--c2:#22a86a;--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='%23140c2b' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M12 2.5l7.5 8H15v10H9v-10H4.5z'/%3E%3C/svg%3E")}
+html.toon #app .stat span[data-ico=user]::before{--c1:#9fe0ff;--c2:#2f95d6;--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='%23140c2b' stroke-width='1.7' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4.2'/%3E%3Cpath d='M3.5 21a8.5 8 0 0 1 17 0z'/%3E%3C/svg%3E")}
+html.toon #app .stat span[data-ico=team]::before{--c1:#c9b3ff;--c2:#7a55e0;--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='%23140c2b' stroke-width='1.6' stroke-linejoin='round'%3E%3Ccircle cx='16.5' cy='8' r='3.2'/%3E%3Cpath d='M11 19a5.5 5.5 0 0 1 11 0z'/%3E%3Ccircle cx='8.5' cy='9' r='3.8'/%3E%3Cpath d='M1.5 21a7 7 0 0 1 14 0z'/%3E%3C/svg%3E")}
+html.toon #app .stat span[data-ico=wave]::before{--c1:#9fe0ff;--c2:#2f95d6;--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='%23140c2b' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M2 13c2-5 7-6 9-2-3 0-3 4 0 4 3 0 4-5 11-4v9H2z'/%3E%3C/svg%3E")}
+html.toon #app .stat span[data-ico=sword]::before{--c1:#ffb08a;--c2:#e2542f;--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='%23140c2b' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M20.5 3.5l-.5 5-9 9-4.5-4.5 9-9z'/%3E%3Cpath d='M4 14l6 6-1.5 1.5-6-6z M5 18.5l-2 2 .5.5 2-2'/%3E%3C/svg%3E")}
+html.toon #app .stat span[data-ico=check]::before{--c1:#8ff0bd;--c2:#22a86a;--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='%23140c2b' stroke-width='1.7' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2.5'/%3E%3Cpath d='M3 9.5h18 M8 3v4 M16 3v4' fill='none'/%3E%3Cpath d='M8 14.5l3 3 5.5-5.5' fill='none' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E")}
+html.toon #app .stat span[data-ico=gold]::before{--c1:#5b4ab0;--c2:#2f2566;--ico:url("qa-assets/cur-gold.png");background-size:88%,100%,100%}
+html.toon #app .stat b{color:var(--sun);background:var(--ink);border:2.5px solid var(--ink);border-radius:999px;padding:0 .7em;box-shadow:0 0 0 1.5px #6a5ab8}
+html.toon #app .skillRow b{color:#fff!important;background:var(--grape);border:2px solid var(--ink);border-radius:6px}
+html.toon #app #skillTip p,html.toon :is(#app,dialog) .gearCompare .gearExample,html.toon #app .gearInventory .gearExample{color:var(--sub)}
+html.toon dialog::backdrop{background:rgba(14,9,32,.75)}
+html.toon :is(#app,dialog) .rewardCard b{text-shadow:1px 1px 0 var(--ink)}
+
+/* 캐릭터 선택 칸: 선택되면 기울고 별 */
+html.toon #app #chars button{position:relative;overflow:visible!important}
+html.toon #app #chars button[aria-pressed=true]{transform:rotate(-2deg) scale(1.04);z-index:2}
+html.toon #app #chars button[aria-pressed=true]::after{content:"";position:absolute;right:-6px;top:-9px;width:22px;height:22px;background:var(--pink);
+  clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+
+/* 스킬 칸·장비 타일 */
+html.toon #app .skillSquare{border-color:var(--ink)!important;box-shadow:var(--press)!important;background:#1f1748!important;border-radius:12px!important}
+html.toon #app .skillSquare[aria-expanded=true]{box-shadow:0 0 0 4px var(--sun),0 5px 0 4px var(--ink)!important}
+html.toon #app .gearTile{box-shadow:0 0 0 3px var(--ink),3px 4px 0 3px var(--ink)!important;border-radius:12px!important}
+html.toon #app .gearTile.selected{box-shadow:0 0 0 4px var(--sun),3px 4px 0 4px var(--ink)!important;transform:rotate(-2deg)}
+
+/* 입력 요소 */
+html.toon #app select{background:var(--btn2);color:var(--text);border-color:var(--ink);box-shadow:var(--pop-s);border-radius:12px}
+html.toon #app progress,html.toon #app input[type=range]{accent-color:var(--orange)}
+
+/* ---------- 룰렛 ---------- */
+html.toon :is(#app,dialog) .reelWin{background:#1f1748;border-color:var(--ink);box-shadow:inset 0 0 0 3px var(--ink)}
+html.toon :is(#app,dialog) .reelTile{border-color:var(--ink);box-shadow:2px 3px 0 var(--ink);border-radius:10px}
+html.toon :is(#app,dialog) .reelMarker{border-color:var(--sun);box-shadow:0 0 0 3px var(--ink)}
+
+/* ---------- 이벤트 · 스탬프 ---------- */
+html.toon #app .stamps i{border:2px solid var(--ink);background:#3a2f7a;color:#7d70b8;border-radius:6px}
+html.toon #app .stamps i.on{background:var(--pink);color:#fff;transform:rotate(-8deg)}
+
+/* ---------- 어달밤 상점 · 장비 공방 무대 ---------- */
+html.toon #app #subPage.shopLayout{background:radial-gradient(ellipse at 35% 45%,#3f2a6e,#1a1144 80%)!important}
+html.toon #app #subPage.shopLayout .shopMenu button span{color:var(--sun)}
+html.toon #app #subPage.shopLayout .shopScene small{background:var(--paper);color:var(--text);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+html.toon #app .ygActor .ygBubble,html.toon #app .smithActor span{
+  background:#efe9ff;color:var(--ink);border:3px solid var(--ink);border-radius:16px;box-shadow:3px 3px 0 var(--ink)}
+html.toon #app .ygBubble:after{background:#efe9ff;border-right:3px solid var(--ink);border-bottom:3px solid var(--ink)}
+html.toon #app .ygActor span:not(.ygBubble){background:var(--ink);color:var(--sun)}
+
+@media(prefers-reduced-motion:reduce){
+  html.toon :is(#app,dialog) button.gold,html.toon #app .hero::before,html.toon #app nav button[aria-pressed=true]::after{animation:none}
+}
+
+/* ---------- 토글 버튼 (#app 바깥, 하단 가운데 · 작게) ---------- */
+#qaToonToggle{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:2147483647;font:11px/1 "Jua",sans-serif;padding:4px 9px;border-radius:999px;
+  border:2px solid #140c2b;background:#efe9ff;color:#140c2b;box-shadow:2px 2px 0 #140c2b;cursor:pointer;opacity:.8}
+html.toon #qaToonToggle{background:#ffc93c}
+
+/* 글꼴: 본문은 원본 시스템 글꼴 유지, 제목·탭·버튼만 둥근 Jua (굵기 부담 줄임) */
+html.toon #app h1,html.toon #app h2,html.toon #app h3,html.toon :is(#app,dialog) button,html.toon #app #kicker{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:normal}
+
+/* ---------- 팝업(dialog): 제목 · 테두리 · 룰렛 빛 효과 보존 ---------- */
+html.toon dialog{border-width:3px;box-shadow:0 0 0 3px var(--ink),6px 7px 0 3px var(--ink),0 0 0 9px rgba(139,108,255,.35)}
+html.toon dialog :is(h2,h3,#mt){font-family:"Jua","Malgun Gothic",sans-serif;font-weight:normal;color:var(--sun);text-shadow:var(--outline)}
+html.toon dialog p{color:var(--sub)}
+html.toon :is(#app,dialog) .reelWin.charged{box-shadow:inset 0 0 0 3px var(--ink),0 0 22px #e7b54e}
+html.toon :is(#app,dialog) .reelWin.won .reelMarker{box-shadow:0 0 0 3px var(--ink),0 0 22px #ffcc75;background:#ffcc7524}
+html.toon :is(#app,dialog) .reelTile{background:#3a2f7a}
+html.toon :is(#app,dialog) .rewardCard{background:#3a2f7a!important;transform:rotate(-1.5deg)}html.toon :is(#app,dialog) .rewardCard{border-color:var(--reward-color)!important;border-width:2px}
+
+/* ---------- 재화 아이콘 이미지 (qa-currency.js) ---------- */
+html.toon img.qaCur{height:1.45em;width:auto;vertical-align:middle;margin:-.25em .25em -.2em 0;filter:drop-shadow(1px 1.5px 0 var(--ink))}
+html.toon #qaGearMoney{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+html.toon .qaChip{display:inline-flex;align-items:center;gap:.15em;padding:.05em .65em .05em .3em;border-radius:999px;
+  background:linear-gradient(#1e1542,var(--ink));border:2px solid var(--ink);box-shadow:0 0 0 1.5px #6a5ab8,inset 0 1px 0 rgba(255,255,255,.12);
+  color:var(--sun);font-weight:700;white-space:nowrap;line-height:1.5}
+html.toon .qaChip img.qaCur{margin:-.3em .1em -.3em -.15em;height:1.6em}
+html.toon :is(#app,dialog) .shopMenu > strong{display:inline-flex;align-items:center}
+html.toon :is(#app,dialog) .shopMenu > strong img.qaCur{height:1.7em}
+html.toon dialog #mt img.qaCur{height:1.5em}
+html.toon :is(#app,dialog) b.qaCurArt{display:grid;place-items:center;line-height:0}
+html.toon :is(#app,dialog) .reelTile b.qaCurArt img{width:40px;height:40px;object-fit:contain;filter:drop-shadow(1px 2px 0 var(--ink))}
+html.toon :is(#app,dialog) .rewardCard b.qaCurArt img{width:60px;height:60px;object-fit:contain;filter:drop-shadow(2px 3px 0 var(--ink)) drop-shadow(0 0 10px rgba(255,214,110,.35))}
+
+/* ---------- 덜 싼티: 패널에 안쪽 광택·테두리 트림, 버튼 하이라이트 강화 ---------- */
+html.toon #app .panel{
+  box-shadow:var(--pop),inset 0 2px 0 rgba(255,255,255,.13),inset 0 0 0 2px rgba(139,108,255,.28),inset 0 -14px 24px -12px rgba(10,5,30,.55)}
+html.toon #app .gearSlot,html.toon #app .skillRow,html.toon #app .rankLine,html.toon #app .utilityBottom,
+html.toon :is(#app,dialog) .gearCompare{
+  box-shadow:0 0 0 2px var(--ink),3px 3px 0 2px var(--ink),inset 0 1.5px 0 rgba(255,255,255,.12),inset 0 0 0 1.5px rgba(139,108,255,.22)}
+html.toon #app .panel > h3,html.toon #app .panel > div > h3,html.toon dialog h3{
+  background:linear-gradient(#a888ff,#7650e0);box-shadow:3px 3px 0 var(--ink),inset 0 2px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.2)}
+html.toon #app .stat b{background:linear-gradient(#24194d,var(--ink));box-shadow:0 0 0 1.5px #6a5ab8,inset 0 1px 0 rgba(255,255,255,.14)}
+/* ---------- 레이드·전용 장신구 아이콘 이미지 (qa-currency.js의 .qaImgArt) ---------- */
+html.toon .itemArt.qaImgArt{background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important;
+  background-color:transparent!important;filter:drop-shadow(1px 2px 0 rgba(20,12,43,.9));font-size:0}
+/* 캐릭터 능력치 배지 아이콘 */
+html.toon #app .stat span[data-ico=heart]::before{--c1:#ff9ec8;--c2:#e2407f;--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='%23140c2b' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M12 20.5S3 15 3 9a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 6-9 11.5-9 11.5z'/%3E%3C/svg%3E")}
+html.toon #app .stat span[data-ico=speed]::before{--c1:#9fe0ff;--c2:#2f95d6;--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='%23140c2b' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M13.5 2L5 13.5h6L9.5 22 19 9.5h-6.2z'/%3E%3C/svg%3E")}
+html.toon #app .stat span[data-ico=eye]::before{--c1:#c9b3ff;--c2:#7a55e0;--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='%23140c2b' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z'/%3E%3Ccircle cx='12' cy='12' r='3.3' fill='%23140c2b'/%3E%3C/svg%3E")}
+html.toon #app .stat span[data-ico=shield]::before{--c1:#8ff0bd;--c2:#22a86a;--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='%23140c2b' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M12 2.5l8 3v6c0 5-3.5 8.6-8 10-4.5-1.4-8-5-8-10v-6z'/%3E%3Cpath d='M12 6v12' fill='none'/%3E%3C/svg%3E")}
+html.toon #app .stat span[data-ico=clock]::before{--c1:#9fe0ff;--c2:#2f95d6;--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='%23140c2b' stroke-width='1.7' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12.5' r='8.5'/%3E%3Cpath d='M12 7.5v5.2l3.4 2' fill='none' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")}
+#qaToonToggle{bottom:auto!important;top:4px;font-size:10px!important;padding:3px 8px!important;opacity:.75}
+
+/* ---------- QA 스토리 미션 목록 · 확률표 (모든 테마 공통 기본) ---------- */
+#subPage.qaStory{display:flex!important;flex-direction:column;gap:8px;overflow:hidden}
+.qaStoryList{flex:1;min-height:0;overflow:auto;display:grid;gap:6px;align-content:start;padding:2px 4px 4px 2px}
+.qaMission{display:grid;grid-template-columns:2.2em 48px minmax(0,1fr) auto;align-items:center;gap:10px;padding:7px 10px;
+  background:#29394b;border:1px solid #786749;border-radius:6px}
+.qaMission .qaNo{font:700 1.05em/1 "Malgun Gothic",sans-serif;color:#d9b25a;text-align:center;letter-spacing:.02em}
+.qaMission img{width:48px;height:48px;object-fit:cover;border-radius:4px;border:1px solid #786749;background:#111}
+.qaMission .qaInfo{display:grid;gap:1px;min-width:0}
+.qaMission .qaInfo b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qaMission .qaInfo span{font-size:12px;opacity:.85}
+.qaMission .qaInfo small{font-size:11px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qaMission .qaBtns{display:flex;gap:5px;align-items:center}
+.qaMission .qaBtns button{padding:6px 12px;min-width:4.5em;white-space:nowrap}
+.qaMission.locked{opacity:.55}.qaMission.locked img{filter:grayscale(1) brightness(.6)}
+.qaMission .qaLock{font-size:18px;opacity:.8;padding:0 8px}
+.qaOdds table{width:100%;border-collapse:collapse;font-size:13px;min-width:320px}
+.qaOdds th,.qaOdds td{padding:6px 8px;text-align:center;border-bottom:1px solid rgba(255,255,255,.08)}
+.qaOdds th{font-weight:700;vertical-align:bottom}.qaOdds th small{display:block;font-weight:400;opacity:.7;font-size:11px}
+.qaOdds td.nm{text-align:left;white-space:nowrap}.qaOdds td.nm i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:middle}
+.qaOdds td{position:relative}.qaOdds td span{position:relative;z-index:1}
+.qaOdds td em{position:absolute;left:8px;bottom:3px;height:2px;opacity:.75;border-radius:2px}
+.qaOdds td.z{opacity:.35}.qaOdds tr.amt td{font-size:11px;opacity:.75;border-bottom:0;padding-top:9px}
+.qaOdds tr.hi td.nm{font-weight:700}
+.qaOddsNote{display:block;margin-top:8px;opacity:.6;font-size:11px}
+@media(max-width:650px){.qaMission{grid-template-columns:1.8em 38px minmax(0,1fr) auto;gap:7px;padding:5px 7px}.qaMission img{width:38px;height:38px}.qaMission .qaInfo span{display:none}.qaMission .qaBtns button{padding:4px 8px;min-width:0}}.qaStoryList::-webkit-scrollbar{width:6px}.qaStoryList::-webkit-scrollbar-thumb{background:#8a6232;border-radius:3px}.qaStoryList::-webkit-scrollbar-track{background:rgba(0,0,0,.25)}.qaStoryList{scrollbar-width:thin;scrollbar-color:#8a6232 rgba(0,0,0,.25)}
+
+.qaOdds td.z{opacity:1;color:rgba(255,255,255,.3)!important}
+@media(max-height:480px){.qaOdds table{font-size:12px}.qaOdds th,.qaOdds td{padding:3px 8px}.qaOdds th small{display:inline;margin-left:4px}.qaOdds tr.amt td{padding-top:5px;font-size:10.5px}.qaOddsNote{margin-top:4px;font-size:10px}}
+
+/* 장비 관리: 캐릭터 얼굴 목록 · 일괄 분해 */
+#qaGearChar{display:none!important}
+#qaGearFaces{margin-top:12px}
+#qaGearFaces h3{margin:0 0 6px}
+.qaFaceList{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin;scrollbar-color:#8a6232 rgba(0,0,0,.25)}
+.qaFaceList::-webkit-scrollbar{height:5px}.qaFaceList::-webkit-scrollbar-thumb{background:#8a6232;border-radius:3px}
+.qaFace{position:relative;flex:0 0 auto;width:54px;padding:3px 2px 2px!important;min-width:0!important;min-height:0!important;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:5px!important;background:#16171b!important;border:1px solid rgba(184,138,78,.45)!important;box-shadow:none!important;cursor:pointer}
+.qaFace::after{display:none!important}
+.qaFace img{width:42px;height:42px;object-fit:cover;object-position:top;border-radius:4px;background:#0c0d10}
+.qaFace span{font-size:10.5px;line-height:1.2;color:#cfc6b4;white-space:nowrap;max-width:52px;overflow:hidden;text-overflow:ellipsis}
+.qaFace i{position:absolute;top:1px;right:1px;min-width:13px;height:13px;border-radius:7px;background:#b8864a;color:#16171b;font:700 9px/13px sans-serif;font-style:normal;text-align:center}
+.qaFace[aria-pressed=true]{border-color:#f3cd84!important;background:linear-gradient(180deg,rgba(255,190,90,.22),rgba(255,160,60,.08))!important;box-shadow:0 0 10px rgba(255,180,80,.35)!important}
+.qaFace[aria-pressed=true] span{color:#ffe3a6;font-weight:700}
+.qaBagBar{display:flex;gap:6px;align-items:stretch}
+.qaBagBar select{flex:1;min-width:0}
+#qaBulkBtn{flex:0 0 auto;padding:4px 10px!important;min-width:0!important;font-size:13px;white-space:nowrap}
+#qaBulkBtn::after{display:none!important}
+.qaBulk fieldset{border:1px solid rgba(184,138,78,.35);border-radius:4px;margin:0 0 10px;padding:8px 10px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px}
+.qaBulk legend{padding:0 6px;font-size:12px;color:#e8c27c}
+.qaChk{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;white-space:nowrap}
+.qaChk input{accent-color:var(--g);width:15px;height:15px;margin:0}
+.qaChk span{color:var(--g)}
+.qaChk:has(input:disabled){opacity:.45;cursor:not-allowed}
+.qaBulkOpts{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px;font-size:13px}
+.qaBulkOpts label{display:flex;align-items:center;gap:6px}
+.qaBulkOpts select{padding:3px 6px}
+.qaBulkSum{margin:6px 0 8px;font-size:13px;color:#ffe3a6}
+.qaBulk > button{width:100%}
+.qaBulkNote{display:block;margin-top:6px;font-size:11px;opacity:.6}
+@media(max-height:480px){.qaFace{width:46px}.qaFace img{width:34px;height:34px}#qaGearFaces{margin-top:6px}.qaBulk fieldset{grid-template-columns:repeat(6,auto);padding:6px 8px}}
+#gearPage>#qaGearFaces{grid-column:1/-1;margin-top:4px;padding-top:10px;border-top:1px solid rgba(184,138,78,.3)}#gearPage>#qaGearFaces h3{display:none}#gearPage>#qaGearFaces .qaFaceList{justify-content:safe center}
+
+/* 장비 관리 v2: 착용 부위 칸 제거 → 부위 탭 + 필터 + 선택 */
+#app.gearing #gearPage{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto}
+#gearPage>div:first-child{display:none!important}
+#qaGradeFilter{display:none!important}
+#qaGearTabs{display:flex;gap:4px;border-bottom:1px solid rgba(184,138,78,.45)}
+#qaGearTabs button{flex:1;position:relative;padding:6px 4px!important;min-width:0!important;min-height:0!important;text-align:center!important;font-size:13px;border-radius:4px 4px 0 0!important;border:1px solid rgba(184,138,78,.35)!important;border-bottom:0!important;background:#16171b!important;color:#b9b09d!important;box-shadow:none!important}
+#qaGearTabs button::after{display:none!important}
+#qaGearTabs button[aria-selected=true]{background:linear-gradient(180deg,rgba(255,190,90,.28),rgba(255,160,60,.08))!important;color:#ffe3a6!important;border-color:#f3cd84!important;font-weight:700}
+.qaEqDot{position:absolute;top:4px;right:5px;width:6px;height:6px;border-radius:50%;box-shadow:0 0 4px currentColor}
+#qaGearFilters{display:flex;gap:5px}
+#qaGearFilters select{flex:1;min-width:0;font-size:12.5px;padding:4px 5px!important}
+#qaSelBar{display:flex;gap:5px;align-items:center;min-height:28px}
+#qaSelBar>small{margin-right:auto;font-size:12px;color:#b9b09d}
+#qaSelBar button{padding:4px 10px!important;min-width:0!important;min-height:0!important;font-size:12.5px;text-align:center!important;white-space:nowrap!important}
+#qaSelBar button::after{display:none!important}
+#qaSelBar.on{padding:3px 4px 3px 8px;border:1px solid rgba(243,205,132,.5);border-radius:4px;background:rgba(255,180,80,.08)}
+.qaSelInfo{margin-right:auto;font-size:12.5px;color:#ffe3a6;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gearBag{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))!important;align-content:start;overflow:auto;min-height:0}
+.gearTile.qaPicked{outline:2px solid #ffe3a6;outline-offset:-4px;filter:brightness(1.15)}
+.gearTile.qaPicked::before{content:"✓";position:absolute;bottom:3px;right:5px;z-index:2;color:#ffe3a6;font-weight:900;font-size:13px}
+.gearTile.qaNoPick{opacity:.35}
+.qaBagEmpty{grid-column:1/-1;text-align:center;opacity:.6;font-size:13px;padding:16px 0}
+.qaBulkGrades{display:flex;gap:10px;flex-wrap:wrap;font-size:13px}
+#gearEquip.qaUnequip{background:linear-gradient(180deg,#3a3b42,#24252b)!important;color:#ffe3a6!important;border-color:#c99a58!important}
+@media(max-height:480px){#qaGearTabs button{padding:3px 2px!important;font-size:12px}#qaGearFilters select{font-size:11.5px;padding:2px 4px!important}#qaSelBar{min-height:24px}#qaSelBar button{padding:2px 8px!important;font-size:11.5px}#gearBag{grid-template-columns:repeat(auto-fill,minmax(70px,1fr))!important}}
+#app:not(.gearing) > header > #qaGearMoney{display:none!important}
+#app.gearing > header{display:flex;align-items:center}
+#app.gearing > header > #qaGearMoney{margin-left:auto;display:flex;gap:5px;align-items:center;font-size:13px}
+#app.gearing > header > small:not(#qaGearMoney){display:none!important}
+#gearBag{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))!important}
+@media(max-height:480px){#gearBag{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))!important}#app.gearing > header > #qaGearMoney{font-size:12px;gap:3px}}
+#app > header > #qaGearMoney::before,#app > header > #qaGearMoney::after{display:none!important;content:none!important}
+#gearBag{grid-template-rows:none!important;grid-auto-rows:max-content!important;flex:1 1 0;padding:2px}#gearBag .gearTile{aspect-ratio:auto!important;height:auto!important;min-height:92px!important;justify-content:flex-end!important;padding:16px 3px 4px!important}#gearBag .gearTile .itemArt{width:44px!important;max-width:60%}@media(max-height:480px){#gearBag .gearTile{min-height:74px!important;padding-top:12px!important}#gearBag .gearTile .itemArt{width:32px!important}}
+@media(max-height:480px){#app.gearing #gearPage h3{display:none}#app.gearing #gearPage>div{gap:4px}#gearPage>#qaGearFaces{padding-top:4px;margin-top:0}.qaFaceList{padding-bottom:2px;gap:4px}.qaFace{width:auto!important;padding:2px!important}.qaFace img{width:30px!important;height:30px!important}.qaFace span{display:none}#qaGearTabs button{font-size:11.5px!important;padding:2px!important}#qaGearFilters select,#qaSelBar button{font-size:11px!important}#qaSelBar>small{font-size:11px}#gearBag .gearTile{min-height:64px!important}#gearBag .gearTile small{display:none}}
+@media(max-height:480px){#app.gearing #gearCompare{padding:5px 7px!important;font-size:11.5px;line-height:1.35;min-height:0!important;flex:0 1 auto;overflow:auto}#app.gearing #gearCompare .largeArt{width:40px!important;height:40px!important;margin:0 auto 2px!important;float:left;margin-right:8px!important}#app.gearing #gearCompare p{margin:0}#app.gearing .gearActions{gap:4px!important}#app.gearing .gearActions button{padding:4px!important;min-height:0!important;font-size:12px}#app.gearing #gearNotice{font-size:10px}}
+
+/* 장비 관리 v3: 작은 칸 · 장비 정보 패널 · 레이드 제작 */
+#gearBag{grid-template-columns:repeat(auto-fill,minmax(70px,1fr))!important;gap:6px!important}
+#gearBag .gearTile{min-height:76px!important;padding:14px 2px 3px!important}
+#gearBag .gearTile .itemArt{width:34px!important}
+#gearBag .gearTile b{font-size:10.5px}#gearBag .gearTile small{font-size:9.5px}
+#qaGearView{display:flex;gap:4px}
+#qaGearView button{flex:1;padding:5px!important;min-height:0!important;text-align:center!important;font-size:13px;border-radius:4px!important;background:#16171b!important;border:1px solid rgba(184,138,78,.4)!important;color:#b9b09d!important;box-shadow:none!important}
+#qaGearView button::after{display:none!important}
+#qaGearView button[aria-selected=true]{background:linear-gradient(180deg,#f6d58e,#c48a3c)!important;color:#1a1206!important;font-weight:800;border-color:#ffe3a6!important}
+#gearPage #qaCraft,#gearPage #qaCraftInfo{display:none}
+#gearPage.qaCraftMode #qaCraft,#gearPage.qaCraftMode #qaCraftInfo{display:flex;flex-direction:column;gap:8px}
+#gearPage.qaCraftMode :is(#qaGearTabs,#qaGearFilters,#qaSelBar,#gearBag,#gearCompare,.gearActions,#gearNotice){display:none!important}
+/* 정보 패널 */
+#gearCompare.qaInfoPanel,#qaCraftInfo{padding:0!important;background:#121317!important;border:1px solid color-mix(in srgb,var(--rarity,#b88a4e) 60%,transparent)!important;border-radius:5px;overflow:auto;font-size:13px;line-height:1.4}
+#qaCraftInfo{padding-bottom:10px!important}
+.qaInfoEmpty{padding:24px 10px;text-align:center;opacity:.6;margin:0}
+.qaInfoHead{display:flex;gap:10px;align-items:center;padding:9px 10px;background:linear-gradient(90deg,color-mix(in srgb,var(--rarity) 34%,transparent),transparent 85%);border-bottom:1px solid color-mix(in srgb,var(--rarity) 45%,transparent)}
+.qaInfoHead .qaInfoArt{flex:0 0 48px;width:48px!important;height:48px!important;border-radius:5px;background-color:rgba(0,0,0,.35);border:1px solid color-mix(in srgb,var(--rarity) 70%,transparent);display:flex;align-items:center;justify-content:center}.qaInfoHead .qaInfoArt.qaImgArt{background-size:80%!important;background-position:center!important;background-repeat:no-repeat!important}#gearPage>div:nth-child(2)>h3{display:none}
+.qaInfoHead b{display:block;color:var(--rarity);font-size:14.5px;line-height:1.25}
+.qaInfoHead small{display:block;color:#cfc6b4;font-size:11.5px;margin-top:2px}
+.qaInfoRows{display:grid;grid-template-columns:1fr auto;gap:3px 10px;margin:0;padding:8px 12px}
+.qaInfoRows dt{color:#b9b09d}.qaInfoRows dd{margin:0;text-align:right;color:#f3ecda;font-weight:700}
+.qaInfoRows dd.up{color:#8ce8ad}.qaInfoRows dd.down{color:#ff9292}
+.qaInfoEx{display:flex;gap:8px;align-items:center;margin:0 10px 8px;padding:6px 8px;border-radius:4px;background:rgba(255,190,90,.08);border:1px solid rgba(243,205,132,.3)}
+.qaInfoEx img{width:30px;height:30px;border-radius:4px;object-fit:cover;object-position:top}
+.qaInfoEx small{display:block;font-size:10.5px;color:#e8c27c}.qaInfoEx b{font-size:12.5px;color:#ffe3a6}
+.qaInfoUp{margin:0;padding:6px 12px 9px;font-size:11.5px;color:#b9b09d;border-top:1px solid rgba(184,138,78,.18)}
+#app.gearing .gearActions{display:grid!important;grid-template-columns:repeat(4,1fr);gap:5px!important}
+#app.gearing .gearActions button{padding:7px 2px!important;min-width:0!important;text-align:center!important;font-size:13px}
+/* 레이드 제작 */
+.qaCraftHead{margin:0;font-size:12.5px;color:#b9b09d}
+.qaCraftGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.qaCraftCard{display:grid!important;grid-template-columns:56px 1fr;grid-template-rows:auto auto auto;column-gap:10px;align-items:center;padding:8px!important;text-align:left!important;border:1px solid rgba(255,121,124,.45)!important;background:linear-gradient(150deg,#2a1c1e,#141417)!important;border-radius:5px!important;box-shadow:none!important}
+.qaCraftCard::after{display:none!important}
+.qaCraftCard.selected{border-color:#ff797c!important;box-shadow:0 0 10px rgba(255,121,124,.4),inset 0 0 0 1px #ff797c!important}
+.qaCraftArt{grid-row:1/4;width:56px;height:56px;background:center/contain no-repeat}
+.qaCraftCard small{font-size:11px;color:#b9b09d}.qaCraftCard b{font-size:13.5px;color:#ff9d9f}.qaCraftCard em{font-style:normal;font-size:11px;color:#cfc6b4}
+.qaCost{display:flex;flex-direction:column;gap:4px;padding:0 12px}
+.qaCost>span{display:flex;align-items:center;gap:7px;font-size:12.5px}
+.qaCost img{width:20px;height:20px;object-fit:contain}
+.qaCost b{margin-left:auto}.qaCost .ok b{color:#8ce8ad}.qaCost .short b{color:#ff9292}
+.qaCraftGo{margin:4px 12px 0;width:auto!important}
+.qaCraftNote{padding:0 12px;font-size:11px;opacity:.6}
+.qaCraftDone{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0}
+.qaCraftDone .qaInfoArt{width:72px!important;height:72px!important;background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;filter:drop-shadow(0 0 10px var(--rarity))}
+.qaCraftDone b{color:var(--rarity);font-size:16px}
+@media(max-height:480px){#gearBag{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))!important}#gearBag .gearTile{min-height:58px!important;padding-top:11px!important}#gearBag .gearTile .itemArt{width:28px!important}
+#qaGearView button{padding:2px!important;font-size:11.5px}
+#gearCompare.qaInfoPanel,#qaCraftInfo{font-size:11.5px}.qaInfoHead{padding:5px 8px}.qaInfoHead .qaInfoArt{flex-basis:36px;width:36px!important;height:36px!important}.qaInfoHead b{font-size:12.5px}.qaInfoRows{padding:4px 10px}.qaInfoEx{margin:0 8px 4px;padding:3px 6px}.qaInfoEx img{width:22px;height:22px}.qaInfoUp{padding:3px 10px 5px;font-size:10.5px}
+#app.gearing .gearActions button{padding:3px 2px!important;font-size:12px}
+.qaCraftCard{grid-template-columns:36px 1fr;padding:4px 6px!important}.qaCraftArt{width:36px;height:36px}.qaCraftCard b{font-size:12px}.qaCraftCard em{display:none}.qaCraftGrid{gap:5px}.qaCost>span{font-size:11.5px}.qaCost img{width:16px;height:16px}}
+.qaCraftGo{text-align:center!important;justify-content:center}
+@media(max-height:480px){#qaCraftInfo{gap:4px!important;padding-bottom:6px!important}#qaCraftInfo .qaInfoRows dt:nth-of-type(2),#qaCraftInfo .qaInfoRows dd:nth-of-type(2),.qaCraftNote{display:none}.qaCost{gap:1px}.qaCraftGo{padding:4px!important;margin-top:2px}}
+/* 장비 칸 v4: 낮게 · 강화 수치 오른쪽 위 · 등급 글자 없음(색으로 구분) · 이름 한 줄 */
+#gearBag .gearTile{min-height:0!important;height:62px!important;padding:6px 3px 4px!important;justify-content:space-between!important;gap:0!important}
+#gearBag .gearTile>b{display:none!important}
+#gearBag .gearTile .itemArt{width:30px!important;height:30px!important;margin-top:4px;flex:0 0 auto}
+#gearBag .gearTile .gearLv{position:absolute!important;top:2px!important;right:4px!important;left:auto!important;font-size:10.5px;font-weight:800;color:#ffe3a6}
+#gearBag .gearTile .gearMark{position:absolute!important;top:2px!important;left:4px!important;right:auto!important;font-size:10px;font-weight:800;color:#8ce8ad}
+#gearBag .gearTile small{display:block!important;width:100%;font-size:10px!important;line-height:1.2!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.2px;color:var(--rarity)}
+#gearBag .gearTile small.qaSm{font-size:9px!important;letter-spacing:-.4px}
+#gearBag .gearTile small.qaXs{font-size:8px!important;letter-spacing:-.5px}
+.gearTile.qaPicked::before{bottom:auto!important;top:14px;right:4px}
+@media(max-height:480px){#gearBag .gearTile{height:52px!important;padding-top:4px!important}#gearBag .gearTile .itemArt{width:24px!important;height:24px!important;margin-top:3px}#gearBag .gearTile small{display:block!important;font-size:9px!important}#gearBag .gearTile small.qaSm{font-size:8px!important}#gearBag .gearTile small.qaXs{font-size:7.5px!important}}
+
+/* 설정 팝업 · AI 문의 · QA 모드 */
+dialog#modal.qaSmall{width:min(380px,92vw)!important;max-width:380px!important}
+dialog#modal.qaChat{width:min(440px,94vw)!important;max-width:440px!important}
+.qaSet{display:flex;flex-direction:column;gap:10px;text-align:left}
+.qaSetSec{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border:1px solid rgba(184,138,78,.3);border-radius:4px;background:rgba(0,0,0,.18)}
+.qaSetSec h4{margin:0 0 2px;font-size:12px;color:#e8c27c;letter-spacing:.05em}
+.qaSetRow{display:grid;grid-template-columns:52px 1fr 38px;align-items:center;gap:8px;font-size:13px}
+.qaSetRow input{width:100%;accent-color:#f0a24a}
+.qaSetRow b{text-align:right;font-size:12.5px}
+.qaSetBtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.qaSetBtns button,.qaModeSec>button{padding:6px!important;font-size:12.5px;text-align:center!important;min-height:0!important}
+.qaSetBtns button::after,.qaModeSec>button::after,.qaSetLink::after,.qaAIChips button::after,.qaAIBack::after{display:none!important}
+.qaSetLink{display:grid!important;grid-template-columns:26px 1fr auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left!important;padding:7px 10px!important;min-height:0!important}
+.qaSetIco{grid-row:1/3;font-size:18px}.qaSetLink b{font-size:13.5px}.qaSetLink small{font-size:11px;opacity:.7;grid-column:2}.qaSetLink i{grid-row:1/3;grid-column:3;font-style:normal;color:#f3cd84;font-size:18px}
+.qaSwitch{position:relative;display:flex;align-items:center;gap:10px;cursor:pointer}
+.qaSwitch span{flex:1}.qaSwitch b{display:block;font-size:13px}.qaSwitch small{display:block;font-size:11px;opacity:.65}
+.qaSwitch input{position:absolute;opacity:0;width:1px;height:1px}
+.qaSwitch .qaKnob{flex:0 0 40px;height:22px;border-radius:11px;background:#2a2b31;border:1px solid rgba(184,138,78,.5);position:relative;transition:background .15s}
+.qaSwitch .qaKnob::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#b9b09d;transition:transform .15s,background .15s}
+.qaSwitch input:checked~.qaKnob{background:linear-gradient(180deg,#f6d58e,#c48a3c)}
+.qaSwitch input:checked~.qaKnob::after{transform:translateX(18px);background:#1a1206}
+.qaSwitch input:focus-visible~.qaKnob{outline:2px solid #ffe3a6;outline-offset:2px}
+.qaGiveNote{font-size:10.5px;opacity:.6}
+.qaSetState{margin:0;font-size:11px;color:#8ce8ad}
+.qaAI{display:flex;flex-direction:column;gap:8px;text-align:left}
+.qaAIBack{align-self:flex-start;padding:3px 10px!important;font-size:12px;min-height:0!important}
+.qaAILog{height:min(260px,42vh);overflow:auto;display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid rgba(184,138,78,.3);border-radius:4px;background:rgba(0,0,0,.25)}
+.qaMsg{display:flex}.qaMsg p{margin:0;max-width:85%;padding:6px 9px;border-radius:6px;font-size:12.5px;line-height:1.45;white-space:pre-line}
+.qaMsg.bot p{background:#24252b;border:1px solid rgba(184,138,78,.35);color:#f3ecda}
+.qaMsg.me{justify-content:flex-end}.qaMsg.me p{background:linear-gradient(180deg,rgba(246,213,142,.25),rgba(196,138,60,.18));border:1px solid rgba(243,205,132,.5);color:#ffe3a6}
+.qaAIChips{display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.qaAIChips button{flex:0 0 auto;padding:4px 9px!important;font-size:11.5px;border-radius:12px!important;min-height:0!important;white-space:nowrap}
+.qaAIForm{display:flex;gap:6px}
+.qaAIForm input{flex:1;min-width:0;padding:7px 9px;border-radius:4px;border:1px solid rgba(184,138,78,.5);background:#121317;color:#f3ecda;font:inherit;font-size:13px}
+.qaAIForm button{padding:6px 14px!important;min-height:0!important}
+.qaAINote{font-size:10.5px;opacity:.55}
+@media(max-height:480px){dialog#modal.qaSmall{max-height:94vh}.qaSet{gap:6px}.qaSetSec{padding:5px 8px;gap:4px}.qaAILog{height:30vh}}
+dialog#modal .qaAI button,dialog#modal .qaAIForm button{width:auto!important;margin:0!important}dialog#modal .qaAIChips{flex-wrap:wrap;overflow:visible}dialog#modal .qaAIChips button{flex:0 0 auto!important}dialog#modal .qaAIForm input{flex:1 1 auto!important;width:auto!important}dialog#modal .qaAIForm button{flex:0 0 auto!important}dialog#modal .qaAIBack{align-self:flex-start}dialog#modal .qaSet button{margin:0!important}
+@media(max-height:480px){dialog#modal.qaSmall:not(.qaChat){width:min(660px,94vw)!important;max-width:660px!important}dialog#modal.qaSmall:not(.qaChat) .qaSet{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:6px 8px}dialog#modal.qaSmall:not(.qaChat) .qaSet>.qaSetSec:first-child{grid-row:1/3}dialog#modal.qaSmall #mt{font-size:16px!important;margin:0 0 6px!important;padding-bottom:4px!important}dialog#modal.qaSmall{padding-top:12px!important;padding-bottom:10px!important}dialog#modal.qaSmall #close{padding:4px!important;margin-top:6px!important}.qaSetSec h4{font-size:11px}.qaSetRow{font-size:12px}.qaSetLink{padding:4px 8px!important}.qaSetLink small,.qaGiveNote{display:none}.qaSwitch b{font-size:12px}.qaSwitch small{font-size:10px}.qaSetState{font-size:10px}}
+
+/* 설정 툴팁 패널 */
+.qaSetPop{position:fixed;z-index:60;overflow:auto;padding:10px;border:1px solid #c99a58;border-radius:5px;background:linear-gradient(180deg,#1e1f24,#111216);box-shadow:0 10px 28px rgba(0,0,0,.6),inset 0 0 0 1px rgba(243,205,132,.12);color:#f3ecda;font-size:13px;animation:qaPopIn .12s ease-out}
+.qaSetPop::before{content:"";position:fixed;margin-top:-16px;margin-left:calc(var(--arrow) - 16px);width:10px;height:10px;transform:rotate(45deg);background:#1e1f24;border-left:1px solid #c99a58;border-top:1px solid #c99a58}
+@keyframes qaPopIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.qaSetPop .qaSet{gap:8px}
+.qaSetPop .qaSetSec{padding:7px 9px}
+.qaSetPop button{margin:0!important}
+.qaSetPop .qaSetBtns button,.qaSetPop .qaModeSec>button{width:100%}
+.qaSetPop .qaSetLink{width:100%}
+.qaSetPop .qaModeSec{border-color:rgba(140,232,173,.35);background:rgba(140,232,173,.05)}
+.qaSetPop .qaModeSec h4{color:#8ce8ad}
+#qaToast{position:fixed;left:50%;bottom:18%;transform:translate(-50%,8px);z-index:80;padding:7px 14px;border-radius:4px;border:1px solid #c99a58;background:rgba(17,18,22,.94);color:#ffe3a6;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
+#qaToast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-height:480px){.qaSetPop{padding:7px;font-size:12px}.qaSetPop .qaSet{gap:5px}.qaSetPop .qaSetSec{padding:5px 7px;gap:3px}.qaSetPop .qaSetLink small{display:none}}
+
+/* 팝업 공통: 고정 ✕ 버튼 · 스토리 뷰어 높이 제한 */
+dialog#modal{overflow:auto}
+#qaModalX{position:sticky;top:0;float:right;z-index:5;width:30px!important;height:30px;min-width:0!important;min-height:0!important;margin:-4px -4px 0 6px!important;padding:0!important;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;border-radius:4px!important;background:#16171b!important;border:1px solid rgba(201,154,88,.7)!important;color:#f3cd84!important;box-shadow:0 2px 6px rgba(0,0,0,.5)!important;cursor:pointer}
+#qaModalX::after,#qaModalX::before{display:none!important}
+#qaModalX:hover{color:#ffe3a6!important;border-color:#ffe3a6!important}
+.storyViewer img{max-height:calc(100vh - 230px);width:100%;object-fit:contain}
+@media(max-height:480px){.storyViewer img{max-height:calc(100vh - 150px)}.storyViewer small{margin:2px 0!important}.storyControls button{padding:4px!important}dialog#modal #mt{font-size:16px!important;margin-bottom:6px!important;padding-bottom:4px!important}}
+@media(max-height:480px){.storyViewer img{max-height:calc(100vh - 185px)}}
+#qaModalX[hidden]{display:none!important}
+.eventLayout .eventBody{grid-auto-rows:max-content!important;grid-template-rows:none!important;align-content:start;min-height:0}.eventLayout .eventBody>button{min-height:30px!important}
+
+/* ===== QA 일일 미션 · 업적 · 공지 · 랭킹 예시 ===== */
+.eventLayout .eventTabs{flex-wrap:wrap}
+.eventTabs .qaNoticeBtn{margin-left:auto}
+.qaDot{position:relative}
+.qaDot::after{content:'';position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:#ff5a4f;box-shadow:0 0 0 2px #1b2638;pointer-events:none}
+#lobby [data-nav="event"].qaDot::after{top:12%;right:8%;width:11px;height:11px}
+.qaDailyHead{display:flex;align-items:baseline;gap:10px}
+.qaDailyHead small{color:#c0b8a5}
+.eventGoal.qaGoal{grid-template-columns:minmax(0,1.6fr) minmax(50px,1fr) auto auto auto auto;gap:7px}
+.qaGoal>span:first-child{display:flex;flex-direction:column;min-width:0}
+.qaGoal>span:first-child small{font-size:11px;color:#c0b8a5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qaGoal .qaNum{font-size:12px;min-width:44px;text-align:right}
+.qaGoal button{min-height:28px!important;padding:2px 10px!important;white-space:nowrap}
+.qaPrize{display:inline-flex;align-items:center;gap:3px;padding:2px 7px 2px 3px;border-radius:999px;background:#1b2638;border:1px solid #dfb35b66;font-size:12px;white-space:nowrap}
+.qaPrize img{width:20px;height:20px;object-fit:contain}
+.qaPrize i{font-style:normal;font-size:15px;line-height:20px}
+.qaSkinCard{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:#29394b;border:1px solid #dfb35b66}
+.qaSkinCard img{width:44px;height:44px;object-fit:contain}
+.qaSkinCard>div{display:flex;flex-direction:column}
+.qaSkinCard small{color:#c0b8a5}
+.qaSkinCard.done{border-color:#dfb35b;box-shadow:0 0 0 1px #dfb35b inset}
+.qaGot p{margin:4px 0;font-weight:700}
+.qaGot small{display:block;margin-top:8px;color:#c0b8a5}
+.qaNotice{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.qaNotice p{margin:2px 0;line-height:1.5}
+.qaNoticeRow{display:flex!important;flex-direction:column;align-items:flex-start!important;width:100%;text-align:left;gap:2px}
+.qaNoticeRow small{color:#c0b8a5}
+.qaNoticeRow em{margin-left:6px;padding:0 5px;border-radius:6px;background:#ff5a4f;color:#fff;font-style:normal;font-size:11px}
+.qaRankRow{background:transparent!important;border-bottom:1px solid #ffffff14;border-radius:0!important}
+.qaRankRow.top1{background:#a8893026!important}.qaRankRow.top2{background:#a9b6d320!important}.qaRankRow.top3{background:#a46b3626!important}
+.qaRankNote{display:block;text-align:center;color:#c0b8a5;padding:8px}
+.qaPrepInfo{color:#e8dcc0}
+.qaAcct textarea.qaCode{width:100%;box-sizing:border-box;font:12px monospace;resize:vertical;background:#1b2638;color:#eee;border:1px solid #dfb35b66;border-radius:6px;padding:6px}
+.qaAcct .qaSetSec{margin-top:8px}
+@media (max-height:480px){
+  .eventGoal.qaGoal{gap:5px}
+  .qaGoal>span:first-child small{display:none}
+  .qaGoal button{min-height:26px!important;padding:1px 7px!important}
+  .qaPrize{font-size:11px}.qaPrize img{width:16px;height:16px}
+  .qaSkinCard{padding:4px 8px}.qaSkinCard img{width:32px;height:32px}
+}
+
+/* 통합 QA: 라이브 연결 화면 (스토리 다시보기 목록 · 스킨 · 경고) */
+.qaLiveWarn{display:block;margin-bottom:6px;padding:4px 8px;border-radius:6px;background:#5a2a2a;color:#ffd7c2}
+.qaTheater{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
+.qaTheaterRow,.qaSkinRow{display:flex!important;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 10px;border-radius:8px;background:#29394b;border:1px solid #dfb35b55}
+.qaTheaterRow img,.qaSkinRow img{width:40px;height:40px;border-radius:6px;object-fit:cover;background:#1d2836}
+.qaTheaterRow span,.qaSkinRow span{display:flex;flex-direction:column;flex:1;min-width:0}
+.qaTheaterRow small,.qaSkinRow small{color:#c0b8a5}
+.qaTheaterRow i{color:#dfb35b;font-style:normal}
+.qaTheaterNote{color:#c0b8a5}
+.qaSkins{display:flex;flex-direction:column;gap:6px}
+.qaSkinRow.on{border-color:#dfb35b;box-shadow:0 0 0 1px #dfb35b inset}
+.qaSkinRow:disabled{opacity:.55}
+.qaSkinBtn{margin-left:6px;padding:2px 10px;font-size:12px}
+.rankLine.mine{outline:1px solid #dfb35b;border-radius:6px}

@@ -1,0 +1,200 @@
+/* =========================================================================
+   RPG 테마 (html.toon.lobby.rpg) — 참고: 장비 공방 시안
+   숯빛 패널 + 청동/금 그라데이션 테두리 + 상단 마름모 장식 + 주황 불빛 선택 강조
+   로비풍(toon-lobby.css)의 정리 규칙(만화 장식 끔·각진 팝업) 위에 색과 테두리만 덮어씀. 배치 변화 없음.
+   ========================================================================= */
+html.toon.lobby.rpg{
+  --ink:#050506;
+  --p1:#1d1e23; --p2:#111216;
+  --bz-hi:#f3cd84; --bz:#b88a4e; --bz-lo:#5e4220;
+  --amber:#ff9d3c; --cream:#f6e7c8; --muted:#a89d8a;
+  --goldtxt:#f3d58a; --gold:#b88a4e;
+  --text:#f6e7c8; --sub:#a89d8a;
+  --frame:linear-gradient(160deg,#f3cd84 0%,#8a6232 32%,#d9a95f 55%,#5e4220 100%);
+  --btnfill:linear-gradient(#2b2c32,#17181c);
+  --btnline:linear-gradient(#c99a58,#5e4220);
+  --glowfill:linear-gradient(#3d2b17,#1c140c);
+  --glowline:linear-gradient(#ffe3a6,#e0862a);
+}
+html.toon.lobby.rpg body{background:#08090b}
+html.toon.lobby.rpg #app{
+  background:
+    radial-gradient(70% 45% at 50% 0%,rgba(255,170,70,.07),transparent 70%),
+    radial-gradient(45% 40% at 100% 100%,rgba(255,120,40,.10),transparent 70%),
+    radial-gradient(circle at 1px 1px,rgba(255,255,255,.025) 1px,transparent 1.5px) 0 0/6px 6px,
+    linear-gradient(#16171b,#0c0d10);
+  box-shadow:0 0 0 1px var(--bz-lo),0 0 0 3px #050506;border-radius:6px}
+html.toon.lobby.rpg #app.homeView{background:#08090b;box-shadow:none}
+
+/* ---------- 공통 프레임: 숯빛 + 청동 그라데이션 테두리 + 위쪽 마름모 ---------- */
+html.toon.lobby.rpg #app .panel,
+html.toon.lobby.rpg #app .hero,
+html.toon.lobby.rpg #app #subPage.shopLayout .shopScene,
+html.toon.lobby.rpg #app #subPage.shopLayout .shopMenu{
+  border:1.5px solid transparent!important;border-radius:6px!important;
+  background:linear-gradient(var(--p1),var(--p2)) padding-box,var(--frame) border-box!important;
+  box-shadow:0 0 0 1px #050506,inset 0 0 0 1px rgba(0,0,0,.65),inset 0 0 0 3px rgba(243,205,132,.07),0 10px 24px rgba(0,0,0,.45)!important}
+html.toon.lobby.rpg #app .hero{background:var(--p2) padding-box,var(--frame) border-box!important}
+html.toon.lobby.rpg #app :is(.panel,.shopMenu){position:relative}
+html.toon.lobby.rpg #app :is(.panel,.shopMenu,.shopScene)::before,html.toon.lobby.rpg #app .hero::before{
+  content:""!important;display:block!important;position:absolute;left:50%;top:-7px;width:11px;height:11px;z-index:4;pointer-events:none;
+  transform:translateX(-50%) rotate(45deg)!important;animation:none!important;clip-path:none!important;font-size:0;
+  background:linear-gradient(135deg,#fff0c4,#c58a36 60%,#6b4a24)!important;border:1px solid #2a1d0d;box-shadow:0 0 8px rgba(255,180,80,.55)!important}
+html.toon.lobby.rpg #app .hero::before{right:auto}
+/* 공방·상점: 바깥 패널은 비우고 무대·메뉴를 각각 액자로 */
+html.toon.lobby.rpg #app #subPage.shopLayout{background:none!important;border-color:transparent!important;box-shadow:none!important}
+html.toon.lobby.rpg #app #subPage.shopLayout::before{display:none!important}
+html.toon.lobby.rpg #app #subPage.shopLayout .shopScene{overflow:hidden}
+html.toon.lobby.rpg #app #subPage.shopLayout .shopMenu{padding:12px 10px!important;align-self:start}
+
+/* 작은 칸들: 한 단계 얕은 프레임 */
+html.toon.lobby.rpg #app .gearSlot,html.toon.lobby.rpg #app .skillRow,html.toon.lobby.rpg #app .rankLine,html.toon.lobby.rpg #app .utilityBottom,
+html.toon.lobby.rpg #app #skillTip,html.toon.lobby.rpg :is(#app,dialog) .gearCompare,html.toon.lobby.rpg :is(#app,dialog) .rewardCard{
+  border:1px solid transparent!important;border-radius:4px!important;
+  background:linear-gradient(#202127,#141519) padding-box,var(--btnline) border-box!important;
+  box-shadow:0 0 0 1px #050506,inset 0 1px 0 rgba(255,255,255,.05)!important}
+
+/* ---------- 상단: 뒤로가기 · 제목 엠블럼 · QA 표시 ---------- */
+html.toon.lobby.rpg #app #home{border:1.5px solid transparent!important;border-radius:4px!important;
+  background:var(--btnfill) padding-box,var(--frame) border-box!important;color:var(--goldtxt)!important;
+  box-shadow:0 0 0 1px #050506,0 3px 0 rgba(0,0,0,.6)!important}
+html.toon.lobby.rpg #app > header h1{display:flex;align-items:center;gap:.4em;transform:scale(1.15);
+  color:var(--cream);text-shadow:0 2px 0 #000,0 0 14px rgba(255,190,100,.2)}
+html.toon.lobby.rpg #app > header h1::before{content:"";flex:none;width:1.45em;height:1.62em;
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  background:var(--ico,none) center/56% no-repeat,radial-gradient(circle at 50% 35%,#2e2a26,#121214 70%) padding-box;
+  filter:drop-shadow(0 0 1px #f3cd84) drop-shadow(0 0 1px #b88a4e) drop-shadow(0 2px 2px #000)}
+html.toon.lobby.rpg #app > header small{border:1px solid var(--bz)!important;border-radius:999px!important;background:rgba(10,10,12,.7)!important;
+  color:var(--goldtxt)!important;box-shadow:none!important}
+html.toon.lobby.rpg #app > header small::before{content:"✦ ";color:var(--bz-hi)}
+
+/* ---------- 패널 제목: 알약 대신 글자 + 금빛 구분선 ---------- */
+html.toon.lobby.rpg #app .panel > h3,html.toon.lobby.rpg #app .panel > div > h3,html.toon.lobby.rpg dialog h3,
+html.toon.lobby.rpg #app #subPage.shopLayout .shopMenu > strong{
+  width:auto;justify-self:stretch;background:linear-gradient(90deg,transparent,#8a6232 15%,#f3cd84 50%,#8a6232 85%,transparent) left bottom/100% 1px no-repeat!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important;
+  color:var(--cream)!important;text-shadow:0 1px 0 #000;padding:0 0 .45em!important;margin-bottom:.35em;font-weight:700}
+html.toon.lobby.rpg #app #subPage.shopLayout .shopMenu > strong{display:flex!important;align-items:center;gap:.45em;font-size:1.15em}
+html.toon.lobby.rpg #app #subPage.shopLayout .shopMenu > strong[data-ico]::before{content:"";width:1.3em;height:1.3em;flex:none;background:var(--ico-menu) center/contain no-repeat}
+html.toon.lobby.rpg #app #subPage.shopLayout .shopMenu > strong img.qaCur{height:1.4em}
+
+/* ---------- 버튼: 숯빛 + 청동 테두리, 선택·주요는 주황 불빛 ---------- */
+html.toon.lobby.rpg :is(#app,dialog) button:where(:not(#lobby button,.ygActor,.smithActor,.gearTile,.skillSquare,#home)){
+  border:1px solid transparent!important;border-radius:4px!important;
+  background:var(--btnfill) padding-box,var(--btnline) border-box!important;color:var(--cream)!important;text-shadow:none!important;
+  box-shadow:0 0 0 1px #050506,inset 0 1px 0 rgba(255,255,255,.06),0 2px 0 rgba(0,0,0,.55)!important}
+html.toon.lobby.rpg :is(#app,dialog) button:where(:not(#lobby button,.ygActor,.smithActor,:disabled)):hover{filter:brightness(1.15)}
+html.toon.lobby.rpg :is(#app,dialog) button:where(:not(#lobby button,.ygActor,.smithActor,:disabled)):active{transform:translateY(1px)!important}
+html.toon.lobby.rpg :is(#app,dialog) button[aria-pressed=true]:where(:not(#lobby button,.gearTile,.skillSquare)),
+html.toon.lobby.rpg :is(#app,dialog) button.selected:where(:not(.gearTile)),
+html.toon.lobby.rpg #app nav button:nth-child(n)[aria-pressed=true],
+html.toon.lobby.rpg #app #subPage.shopLayout .shopMenu > button:only-of-type{
+  background:var(--glowfill) padding-box,var(--glowline) border-box!important;color:#ffe9bd!important;
+  box-shadow:0 0 0 1px #050506,0 0 14px rgba(255,150,50,.45),inset 0 0 18px rgba(255,150,50,.16)!important}
+html.toon.lobby.rpg #app nav button[aria-pressed=true] b,html.toon.lobby.rpg #app nav button b{color:var(--cream);text-shadow:none}
+html.toon.lobby.rpg #app nav button[aria-pressed=true] b{color:#ffe9bd}
+html.toon.lobby.rpg #app nav button small,html.toon.lobby.rpg #app nav button[aria-pressed=true] small{color:var(--muted)!important}
+html.toon.lobby.rpg #app nav button[aria-pressed=true]{transform:none}
+html.toon.lobby.rpg :is(#app,dialog) button small{color:var(--muted)!important}
+/* 메뉴형 버튼: 오른쪽 화살표 */
+html.toon.lobby.rpg #app #subPage.shopLayout .shopMenu > button{position:relative;padding-right:2em!important;text-align:left!important}
+html.toon.lobby.rpg #app #subPage.shopLayout .shopMenu > button::after{content:"›";position:absolute;right:.7em;top:50%;transform:translateY(-52%);font-size:1.5em;color:#ffe3a6}
+/* 주 버튼(전투 준비·장착·보상받기) */
+html.toon.lobby.rpg :is(#app,dialog) button.gold,html.toon.lobby.rpg dialog#modal button.gold:not(#start),html.toon.lobby.rpg :is(#app,dialog) button.gold:not(#start){
+  background:linear-gradient(#ffd98a,#d1832a) padding-box,linear-gradient(#fff2cc,#7a4c16) border-box!important;color:#1d1206!important;
+  border:1px solid transparent!important;border-radius:4px!important;
+  box-shadow:0 0 0 1px #050506,inset 0 1px 0 rgba(255,255,255,.5),0 0 12px rgba(255,160,60,.35)!important}
+html.toon.lobby.rpg #app footer button.gold#start{box-shadow:0 0 0 1px #050506,inset 0 1px 0 rgba(255,255,255,.5),0 0 18px rgba(255,160,60,.55)!important}
+html.toon.lobby.rpg :is(#app,dialog) button:disabled{filter:grayscale(.7) brightness(.8);opacity:.6}
+html.toon.lobby.rpg #app #guide,html.toon.lobby.rpg #app #rank{background:var(--btnfill) padding-box,var(--btnline) border-box!important;color:var(--cream)!important}
+
+/* ---------- 본문 요소 ---------- */
+html.toon.lobby.rpg #app select{border:1px solid var(--bz)!important;border-radius:4px;background:#141519;color:var(--cream);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+html.toon.lobby.rpg #app .stat{border-bottom:1px solid rgba(184,138,78,.18)}
+html.toon.lobby.rpg #app .stat span::before{--c1:#2b2a29;--c2:#121214;border:1px solid var(--bz);box-shadow:0 0 0 1px #050506,inset 0 1px 0 rgba(255,255,255,.15)}
+html.toon.lobby.rpg #app .stat span[data-ico]::before{--c1:#2b2a29;--c2:#121214}
+html.toon.lobby.rpg #app .stat b,html.toon.lobby.rpg .qaChip{color:var(--goldtxt);background:rgba(0,0,0,.4);border:1px solid rgba(184,138,78,.55);border-radius:3px;box-shadow:none}
+html.toon.lobby.rpg #app .skillRow b{background:#141519;border-color:var(--bz)}
+html.toon.lobby.rpg #app .panel small,html.toon.lobby.rpg dialog small,html.toon.lobby.rpg #app .emptyState,html.toon.lobby.rpg #app #options,html.toon.lobby.rpg #app .workshopNote{color:var(--muted)!important}
+html.toon.lobby.rpg #app .hero article{background:linear-gradient(transparent,rgba(8,8,10,.94) 45%)}
+html.toon.lobby.rpg #app .hero h2{color:var(--cream)}
+html.toon.lobby.rpg #app .hero #kicker{background:rgba(0,0,0,.5);color:var(--goldtxt);border:1px solid var(--bz)}
+html.toon.lobby.rpg #app .hero #desc{color:#d9cfbd}
+html.toon.lobby.rpg #app .skillSquare{background:#141519!important;border-radius:4px!important;box-shadow:0 0 0 1px var(--bz),0 0 0 2px #050506!important}
+html.toon.lobby.rpg #app .gearTile{border-radius:4px!important;
+  background:radial-gradient(110% 85% at 50% 15%,color-mix(in srgb,var(--rarity) 30%,#1d1e23),#111216 85%)!important;
+  box-shadow:0 0 0 1px var(--rarity),0 0 0 2px #050506,inset 0 0 14px color-mix(in srgb,var(--rarity) 18%,transparent)!important}
+html.toon.lobby.rpg #app .gearTile.selected{box-shadow:0 0 0 1.5px #ffe3a6,0 0 0 2.5px #050506,0 0 16px rgba(255,150,50,.55)!important}
+html.toon.lobby.rpg #app progress,html.toon.lobby.rpg #app input[type=range]{accent-color:var(--amber)}
+html.toon.lobby.rpg #app .stamps i{background:#141519;color:#4d4740;border:1px solid #3a3027;border-radius:3px}
+html.toon.lobby.rpg #app .stamps i.on{background:linear-gradient(#ffd98a,#d1832a);color:#1d1206}
+html.toon.lobby.rpg #app #subPage.shopLayout .shopMenu button span{color:var(--goldtxt)}
+html.toon.lobby.rpg #app .ygActor .ygBubble,html.toon.lobby.rpg #app .smithActor span,html.toon.lobby.rpg #app .ygBubble:after{background:#fbf3e2}
+html.toon.lobby.rpg #app .ygActor .ygBubble,html.toon.lobby.rpg #app .smithActor span{border:1.5px solid #2a1d0d;border-radius:10px;box-shadow:0 3px 8px rgba(0,0,0,.5);color:#1d1206}
+
+/* 하단 안내 줄: '안내' 표시 + 세로 구분선 */
+html.toon.lobby.rpg #app footer #note{display:flex;align-items:center;gap:.7em;color:var(--muted)}
+html.toon.lobby.rpg #app footer #note::before{content:"ⓘ 안내";flex:none;padding:.15em .7em;border:1px solid var(--bz);border-radius:999px;color:var(--goldtxt);
+  background:rgba(0,0,0,.4);box-shadow:.7em 0 0 -.62em rgba(184,138,78,.6)}
+
+/* ---------- 팝업·룰렛 ---------- */
+html.toon.lobby.rpg dialog#modal{border:1px solid #c99a58!important;background:linear-gradient(180deg,#1e1f24,#111216 60%,#0c0d10)!important;
+  box-shadow:0 0 0 1px #050506,inset 0 0 0 5px #121317,inset 0 0 0 6px rgba(243,205,132,.28),0 24px 60px rgba(0,0,0,.7)!important}
+html.toon.lobby.rpg dialog#modal::before{--c:#f3cd84}
+html.toon.lobby.rpg dialog#modal #mt{color:var(--cream)!important;background:linear-gradient(90deg,#f3cd84 0%,rgba(184,138,78,.4) 55%,transparent) left bottom/100% 1px no-repeat}
+html.toon.lobby.rpg dialog#modal p{color:#cfc5b2}
+html.toon.lobby.rpg dialog#modal button:where(:not(.gearTile)){background:var(--btnfill) padding-box,var(--btnline) border-box!important;border:1px solid transparent!important;color:var(--cream)!important}
+html.toon.lobby.rpg dialog#modal .reelWin{background:#0b0c0e;box-shadow:inset 0 0 0 1px rgba(184,138,78,.5)}
+html.toon.lobby.rpg dialog#modal .reelTile{background:linear-gradient(#24252b,#16171b)}
+html.toon.lobby.rpg dialog::backdrop{background:rgba(3,3,5,.72)}
+
+/* 제목 엠블럼 · 메뉴 아이콘 (qa-currency.js가 data-ico 지정) */
+html.toon.lobby.rpg #app > header h1[data-ico=anvil]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f3cd84' stroke='%23050506' stroke-width='.8' stroke-linejoin='round'%3E%3Cpath d='M2 6h14c0 2.2 2.2 3.4 6 3.4v1.4c-3.6 0-5.6 1.3-6.6 3.2l2.4 4H6.2l2.4-4C6 13 3.8 11 2 9.4z'/%3E%3C/svg%3E")}
+html.toon.lobby.rpg #app .shopMenu > strong[data-ico=anvil]{--ico-menu:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f3cd84' stroke='%23050506' stroke-width='.8' stroke-linejoin='round'%3E%3Cpath d='M2 6h14c0 2.2 2.2 3.4 6 3.4v1.4c-3.6 0-5.6 1.3-6.6 3.2l2.4 4H6.2l2.4-4C6 13 3.8 11 2 9.4z'/%3E%3C/svg%3E")}
+html.toon.lobby.rpg #app > header h1[data-ico=hammer]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f3cd84' stroke='%23050506' stroke-width='.8' stroke-linejoin='round'%3E%3Cpath d='M3.5 6.5l3-3 2.2 2.2-1 1 9.8 9.8-1.8 1.8-9.8-9.8-1 1z'/%3E%3Cpath d='M20.5 6.5l-3-3-2.2 2.2 1 1-9.8 9.8 1.8 1.8 9.8-9.8 1 1z'/%3E%3C/svg%3E")}
+html.toon.lobby.rpg #app .shopMenu > strong[data-ico=hammer]{--ico-menu:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f3cd84' stroke='%23050506' stroke-width='.8' stroke-linejoin='round'%3E%3Cpath d='M3.5 6.5l3-3 2.2 2.2-1 1 9.8 9.8-1.8 1.8-9.8-9.8-1 1z'/%3E%3Cpath d='M20.5 6.5l-3-3-2.2 2.2 1 1-9.8 9.8 1.8 1.8 9.8-9.8 1 1z'/%3E%3C/svg%3E")}
+html.toon.lobby.rpg #app > header h1[data-ico=lantern]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f3cd84' stroke='%23050506' stroke-width='.8' stroke-linejoin='round'%3E%3Cpath d='M9 2h6v2H9z M7 5h10l1.5 3v8L17 19H7l-1.5-3V8z M10 20h4v2h-4z'/%3E%3C/svg%3E")}
+html.toon.lobby.rpg #app .shopMenu > strong[data-ico=lantern]{--ico-menu:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f3cd84' stroke='%23050506' stroke-width='.8' stroke-linejoin='round'%3E%3Cpath d='M9 2h6v2H9z M7 5h10l1.5 3v8L17 19H7l-1.5-3V8z M10 20h4v2h-4z'/%3E%3C/svg%3E")}
+html.toon.lobby.rpg #app > header h1[data-ico=gift]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f3cd84' stroke='%23050506' stroke-width='.8' stroke-linejoin='round'%3E%3Cpath d='M12 7C10 2 6 3 7 6c.5 1 3 1 5 1zm0 0c2-5 6-4 5-1-.5 1-3 1-5 1z'/%3E%3Cpath d='M3 7h18v4.5H3z M4.5 11.5h15V21h-15z'/%3E%3C/svg%3E")}
+html.toon.lobby.rpg #app .shopMenu > strong[data-ico=gift]{--ico-menu:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f3cd84' stroke='%23050506' stroke-width='.8' stroke-linejoin='round'%3E%3Cpath d='M12 7C10 2 6 3 7 6c.5 1 3 1 5 1zm0 0c2-5 6-4 5-1-.5 1-3 1-5 1z'/%3E%3Cpath d='M3 7h18v4.5H3z M4.5 11.5h15V21h-15z'/%3E%3C/svg%3E")}
+html.toon.lobby.rpg #app > header h1[data-ico=swords]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f3cd84' stroke='%23050506' stroke-width='.8' stroke-linejoin='round'%3E%3Cpath d='M3 3l4 .3 8.2 8.2-2.2 2.2L4.8 5.5z M21 3l-4 .3-8.2 8.2 2.2 2.2 8.2-8.2z'/%3E%3Cpath d='M5 15.5l3.5 3.5-1.5 1.5-1.2-1.2L4 21l-1-1 1.7-1.8-1.2-1.2z M19 15.5L15.5 19l1.5 1.5 1.2-1.2L20 21l1-1-1.7-1.8 1.2-1.2z'/%3E%3C/svg%3E")}
+html.toon.lobby.rpg #app .shopMenu > strong[data-ico=swords]{--ico-menu:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f3cd84' stroke='%23050506' stroke-width='.8' stroke-linejoin='round'%3E%3Cpath d='M3 3l4 .3 8.2 8.2-2.2 2.2L4.8 5.5z M21 3l-4 .3-8.2 8.2 2.2 2.2 8.2-8.2z'/%3E%3Cpath d='M5 15.5l3.5 3.5-1.5 1.5-1.2-1.2L4 21l-1-1 1.7-1.8-1.2-1.2z M19 15.5L15.5 19l1.5 1.5 1.2-1.2L20 21l1-1-1.7-1.8 1.2-1.2z'/%3E%3C/svg%3E")}
+html.toon.lobby.rpg #app > header h1[data-ico=book]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f3cd84' stroke='%23050506' stroke-width='.8' stroke-linejoin='round'%3E%3Cpath d='M3 4h6.5A2.5 2.5 0 0 1 12 6.5V20a2 2 0 0 0-2-2H3z M21 4h-6.5A2.5 2.5 0 0 0 12 6.5V20a2 2 0 0 1 2-2h7z'/%3E%3C/svg%3E")}
+html.toon.lobby.rpg #app .shopMenu > strong[data-ico=book]{--ico-menu:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f3cd84' stroke='%23050506' stroke-width='.8' stroke-linejoin='round'%3E%3Cpath d='M3 4h6.5A2.5 2.5 0 0 1 12 6.5V20a2 2 0 0 0-2-2H3z M21 4h-6.5A2.5 2.5 0 0 0 12 6.5V20a2 2 0 0 1 2-2h7z'/%3E%3C/svg%3E")}
+html.toon.lobby.rpg #app > header h1[data-ico=user]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f3cd84' stroke='%23050506' stroke-width='.8' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4.2'/%3E%3Cpath d='M3.5 21a8.5 8 0 0 1 17 0z'/%3E%3C/svg%3E")}
+html.toon.lobby.rpg #app .shopMenu > strong[data-ico=user]{--ico-menu:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f3cd84' stroke='%23050506' stroke-width='.8' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4.2'/%3E%3Cpath d='M3.5 21a8.5 8 0 0 1 17 0z'/%3E%3C/svg%3E")}
+html.toon.lobby.rpg #app > header h1[data-ico=trophy]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f3cd84' stroke='%23050506' stroke-width='.8' stroke-linejoin='round'%3E%3Cpath d='M4 4h3v4a3 3 0 0 1-3-3z M20 4h-3v4a3 3 0 0 0 3-3z M7 3h10v5a5 5 0 0 1-10 0z M10.5 13h3v4h-3z M7.5 17h9v4h-9z'/%3E%3C/svg%3E")}
+html.toon.lobby.rpg #app .shopMenu > strong[data-ico=trophy]{--ico-menu:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f3cd84' stroke='%23050506' stroke-width='.8' stroke-linejoin='round'%3E%3Cpath d='M4 4h3v4a3 3 0 0 1-3-3z M20 4h-3v4a3 3 0 0 0 3-3z M7 3h10v5a5 5 0 0 1-10 0z M10.5 13h3v4h-3z M7.5 17h9v4h-9z'/%3E%3C/svg%3E")}
+html.toon.lobby.rpg #app > header h1[data-ico=gear]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f3cd84' stroke='%23050506' stroke-width='.8' stroke-linejoin='round'%3E%3Cpath d='M12 2l2 2.6 3.2-.7.7 3.2L20.5 9 19.4 12l1.1 3-2.6 1.9-.7 3.2-3.2-.7L12 22l-2-2.6-3.2.7-.7-3.2L3.5 15l1.1-3-1.1-3 2.6-1.9.7-3.2 3.2.7z'/%3E%3Ccircle cx='12' cy='12' r='3.2' fill='%23121214'/%3E%3C/svg%3E")}
+html.toon.lobby.rpg #app .shopMenu > strong[data-ico=gear]{--ico-menu:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f3cd84' stroke='%23050506' stroke-width='.8' stroke-linejoin='round'%3E%3Cpath d='M12 2l2 2.6 3.2-.7.7 3.2L20.5 9 19.4 12l1.1 3-2.6 1.9-.7 3.2-3.2-.7L12 22l-2-2.6-3.2.7-.7-3.2L3.5 15l1.1-3-1.1-3 2.6-1.9.7-3.2 3.2.7z'/%3E%3Ccircle cx='12' cy='12' r='3.2' fill='%23121214'/%3E%3C/svg%3E")}
+
+/* ---- 보정: 엠블럼(금 육각 + 안쪽 어두운 육각 + 아이콘), 두꺼운 액자, 메뉴 패널 높이 ---- */
+html.toon.lobby.rpg #app > header h1{position:relative;gap:.5em}
+html.toon.lobby.rpg #app > header h1::before{width:1.75em;height:1.95em;filter:drop-shadow(0 2px 3px #000)!important;
+  background:linear-gradient(160deg,#fff0c4,#c58a36 45%,#6b4a24 80%,#d9a95f)!important}
+html.toon.lobby.rpg #app > header h1::after{content:"";position:absolute;left:3px;top:50%;width:calc(1.75em - 6px);height:calc(1.95em - 6px);transform:translateY(-50%);
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  background:var(--ico,none) center/60% no-repeat,radial-gradient(circle at 50% 30%,#34302b,#121214 75%)}
+html.toon.lobby.rpg #app .panel,html.toon.lobby.rpg #app .hero,
+html.toon.lobby.rpg #app #subPage.shopLayout .shopScene,html.toon.lobby.rpg #app #subPage.shopLayout .shopMenu{border-width:2.5px!important;
+  box-shadow:0 0 0 1px #050506,inset 0 0 0 1px rgba(0,0,0,.7),inset 0 0 0 4px rgba(243,205,132,.06),inset 0 0 30px rgba(0,0,0,.45),0 10px 24px rgba(0,0,0,.45)!important}
+html.toon.lobby.rpg #app #subPage.shopLayout .shopMenu{align-self:stretch}html.toon.lobby.rpg #app nav button:nth-child(n):not([aria-pressed=true]){background:var(--btnfill) padding-box,var(--btnline) border-box!important}
+
+/* 스토리 목록 · 확률표 (RPG) */
+html.toon.lobby.rpg #app .qaMission{border:1px solid transparent;border-radius:4px;
+  background:linear-gradient(#202127,#141519) padding-box,var(--btnline) border-box;box-shadow:0 0 0 1px #050506,inset 0 1px 0 rgba(255,255,255,.05)}
+html.toon.lobby.rpg #app .qaMission:not(.locked):hover{background:linear-gradient(#2a221a,#16130f) padding-box,var(--glowline) border-box;box-shadow:0 0 0 1px #050506,0 0 12px rgba(255,150,50,.3)}
+html.toon.lobby.rpg #app .qaMission .qaNo{color:var(--bz-hi);font-size:1.15em}
+html.toon.lobby.rpg #app .qaMission img{border:1px solid var(--bz);box-shadow:0 0 0 1px #050506;border-radius:3px}
+html.toon.lobby.rpg #app .qaMission .qaInfo b{color:var(--cream)}
+html.toon.lobby.rpg #app .qaMission .qaInfo span{color:#d9cfbd}
+html.toon.lobby.rpg #app .qaMission .qaInfo small{color:var(--muted)}
+html.toon.lobby.rpg #app .qaMission.done .qaInfo small{color:#8fd6a3}
+html.toon.lobby.rpg #app .qaMission .qaBtns button:not(.gold){min-width:3.6em}
+html.toon.lobby.rpg dialog#modal .qaOdds th{color:var(--cream);border-bottom:1px solid rgba(243,205,132,.45)}
+html.toon.lobby.rpg dialog#modal .qaOdds th small{color:var(--goldtxt)}
+html.toon.lobby.rpg dialog#modal .qaOdds td{color:#e6dcc7;border-bottom-color:rgba(184,138,78,.14)}
+html.toon.lobby.rpg dialog#modal .qaOdds tr.hi td{background:rgba(255,190,90,.06)}
+html.toon.lobby.rpg dialog#modal .qaOdds tr.hi td span{color:#ffd98a;font-weight:700}
+html.toon.lobby.rpg dialog#modal .qaOdds tbody tr:not(.amt):hover td{background:rgba(255,255,255,.03)}
+html.toon.lobby.rpg dialog#modal .qaOddsNote{color:var(--muted)}

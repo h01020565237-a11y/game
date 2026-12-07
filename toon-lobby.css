@@ -1,0 +1,210 @@
+/* =========================================================================
+   카툰 UI · 로비 테마 (html.toon.lobby) — 홈 로비 그림의 "남색 유광 + 금테 + 금글씨" 톤에 맞춤
+   toon-ui.css 위에 덮어쓰기만 함. 배치·크기 변화 없음.
+   ========================================================================= */
+html.toon.lobby{
+  --ink:#0b1120;
+  --gold:#e2bd62; --gold2:#a87a2a; --goldtxt:#ffe3a0;
+  --paper:#1d2a47; --paper2:#131d33;
+  --btn:#2a3a60;  --btn2:#18233d;
+  --text:#f3ecda; --sub:#aab6d3;
+  --grape:#1a2540;
+  --trim:0 0 0 1.5px var(--gold),0 0 0 3.5px var(--ink);
+  --pop:var(--trim),4px 5px 0 3.5px rgba(5,9,18,.75);
+  --press:var(--trim),0 4px 0 3.5px rgba(5,9,18,.8);
+  --ring:var(--trim);
+  --gloss:linear-gradient(rgba(255,255,255,.18),rgba(255,255,255,.18)) 10px 4px / calc(100% - 20px) 5px no-repeat;
+}
+html.toon.lobby body{background:#070b16}
+html.toon.lobby #app{
+  background:
+    radial-gradient(circle at 1px 1px,rgba(255,226,160,.06) 1.3px,transparent 1.8px) 0 0/18px 18px,
+    radial-gradient(70% 55% at 50% 30%,rgba(90,140,220,.28),transparent 70%),
+    linear-gradient(170deg,#22406e 0%,#152a4c 45%,#0c172d 100%);
+  box-shadow:0 0 0 2px var(--gold),0 0 0 5px var(--ink);
+}
+html.toon.lobby #app::before{background:repeating-conic-gradient(from 0deg at 50% 40%,rgba(255,226,160,.035) 0 3deg,transparent 3deg 14deg)}
+html.toon.lobby #app.homeView{background:#070b16;box-shadow:none}
+
+/* 제목: 금빛 글씨 */
+html.toon.lobby #app > header h1{color:var(--goldtxt);text-shadow:var(--outline),0 0 12px rgba(255,200,90,.35)}
+html.toon.lobby #app > header small{background:var(--paper2);color:var(--goldtxt);border-color:var(--gold)}
+html.toon.lobby #app #home{box-shadow:0 0 0 2px var(--gold),0 0 0 4px var(--ink),0 4px 0 4px rgba(5,9,18,.8)!important}
+
+/* 패널: 남색 유광 + 금테 */
+html.toon.lobby #app .panel,html.toon.lobby dialog{border-color:var(--ink)!important}
+html.toon.lobby #app .panel{
+  box-shadow:var(--pop),inset 0 1.5px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(226,189,98,.25),inset 0 -14px 24px -12px rgba(0,0,0,.5)}
+html.toon.lobby #app .gearSlot,html.toon.lobby #app .skillRow,html.toon.lobby #app .rankLine,html.toon.lobby #app .utilityBottom,
+html.toon.lobby #app #skillTip,html.toon.lobby :is(#app,dialog) .gearCompare,html.toon.lobby :is(#app,dialog) .rewardCard{
+  background:linear-gradient(#24345a,#18233d)!important;
+  box-shadow:0 0 0 1px rgba(226,189,98,.6),0 0 0 3px var(--ink),2px 3px 0 3px rgba(5,9,18,.7),inset 0 1px 0 rgba(255,255,255,.1)}
+/* 패널 제목: 로비 '스토리' 간판처럼 검정 알약 + 금테 + 금글씨 */
+html.toon.lobby #app .panel > h3,html.toon.lobby #app .panel > div > h3,html.toon.lobby dialog h3{
+  background:linear-gradient(#2a3552,#0f1628);color:var(--goldtxt);border:2px solid var(--gold);transform:none;
+  box-shadow:0 0 0 2px var(--ink),2px 3px 0 2px rgba(5,9,18,.8),inset 0 1px 0 rgba(255,255,255,.18)}
+html.toon.lobby #app .panel h3 small{color:var(--goldtxt)!important}
+
+/* 기본 버튼: 남색 유광 + 금테 / 선택: 금색 */
+html.toon.lobby :is(#app,dialog) button:where(:not(#lobby button,.ygActor,.smithActor,.gearTile,.skillSquare)){
+  background:var(--gloss),linear-gradient(#34477a,#18233d)!important;color:var(--goldtxt)!important}
+html.toon.lobby :is(#app,dialog) button[aria-pressed=true]:where(:not(#lobby button,.gearTile,.skillSquare)),
+html.toon.lobby :is(#app,dialog) button.selected:where(:not(.gearTile)){background:var(--gloss),linear-gradient(#ffe39a,#d9a23c)!important;color:var(--ink)!important}
+html.toon.lobby :is(#app,dialog) button small{color:var(--sub)!important}
+html.toon.lobby :is(#app,dialog) button[aria-pressed=true] small,html.toon.lobby :is(#app,dialog) button.selected small{color:#4a3510!important}
+html.toon.lobby :is(#app,dialog) button.gold{background:var(--gloss),linear-gradient(#ffe08a,#e9962a)!important;color:#fff!important}
+html.toon.lobby :is(#app,dialog) button.gold:not(#start){box-shadow:0 0 0 1.5px #fff3c4,0 0 0 3.5px var(--ink),0 3px 0 3.5px rgba(5,9,18,.8)!important}
+html.toon.lobby #app footer button.gold#start{box-shadow:0 0 0 2px #fff3c4,0 0 0 5px var(--ink),0 6px 0 5px rgba(5,9,18,.8)!important}
+html.toon.lobby #app #guide,html.toon.lobby #app #rank{color:var(--ink)!important}
+
+/* 능력치 · 값 알약 · 재화 칩: 검정 + 금글씨 */
+html.toon.lobby #app .stat{border-bottom-color:rgba(226,189,98,.18)}
+html.toon.lobby #app .stat b,html.toon.lobby .qaChip{color:var(--goldtxt);background:linear-gradient(#1a2440,#0b1120);border-color:var(--ink);
+  box-shadow:0 0 0 1px rgba(226,189,98,.7),inset 0 1px 0 rgba(255,255,255,.12)}
+html.toon.lobby #app .stat span::before{border-color:var(--ink);box-shadow:0 0 0 1px var(--gold),inset 0 -3px 0 rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.35)}
+html.toon.lobby #app .stat span[data-ico=gold]::before{--c1:#2a3a60;--c2:#131d33}
+html.toon.lobby #app .skillRow b{background:#0f1628;color:var(--goldtxt)!important;border-color:var(--gold)}
+
+/* 입력 · 스킬칸 · 장비 타일 */
+html.toon.lobby #app select{background:#18233d;color:var(--goldtxt);box-shadow:0 0 0 1.5px var(--gold),0 0 0 3.5px var(--ink)}
+html.toon.lobby #app .skillSquare{background:#131d33!important}
+html.toon.lobby #app .gearTile{background:radial-gradient(120% 90% at 50% 20%,color-mix(in srgb,var(--rarity) 38%,#1d2a47),#111a2e 85%)!important;
+  box-shadow:0 0 0 2px var(--rarity),0 0 0 4px var(--ink),2px 3px 0 4px rgba(5,9,18,.7)!important}
+html.toon.lobby #app .gearTile.selected{box-shadow:0 0 0 3px var(--goldtxt),0 0 0 5px var(--ink),0 0 14px 4px rgba(255,210,110,.45)!important}
+
+/* 모드 탭: 로비 버튼처럼 남색 + 금테, 선택 탭만 모드 색 */
+html.toon.lobby #app nav button:nth-child(n){background:var(--gloss),linear-gradient(#34477a,#18233d)!important}
+html.toon.lobby #app nav button b{color:var(--goldtxt)}
+html.toon.lobby #app nav button small{color:var(--sub)!important}
+html.toon.lobby #app nav button:nth-child(1)[aria-pressed=true]{background:var(--gloss),linear-gradient(#7fd2ff,#2f8fd6)!important}
+html.toon.lobby #app nav button:nth-child(2)[aria-pressed=true]{background:var(--gloss),linear-gradient(#7fe8b8,#2aa774)!important}
+html.toon.lobby #app nav button:nth-child(3)[aria-pressed=true]{background:var(--gloss),linear-gradient(#ffd36a,#e5791c)!important}
+html.toon.lobby #app nav button[aria-pressed=true] b{color:#fff}
+html.toon.lobby #app nav button[aria-pressed=true] small{color:var(--ink)!important}
+html.toon.lobby #app nav button:nth-child(4) small{color:var(--ink)!important}
+html.toon.lobby #app nav button[aria-pressed=true]{box-shadow:0 0 0 2px var(--goldtxt),0 0 0 4.5px var(--ink),4px 5px 0 4.5px rgba(5,9,18,.75),0 0 16px 4px rgba(255,210,110,.35)!important}
+html.toon.lobby #app nav button[aria-pressed=true]::after{background:var(--goldtxt)}
+
+/* 큰 그림 카드 */
+html.toon.lobby #app .hero{box-shadow:var(--pop)}
+html.toon.lobby #app .hero article{background:linear-gradient(transparent,rgba(11,17,32,.92) 42%)}
+html.toon.lobby #app .hero h2{color:var(--goldtxt)}
+html.toon.lobby #app .hero #kicker{background:linear-gradient(#2a3552,#0f1628);color:var(--goldtxt);border-color:var(--gold)}
+
+/* 팝업 · 룰렛 */
+html.toon.lobby dialog{box-shadow:0 0 0 2px var(--gold),0 0 0 5px var(--ink),6px 7px 0 5px rgba(5,9,18,.75),0 0 0 11px rgba(226,189,98,.18)}
+html.toon.lobby dialog :is(h2,h3,#mt){color:var(--goldtxt)}
+html.toon.lobby dialog::backdrop{background:rgba(5,9,20,.72)}
+html.toon.lobby :is(#app,dialog) .reelWin{background:#0b1120}
+html.toon.lobby :is(#app,dialog) .reelTile{background:linear-gradient(#24345a,#18233d)}
+html.toon.lobby :is(#app,dialog) .reelMarker{border-color:var(--goldtxt)}
+
+/* 이벤트 · 상점 · 말풍선 */
+html.toon.lobby #app .stamps i{background:#18233d;color:#56658c;border-color:var(--ink)}
+html.toon.lobby #app .stamps i.on{background:linear-gradient(#ffe39a,#d9a23c);color:var(--ink)}
+html.toon.lobby #app #subPage.shopLayout{background:radial-gradient(ellipse at 35% 45%,#2a4270,#0c172d 80%)!important}
+html.toon.lobby #app #subPage.shopLayout .shopMenu button span{color:var(--goldtxt)}
+html.toon.lobby #app .ygActor .ygBubble,html.toon.lobby #app .smithActor span,html.toon.lobby #app .hero #desc{background:#fbf6e8}
+html.toon.lobby #app .ygBubble:after{background:#fbf6e8}
+html.toon.lobby #app .hero #desc::after{border-right-color:#fbf6e8}
+
+/* =========================================================================
+   통일 패스 (로비풍): "따로 노는 느낌" 제거
+   - 만화 장식(GO! 폭발 스티커·망점·집중선·별·기울기·말풍선·둥근 Jua) 끔
+   - 색은 남색 + 금테 + 흰 아이콘으로 통일 (로비의 원형 버튼·간판과 같은 문법)
+   - 강조색은 금색 하나. 녹색/주황/하늘/민트/분홍은 등급색·연출에만 남김
+   ========================================================================= */
+html.toon.lobby #app{background:radial-gradient(70% 55% at 50% 30%,rgba(90,140,220,.22),transparent 70%),linear-gradient(170deg,#1f3a66 0%,#142849 45%,#0b162b 100%)}
+html.toon.lobby #app::before{display:none}
+
+/* 글꼴: 둥근 Jua 대신 로비 간판처럼 단단한 고딕 굵게 */
+html.toon.lobby #app h1,html.toon.lobby #app h2,html.toon.lobby #app h3,html.toon.lobby :is(#app,dialog) button,html.toon.lobby #app #kicker,
+html.toon.lobby dialog :is(h2,h3,#mt){font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-weight:700;letter-spacing:0}
+html.toon.lobby{--outline:0 1px 0 rgba(0,0,0,.55),0 0 2px rgba(0,0,0,.6)}
+
+/* 기울기·스티커 제거 */
+html.toon.lobby #app > header h1{transform:scale(1.25);color:var(--goldtxt);text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 14px rgba(255,200,90,.25)}
+html.toon.lobby #app > header small,
+html.toon.lobby #app .panel > h3,html.toon.lobby #app .panel > div > h3,html.toon.lobby dialog h3,
+html.toon.lobby #app .hero #kicker,html.toon.lobby #app .stamps i.on,
+html.toon.lobby :is(#app,dialog) .rewardCard,html.toon.lobby #app .gearTile.selected,html.toon.lobby #app #chars button[aria-pressed=true]{transform:none}
+html.toon.lobby #app nav button[aria-pressed=true]{transform:translateY(-2px)}
+html.toon.lobby #app nav button[aria-pressed=true]::after,
+html.toon.lobby #app #chars button[aria-pressed=true]::after,
+html.toon.lobby #app .hero::before{display:none}
+html.toon.lobby #app .hero::after{background:radial-gradient(120% 90% at 50% 40%,transparent 60%,rgba(5,9,20,.55) 100%)}
+html.toon.lobby #app nav button:nth-child(4) small{transform:none;background:none;border:0;box-shadow:none;color:var(--sub)!important;position:static}
+
+/* 모드 탭: 선택은 모두 금색 (모드별 녹색/주황 없앰) */
+html.toon.lobby #app nav button:nth-child(n)[aria-pressed=true]{background:var(--gloss),linear-gradient(#ffe7a3,#d9a03a)!important}
+html.toon.lobby #app nav button[aria-pressed=true] b{color:var(--ink);text-shadow:none}
+html.toon.lobby #app nav button[aria-pressed=true] small{color:#5a4210!important}
+html.toon.lobby #app nav button b{text-shadow:none}
+
+/* 모드 안내·랭킹: 하늘/민트 대신 기본 남색 버튼 */
+html.toon.lobby #app #guide,html.toon.lobby #app #rank{background:var(--gloss),linear-gradient(#34477a,#18233d)!important;color:var(--goldtxt)!important}
+
+/* 주 버튼: 금색 + 남색 글씨 (주황·흰 외곽글씨 없앰) */
+html.toon.lobby :is(#app,dialog) button.gold{background:var(--gloss),linear-gradient(#ffe7a3,#d9a03a)!important;color:var(--ink)!important;text-shadow:none}
+
+/* 설명: 흰 말풍선 대신 그림 위 캡션 */
+html.toon.lobby #app .hero #desc{background:none;border:0;box-shadow:none;padding:0;margin-left:0;color:#dfe6f6;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+html.toon.lobby #app .hero #desc::before,html.toon.lobby #app .hero #desc::after{display:none}
+html.toon.lobby #app .hero #kicker{border-width:1.5px;box-shadow:none;letter-spacing:.06em}
+html.toon.lobby #app .hero h2{text-shadow:0 2px 0 rgba(0,0,0,.6)}
+
+/* 능력치 배지: 로비 원형 버튼처럼 남색 원 + 금테 + 흰 아이콘 (색 보석 없앰) */
+html.toon.lobby #app .stat span::before{--c1:#2e4170;--c2:#141e36;border-radius:50%;border:1.5px solid var(--gold);
+  box-shadow:0 0 0 1.5px var(--ink),inset 0 1px 0 rgba(255,255,255,.25)}
+html.toon.lobby #app .stat span[data-ico]::before{--c1:#2e4170;--c2:#141e36}
+
+/* 테두리 두께 정리: 두꺼운 잉크 대신 얇은 금테 + 어두운 선 */
+html.toon.lobby :is(#app,dialog) .rewardCard b{text-shadow:none}
+html.toon.lobby #app .stamps i.on{background:linear-gradient(#ffe7a3,#d9a03a)}
+html.toon.lobby :is(#app,dialog) button:disabled{filter:grayscale(.5) brightness(.85);opacity:.6}html.toon.lobby #app .gearTile small{color:#dfe6f6!important;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+
+/* =========================================================================
+   팝업: 날카롭고 세련되게 (로비풍)
+   - 큰 둥근 모서리·두꺼운 테두리·젤리 광택 줄 제거
+   - 얇은 금선 + 안쪽 이중 프레임 + 모서리 장식, 제목 아래 금빛 구분선
+   ========================================================================= */
+html.toon.lobby dialog#modal{
+  border:1px solid #c9a550!important;border-radius:4px!important;
+  background:linear-gradient(180deg,#1b2846 0%,#111a30 60%,#0d1527 100%)!important;
+  box-shadow:0 0 0 1px #05080f,inset 0 0 0 5px #111a30,inset 0 0 0 6px rgba(226,189,98,.32),0 24px 60px rgba(0,0,0,.65)!important;
+  padding:22px 22px 18px!important}
+/* 네 모서리 금장 꺾쇠 */
+html.toon.lobby dialog#modal::before{content:"";position:absolute;inset:9px;pointer-events:none;
+  --c:#e2bd62;--l:14px;--t:1.5px;
+  background:
+    linear-gradient(var(--c),var(--c)) top left/var(--l) var(--t) no-repeat,linear-gradient(var(--c),var(--c)) top left/var(--t) var(--l) no-repeat,
+    linear-gradient(var(--c),var(--c)) top right/var(--l) var(--t) no-repeat,linear-gradient(var(--c),var(--c)) top right/var(--t) var(--l) no-repeat,
+    linear-gradient(var(--c),var(--c)) bottom left/var(--l) var(--t) no-repeat,linear-gradient(var(--c),var(--c)) bottom left/var(--t) var(--l) no-repeat,
+    linear-gradient(var(--c),var(--c)) bottom right/var(--l) var(--t) no-repeat,linear-gradient(var(--c),var(--c)) bottom right/var(--t) var(--l) no-repeat}
+/* 제목: 그림자 없이 금색, 아래 금빛 그라데이션 선 */
+html.toon.lobby dialog#modal #mt{color:#f3d58a!important;text-shadow:none!important;letter-spacing:.04em;
+  padding-bottom:.45em;margin-bottom:.6em;
+  background:linear-gradient(90deg,#e2bd62 0%,rgba(226,189,98,.35) 55%,transparent 100%) left bottom/100% 1px no-repeat}
+html.toon.lobby dialog#modal p{color:#c5cee3}
+/* 버튼: 각진 모서리, 얇은 금선, 광택 줄 없음 */
+html.toon.lobby dialog#modal button:where(:not(.gearTile)){
+  border:1px solid rgba(226,189,98,.65)!important;border-radius:3px!important;
+  background:linear-gradient(#25355c,#172240)!important;color:#f3d58a!important;text-shadow:none!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 0 rgba(0,0,0,.45)!important;letter-spacing:.06em;transition:border-color .12s,filter .12s}
+html.toon.lobby dialog#modal button:where(:not(:disabled)):hover{border-color:#ffe3a0!important;filter:brightness(1.12)}
+html.toon.lobby dialog#modal button:where(:not(:disabled)):active{transform:translateY(1px)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)!important}
+html.toon.lobby dialog#modal button.gold:not(#start){
+  border-color:#ffe7a3!important;background:linear-gradient(#f3d58a,#c8922f)!important;color:#0b1120!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 2px 0 rgba(0,0,0,.45)!important}
+/* 팝업 안 요소도 각지게 */
+html.toon.lobby dialog#modal :is(.reelWin,.reelTile,.reelMarker,.rewardCard,.gearCompare){border-radius:3px!important}
+html.toon.lobby dialog#modal .reelWin{box-shadow:inset 0 0 0 1px rgba(226,189,98,.45)}
+html.toon.lobby dialog#modal .reelTile{box-shadow:none}
+html.toon.lobby dialog#modal .rewardCard{box-shadow:0 0 0 1px rgba(0,0,0,.5),0 0 18px color-mix(in srgb,var(--reward-color) 35%,transparent)!important}
+html.toon.lobby dialog#modal .reelMarker{box-shadow:0 0 0 1px #05080f,0 0 12px rgba(255,214,120,.45)!important}
+html.toon.lobby dialog#modal h3{border-radius:3px;border-width:1px}
+html.toon.lobby dialog::backdrop{background:rgba(4,7,15,.68);backdrop-filter:blur(2px)}/* 당첨 배너도 각지고 세련되게 (기울기·둥근 글꼴 제거, 등급색은 테두리·빛으로만) */
+html.toon.lobby .qaFxBanner{font:700 16px/1 "Malgun Gothic",sans-serif;letter-spacing:.12em;color:#fff6dc;text-shadow:0 1px 2px rgba(0,0,0,.8);
+  padding:7px 18px;border-radius:2px;border:1px solid var(--fx);background:linear-gradient(90deg,transparent,rgba(11,17,32,.92) 18%,rgba(11,17,32,.92) 82%,transparent);
+  box-shadow:0 0 18px color-mix(in srgb,var(--fx) 55%,transparent);border-left:0;border-right:0;animation:qaFxBannerSharp .55s cubic-bezier(.2,1.2,.3,1) both}
+@keyframes qaFxBannerSharp{0%{transform:translate(-50%,-100%) scaleX(.2);opacity:0}100%{transform:translate(-50%,-100%) scaleX(1);opacity:1}}
