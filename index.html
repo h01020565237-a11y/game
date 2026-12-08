@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261208-jiyoung-ult-attack-aim">
+  <meta name="juyeop-live-version" content="20261208-brush-hud">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261208-jiyoung-ult-attack-aim";
+const VERSION="20261208-brush-hud";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",document.baseURI);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -1874,6 +1874,42 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
 #skillTip small{white-space:pre-line}
 </style>
 <style id="waveqa-ui">#qaWeaponMenu{position:absolute;right:calc(var(--edge,12px) + var(--small,42px) + 9px);bottom:calc(var(--floor,12px) + var(--big,70px) + 7px);width:min(210px,34%);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:7px;background:#101b33f5;border:2px solid #f6ce79;border-radius:12px;z-index:15;pointer-events:auto;box-sizing:border-box;line-height:1.2}#qaWeaponMenu[hidden],body.lobbyOpen #qaWeaponMenu,body.titleOpen #qaWeaponMenu,body.paused #qaWeaponMenu{display:none!important}#touch #qaWeaponMenu button{position:static!important;width:100%!important;height:auto!important;min-height:40px;aspect-ratio:auto!important;border-radius:7px!important;font-size:clamp(10px,2.5cqh,15px);margin:0;white-space:normal;background:#293f70;box-shadow:none}#touch #qaWeaponMenu button.active{border-color:#ffdc72;background:#76562b}body.qaWaveActive #touch #pickBtn.show{animation:none;clip-path:none!important}body.qaWaveActive #touch #pickBtn .nm{font-size:10px;white-space:nowrap;color:#fff3b3;background:#111a2ddd;padding:2px 4px;border-radius:4px;}body.qaWaveActive #touch #pickBtn .w-ico{background-image:var(--wicon);}body.qaWaveActive #touch #pickBtn.qaFist .w-ico:before{content:"✊";display:block;font-size:24px;text-align:center;}body.qaWaveActive #touch #pickBtn .nm{display:none!important}body.qaWaveActive #touch #pickBtn.qaSoccer .w-ico:before,#touch #atk.qaSoccer .w-ico:before{content:"⚽";display:block;font-size:24px;text-align:center} </style><style>body.raidActive #raidInfo::before{content:"지영 QA · 재도전 가능";display:block;color:#ffd977;font-weight:bold;font-size:11px;}</style>
+<style>/* 2026-12-08 전투 왼쪽 붓글씨 체력 게이지 (#brushHp) */
+#brushHp{position:absolute;line-height:normal;left:calc(env(safe-area-inset-left) + 10px);top:calc(env(safe-area-inset-top) + 106px);z-index:6;width:216px;height:48px;pointer-events:none;user-select:none;transform:rotate(-2deg);transform-origin:left center}
+#brushHp[hidden],body.titleOpen #brushHp,body.lobbyOpen #brushHp,body.modeOpen #brushHp{display:none!important}
+#brushHp svg{position:absolute;left:30px;top:2px;width:184px;height:45px;overflow:visible;filter:drop-shadow(0 2px 3px #000b)}
+#brushHp .bhp-base{fill:#110b09ee}
+#brushHp .bhp-lag{fill:#f3d7ae}
+#brushHp .bhp-fill{fill:url(#bhpInk)}
+#brushHp .bhp-streak{fill:none;stroke:#0b060566;stroke-width:1.3;stroke-linecap:round}
+#brushHp .bhp-seal{position:absolute;left:0;top:7px;width:30px;height:34px;border-radius:5px 3px 6px 4px;background:#b8231d;box-shadow:inset 0 0 0 2px #e9574a88,0 2px 4px #000a;color:#fff3e2;display:flex;flex-direction:column;align-items:center;justify-content:center;font:900 12px/1.05 var(--brush-font);transform:rotate(3deg);filter:url(#bhpRoughText)}
+#brushHp .bhp-text{position:absolute;left:44px;top:9px;display:flex;align-items:baseline;gap:3px;color:#fff7ea;font-family:var(--brush-font);font-weight:900;letter-spacing:.3px;
+ text-shadow:-1.5px -1.5px 0 #1b0d08,1.5px -1.5px 0 #1b0d08,-1.5px 1.5px 0 #1b0d08,1.5px 1.5px 0 #1b0d08,0 0 5px #000c;filter:url(#bhpRoughText)}
+#brushHp b{font-size:26px;line-height:1}
+#brushHp small{font-size:14px;color:#f3e1c8}
+#brushHp.low .bhp-fill{animation:bhpLow .7s ease-in-out infinite alternate}
+#brushHp.low b{color:#ffc0b0}
+#brushHp.hit{animation:bhpHit .25s ease-out}
+@keyframes bhpLow{from{opacity:1}to{opacity:.45}}
+@keyframes bhpHit{0%{transform:rotate(-2deg) translateX(0)}30%{transform:rotate(-2deg) translateX(-4px)}60%{transform:rotate(-2deg) translateX(3px)}100%{transform:rotate(-2deg) translateX(0)}}
+</style>
+<style>/* 2026-12-08 붓글씨 보스 체력바(레이드) · 보스 스킬명 (#bossSkillCall). 글꼴은 --brush-font 한 곳에서 */
+:root{--brush-font:"Nanum Brush Script","Gungsuh","궁서","Batang",serif}
+body.raidActive #bossHud{top:calc(env(safe-area-inset-top) + 4px);background:none;border:0;padding:0 6px 0 34px;line-height:normal;filter:drop-shadow(0 2px 3px #000c)}
+body.raidActive #bossName{display:block;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;padding-left:6px;font-family:var(--brush-font);font-size:clamp(14px,4.4cqh,20px);color:#fff4e4;
+ text-shadow:-1.5px -1.5px 0 #1b0d08,1.5px -1.5px 0 #1b0d08,-1.5px 1.5px 0 #1b0d08,1.5px 1.5px 0 #1b0d08,0 0 5px #000c}
+body.raidActive #bossHud .boss-bar{height:20px;margin-top:1px;border:0;border-radius:0;background:#110b09f0;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M2 13C3 5 12 2 30 3L70 2.2L118 3.4L160 1.8L210 3.2L252 2L300 3.6L340 2.1L372 3C390 4 398 8 399 12C398 17 390 21 372 21.2L330 22.6L290 21L244 22.8L196 21.2L150 22.6L104 21L60 22.4L30 21.5C12 21 2 19 2 13Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M2 13C3 5 12 2 30 3L70 2.2L118 3.4L160 1.8L210 3.2L252 2L300 3.6L340 2.1L372 3C390 4 398 8 399 12C398 17 390 21 372 21.2L330 22.6L290 21L244 22.8L196 21.2L150 22.6L104 21L60 22.4L30 21.5C12 21 2 19 2 13Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+body.raidActive #bossFill{background:linear-gradient(90deg,#6e0d10,#c92a26 55%,#ec6238)}
+body.raidActive #qaBossTrail{background:#f3d7ae}
+#bossSkillCall{position:absolute;line-height:normal;left:50%;top:34%;z-index:7;transform:translateX(-50%);pointer-events:none;white-space:nowrap}
+#bossSkillCall[hidden],body.titleOpen #bossSkillCall,body.lobbyOpen #bossSkillCall,body.modeOpen #bossSkillCall{display:none!important}
+#bossSkillCall span{position:relative;display:block;padding:4px 30px 8px;font-family:var(--brush-font);font-weight:900;font-size:clamp(30px,11cqh,52px);line-height:1;color:#fff7ea;letter-spacing:1px;
+ text-shadow:-2px -2px 0 #160a06,2px -2px 0 #160a06,-2px 2px 0 #160a06,2px 2px 0 #160a06,0 0 10px #000c;filter:url(#bhpRoughText)}
+#bossSkillCall span::before{content:"";position:absolute;inset:6% -4% 4%;z-index:-1;background:linear-gradient(90deg,#7a0f12e6,#c92a26e6 50%,#7a0f1200);transform:rotate(-3deg);
+ -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 60' preserveAspectRatio='none'%3E%3Cpath d='M4 34C6 18 30 10 70 9C130 7 200 8 250 11C280 13 296 20 297 29C297 40 282 48 252 50C190 54 120 55 64 53C26 51 3 47 4 34Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 60' preserveAspectRatio='none'%3E%3Cpath d='M4 34C6 18 30 10 70 9C130 7 200 8 250 11C280 13 296 20 297 29C297 40 282 48 252 50C190 54 120 55 64 53C26 51 3 47 4 34Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+#bossSkillCall.go span{animation:bscIn 1.3s ease-out both}
+@keyframes bscIn{0%{opacity:0;transform:scale(1.7) rotate(-4deg)}14%{opacity:1;transform:scale(.94) rotate(-2deg)}22%{transform:scale(1) rotate(-2deg)}78%{opacity:1;transform:scale(1) rotate(-2deg)}100%{opacity:0;transform:scale(1.04) rotate(-2deg) translateY(-6px)}}
+</style>
 </head>
 <body class="lobbyOpen">
   <div id="rotateHint">휴대폰을 가로로 돌려 주세요 ↻</div>
@@ -1899,7 +1935,49 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
   <button id="mobileToggle">터치 조작 전환</button>
   </div>
   <div id="hud"></div>
-  <div id="arena"><section id="seasonGearPanel" hidden aria-label="캐릭터 관리"><header><strong>캐릭터 장비 <small id="sgModeContext"></small></strong><small id="sgCurrency"></small><button id="sgClose">닫기 ✕</button></header><div class="sgbody"><div id="sgRight"><div id="sgSelectedHead"><b id="sgName"></b><small id="sgHeroInfo"></small></div><div id="sgSlots"></div><div id="sgStats"></div><div id="sgLower"><div id="sgListArea"><div id="sgInventoryHead"><b id="sgListTitle">보관함</b><small id="sgListCount"></small></div><div id="sgInventory"></div><div id="sgBagPager" class="sgPager"></div></div><div id="sgDetailArea"><div id="sgDetailScroll"><div id="sgDetailEmpty" class="sgEmptyMessage" hidden>장비를 선택해 주세요.</div><div id="sgCompare" hidden></div><div id="sgUpgradeInfo" hidden></div></div><div id="sgActions"></div><div id="sgStatus"></div></div></div></div></div><aside id="sgRoster"><div class="sgSectionHead"><b>보유 캐릭터</b><small id="sgCount"></small></div><nav id="sgChars" aria-label="보유 캐릭터"></nav><div id="sgRosterPager" class="sgPager"></div></aside><footer><button class="sgtab active" id="sgBag">장비 보관함</button><button class="sgtab" id="sgCraft">레이드 제작</button><span>장비는 모든 전투 모드에 적용</span></footer></section>
+ 
+ <script>/* 2026-12-08 붓글씨 HUD — 역할을 나눔 (SOLID)
+  · GameEvents        : 게임 로직 → 화면 알림 통로. 보스 AI는 화면을 모르고 이벤트만 보냄 (의존 역전 D)
+  · BOSS_SKILL_CALLS  : 스킬명 표. 보스·스킬 추가/문구 변경은 이 표만 고침 (개방-폐쇄 O)
+  · playerHpState()   : 게임 상태 → 표시할 값(보일지·체력·최대) 변환. 표시 규칙은 여기 한 곳 (단일 책임 S)
+  · BrushHpGauge      : 받은 값만 그리는 화면 부품. 전역 p/over 를 읽지 않음 (S·D)
+  · SkillCallView     : 받은 글자만 찍는 화면 부품 (S) */
+ const GameEvents=(()=>{const L=new Map();return{
+  on(type,fn){if(!L.has(type))L.set(type,[]);L.get(type).push(fn);return()=>{const a=L.get(type),i=a.indexOf(fn);if(i>=0)a.splice(i,1);};},
+  emit(type,data){for(const fn of (L.get(type)||[]).slice()){try{fn(data);}catch(e){console.error("[GameEvents]",type,e);}}}
+ };})();
+ const BOSS_SKILL_CALLS={
+  jichan:{gas:"접근 금지!",slam:"아 귀찮아!!",change:"이쪽으로 할까?",changeTwist:"아니 생각이 바뀌었어!",spin:"회전 돌격!",jump:"점프 내려찍기!",cans:"콜라캔 투척!"},
+  jiyoung:{dashi:"따쉬!",beam:"으으!",beamRage:"으으!!",sleep:"좀 잘게…",rage:"지영 폭주!"}
+ };
+ function bossSkillName(e){const T=BOSS_SKILL_CALLS[e&&e.boss]||{};return (e.rage&&T[e.skill+"Rage"])||T[e.skill]||"";}
+ function playerHpState(){
+  const c=document.body.classList,cs=document.getElementById("cutscene");
+  const visible=!over&&!!p&&p.max>0&&!c.contains("titleOpen")&&!c.contains("lobbyOpen")&&!c.contains("modeOpen")&&!(cs&&cs.hidden===false);
+  return visible?{visible,hp:p.hp,max:p.max}:{visible:false,hp:0,max:0};
+ }
+ const BrushHpGauge={
+  el:null,last:-1,lastMax:-1,lag:1,t:0,
+  mount(){if(this.el)return true;const $=id=>document.getElementById(id);this.el=$("brushHp");if(!this.el)return false;this.cut=$("bhpCut");this.lagCut=$("bhpLagCut");this.num=$("bhpNum");this.maxEl=$("bhpMax");return true;},
+  render(s){
+   if(!this.mount())return;
+   if(this.el.hidden===s.visible)this.el.hidden=!s.visible;
+   if(!s.visible){this.lag=1;this.t=0;return;}
+   const r=Math.max(0,Math.min(1,s.hp/s.max)),hp=Math.max(0,Math.round(s.hp)),now=performance.now(),dt=this.t?Math.min(.1,(now-this.t)/1000):0;this.t=now;
+   this.lag=r>=this.lag?r:Math.max(r,this.lag-dt*.6); // 깎인 체력은 천천히 따라 내려옴
+   this.cut.setAttribute("width",(3+177*r).toFixed(1));this.lagCut.setAttribute("width",(3+177*this.lag).toFixed(1));
+   if(hp===this.last&&s.max===this.lastMax)return;
+   if(this.last>=0&&hp<this.last){this.el.classList.remove("hit");void this.el.offsetWidth;this.el.classList.add("hit");}
+   this.num.textContent=hp.toLocaleString();this.maxEl.textContent="/"+Number(s.max).toLocaleString();this.el.classList.toggle("low",r<=.3);this.last=hp;this.lastMax=s.max;
+  }
+ };
+ const SkillCallView={
+  ms:1300,
+  show(text){const e=document.getElementById("bossSkillCall");if(!e||!text)return;e.firstElementChild.textContent=text;e.hidden=false;e.classList.remove("go");void e.offsetWidth;e.classList.add("go");clearTimeout(this.timer);this.timer=setTimeout(()=>{e.hidden=true;e.classList.remove("go");},this.ms);}
+ };
+ GameEvents.on("bossSkill",e=>SkillCallView.show(bossSkillName(e)));
+ </script>
+   <div id="arena"><section id="seasonGearPanel" hidden aria-label="캐릭터 관리"><header><strong>캐릭터 장비 <small id="sgModeContext"></small></strong><small id="sgCurrency"></small><button id="sgClose">닫기 ✕</button></header><div class="sgbody"><div id="sgRight"><div id="sgSelectedHead"><b id="sgName"></b><small id="sgHeroInfo"></small></div><div id="sgSlots"></div><div id="sgStats"></div><div id="sgLower"><div id="sgListArea"><div id="sgInventoryHead"><b id="sgListTitle">보관함</b><small id="sgListCount"></small></div><div id="sgInventory"></div><div id="sgBagPager" class="sgPager"></div></div><div id="sgDetailArea"><div id="sgDetailScroll"><div id="sgDetailEmpty" class="sgEmptyMessage" hidden>장비를 선택해 주세요.</div><div id="sgCompare" hidden></div><div id="sgUpgradeInfo" hidden></div></div><div id="sgActions"></div><div id="sgStatus"></div></div></div></div></div><aside id="sgRoster"><div class="sgSectionHead"><b>보유 캐릭터</b><small id="sgCount"></small></div><nav id="sgChars" aria-label="보유 캐릭터"></nav><div id="sgRosterPager" class="sgPager"></div></aside><footer><button class="sgtab active" id="sgBag">장비 보관함</button><button class="sgtab" id="sgCraft">레이드 제작</button><span>장비는 모든 전투 모드에 적용</span></footer></section>
     <canvas id="c" width="1000" height="650"></canvas>
     <!-- 메뉴(일시정지) 버튼: PC·모바일 공통, 조작 버튼 묶음(#touch) 밖에 둠 -->
     <button id="menuBtn" type="button" aria-label="메뉴 (일시정지)">메뉴</button>
@@ -1930,6 +2008,23 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
     <!-- 공통 스킬 설명창 -->
     <div id="skillTip" role="tooltip" hidden></div>
     <!-- 싱글 웨이브 HUD -->
+    <div id="brushHp" hidden aria-hidden="true">
+  <svg viewBox="0 0 184 45" aria-hidden="true">
+   <defs>
+    <filter id="bhpRough" x="-5%" y="-40%" width="110%" height="180%"><feTurbulence type="fractalNoise" baseFrequency=".9 .22" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="bhpRoughText" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <linearGradient id="bhpInk" x1="0" x2="1"><stop offset="0" stop-color="#7d1010"/><stop offset=".55" stop-color="#d2322a"/><stop offset="1" stop-color="#ef6a3f"/></linearGradient>
+    <clipPath id="bhpClip"><rect id="bhpCut" x="0" y="-10" width="220" height="70"/></clipPath>
+    <clipPath id="bhpLagClip"><rect id="bhpLagCut" x="0" y="-10" width="220" height="70"/></clipPath>
+   </defs>
+   <path class="bhp-base" d="M4 22C3 10 17 4 40 4C80 3 122 5 152 7C168 8 178 13 179 20C180 28 170 35 151 37C117 40 74 41 38 40C15 39 4 34 4 22Z" filter="url(#bhpRough)"/>
+   <path class="bhp-lag" d="M4 22C3 10 17 4 40 4C80 3 122 5 152 7C168 8 178 13 179 20C180 28 170 35 151 37C117 40 74 41 38 40C15 39 4 34 4 22Z" clip-path="url(#bhpLagClip)" filter="url(#bhpRough)"/>
+   <path class="bhp-fill" d="M4 22C3 10 17 4 40 4C80 3 122 5 152 7C168 8 178 13 179 20C180 28 170 35 151 37C117 40 74 41 38 40C15 39 4 34 4 22Z" clip-path="url(#bhpClip)" filter="url(#bhpRough)"/>
+   <path class="bhp-streak" d="M14 12C60 9 120 10 170 14M20 33C70 35 130 34 172 29M90 22C120 21 150 21 178 22"/>
+  </svg>
+  <div class="bhp-seal"><span>체</span><span>력</span></div><div class="bhp-text"><b id="bhpNum">0</b><small id="bhpMax">/0</small></div>
+ </div>
+    <div id="bossSkillCall" hidden aria-live="polite"><span></span></div>
     <div id="bossHud" hidden><img id="raidBossFace" alt="" src="assets/ui/image-001.webp"><span id="bossName">정글 거목</span><span id="jyBoostBadge" hidden title="보호막 파괴 실패 강화" style="display:none;vertical-align:middle;margin-left:5px;padding:1px 5px;border-radius:5px;background:#8a3b12;color:#ffe7a0;border:1px solid #ffbf61;font-size:11px;white-space:nowrap">⚡ 5.0초</span><div class="boss-bar"><i id="qaBossTrail"></i><i id="bossFill"></i></div></div>
     <div id="waveBanner" hidden></div>
     <button id="pkDeckBtn" class="btn btn-gold" hidden>포켓몬 편성</button>
@@ -10767,6 +10862,7 @@ function draw() {
     g.fillStyle = "#0007";
     g.fillRect(0, 0, VW, VH);
   }
+  if(typeof BrushHpGauge==="object")BrushHpGauge.render(playerHpState());
   setText("hud", `HP ${Math.max(0, Math.round(p.hp))}/${p.max} | 무기 ${weapons[p.w][0]} ${"●".repeat(p.ammo)}${"○".repeat(Math.max(0, AMMO.max - p.ammo))} ${FEATURES.accessories ? "| 장비 " + (p.gear.map((i) => gear[i]).join(", ") || "없음") + " " : ""}| 생존 ${bots.filter((a) => a.hp > 0).length + (p.hp > 0 ? 1 : 0)} | 대시 ${p.dashCD > 0 ? p.dashCD.toFixed(1) + "초" : "준비 완료"} | 무적 ${god ? "ON" : "OFF"} | AI ${freeze ? "정지" : "활성"}`);
   const SD = SKILL_DATA[character];
   setText("msg", nt > 0 ? notice : character === "summoner" ? "Q 썬더리 소환 · E 간호순 소환 · X 너희로 정했다!" : `${SD.q.name} ${p.skcd.q.toFixed(1)}초 | ${SD.e.name} ${character==="octo"?tentChargeLabel()+" · ":""}${p.skcd.e.toFixed(1)}초 | 궁극기 ${Math.floor(p.ult * 100)}%${character === "runner" ? " | 허세 " + Math.floor(p.energy) + "%" : ""}`);
@@ -15692,7 +15788,7 @@ function raidTick(dt){const R=singleRun,b=R.boss;if(R.finished)return;clearBossC
  R.gasTick=Math.max(0,(R.gasTick||0)-dt);let poisoned=false;for(const a of R.gas){a.t-=dt;const nx=a.x+a.vx*dt,ny=a.y+a.vy*dt;if(nx<45||nx>W-45||blocked(nx,a.y,25))a.vx*=-1;else a.x=nx;if(ny<45||ny>H-45||blocked(a.x,ny,25))a.vy*=-1;else a.y=ny;if(a.t>0&&dist(a,p)<a.r*.8)poisoned=true;}if(poisoned&&R.gasTick<=0){R.gasTick=.5;const hp=p.hp;hit(b,p,100,{dot:true,raidPoison:true});if(p.hp<hp){if(!(R.jcPoisonUntil>elapsed))fx.push({x:p.x,y:p.y-32,t:.8,text:'중독 · 공격력 -20%',tcol:'#b2ee6c',big:true});R.jcPoisonUntil=elapsed+2;}}R.gas=R.gas.filter(x=>x.t>0);if(b.hp>0&&p.hp>0)raidHyePetGas(b,R);
  if(b.hp<=0||p.hp<=0||R.timer<=0)return;
  if(b.raidRest>0){b.raidExtra=null;b.raidRest=Math.max(0,b.raidRest-dt);return;}if(jcExtraTick(b,dt))return;
- if(b.raidTele){const a=b.raidTele;a.t-=dt;if(a.kind==='change'&&!a.changed&&a.t<=.8){a.changed=true;a.ang+=Math.floor(Math.random()*8)*Math.PI/4;raidSay('아니 생각이 바뀌었어!');}if(a.t>0)return;b.raidTele=null;const d=dist(b,p),ang=Math.atan2(p.y-b.y,p.x-b.x),delta=Math.atan2(Math.sin(ang-a.ang),Math.cos(ang-a.ang));const mult=1+(raidPhase(b)-1)*.12;if(jcExtraStart(b,a,mult))return;
+ if(b.raidTele){const a=b.raidTele;a.t-=dt;if(a.kind==='change'&&!a.changed&&a.t<=.8){a.changed=true;a.ang+=Math.floor(Math.random()*8)*Math.PI/4;GameEvents.emit('bossSkill',{boss:'jichan',skill:'changeTwist'});}if(a.t>0)return;b.raidTele=null;const d=dist(b,p),ang=Math.atan2(p.y-b.y,p.x-b.x),delta=Math.atan2(Math.sin(ang-a.ang),Math.cos(ang-a.ang));const mult=1+(raidPhase(b)-1)*.12;if(jcExtraStart(b,a,mult))return;
  if(a.kind==='gas'){for(let i=0;i<3;i++){let v=i*2.094+a.ang;R.gas.push({x:clamp(b.x+Math.cos(v)*98,55,W-55),y:clamp(b.y+Math.sin(v)*98,55,H-55),r:75,t:8,vx:Math.cos(v)*52.5,vy:Math.sin(v)*52.5});}}
  if(a.kind==='slam'){if(d<185)hit(b,p,820*mult);raidHyePetHit(b,580*mult,.5,q=>dist(b,q)<185);}
  if(a.kind==='change'){if(d<340&&Math.abs(delta)<.65)hit(b,p,720*mult);raidHyePetHit(b,500*mult,.5,q=>dist(b,q)<340&&Math.abs(Math.atan2(Math.sin(Math.atan2(q.y-b.y,q.x-b.x)-a.ang),Math.cos(Math.atan2(q.y-b.y,q.x-b.x)-a.ang)))<.65);}
@@ -15702,7 +15798,7 @@ function raidTick(dt){const R=singleRun,b=R.boss;if(R.finished)return;clearBossC
  if(b.stun>0||b.boastFearT>0)return;
  b.raidCD-=dt;if(b.raidCD>0){if(dist(b,p)>146&&!playerHidden())steer(b,p.x,p.y,dt);return;}
  let kind=jcPattern(b);if(kind==='sleep'){raidRest(b,5,'나 좀 쉴게… · 받는 피해 2배');return;}
- const ang=Math.atan2(p.y-b.y,p.x-b.x),t=kind==='ultimate'?[3,2.7,2.4,2.1][raidPhase(b)-1]:kind==='change'?1.8:1.1;const safes=kind==='ultimate'?raidSafeZones(p):[];b.raidTele=jcTele(b,kind,ang,kind==="spin"?.55:t,safes);raidSay({gas:'접근 금지!',slam:'아 귀찮아!!',change:'이쪽으로 할까?',spin:'회전 돌격!',jump:'점프 내려찍기!',cans:'콜라캔 투척!',ultimate:'다 나가!! · 가까운 안전지대로!'}[kind]);if(kind==='ultimate')R.bannerT=t;}
+ const ang=Math.atan2(p.y-b.y,p.x-b.x),t=kind==='ultimate'?[3,2.7,2.4,2.1][raidPhase(b)-1]:kind==='change'?1.8:1.1;const safes=kind==='ultimate'?raidSafeZones(p):[];b.raidTele=jcTele(b,kind,ang,kind==="spin"?.55:t,safes);if(kind==='ultimate')raidSay('다 나가!! · 가까운 안전지대로!');else GameEvents.emit('bossSkill',{boss:'jichan',skill:kind});if(kind==='ultimate')R.bannerT=t;}
 function raidFinish(){const R=singleRun;if(!R?.raid||R.finished)return;R.finished=true;const dealt=clamp(R.startedHP-Math.max(0,R.boss.hp),0,R.startedHP);R.dealt=dealt;stats.damage=dealt;stats.time=180-R.timer;stats.rank=0;const current=raidState(R.qaOnly);const credited=Math.min(dealt,RAID_MAX-current.damage);const v={...current,damage:Math.min(RAID_MAX,current.damage+credited)};if(!R.qaOnly&&credited>0){const id=profile?.playerId||'local-guest';let entry=v.contributors.find(q=>q.id===id);if(!entry){entry={id,name:profile?.nickname||'내 기록',character,damage:0};v.contributors.push(entry);}entry.name=profile?.nickname||entry.name;entry.character=character;entry.damage+=credited;}R.after=v;if(R.qaOnly)raidQaState=v;else raidSave(v);seasonRaidReward(R);over=p.hp<=0?'패배':'레이드 종료';raidHide();}
 function raidHud(){const R=singleRun;if(!R?.raid||R.finished)return;const b=R.boss;el('raidInfo').hidden=el('raidItems').hidden=false;el('expHud').hidden=true;el('waveCards').hidden=true;el('bossHud').hidden=false;qaBossBar(b,RAID_MAX);setText('bossName',`지찬 · P${raidPhase(b)} · ${Math.ceil(Math.max(0,b.hp)).toLocaleString()} / ${RAID_MAX.toLocaleString()}`);el('aliveHud').firstChild.textContent='피해 ';setText('aliveNum',Math.floor(R.startedHP-b.hp).toLocaleString());setText('zoneHud','레이드 '+fmtTime(Math.ceil(R.timer)));const bn=el('waveBanner');bn.hidden=R.bannerT<=0;if(!bn.hidden)bn.textContent=R.banner;for(let i=0;i<2;i++){let x=el('raidSlot'+i),id=R.items[i],it=RAID_ITEMS[id];const key=id===null?'empty':String(id);if(x.dataset.item!==key){x.dataset.item=key;x.innerHTML=it?`<img src="${RAID_ICON_URIS[id]}" alt=""><span>${it.name}</span>`:`<i>＋</i><span>빈 슬롯 ${i+1}</span>`;x.title=it?(it.desc?it.name+' · '+it.desc:it.name):'빈 슬롯';}const armed=id===JY_ITEM.pan&&R.jyPan?.slot===i;x.classList.toggle('jy-armed',armed);x.disabled=!it||armed||(id===3&&!(b.raidRest>0&&b.raidRestWhy?.startsWith('나 좀 쉴게')))||(id===JY_ITEM.energy&&!(b.jyShield>0));}}
 function raidResult(){const R=singleRun;renderRaidBreakdown(R);seasonShowReward(R);el('resKills').previousElementSibling.textContent='지찬의 냄새나는 조각';el('resKills').textContent='+'+(R.gearReward?.shards||0);el('resTitle').textContent=R.boss.hp<=0?'지찬 토벌 성공!':'레이드 종료 · 로컬 테스트';el('resTitle').classList.remove('lose');el('resRank').previousElementSibling.textContent='누적 피해';el('resRank').textContent=Math.floor(R.after?.damage||R.previous.damage).toLocaleString();el('resDmg').textContent=Math.floor(R.dealt||0).toLocaleString();el('resTime').textContent=fmtTime(Math.floor(180-R.timer));el('overBtn').textContent='다시 도전 준비';el('resOnline').hidden=false;el('resOnlineText').textContent=R.qaOnly?'QA 연습 · 기록 미저장':'이 기기 테스트 기록 · 온라인 공유 아님';el('resResend').hidden=el('resRankBtn').hidden=true;}
@@ -15773,8 +15869,8 @@ function jySetup(R){
 }
 function jyStartTele(b,kind){const J=JY_BOSS,S=b.jy,ang=Math.atan2(p.y-b.y,p.x-b.x);
  if(kind==='basic'){const t=jyV(J.basic,'wind');S.tele={kind,t,dur:t,ang,range:jyV(J.basic,'range')};}
- if(kind==='dashi'){const t=jyV(J.dashi,'tele'),i=Math.floor(Math.random()*4),j=(i+1+Math.floor(Math.random()*3))%4,dirs=[i*Math.PI/2,j*Math.PI/2];S.tele={kind,t,dur:t,ang:dirs[0],dirs,range:jyV(J.dashi,'range')};raidSay('따쉬!');}
- if(kind==='beam'){const t=jyV(J.beam,'tele');S.tele={kind,t,dur:t,ang,w:jyV(J.beam,'width'),n:jyV(J.beam,'hits'),dmg:jyV(J.beam,'dmg')};raidSay(S.rage?'으으!! (폭주) · 구조물 뒤로!':'으으! · 구조물 뒤로 숨으세요!');singleRun.bannerT=t;}
+ if(kind==='dashi'){const t=jyV(J.dashi,'tele'),i=Math.floor(Math.random()*4),j=(i+1+Math.floor(Math.random()*3))%4,dirs=[i*Math.PI/2,j*Math.PI/2];S.tele={kind,t,dur:t,ang:dirs[0],dirs,range:jyV(J.dashi,'range')};GameEvents.emit('bossSkill',{boss:'jiyoung',skill:'dashi'});}
+ if(kind==='beam'){const t=jyV(J.beam,'tele');S.tele={kind,t,dur:t,ang,w:jyV(J.beam,'width'),n:jyV(J.beam,'hits'),dmg:jyV(J.beam,'dmg')};GameEvents.emit('bossSkill',{boss:'jiyoung',skill:'beam',rage:S.rage});raidSay(S.rage?'폭주 · 구조물 뒤로!':'구조물 뒤로 숨으세요!');singleRun.bannerT=t;}
 }
 function jyShieldBreak(b){const R=singleRun,S=b.jy,J=JY_BOSS;if(!S||!(S.sleep>0))return;S.sleep=0;b.jyShield=0;
  // 파괴 보너스: 보스 최대 HP 0.5% (10,000) 고정 피해 → 보스 HP·기여도에 포함 (장비 배율 미적용)
@@ -15796,7 +15892,7 @@ function jyTick(dt){
  if(b.hp<=0||p.hp<=0)return;
  S.t+=dt;const boosted=S.t<S.failUntil,cdMul=boosted?J.sleep.failCD:1,dmgMul=boosted?J.sleep.failDmg:1;S.basicCD-=dt/cdMul;S.dashiCD-=dt/cdMul;if(S.anim){S.anim.t+=dt;if(S.anim.t>=S.anim.dur)S.anim=null;}if(S.wakeT>0)S.wakeT=Math.max(0,S.wakeT-dt);
  // 폭주 전환 (체력 30% 이하, 1회): 진행 중 패턴은 그대로 마치고 다음 패턴부터 폭주 수치. 수면·궁극 패턴과 겹치지 않게 연출만
- if(!S.rage&&b.hp/b.max<=.3){S.rage=true;S.nextSleep=Math.min(S.nextSleep,S.t+J.sleep.everyRage);if(!S.sleep&&!S.beam&&!S.tele&&!S.expose)S.anim={row:6,t:0,dur:.9};raidSay('지영 폭주!');}
+ if(!S.rage&&b.hp/b.max<=.3){S.rage=true;S.nextSleep=Math.min(S.nextSleep,S.t+J.sleep.everyRage);if(!S.sleep&&!S.beam&&!S.tele&&!S.expose)S.anim={row:6,t:0,dur:.9};GameEvents.emit('bossSkill',{boss:'jiyoung',skill:'rage'});}
  b.spd=(S.rage?J.spdRage:J.spd)*(boosted?J.sleep.failSpeed:1);
  // 1) 궁극 빔 발사 중 (최우선)
  if(S.beam){const s=S.beam;s.t+=dt;while(s.count<s.n&&s.t>=s.count*J.beam.gap){s.count++;if(jyBeamHits(b,s,p))hit(b,p,s.dmg,{noDodge:true});raidHyePetHit(b,s.dmg,1,q=>jyBeamHits(b,s,q),{noDodge:true});}if(s.count>=s.n&&s.t>=s.n*J.beam.gap){S.beam=null;S.lag=Math.max(J.minGap,jyV(J.beam,'lag'));S.dashiCD=Math.max(S.dashiCD,2);}return;}
@@ -15816,7 +15912,7 @@ function jyTick(dt){
  if(S.lag>0){S.lag-=dt/cdMul;b.moving=false;return;} // 후딜·최소 행동 간격
  if(b.stun>0||b.boastFearT>0)return;
  // 4) 다음 패턴: 수면 최우선 → 따쉬 → 기본 공격 → 추적
- if(S.t>=S.nextSleep){S.sleep=J.sleep.dur;b.jyShield=J.sleep.shield;b.jyShieldMax=J.sleep.shield;S.nextSleep=S.t+jyV(J.sleep,'every');b.moving=false;raidSay(`좀 잘게… · ${J.sleep.dur}초 안에 보호막 ${J.sleep.shield.toLocaleString()}을 깨세요!`);R.bannerT=2.2;return;}
+ if(S.t>=S.nextSleep){S.sleep=J.sleep.dur;b.jyShield=J.sleep.shield;b.jyShieldMax=J.sleep.shield;S.nextSleep=S.t+jyV(J.sleep,'every');b.moving=false;GameEvents.emit('bossSkill',{boss:'jiyoung',skill:'sleep'});raidSay(`${J.sleep.dur}초 안에 보호막 ${J.sleep.shield.toLocaleString()}을 깨세요!`);R.bannerT=2.2;return;}
  if(!boosted&&S.t>=S.nextBeam){S.nextBeam=S.t+J.beam.every;jyStartTele(b,'beam');b.moving=false;return;}
  const d=dist(b,p);
  if(S.dashiCD<=0&&d<=jyV(J.dashi,'range')+40&&!playerHidden()){jyStartTele(b,'dashi');b.moving=false;return;}
