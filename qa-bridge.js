@@ -9,10 +9,25 @@
     const c=document.documentElement.classList;c.remove('pastel');c.add('toon','lobby','rpg');
     const t=document.getElementById('qaToonToggle');if(t)t.remove();
   }
-  { // 세로로 든 폰: 바깥(라이브)이 잰 실제 화면 크기(--qaW·--qaH)로 돌림. 아이폰 iframe 크기 버그로 밀리거나 잘리는 것 방지
+  { /* 화면 맞춤: 작은 폰 화면에서는 새 UI를 최소 설계 크기(860×430)로 그린 뒤 화면에 맞게 통째로 줄임
+       (버튼·글자가 화면에 비해 너무 커서 줄바꿈·겹침으로 깨지는 것 방지. 라이브도 폰에서 글자를 8~14px로 줄여 씀). 큰 화면은 그대로(배율 1)
+       세로로 든 폰은 90도 돌림. 크기는 바깥(라이브)이 잰 실제 화면 크기(--qaW·--qaH)를 씀 → 아이폰 iframe 크기 버그 방지 */
+    const MIN_W=860,MIN_H=430,root=document.documentElement;
+    const portrait=()=>matchMedia('(pointer:coarse) and (orientation:portrait)').matches;
+    function scaleFit(){
+      const px=v=>parseFloat(root.style.getPropertyValue(v))||0;
+      const W0=px('--qaW')||innerWidth,H0=px('--qaH')||innerHeight;
+      const W=portrait()?H0:W0,Hh=portrait()?W0:H0; // 돌린 뒤 기준 가로·세로
+      const k=Math.min(1,W/MIN_W,Hh/MIN_H);
+      const set=(n,v)=>{if(root.style.getPropertyValue(n)!==v)root.style.setProperty(n,v)}; // 같은 값이면 안 씀 (감시 무한 반복 방지)
+      set('--qaS',String(k));set('--qaLW',(W/k)+'px');set('--qaLH',(Hh/k)+'px');
+    }
+    scaleFit();addEventListener('resize',scaleFit);
+    new MutationObserver(scaleFit).observe(root,{attributes:true,attributeFilter:['style']});
     const s=document.createElement('style');
     s.textContent='html,body{overflow:hidden!important;max-width:100%;max-height:100%}'+
-      '@media(pointer:coarse) and (orientation:portrait){#app{position:absolute!important;top:0!important;left:0!important;margin:0!important;width:var(--qaH,100dvh)!important;height:var(--qaW,100vw)!important}'+
+      '#app{position:absolute!important;top:0!important;left:0!important;margin:0!important;transform-origin:top left!important;width:var(--qaLW,100vw)!important;height:var(--qaLH,100vh)!important;transform:scale(var(--qaS,1))!important}'+
+      '@media(pointer:coarse) and (orientation:portrait){#app{transform:rotate(90deg) scale(var(--qaS,1)) translateY(-100%)!important}'+
       // 팝업·설정 창도 화면과 같이 90도 돌림 (화면 가운데 기준)
       'dialog[open]{transform:rotate(90deg);max-width:calc(var(--qaH,100dvh) - 24px)!important;max-height:calc(var(--qaW,100vw) - 24px)!important}'+
       '#qaSetPop{top:50%!important;left:50%!important;transform:translate(-50%,-50%) rotate(90deg);max-height:calc(var(--qaW,100vw) - 24px)!important}'+
@@ -339,6 +354,16 @@
     };
   }
 
+  /* ---------- 내 정보: 오늘 출석은 라이브 일일 미션 기록(게임 접속하기)으로 ---------- */
+  if(typeof showProfile==='function'){
+    const sp=showProfile;
+    showProfile=function(){
+      const r=sp.apply(this,arguments);
+      try{const c=((H.mission.state().m||{}).daily||{}).counts||{};
+        document.querySelectorAll('#subPage .stat').forEach(row=>{if(row.firstChild&&row.firstChild.textContent==='오늘 출석')row.lastChild.textContent=Number(c.login)>=1?'완료':'미완료'})}catch{}
+      return r};
+  }
+
   /* ---------- 모드 선택 · 내 정보: 라이브 레이드 값 ---------- */
   function raidStats(){
     const S=window.QA_MISSIONS&&window.QA_MISSIONS.state;if(!S)return;S.live=true;
@@ -359,12 +384,13 @@
     ['QA 시연 확률표','라이브와 같은 확률표'],
     ['시연 보상 수령 완료','보상 수령 완료'],['시연 보상 받기','보상 받기'],
     ['시연 골드 ','보유 골드 '],[' · QA 시연',''],[' · QA 시연',''],
+    [' · QA 미리보기',''],['미착용 · QA 예시','미착용'],[' (QA 예시)',''],[' · QA 이미지 미리보기',''],['QA 컷신 이미지 미리보기','컷신 다시 보기'],[' 획득 (QA)',' 획득'],
   ];
   function relabel(){
     const sb=$id('qaSkinBtn');if(sb){let n=0;try{n=H.skin.list(liveKey(roster[chosen][1])).length}catch{}if(sb.hidden!==(n<2))sb.hidden=n<2} // 스킨이 있는 캐릭터만
     const tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
     while((n=tw.nextNode())){
-      const v=n.nodeValue;if(!v||!/시연|사본/.test(v))continue;let x=v;
+      const v=n.nodeValue;if(!v||!/시연|사본|QA/.test(v))continue;let x=v;
       for(const [a,b] of PHRASES)x=typeof a==='string'?x.split(a).join(b):x.replace(a,b);
       if(x!==v)n.nodeValue=x;
     }

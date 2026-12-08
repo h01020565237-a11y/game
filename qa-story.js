@@ -35,6 +35,9 @@
       :'새 UI 단독 미리보기라 전투는 시작하지 않습니다. 실제 전투는 index-qa.html에서 열어 주세요.');
   }
 
+  // 다른 화면으로 갈 때 스토리 전용 배치(qaStory)를 떼어 냄 (안 떼면 어달밤 그림 칸이 0 높이로 찌그러짐)
+  const origSub=showSub;
+  showSub=function(){const p=origSub.apply(this,arguments);if(p&&p.classList)p.classList.remove('qaStory');else document.getElementById('subPage').classList.remove('qaStory');return p};
   showStory=function(){
     const p=showSub('story','스토리');p.classList.add('subMenu','qaStory');
     const head=document.createElement('div');head.className='storyHead';
