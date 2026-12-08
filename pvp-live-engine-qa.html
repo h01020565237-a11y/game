@@ -7,7 +7,7 @@
 </script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>주엽공고 · 라이브 전투 엔진 QA</title>
+  <title>주엽공고 · PvP QA · NO-NICK 2</title>
   <meta name="juyeop-live-version" content="20261208-death-fx">
   <script>
 (()=>{
@@ -1917,7 +1917,7 @@ body.raidActive #qaBossTrail{background:#f3d7ae}
 @keyframes bscIn{0%{opacity:0;transform:scale(1.7) rotate(-4deg)}14%{opacity:1;transform:scale(.94) rotate(-2deg)}22%{transform:scale(1) rotate(-2deg)}78%{opacity:1;transform:scale(1) rotate(-2deg)}100%{opacity:0;transform:scale(1.04) rotate(-2deg) translateY(-6px)}}
 </style>
 <link rel="preload" href="assets/fonts/nanum-brush-subset.woff2" as="font" type="font/woff2" crossorigin>
-</head>
+<style>#nickPopup{display:none!important}body.nickOpen #nickPopup{display:none!important}</style></head>
 <body class="lobbyOpen">
   <div id="rotateHint">휴대폰을 가로로 돌려 주세요 ↻</div>
   <h2>Battle Lab</h2>
@@ -13628,6 +13628,7 @@ el("prepBack").onclick = () => {
 // ----- 닉네임 팝업 -----
 let nickMode = "register", nickBusy = false, nickDone = null;
 function openNick(mode, done) {
+  closeNick(); if(typeof done==="function")done(); return;
   nickMode = mode;
   nickDone = done || null;
   el("nickTitle").textContent = mode === "rename" ? "닉네임 변경" : "닉네임 등록";
@@ -14843,7 +14844,7 @@ function closeTitle() {
   sfx("ui_click");
   if (typeof openModePanel === "function") openModePanel(); // 타이틀 → 플레이 모드 선택
 }
-el("titleStart").onclick = () => (typeof titleStartGate === "function" ? titleStartGate() : closeTitle());
+el("titleStart").onclick = () => { closeNick(); closeTitle(); };
 // 설정: 기존 사운드 설정(setAudio)을 그대로 사용
 el("titleSettings").onclick = () => {
   const panel = el("titleSettingsPanel");
