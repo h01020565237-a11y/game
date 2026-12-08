@@ -83,7 +83,7 @@
   #fxReel .fxBtns button{min-width:30%;min-height:max(32px,8cqh);padding:0 1.2em;border-radius:3px;border:1px solid #c99a58;background:linear-gradient(#262a33,#15171c);color:#f3e3bd;font:inherit;font-weight:700;font-size:clamp(11px,3.4cqh,17px);cursor:pointer}
   #fxReel .fxBtns button.gold{background:linear-gradient(#ffe7a0,#d49a2d);color:#38230b;border-color:#ffe3a0}
   #fxReel .fxBtns button[hidden]{display:none}
-  #fxReel canvas.fxFw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+  #fxReel canvas.fxFw{position:absolute!important;inset:0!important;left:0!important;top:0!important;width:100%!important;height:100%!important;max-width:none!important;background:transparent!important;border:0!important;margin:0!important;padding:0!important;pointer-events:none!important;cursor:default!important;z-index:6}
   `;
   document.head.append(css);
 
