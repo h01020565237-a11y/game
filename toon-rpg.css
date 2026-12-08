@@ -198,3 +198,175 @@ html.toon.lobby.rpg dialog#modal .qaOdds tr.hi td{background:rgba(255,190,90,.06
 html.toon.lobby.rpg dialog#modal .qaOdds tr.hi td span{color:#ffd98a;font-weight:700}
 html.toon.lobby.rpg dialog#modal .qaOdds tbody tr:not(.amt):hover td{background:rgba(255,255,255,.03)}
 html.toon.lobby.rpg dialog#modal .qaOddsNote{color:var(--muted)}
+
+/* 2026-12-08: Campus unified UI QA. Visual-only; home art and NPC hitboxes excluded.
+   Navy signboard + warm brass from the actual lobby. No layout or game-data mutations. */
+html.toon.lobby.rpg{
+  --ink:#101c30;--p1:#253950;--p2:#192a40;
+  --bz-hi:#f3d49a;--bz:#af9467;--bz-lo:#4a5260;
+  --amber:#e9ba65;--cream:#f4eee2;--muted:#bdc9d7;
+  --goldtxt:#f3d49a;--gold:#c5a36c;--text:#f4eee2;--sub:#bdc9d7;
+  --paper:#20344a;--paper2:#17283d;--btn:#304862;--btn2:#263c54;
+  --frame:linear-gradient(145deg,#c7ac79,#66778b 55%,#53647a);
+  --btnfill:linear-gradient(180deg,#304861,#25394f);
+  --btnline:linear-gradient(180deg,#75859a,#4c617a);
+  --glowfill:linear-gradient(180deg,#4b4b42,#343a42);
+  --glowline:linear-gradient(180deg,#f3d49a,#b18c51);
+  --title:system-ui,"Malgun Gothic",sans-serif;
+}
+html.toon.lobby.rpg body{background:#101c30}
+html.toon.lobby.rpg #app:not(.homeView){
+  background:radial-gradient(ellipse at 18% 0%,#3c6282 0%,transparent 55%),linear-gradient(150deg,#20374e,#142338 76%)!important;
+  box-shadow:0 0 0 1px #65778b,0 14px 45px #070e1c66!important;border-radius:5px!important;
+  font-family:system-ui,"Malgun Gothic",sans-serif;line-height:1.35;
+}
+html.toon.lobby.rpg #app:not(.homeView)::before{display:none!important}
+html.toon.lobby.rpg #app:not(.homeView)>header{
+  gap:clamp(5px,1.2cqh,12px);padding:0 0 clamp(4px,1.4cqh,10px);
+  border-bottom:1px solid #b9a16b70;min-width:0;
+}
+html.toon.lobby.rpg #app>header h1{
+  color:#fff2d6!important;transform:none!important;letter-spacing:0!important;
+  font-family:var(--title)!important;font-weight:800!important;text-shadow:0 1px 2px #0d1a2c!important;
+  margin-left:0!important;font-size:clamp(15px,3.6cqh,26px)!important;
+}
+html.toon.lobby.rpg #app>header h1::before{
+  background:var(--ico,none) center/64% no-repeat!important;
+  clip-path:none!important;filter:none!important;transform:none!important;
+  border:0!important;box-shadow:none!important;width:1.25em!important;height:1.25em!important;
+}
+html.toon.lobby.rpg #app>header h1::after{display:none!important}
+html.toon.lobby.rpg #app>header small{
+  transform:none!important;border:0!important;border-radius:4px!important;
+  background:#13253a80!important;color:#cfdae5!important;text-shadow:none!important;
+}
+html.toon.lobby.rpg #app>header small::before{content:none!important}
+html.toon.lobby.rpg #app #home{
+  background:#21364d!important;color:#f0e7d5!important;border:1px solid #75859a!important;
+  box-shadow:none!important;border-radius:7px!important;font-weight:700;
+}
+html.toon.lobby.rpg #app:not(.homeView) :is(.panel,.hero),
+html.toon.lobby.rpg #app #subPage.shopLayout :is(.shopScene,.shopMenu){
+  background:linear-gradient(155deg,#263b52,#1a2b40)!important;
+  border:1px solid #788ba18a!important;border-radius:9px!important;
+  box-shadow:0 3px 12px #0b162940!important;
+}
+html.toon.lobby.rpg #app #subPage.shopLayout{
+  background:transparent!important;border:0!important;box-shadow:none!important;
+}
+html.toon.lobby.rpg #app :is(.panel,.hero,.shopMenu,.shopScene)::before{display:none!important;content:none!important}
+html.toon.lobby.rpg #app .hero article{
+  background:linear-gradient(transparent,#15253adb 50%,#142338f5)!important;
+  text-shadow:0 1px 3px #0e1a2c;
+}
+html.toon.lobby.rpg #app .hero h2{color:#fff4df!important;text-shadow:0 2px 3px #13243a!important}
+html.toon.lobby.rpg #app .hero #kicker{border:0!important;border-radius:3px!important;background:#14253abf!important;color:#f2cf8e!important}
+html.toon.lobby.rpg #app .hero #desc{color:#e5edf4!important}
+html.toon.lobby.rpg #app .panel>h3,
+html.toon.lobby.rpg #app .panel>div>h3,
+html.toon.lobby.rpg #app #subPage.shopLayout .shopMenu>strong{
+  color:#f5e3bf!important;background:none!important;border:0!important;
+  border-bottom:1px solid #b69e6b60!important;text-shadow:none!important;
+  padding:0 0 .4em!important;letter-spacing:0!important;
+  font-family:var(--title)!important;font-weight:750!important;
+}
+html.toon.lobby.rpg #app :is(.panel,.shopMenu) h3 small{color:#bdc9d7!important}
+html.toon.lobby.rpg :is(#app,dialog) button:where(:not(#lobby button,.ygActor,.smithActor,.gearTile,.skillSquare,#home)){
+  background:linear-gradient(180deg,#344c65,#283d54)!important;
+  border:1px solid #73869c!important;border-radius:7px!important;
+  box-shadow:0 2px 3px #111e2b45!important;color:#f4eee2!important;
+  text-shadow:none!important;letter-spacing:0!important;font-family:var(--title)!important;
+  transform:none!important;
+}
+html.toon.lobby.rpg #app nav button:nth-child(n):not([aria-pressed=true]),
+html.toon.lobby.rpg #app :is(#guide,#rank){
+  background:linear-gradient(180deg,#344c65,#283d54)!important;color:#f4eee2!important;
+}
+html.toon.lobby.rpg :is(#app,dialog) button[aria-pressed=true]:where(:not(#lobby button,.gearTile,.skillSquare)),
+html.toon.lobby.rpg :is(#app,dialog) button.selected:where(:not(.gearTile,#lobby button)),
+html.toon.lobby.rpg #app nav button:nth-child(n)[aria-pressed=true],
+html.toon.lobby.rpg #app #subPage.shopLayout .shopMenu>button:only-of-type{
+  background:#3c4954!important;color:#fff0d1!important;border:1px solid #edc781!important;
+  box-shadow:inset 0 -2px #e6b865!important;transform:none!important;
+}
+html.toon.lobby.rpg #app nav button[aria-pressed=true] b{color:#ffdf9e!important}
+html.toon.lobby.rpg #app nav button b{font-family:var(--title)!important;text-shadow:none!important}
+html.toon.lobby.rpg #app nav button small,
+html.toon.lobby.rpg #app nav button[aria-pressed=true] small,
+html.toon.lobby.rpg :is(#app,dialog) button small{color:#c3d0de!important}
+html.toon.lobby.rpg :is(#app,dialog) button.gold,
+html.toon.lobby.rpg :is(#app,dialog) button.gold:not(#start),
+html.toon.lobby.rpg dialog#modal button.gold:not(#start),
+html.toon.lobby.rpg #app footer button.gold#start{
+  background:linear-gradient(180deg,#f2d296,#d7a754)!important;
+  border:1px solid #ffe2a9!important;border-radius:7px!important;color:#263040!important;
+  box-shadow:0 2px 0 #8e6d3e,0 3px 6px #12203550!important;text-shadow:none!important;font-weight:800!important;
+}
+html.toon.lobby.rpg :is(#app,dialog) button:disabled{filter:none!important;opacity:.45!important}
+html.toon.lobby.rpg :is(#app,dialog) button:where(:not(#lobby button,.ygActor,.smithActor,:disabled)):focus-visible{outline:2px solid #fff1c8!important;outline-offset:2px}
+html.toon.lobby.rpg :is(#app,dialog) button:where(:not(#lobby button,.ygActor,.smithActor,:disabled)):active{transform:translateY(1px)!important}
+html.toon.lobby.rpg #app :is(.gearSlot,.skillRow,.rankLine,.utilityBottom,#skillTip),
+html.toon.lobby.rpg :is(#app,dialog) :is(.gearCompare,.rewardCard){
+  background:#192c42!important;border:1px solid #637b945e!important;border-radius:6px!important;
+  box-shadow:none!important;
+}
+html.toon.lobby.rpg #app select{
+  background:#1a2e44!important;color:#f4eee2!important;border:1px solid #71849b!important;border-radius:6px!important;
+  box-shadow:none!important;
+}
+html.toon.lobby.rpg #app .stat{border-bottom:1px solid #a9bbcf25!important}
+html.toon.lobby.rpg #app .stat b{background:transparent!important;border:0!important;color:#f3d49a!important;box-shadow:none!important}
+html.toon.lobby.rpg #app .stat span::before{--c1:#344b61;--c2:#20354a;border-color:#75859a!important;box-shadow:none!important}
+html.toon.lobby.rpg #app #chars button[aria-pressed=true]::after{display:none!important}
+html.toon.lobby.rpg #app #chars button{min-width:0!important}
+html.toon.lobby.rpg #app .skillSquare{
+  background:#1a2c42!important;border:1px solid #75859a!important;border-radius:6px!important;box-shadow:none!important;
+}
+html.toon.lobby.rpg #app .skillSquare[aria-expanded=true]{border-color:#f2ca81!important;box-shadow:inset 0 0 0 1px #f2ca81!important}
+html.toon.lobby.rpg #app .gearTile{
+  border:1px solid var(--rarity,#71849b)!important;border-radius:6px!important;
+  background:radial-gradient(ellipse at 50% 15%,color-mix(in srgb,var(--rarity,#71849b) 19%,#2b4058),#192c42 85%)!important;
+  box-shadow:none!important;transform:none!important;
+}
+html.toon.lobby.rpg #app .gearTile.selected{
+  border-color:#ffdf9e!important;box-shadow:inset 0 0 0 1px #ffdf9e!important;transform:none!important;
+}
+html.toon.lobby.rpg #app .qaMission{
+  background:#20354b!important;border:1px solid #768aa16b!important;border-radius:7px!important;box-shadow:none!important;
+}
+html.toon.lobby.rpg #app .qaMission:not(.locked):hover{background:#2e4359!important;box-shadow:none!important}
+html.toon.lobby.rpg #app .qaMission img{border-color:#71849b!important;box-shadow:none!important}
+html.toon.lobby.rpg #app footer{border-top:1px solid #a9bbcf35;padding-top:clamp(3px,1cqh,8px)}
+html.toon.lobby.rpg #app footer #note::before{content:"ⓘ"!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+html.toon.lobby.rpg dialog#modal{
+  background:linear-gradient(150deg,#2a4159,#182b40)!important;border:1px solid #bba372!important;
+  border-radius:10px!important;box-shadow:0 16px 55px #080f1cb0!important;color:#f4eee2!important;
+}
+html.toon.lobby.rpg dialog#modal::before{display:none!important}
+html.toon.lobby.rpg dialog#modal #mt{
+  color:#f5e3bf!important;font-family:var(--title)!important;
+  background:linear-gradient(90deg,#d6b77980,transparent) left bottom/100% 1px no-repeat!important;
+  text-shadow:none!important;
+}
+html.toon.lobby.rpg dialog#modal p{color:#dce6f0!important}
+html.toon.lobby.rpg dialog#modal button:where(:not(.gearTile)){
+  background:#30465f!important;border:1px solid #73869c!important;color:#f4eee2!important;
+}
+html.toon.lobby.rpg dialog#modal button.gold:not(#start){background:linear-gradient(#f2d296,#d7a754)!important;color:#263040!important}
+html.toon.lobby.rpg dialog::backdrop{background:#0c172bb0!important}
+html.toon.lobby.rpg :is(#app,dialog) :is(.qaGoalL,.qaEvCard,.qaEvHead,.qaEvItem){
+  background:#20354b!important;border-color:#75869a70!important;border-radius:6px!important;
+}
+html.toon.lobby.rpg :is(#app,dialog) :is(.qaGoalL,.qaEvCard,.qaEvHead,.qaEvItem) small,
+html.toon.lobby.rpg :is(#app,dialog) .qaGoalL .task .sub{color:#c2cfdb!important}
+html.toon.lobby.rpg :is(#app,dialog) .qaGoalL .bar{background:#142438!important;border-color:#71849b55!important}
+html.toon.lobby.rpg :is(#app,dialog) .qaEvItem.on{border-color:#edc781!important;box-shadow:inset 0 -2px #edc781!important}
+html.toon.lobby.rpg #qaToonToggle{
+  background:#20354b!important;color:#f3d49a!important;border:1px solid #bba372!important;box-shadow:none!important;
+}
+/* Preserve narrow landscape layout, scroll containers, original imagery and hit targets. */
+@media(max-height:480px){
+  html.toon.lobby.rpg #app:not(.homeView)>header{padding-bottom:3px}
+  html.toon.lobby.rpg #app footer{padding-top:3px}
+  html.toon.lobby.rpg #app:not(.homeView) :is(.panel,.hero){border-radius:6px!important}
+}
