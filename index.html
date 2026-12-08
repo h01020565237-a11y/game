@@ -905,6 +905,8 @@ body.lobbyOpen #lobby { display: flex; }
 
 /* 영입 컷신 */
 #cutscene { z-index: 20; background: #000; }
+/* 레이드 보상 수령 후 지영 컷신이 모드 화면(28)·랭킹(35) 뒤에 깔리던 문제: 재생 중엔 맨 위로 */
+body.csOpen #cutscene:not([hidden]) { z-index: 90; }
 /* Daegeon V7 iframe follows the same rotation as the game arena. */
 body.mobile.rot #dgCutscene{inset:0 auto auto 0!important;width:100dvh;height:100vw;transform-origin:top left;transform:rotate(90deg) translateY(-100%);}
 body.csOpen #raidContrib{display:none!important}
