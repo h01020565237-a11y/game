@@ -26,14 +26,41 @@
     new MutationObserver(scaleFit).observe(root,{attributes:true,attributeFilter:['style']});
     const s=document.createElement('style');
     s.textContent='html,body{overflow:hidden!important;max-width:100%;max-height:100%}'+
-      '#app{position:absolute!important;top:0!important;left:0!important;margin:0!important;transform-origin:top left!important;width:var(--qaLW,100vw)!important;height:var(--qaLH,100vh)!important;transform:scale(var(--qaS,1))!important}'+
+      '#app{position:absolute!important;top:0!important;left:0!important;margin:0!important;transform-origin:top left!important;width:var(--qaLW,100vw)!important;height:var(--qaLH,100vh)!important;max-width:none!important;max-height:none!important;transform:scale(var(--qaS,1))!important}'+
+      // 로비 그림(1100×619)과 버튼 위치가 어긋나지 않게: 로비 칸을 그림 비율 그대로 가운데에 (넓은 폰에서 버튼이 그림 밖으로 밀리던 문제)
+      '#lobby{width:min(100cqw,calc(100cqh * 1100 / 619))!important;height:min(100cqh,calc(100cqw * 619 / 1100))!important;margin:auto!important;align-self:center;justify-self:center}'+
+      '#lobby>img{object-fit:fill!important;width:100%!important;height:100%!important}'+
       '@media(pointer:coarse) and (orientation:portrait){#app{transform:rotate(90deg) scale(var(--qaS,1)) translateY(-100%)!important}'+
-      // 팝업·설정 창도 화면과 같이 90도 돌림 (화면 가운데 기준)
-      'dialog[open]{transform:rotate(90deg);max-width:calc(var(--qaH,100dvh) - 24px)!important;max-height:calc(var(--qaW,100vw) - 24px)!important}'+
-      '#qaSetPop{top:50%!important;left:50%!important;transform:translate(-50%,-50%) rotate(90deg);max-height:calc(var(--qaW,100vw) - 24px)!important}'+
+      // 팝업·설정 창도 화면과 같이 90도 돌림 (화면 가운데 기준) + 같은 배율
+      'html.qaHosted body dialog#modal[open]{transform:translate(-50%,-50%) rotate(90deg) scale(var(--qaS,1))!important}'+
+      'html.qaHosted body #qaSetPop{top:50%!important;left:50%!important;transform:translate(-50%,-50%) rotate(90deg) scale(var(--qaS,1))!important;transform-origin:center!important;max-height:calc(var(--qaLW,100vw) - 24px)!important}'+
       '#qaSetPop::before,#qaSetPop::after{display:none}'+
       '#qaToast{transform:translate(-50%,-50%) rotate(90deg)!important;top:50%!important;left:50%!important;bottom:auto!important}}';
     document.head.append(s);
+    /* 세로로 든 폰: 화면을 90도 돌려 그리므로 손가락 방향과 목록 스크롤 방향이 어긋남 → 직접 끌어서 스크롤 (라이브 이벤트 목록과 같은 방식)
+       돌린 화면 기준: 손가락을 오른쪽으로 밀면 목록이 아래로 내려감 */
+    const ts=document.createElement('style');
+    ts.textContent='@media(pointer:coarse) and (orientation:portrait){#app,#app *,dialog,dialog *,#qaSetPop,#qaSetPop *{touch-action:none}}';
+    document.head.append(ts);
+    const canScroll=(n,ax)=>{const cs=getComputedStyle(n),o=ax==='y'?cs.overflowY:cs.overflowX;return /(auto|scroll)/.test(o)&&(ax==='y'?n.scrollHeight>n.clientHeight+1:n.scrollWidth>n.clientWidth+1)};
+    let drag=null,blockClick=0;
+    document.addEventListener('pointerdown',e=>{
+      drag=null;if(!portrait()||!e.isPrimary||e.target.closest('input,textarea,select'))return;
+      let y=null,x=null;for(let n=e.target;n&&n.nodeType===1&&n!==document.body;n=n.parentElement){if(!y&&canScroll(n,'y'))y=n;if(!x&&canScroll(n,'x'))x=n;if(y&&x)break}
+      if(!y&&!x)return;
+      drag={id:e.pointerId,x0:e.clientX,y0:e.clientY,y,x,top:y?y.scrollTop:0,left:x?x.scrollLeft:0,moved:false,k:parseFloat(root.style.getPropertyValue('--qaS'))||1};
+    },true);
+    document.addEventListener('pointermove',e=>{
+      const d=drag;if(!d||d.id!==e.pointerId)return;
+      const dx=e.clientX-d.x0,dy=e.clientY-d.y0;
+      if(!d.moved){if(Math.hypot(dx,dy)<6)return;d.moved=true}
+      if(d.y)d.y.scrollTop=d.top+dx/d.k;   // 화면 기준 가로 끌기 = 돌린 화면의 세로 스크롤
+      if(d.x)d.x.scrollLeft=d.left-dy/d.k; // 화면 기준 세로 끌기 = 돌린 화면의 가로 스크롤
+      if(e.cancelable)e.preventDefault();
+    },{capture:true,passive:false});
+    const end=e=>{const d=drag;if(!d||d.id!==e.pointerId)return;drag=null;if(d.moved)blockClick=performance.now()+350};
+    document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true);
+    document.addEventListener('click',e=>{if(performance.now()<blockClick){e.preventDefault();e.stopImmediatePropagation()}},true);
   }
   const $id=id=>document.getElementById(id);
   const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
@@ -97,7 +124,7 @@
     try{
       if(typeof gearing!=='undefined'&&gearing){paintGear();return}
       const sp=typeof subPage!=='undefined'?subPage:'';
-      if(sp==='shop')showShop();else if(sp==='event')showEvent();else if(sp==='story')showStory();
+      if(sp==='shop')showShop();else if(sp==='event')showEvent();else if(sp==='quest')showQuest();else if(sp==='story')showStory();
       else if(sp==='profile')showProfile();else if(sp==='rank')showRank();
       else if(typeof preparing!=='undefined'&&preparing)setPrep(true);
       else if(!sp)render();
@@ -193,7 +220,7 @@
       wrap.append(b);
     }
     const locked=list.length-owned.length;if(locked)wrap.append(el('small','qaTheaterNote','아직 영입하지 않은 이야기 '+locked+'개'));
-    open('스토리 다시보기',wrap);
+    open('스토리 다시보기',wrap);$id('modal').classList.add('qaWide');
   };
 
   /* ---------- 캐릭터 화면: 스킨 (라이브 SKINS · equipSkin) ---------- */
@@ -209,6 +236,20 @@
     open('스킨 · '+roster[chosen][0],wrap);
   }
   window.QA_SHOW_SKINS=showSkins;
+  /* 스킬 칸: 새 UI에 그림이 없는 스킬(동기 전부 · 재한 E 등)은 라이브 전투 화면과 같은 아이콘으로 채움 */
+  {
+    const list=$id('skillList'),SLOT={Q:'q',E:'e',R:'r',P:'passive'};
+    const fill=()=>{if(!list||!H.skillIcon)return;let k;try{k=liveKey(roster[chosen][1])}catch{return}
+      for(const sq of list.querySelectorAll('.skillSquare')){
+        const g=sq.querySelector('.skillGlyph'),slot=SLOT[(sq.querySelector('b')||{}).textContent];
+        if(!g||!slot||g.querySelector('img')||g.dataset.qaIcon===k+slot)continue;g.dataset.qaIcon=k+slot;
+        // 라이브에도 그림이 없는 칸(경찬 패시브 등)은 라이브의 기호 아이콘과 같은 모양(원 + 기호)으로
+        const sym=(g.textContent||'').trim()||'◆';
+        const src=H.skillIcon(k,slot)||'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><defs><radialGradient id="g"><stop stop-color="#9a7a3e"/><stop offset="1" stop-color="#18234a"/></radialGradient></defs><circle cx="48" cy="48" r="45" fill="url(#g)" stroke="#d6edff" stroke-width="3"/><text x="48" y="64" font-size="46" text-anchor="middle" fill="white">'+sym.replace(/[<&]/g,'')+'</text></svg>');
+        const im=document.createElement('img');im.alt='';im.onload=()=>{if(!g.querySelector('img'))g.replaceChildren(im)};im.src=src;
+      }};
+    if(list){new MutationObserver(fill).observe(list,{childList:true});fill()}
+  }
   if(typeof goChars==='function'){
     const gc=goChars;
     goChars=function(){
@@ -218,7 +259,9 @@
       return r};
   }
 
-  /* ---------- 이벤트 · 일일 미션 · 업적 · 공지: 라이브 mission-live 그대로 ---------- */
+  /* ---------- 이벤트 · 퀘스트(일일 미션 · 업적) · 공지: 라이브 mission-live 그대로 ----------
+     로비 왼쪽 위: 내 정보(그림) · 이벤트(그림) · 퀘스트 · 공지사항 (퀘스트·공지는 로비 그림의 아이콘 틀을 잘라 같은 모양으로 그림)
+     출석 체크 탭은 없앰 → 일일 미션 '게임 접속하기'가 같은 기록(라이브와 같음) */
   const DAILY=[['login','게임 접속하기',1,'gold',200],['kill','적 100마리 처치',100,'gold',300],['waveRun','웨이브 모드 완료',1,'stones',5],['raid','월드 레이드 참여',1,'gold',300],['skill','스킬 20회 사용',20,'mats',5]];
   const EV_GOALS=[['login','출석하기',1],['raid','월드 레이드 참여',3],['wave','누적 웨이브 클리어',15]];
   const NOTICES=[{id:'20261203-missions',title:'일일 미션 및 이벤트 추가',type:'업데이트',date:'2026.12.03',body:'일일 미션 및 이벤트가 추가되었습니다.\n일일 미션을 완료하고 보상을 받아 보세요. 레이드 무기 획득 대작전과 스트릿 상훈 스킨 획득 이벤트를 진행할 수 있습니다.\n기존 상훈 업적 진행도와 수령 기록은 그대로 유지됩니다.'}];
@@ -231,22 +274,26 @@
   const evReady=m=>!evDone(m)&&EV_GOALS.every(([k,,g])=>((m.progress||{})[k]||0)>=g);
   const achCan=a=>a.done&&!a.claimed;
   const unread=s=>NOTICES.some(n=>!s.read.includes(n.id));
-  function claimableLive(){try{const s=MS||ms();return DAILY.some(d=>canD(s.m,d[0]))||canD(s.m,'all')||evReady(s.m)||s.ach.some(achCan)||unread(s)}catch{return false}}
-  window.QA_CLAIMABLE=claimableLive;
-  function chip(kind,n){const c=el('span','qaPrize');
+  const dailyCan=m=>DAILY.some(d=>canD(m,d[0]))||canD(m,'all');
+  const dots=()=>{try{const s=MS||ms();return {event:evReady(s.m),quest:dailyCan(s.m)||s.ach.some(achCan),notice:unread(s)}}catch{return {}}};
+  window.QA_CLAIMABLE=()=>false; // 예전 이벤트 버튼 빨간 점은 안 씀 (로비 그림에 점이 그려져 있어 2개로 보이던 문제) → 아래 로비 아이콘이 따로 표시
+  function chip(kind,n){const c=el('div','prize');
     if(CUR[kind]){const im=el('img');im.alt='';im.src='qa-assets/'+CUR[kind][1];c.append(im);c.title=CUR[kind][0]}
     else c.append(el('i',null,kind==='box'?'🎁':kind==='weapon'?'⚔':'🧰'));
     c.append(el('b',null,'×'+n));return c}
-  function goal(label,n,max,prize,btn,sub){const r=el('div','eventGoal qaGoal');const x=el('span');x.append(el('b',null,label));if(sub)x.append(el('small',null,sub));
-    const bar=document.createElement('progress');bar.max=max;bar.value=Math.min(n,max);
-    r.append(x,bar,el('b','qaNum',Math.min(n,max).toLocaleString()+'/'+max.toLocaleString()),prize||el('span'),btn||el('span'));return r}
+  function goal(label,n,max,prize,btn,sub){ // 라이브와 같은 줄: [이름 · 막대 · 숫자] [보상] [받기]
+    const v=Math.min(n,max),r=el('div','qaGoalL'+(prize?'':' noPrize')+(v>=max?' full':''));
+    const t=el('div','task');t.append(el('b',null,label));if(sub)t.append(el('small','sub',sub));
+    const bar=el('div','bar'),i=el('i');i.style.width=Math.min(100,v/max*100)+'%';bar.append(i);
+    t.append(bar,el('small','num',v.toLocaleString()+' / '+max.toLocaleString()));r.append(t);
+    if(prize)r.append(prize,btn||el('span'));return r}
   function gotLines(r){const L=[];
     for(const k of ['gold','stones','mats','shards'])if(r[k]>0)L.push(CUR[k][0]+' +'+r[k].toLocaleString());
     for(const it of r.items||[])L.push('장비 · '+it.name);
     if(r.skin&&!MS?.skin)L.push('스트릿 상훈 스킨 해금!');
     return L}
-  function claim(act,tab){ // 라이브 버튼을 그대로 누름 → 결과만 보여 줌. 한 번 누르면 버튼 잠금
-    const r=H.mission.act(act,tab),L=gotLines(r);reload();showEvent();
+  function claim(act,tab,again){ // 라이브 버튼을 그대로 누름 → 결과만 보여 줌. 한 번 누르면 버튼 잠금
+    const r=H.mission.act(act,tab),L=gotLines(r);reload();again();
     const box=el('div','qaGot');
     if(!L.length)box.append(el('p',null,r.msg||(r.ok?'수령 완료':'받을 수 있는 보상이 없어요.')));for(const l of L)box.append(el('p',null,l));
     box.append(el('small',null,'라이브 저장 데이터에 바로 지급되었습니다.'));open(r.ok?'보상 획득':'보상 받기',box);
@@ -261,46 +308,117 @@
       b.append(el('small',null,x.type+' · '+x.date),t);b.onclick=()=>notices(x.id);wrap.append(b)}
     open('공지사항',wrap);
   }
+  function tabsOf(list,cur,go,dot){const tabs=el('div','eventTabs');
+    for(const [k,l] of list){const b=el('button',null,l);b.setAttribute('aria-pressed',String(cur===k));if(dot&&dot(k))b.classList.add('qaDot');b.onclick=()=>go(k);tabs.append(b)}
+    return tabs}
+  /* 이벤트: 진행 중 이벤트 · 종료된 이벤트 */
   showEvent=function(){
-    const s=ms(),m=s.m,{c,cl}=dailyOf(m);
-    if(!['daily','active','achv','attend','ended'].includes(eventTab))eventTab='active';
+    const s=ms(),m=s.m;
+    if(!['active','ended'].includes(eventTab))eventTab='active';
     const p=showSub('event','이벤트');p.classList.add('eventLayout');
-    const tabs=el('div','eventTabs');
-    for(const [k,l] of [['daily','일일 미션'],['active','진행 중'],['achv','업적'],['attend','출석 체크'],['ended','종료']]){
-      const b=el('button',null,l);b.setAttribute('aria-pressed',String(eventTab===k));
-      if(k==='daily'&&(DAILY.some(d=>canD(m,d[0]))||canD(m,'all'))||k==='active'&&evReady(m)||k==='achv'&&s.ach.some(achCan))b.classList.add('qaDot');
-      b.onclick=()=>{eventTab=k;showEvent()};tabs.append(b)}
-    const nb=el('button','qaNoticeBtn','공지사항');nb.type='button';if(unread(s))nb.classList.add('qaDot');nb.onclick=()=>notices();tabs.append(nb);
-    const body=el('div','eventBody');p.append(tabs,body);
+    const tabs=tabsOf([['active','진행 중 이벤트'],['ended','종료된 이벤트']],eventTab,k=>{eventTab=k;showEvent()},k=>k==='active'&&evReady(m));
+    const body=el('div','eventBody qaList');p.append(tabs,body);
     if(s.test)body.append(el('small','qaLiveWarn','QA 모드가 켜져 있어 진행도·보상이 저장되지 않습니다.'));
-    if(eventTab==='daily'){
-      const n=DAILY.filter(([k,,g])=>(c[k]||0)>=g).length;
-      const head=el('div','qaDailyHead');head.append(el('h3',null,'일일 미션'),el('small',null,'매일 00:00 초기화 (한국 시간) · '+n+'/'+DAILY.length));body.append(head);
-      for(const [k,l,g,t,amt] of DAILY)body.append(goal(l,c[k]||0,g,chip(t,amt),cbtn(!!cl[k],canD(m,k),()=>claim('d:'+k,'daily'))));
-      body.append(goal('일일 미션 모두 완료',n,DAILY.length,chip('box',1),cbtn(!!cl.all,canD(m,'all'),()=>claim('d:all','daily'))));
-      const any=DAILY.some(d=>canD(m,d[0]))||canD(m,'all');
-      const all=el('button','gold','보상 모두 받기');all.type='button';all.disabled=!any;all.onclick=()=>{if(all.disabled)return;all.disabled=true;claim('all','daily')};
-      body.append(all,el('small',null,'진행도는 전투에서 자동으로 올라갑니다 · 라이브 기록과 같음'));
-    }else if(eventTab==='active'){
-      body.append(el('h3',null,'레이드 무기 획득 대작전'));
-      for(const [k,l,g] of EV_GOALS)body.append(goal(l,(m.progress||{})[k]||0,g,null,null));
-      const done=evDone(m),b=el('button','gold',done?'수령 완료':'레이드 무기 보상받기');b.type='button';b.disabled=done||!evReady(m);
-      b.onclick=()=>{if(b.disabled)return;b.disabled=true;rewardReel({name:'레이드 무기 확정권',weights:null})};
-      const test=el('button',null,'룰렛만 체험');test.type='button';test.onclick=()=>rewardReel({name:'레이드 무기 확정권',weights:null,preview:true});
-      body.append(b,test,el('small',null,'보상: 무작위 레이드 무기 1개 (공용 60% · 전용 40% · +0)'));
-      const other=el('button',null,'스트릿 상훈 스킨 획득 ›');other.type='button';other.onclick=()=>{eventTab='achv';showEvent()};body.append(other);
-    }else if(eventTab==='achv'){
-      const top=el('div','qaSkinCard'+(s.skin?' done':''));const im=el('img');im.alt='';im.src='assets/skins/octo/street/icon.webp';im.onerror=()=>im.remove();
-      const tx=el('div');tx.append(el('b',null,'스트릿 상훈 스킨'),el('small',null,s.skin?'해금 완료 · 캐릭터 화면 › 스킨에서 착용':'업적별 보물상자 3개 수령 시 해금'));top.append(im,tx);body.append(top);
-      for(const a of s.ach)body.append(goal(a.name,a.progress,a.goal,chip('chest',1),cbtn(a.claimed,achCan(a),()=>claim('a:'+a.id,'event')),a.desc));
-      body.append(el('small',null,'보물상자: 장비 40% · 골드 40% · 양말 20% (장비 등급 일반 20 · 고급 35 · 희귀 30 · 영웅 12 · 전설 3)'));
-    }else if(eventTab==='attend'){
-      const on=Number(c.login)>=1;
-      body.append(el('h3',null,'오늘의 출석'),el('p',null,on?'출석 완료 · 1/1':'출석 미완료 · 0/1'),el('small',null,'게임에 접속하면 자동으로 출석됩니다. 출석 보상은 일일 미션 › 게임 접속하기에서 받으세요.'));
-    }else body.append(el('p','emptyState','종료된 이벤트가 없습니다.'));
+    if(eventTab==='active'){ // 라이브와 같은 배치: 왼쪽 이벤트 목록 · 오른쪽 선택한 이벤트 내용
+      body.classList.add('qaEvCols');
+      const done=evDone(m),skinDone=!!s.skin,achN=s.ach.filter(a=>a.claimed).length;
+      const EV=[{id:'raid',ico:'🎁',name:'레이드 무기 획득 대작전',st:done?'수령 완료':evReady(m)?'보상 받기 가능':'상시 이벤트',ready:evReady(m)},
+                {id:'street',img:'assets/skins/octo/street/icon.webp',ico:'👕',name:'스트릿 상훈 스킨 획득',st:skinDone?'해금 완료':'업적 '+achN+'/'+s.ach.length,ready:s.ach.some(achCan)}];
+      if(!EV.some(e=>e.id===evPick))evPick='raid';
+      const side=el('div','qaEvSide'),main=el('div','qaEvMain');
+      for(const e of EV){const b=el('button','qaEvItem'+(e.id===evPick?' on':'')+(e.ready?' qaDot':''));b.type='button';
+        let ic;if(e.img){ic=el('img');ic.alt='';ic.src=e.img;ic.onerror=()=>ic.replaceWith(el('span','ico',e.ico))}else ic=el('span','ico',e.ico);
+        const t=el('span');t.append(el('b',null,e.name),el('small',null,e.st));b.append(ic,t);b.onclick=()=>{evPick=e.id;showEvent()};side.append(b)}
+      if(evPick==='raid'){
+        const head=el('div','qaEvHead');const t=el('div');t.append(el('b',null,'보상: 무작위 레이드 무기 1개'),el('small',null,'공용 60% · 전용 40% · +0'));
+        const test=el('button',null,'룰렛 미리보기');test.type='button';test.onclick=()=>rewardReel({name:'레이드 무기 확정권',weights:null,preview:true});head.append(t,test);main.append(head);
+        for(const [k,l,g] of EV_GOALS)main.append(goal(l,(m.progress||{})[k]||0,g,null,null));
+        const b=el('button','gold qaEvClaim',done?'보상 수령 완료':'최종 보상 받기');b.type='button';b.disabled=done||!evReady(m);
+        b.onclick=()=>{if(b.disabled)return;b.disabled=true;rewardReel({name:'레이드 무기 확정권',weights:null})};main.append(b);
+      }else{
+        const head=el('div','qaEvHead');const t=el('div');t.append(el('b',null,'보상: 스트릿 상훈 스킨'),el('small',null,skinDone?'해금 완료 · 캐릭터 화면 › 스킨에서 착용':'업적별 보물상자 3개 수령 시 해금'));head.append(t);main.append(head);
+        for(const a of s.ach)main.append(goal(a.name+(a.claimed?' · 수령 완료':''),a.progress,a.goal,null,null));
+        const go=el('button','gold qaEvClaim','퀘스트 › 업적에서 받기');go.type='button';go.onclick=()=>showQuest('achv');main.append(go);
+      }
+      body.append(side,main);    }else body.append(el('p','emptyState','종료된 이벤트가 없습니다.'));
     markLobby();
   };
-  function markLobby(){const b=document.querySelector('#lobby [data-nav="event"]');if(b)b.classList.toggle('qaDot',claimableLive())}
+  /* 퀘스트: 일일 미션 · 업적 */
+  let questTab='daily',evPick='raid';
+  function showQuest(tab){
+    if(tab)questTab=tab;
+    const s=ms(),m=s.m,{c,cl}=dailyOf(m);
+    const p=showSub('quest','퀘스트');p.classList.add('eventLayout');
+    const tabs=tabsOf([['daily','일일 미션'],['achv','업적']],questTab,k=>showQuest(k),k=>k==='daily'?dailyCan(m):s.ach.some(achCan));
+    const body=el('div','eventBody qaList');p.append(tabs,body);
+    if(s.test)body.append(el('small','qaLiveWarn','QA 모드가 켜져 있어 진행도·보상이 저장되지 않습니다.'));
+    const again=()=>showQuest();
+    if(questTab==='daily'){
+      const n=DAILY.filter(([k,,g])=>(c[k]||0)>=g).length;
+      const head=el('div','qaListHead');head.append(el('h3',null,'일일 미션'),el('small',null,'매일 00:00 초기화 (한국 시간) · '+n+'/'+DAILY.length));body.append(head);
+      for(const [k,l,g,t,amt] of DAILY)body.append(goal(l,c[k]||0,g,chip(t,amt),cbtn(!!cl[k],canD(m,k),()=>claim('d:'+k,'daily',again))));
+      body.append(goal('일일 미션 모두 완료',n,DAILY.length,chip('box',1),cbtn(!!cl.all,canD(m,'all'),()=>claim('d:all','daily',again))));
+      const foot=el('div','qaListFoot');const all=el('button','gold','보상 모두 받기');all.type='button';all.disabled=!dailyCan(m);
+      all.onclick=()=>{if(all.disabled)return;all.disabled=true;claim('all','daily',again)};
+      foot.append(all,el('small',null,'진행도는 전투에서 자동으로 올라갑니다'));body.append(foot);
+    }else{
+      const head=el('div','qaListHead');head.append(el('h3',null,'업적'),el('small',null,'보물상자: 장비 40% · 골드 40% · 양말 20%'));body.append(head);
+      for(const a of s.ach)body.append(goal(a.name,a.progress,a.goal,chip('chest',1),cbtn(a.claimed,achCan(a),()=>claim('a:'+a.id,'event',again)),a.desc));
+      body.append(el('small','qaRankNote','장비 등급: 일반 20 · 고급 35 · 희귀 30 · 영웅 12 · 전설 3 · 업적 보물상자 3개를 받으면 스트릿 상훈 스킨 해금'));
+    }
+    markLobby();
+  }
+  window.QA_SHOW_QUEST=showQuest;
+  /* 로비 아이콘: 로비 그림(1100×619)의 '내 정보' 아이콘 틀을 잘라 퀘스트·공지사항을 같은 모양으로 그림.
+     이벤트 아이콘에 그려진 빨간 점은 같은 자리의 그림 조각으로 덮고, 실제로 받을 게 있을 때만 점 표시 */
+  const IW=1100,IH=619,SX=0,SW=140,SH=62,Y0=8,STEP=61; // 아이콘 칸: 가로 0~140, 세로 62 · 칸 간격 61 (내 정보 칸 위쪽 y=8)
+  const lob={};
+  function iconCanvas(img,kind){
+    const K=4,c=document.createElement('canvas');c.width=SW*K;c.height=SH*K;const g=c.getContext('2d');g.scale(K,K);
+    g.save();g.beginPath();
+    if(kind==='event'){g.arc(58,14.8,9.5,0,Math.PI*2)} // 그려진 빨간 점 자리만 덮음
+    else{g.arc(39,31,24.5,0,Math.PI*2);g.roundRect(55,14,79,35,17.5)}
+    g.clip();g.drawImage(img,SX,Y0,SW,SH,0,0,SW,SH);g.restore();
+    if(kind==='event')return c;
+    // 원 안 그림(사람) 지우고 새 그림
+    const rg=g.createRadialGradient(39,25,2,39,31,19);rg.addColorStop(0,'#26324c');rg.addColorStop(1,'#0c1220');
+    g.fillStyle=rg;g.beginPath();g.arc(39,31,18.3,0,Math.PI*2);g.fill();
+    g.strokeStyle='#f0cf86';g.fillStyle='#f0cf86';g.lineWidth=1.9;g.lineJoin='round';g.lineCap='round';
+    if(kind==='quest'){ // 체크 목록
+      g.beginPath();g.roundRect(30.5,20.5,17,21,2.5);g.stroke();
+      g.fillStyle='#0c1220';g.fillRect(35,18.5,8,4);g.strokeRect(35,18.5,8,4);
+      g.lineWidth=1.6;for(const y of [27,32,37]){g.beginPath();g.moveTo(33,y);g.lineTo(34.6,y+1.5);g.lineTo(37,y-1.4);g.stroke();g.beginPath();g.moveTo(39,y);g.lineTo(45,y);g.stroke()}
+    }else{ // 확성기
+      g.beginPath();g.moveTo(29,28);g.lineTo(35,28);g.lineTo(46,22);g.lineTo(46,40);g.lineTo(35,34);g.lineTo(29,34);g.closePath();g.stroke();
+      g.beginPath();g.moveTo(32.5,34.5);g.lineTo(34.5,40.5);g.stroke();
+      g.lineWidth=1.4;g.beginPath();g.arc(46,31,4.5,-0.9,0.9);g.stroke();
+    }
+    // 이름표 글자 지우고 새 글자
+    g.fillStyle='#0d1424';g.beginPath();g.roundRect(63.5,19,61,24,10);g.fill();
+    g.fillStyle='#eef0f6';g.font='600 12.5px system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';g.textAlign='center';g.textBaseline='middle';
+    g.fillText(kind==='quest'?'퀘스트':'공지사항',94,31.5);
+    return c;
+  }
+  function placeIco(node,slot){node.style.cssText='position:absolute;left:'+(SX/IW*100)+'%;top:'+((Y0+STEP*slot)/IH*100)+'%;width:'+(SW/IW*100)+'%;height:'+(SH/IH*100)+'%'}
+  function lobbyIcons(){
+    const L=$id('lobby'),img=L&&L.querySelector('img');if(!img)return;
+    if(!img.complete||!img.naturalWidth){img.addEventListener('load',lobbyIcons,{once:true});return}
+    if(img.naturalWidth!==IW||img.naturalHeight!==IH)return; // 다른 로비 그림이면 건드리지 않음
+    const mk=(kind,slot,btn)=>{const n=document.createElement(btn?'button':'div');n.className='qaLobbyArt';placeIco(n,slot);
+      const c=iconCanvas(img,kind);c.style.cssText='width:100%;height:100%;display:block';n.append(c);L.append(n);return n};
+    lob.event=mk('event',1,false);lob.event.style.pointerEvents='none';
+    lob.quest=mk('quest',2,true);lob.quest.setAttribute('aria-label','퀘스트');lob.quest.onclick=()=>showQuest('daily');
+    lob.notice=mk('notice',3,true);lob.notice.setAttribute('aria-label','공지사항');lob.notice.onclick=()=>notices();
+    markLobby();
+  }
+  function markLobby(){
+    const d=dots();
+    const ev=document.querySelector('#lobby [data-nav="event"]');if(ev)ev.classList.remove('qaDot');
+    for(const k of ['event','quest','notice'])if(lob[k])lob[k].classList.toggle('qaOn',!!d[k]);
+  }
+  window.QA_MARK_LOBBY=markLobby;
+  lobbyIcons();
+  setInterval(()=>{if(document.visibilityState==='visible'&&$id('lobby')&&!$id('lobby').hidden){MS=null;markLobby()}},5000);
 
   /* ---------- 랭킹: 라이브 서버 순위 · 보상 수령 ---------- */
   window.QA_LIVE_RANK=true;

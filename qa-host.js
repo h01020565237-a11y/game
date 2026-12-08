@@ -15,7 +15,7 @@
   }
   const H=window.QAHost={launching:false,last:null,onShow:null,toast:null,onLive:null};
   const f=document.createElement('iframe');
-  f.id='qaShell';f.src='v22-toon.html?host=1&v=20261208a';f.title='주엽공고';f.hidden=true;f.setAttribute('allow','autoplay');
+  f.id='qaShell';f.src='v22-toon.html?host=1&v=20261208b';f.title='주엽공고';f.hidden=true;f.setAttribute('allow','autoplay');
   f.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;border:0;z-index:2147483000;background:#0b1222';
   f.setAttribute('scrolling','no');
   document.body.append(f);
@@ -201,4 +201,7 @@
     list:k=>Object.entries(SKINS[k]||{}).map(([id,d])=>({id,name:d.name||id,desc:d.desc||'',face:d.face||d.icon||null,owned:skinOwned(k,id),equipped:skinIdOf(k)===id,isDefault:!!d.default})),
     equip:(k,id)=>({ok:equipSkin(k,id)})
   };
+
+  /* ---------- 스킬 아이콘 (라이브 SKILL_ICON_SRC, 읽기만) ---------- */
+  H.skillIcon=(k,slot)=>{try{const v=SKILL_ICON_SRC[k];return v&&typeof v==='object'&&typeof v[slot]==='string'?v[slot]:null}catch{return null}};
 })();

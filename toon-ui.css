@@ -544,3 +544,96 @@ dialog#modal{overflow:auto}
 .qaSkinRow:disabled{opacity:.55}
 .qaSkinBtn{margin-left:6px;padding:2px 10px;font-size:12px}
 .rankLine.mine{outline:1px solid #dfb35b;border-radius:6px}
+
+/* ===== 통합 QA 빌드 (html.qaHosted): 팝업 공통 틀 =====
+   - 팝업도 게임 화면과 같은 배율(--qaS)로 줄이고, 화면(--qaLW×--qaLH) 안에 다 들어오게 최대 크기 제한
+   - 제목은 맨 위, ✕와 같은 줄 · 글자 작게. 내용만 스크롤, 제목·✕는 고정 */
+html.qaHosted dialog#modal[open]{position:fixed!important;inset:auto!important;top:50%!important;left:50%!important;margin:0!important;
+  transform:translate(-50%,-50%) scale(var(--qaS,1))!important;transform-origin:center!important;
+  width:min(460px,calc(var(--qaLW,100vw) - 40px));max-width:calc(var(--qaLW,100vw) - 40px)!important;max-height:calc(var(--qaLH,100vh) - 24px)!important;
+  display:flex!important;flex-direction:column;overflow:hidden!important;padding:10px 14px 12px!important;box-sizing:border-box;font-size:13px}
+html.qaHosted dialog#modal.qaSmall{width:min(380px,calc(var(--qaLW,100vw) - 40px))!important}
+html.qaHosted dialog#modal.qaChat{width:min(460px,calc(var(--qaLW,100vw) - 40px))!important}
+html.qaHosted dialog#modal.qaWide{width:min(640px,calc(var(--qaLW,100vw) - 40px))!important}
+html.qaHosted #qaModalX{position:absolute!important;top:10px;right:12px;float:none;width:26px!important;height:26px;margin:0!important;font-size:13px;border-radius:3px!important}
+html.qaHosted dialog#modal #mt{flex:none;margin:0 0 8px!important;padding:0 34px 6px 0!important;min-height:26px;box-sizing:border-box;font-size:15px!important;line-height:26px!important;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+html.qaHosted dialog#modal #mb{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html.qaHosted dialog#modal #mb p{margin:4px 0;font-size:13px;line-height:1.45}
+html.qaHosted dialog#modal button:where(:not(.gearTile):not(#qaModalX)){font-size:13px;min-height:32px;padding:5px 10px;line-height:1.2}
+html.qaHosted dialog#modal #close{flex:none;margin-top:8px}
+html.qaHosted dialog#modal.qaPlainClose #close{display:none!important}
+html.qaHosted dialog#modal h3{font-size:14px}
+/* 스토리 다시보기: 2줄 격자로 한 화면에 */
+html.qaHosted .qaTheater{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:none;overflow:visible}
+html.qaHosted .qaTheaterRow{padding:5px 8px;gap:8px}
+html.qaHosted .qaTheaterRow img{width:34px;height:34px}
+html.qaHosted .qaTheaterRow b{font-size:13px}html.qaHosted .qaTheaterRow small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.qaHosted .qaTheaterNote,html.qaHosted .qaTheater .emptyState{grid-column:1/-1;text-align:center}
+html.qaHosted dialog#modal.qaWide .qaTheater{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* 보상 룰렛: 장식 빛줄기가 팝업 밖으로 삐져나와 스크롤 생기던 것 막음 · 끝나면 '건너뛰기' 숨김 */
+html.qaHosted dialog#modal #mb>div:has(>.reelWin){position:relative;overflow:clip}
+html.qaHosted dialog#modal #mb .reelWin{margin:6px 0!important}
+html.qaHosted dialog#modal #mb>div:has(>.reelWin)>button:disabled{display:none!important}
+/* 어달밤 확률표: 줄바꿈 없이 */
+html.qaHosted .qaOdds th,html.qaHosted .qaOdds td{white-space:nowrap}
+html.qaHosted dialog#modal .qaAcct .qaSetSec{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+html.qaHosted dialog#modal .qaAcct .qaSmallBtn{width:auto!important;font-size:12px!important;min-height:30px!important;padding:4px 14px!important;margin:4px 0 0!important}
+html.qaHosted dialog#modal .qaAcct h4{margin:0;font-size:13px}html.qaHosted dialog#modal .qaAcct small,html.qaHosted dialog#modal .qaAcct .qaSetState{font-size:12px;margin:0}
+html.qaHosted dialog#modal .qaAIBack{width:auto!important;min-height:26px!important;padding:2px 10px!important;font-size:12px!important}
+/* 설정 패널도 화면 배율에 맞춤 */
+html.qaHosted #qaSetPop{transform-origin:var(--arrow,90%) 0;transform:scale(var(--qaS,1))}
+
+/* ===== 통합 QA: 로비 아이콘 (퀘스트 · 공지사항) — 로비 그림의 아이콘 틀을 잘라 그린 그림 + 빨간 점은 받을 게 있을 때만 ===== */
+html.qaHosted #lobby .qaLobbyArt{position:absolute;z-index:3;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;min-width:0!important;min-height:0!important;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.qaHosted #lobby .qaLobbyArt::before{display:none!important}
+html.qaHosted #lobby button.qaLobbyArt:hover canvas{filter:brightness(1.12)}
+html.qaHosted #lobby button.qaLobbyArt:active canvas{transform:translateY(1px)}
+html.qaHosted #lobby .qaLobbyArt.qaOn::after{content:'';position:absolute;left:41.4%;top:23.9%;width:7.6%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a7a,#e0261b 60%,#a3120c);box-shadow:0 0 0 1px #f6e2b0,0 1px 2px rgba(0,0,0,.6);pointer-events:none}
+/* ===== 통합 QA: 퀘스트 · 이벤트 목록 (라이브 미션 목록과 같은 배치: 이름·막대·숫자 | 보상 | 받기) ===== */
+html.qaHosted .eventLayout .eventTabs .qaNoticeBtn{display:none}
+html.qaHosted .qaGoalL{display:grid!important;grid-template-columns:minmax(0,1fr) 64px 84px;align-items:center;gap:8px;padding:6px 8px!important;margin:0;border-radius:4px;background:rgba(20,22,28,.85);border:1px solid rgba(184,138,78,.35);min-height:46px;box-sizing:border-box}
+html.qaHosted .qaGoalL.noPrize{grid-template-columns:minmax(0,1fr)}
+html.qaHosted .qaGoalL .task{min-width:0;display:flex;flex-direction:column;gap:3px}
+html.qaHosted .qaGoalL .task b{font-size:13px;color:#f1e6cf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.qaHosted .qaGoalL .task .sub{font-size:11px;color:#a99f8c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.qaHosted .qaGoalL .bar{height:5px;border-radius:5px;background:#0a0b0e;border:1px solid rgba(184,138,78,.25);overflow:hidden}
+html.qaHosted .qaGoalL .bar i{display:block;height:100%;background:linear-gradient(90deg,#b8894a,#f3cd84)}
+html.qaHosted .qaGoalL.full .bar i{background:linear-gradient(90deg,#4abf90,#96e5bd)}
+html.qaHosted .qaGoalL .num{font-size:11px;color:#c9bfa9;font-variant-numeric:tabular-nums}
+html.qaHosted .qaGoalL .prize{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0}
+html.qaHosted .qaGoalL .prize img{width:26px;height:26px;object-fit:contain}
+html.qaHosted .qaGoalL .prize i{font-style:normal;font-size:20px;line-height:26px}
+html.qaHosted .qaGoalL .prize b{font-size:11px;color:#f1e6cf;line-height:1}
+html.qaHosted .qaGoalL button{width:100%!important;min-height:32px!important;padding:2px 4px!important;font-size:12px!important;white-space:nowrap;margin:0!important}
+html.qaHosted .qaList{display:flex;flex-direction:column;gap:5px;min-height:0}
+html.qaHosted .qaListHead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 2px}
+html.qaHosted .qaListHead h3{margin:0;font-size:15px}
+html.qaHosted .qaListHead small{color:#a99f8c;font-size:11px}
+html.qaHosted .qaListFoot{display:flex;align-items:center;gap:10px;margin-top:4px}
+html.qaHosted .qaListFoot button{flex:none;min-height:32px!important;padding:4px 16px!important}
+html.qaHosted .qaListFoot small{color:#a99f8c;font-size:11px}
+html.qaHosted .qaEvCard{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;border-radius:4px;background:rgba(20,22,28,.85);border:1px solid rgba(184,138,78,.45)}
+html.qaHosted .qaEvCard img{width:40px;height:40px;object-fit:contain}
+html.qaHosted .qaEvCard .ico{font-size:26px;width:40px;text-align:center}
+html.qaHosted .qaEvCard>div{display:flex;flex-direction:column;min-width:0}
+html.qaHosted .qaEvCard b{font-size:14px;color:#f3cd84}
+html.qaHosted .qaEvCard small{font-size:11px;color:#a99f8c}
+html.qaHosted .qaEvCard button{min-height:32px!important;padding:4px 14px!important;font-size:12px!important;white-space:nowrap}
+html.qaHosted .eventLayout .eventBody{overflow:auto;overscroll-behavior:contain}
+html.qaHosted .qaGoalL{min-height:40px;padding:4px 8px!important}
+html.qaHosted .qaList.qaEvCols{display:grid!important;grid-template-columns:200px minmax(0,1fr);gap:8px;align-items:start}
+html.qaHosted .qaEvSide{display:flex;flex-direction:column;gap:6px;position:sticky;top:0}
+html.qaHosted .qaEvItem{display:grid!important;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:8px;width:100%;min-height:50px!important;padding:5px 8px!important;text-align:left;border-radius:4px!important}
+html.qaHosted .qaEvItem img{width:34px;height:34px;object-fit:contain}
+html.qaHosted .qaEvItem .ico{font-size:24px;text-align:center}
+html.qaHosted .qaEvItem>span:last-child{display:flex;flex-direction:column;min-width:0}
+html.qaHosted .qaEvItem b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.qaHosted .qaEvItem small{font-size:11px;color:#a99f8c}
+html.qaHosted .qaEvItem.on{border-color:#f3cd84!important;box-shadow:0 0 0 1px #f3cd84 inset!important}
+html.qaHosted .qaEvMain{display:flex;flex-direction:column;gap:5px;min-width:0}
+html.qaHosted .qaEvHead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;border-radius:4px;background:rgba(20,22,28,.85);border:1px solid rgba(184,138,78,.45)}
+html.qaHosted .qaEvHead>div{display:flex;flex-direction:column;min-width:0}
+html.qaHosted .qaEvHead b{font-size:13px;color:#f3cd84}
+html.qaHosted .qaEvHead small{font-size:11px;color:#a99f8c}
+html.qaHosted .qaEvHead button{flex:none;min-height:30px!important;padding:3px 12px!important;font-size:12px!important}
+html.qaHosted .qaEvClaim{align-self:stretch;min-height:34px!important;font-size:13px!important}

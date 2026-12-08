@@ -58,7 +58,7 @@
     sb.append(mute,test);snd.append(sb);
     const ai=el('button','qaSetLink');ai.type='button';ai.append(el('span','qaSetIco','💬'),el('b',null,'AI 문의'),el('small',null,'게임 방법 · 장비 · 재화 질문'),el('i',null,'›'));
     ai.onclick=()=>{closePop();showAI()};
-    const acct=el('button','qaSetLink');acct.type='button';acct.append(el('span','qaSetIco','👤'),el('b',null,'계정'),el('small',null,'닉네임 변경 · 저장 데이터 이전'),el('i',null,'›'));
+    const acct=el('button','qaSetLink');acct.type='button';acct.append(el('span','qaSetIco','👤'),el('b',null,'계정'),el('small',null,LH?'닉네임 · 저장 데이터 이전':'닉네임 변경 · 저장 데이터 이전'),el('i',null,'›'));
     acct.onclick=()=>{closePop();showAccount()};
     wrap.append(snd,ai,acct);
     if(unlocked){
@@ -126,9 +126,9 @@
     const back=el('button','qaAIBack','‹ 설정');back.type='button';back.onclick=()=>{modal.close();openPop()};
     const me=LH.rank.me();
     const nick=el('section','qaSetSec');nick.append(el('h4',null,'닉네임'),el('p','qaSetState',me.nickname?'현재: '+me.nickname:'아직 등록하지 않았어요. 등록해야 랭킹·월드 레이드에 참여할 수 있어요.'));
-    const nb=el('button','gold',me.nickname?'닉네임 변경':'닉네임 등록');nb.type='button';nb.onclick=()=>{modal.close();LH.nick()};nick.append(nb);
+    // 닉네임 변경 버튼은 두지 않음 (현재 닉네임만 표시)
     const tr=el('section','qaSetSec');tr.append(el('h4',null,'계정·저장 데이터 이전'),el('small',null,'다른 기기로 옮기거나 다른 기기의 저장 데이터를 불러옵니다.'));
-    const tb=el('button',null,'저장 데이터 이전 열기');tb.type='button';tb.onclick=()=>{modal.close();LH.transfer()};tr.append(tb);
+    const tb=el('button','qaSmallBtn','저장 데이터 이전 열기');tb.type='button';tb.onclick=()=>{modal.close();LH.transfer()};tr.append(tb);
     wrap.append(back,nick,tr);show('계정',wrap,'qaSmall');
   }  /* 2) AI 문의 (QA 시안: 게임 데이터 기반 자동 응답) */
   const pct=v=>v+'%';
