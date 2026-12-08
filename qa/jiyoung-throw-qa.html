@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko"><head><base href="../"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>지영 레이드 · 던지기 패턴 QA</title></head>
+<body style="background:#1d1626;color:white;font:16px system-ui;padding:24px">
+<p id="status">지영 레이드 QA 불러오는 중…</p>
+<!--
+  지영 레이드 신규 패턴 QA: 「귀찮아, 거기 있어」 (베개 던지기)
+  - 라이브 index.html 을 불러와 저장소만 메모리로 분리(기록·보상·랭킹 미저장)하고, 아래 패치를 덧붙여 실행
+  - 라이브 코드는 바꾸지 않음. 수치는 아래 JY_THROW 한 곳에서 조절
+-->
+<script type="text/plain" id="jyThrowPatch">
+(()=>{
+/* ── 수치 (회피 기준: 가장 느린 정용 133.5px/s + 반응 0.3초 → 반경 85 탈출 ≈ 0.94초 < 예고 1.2/1.0초) ── */
+const JY_THROW={
+ first:6,                // 전투 시작 후 첫 사용 가능 시각(초)
+ cd:6,cdRage:4.5,        // 재사용 대기
+ minDist:300,            // 보스와 이 거리보다 멀 때만 사용 (근접 패턴 사거리 밖 견제용)
+ tele:1.2,teleRage:1.0,  // 예고 시간
+ n:2,nRage:3,            // 떨어지는 베개 수 (첫 번째는 항상 플레이어 위치)
+ r:85,                   // 착지 반경
+ spread:240,             // 추가 베개가 떨어질 범위 (플레이어 주변)
+ gap:180,                // 베개끼리 최소 간격 (2×반경 이상 → 장판이 겹쳐 탈출 거리가 늘어나지 않게)
+ dmg:500,dmgRage:650,
+ lag:.8,                 // 던진 뒤 후딜
+ fly:.45                 // 예고 마지막 구간에 베개가 날아가는 연출 시간
+};
+window.JY_THROW=JY_THROW;
+const tv=k=>jyV(JY_THROW,k);
+
+function throwTargets(b){
+ const T=[{x:p.x,y:p.y}],n=tv('n');
+ for(let i=1;i<n;i++){let q=null;
+  for(let j=0;j<30&&!q;j++){const a=Math.random()*Math.PI*2,d=JY_THROW.gap+Math.random()*(JY_THROW.spread-JY_THROW.gap+60),x=clamp(p.x+Math.cos(a)*d,90,W-90),y=clamp(p.y+Math.sin(a)*d,190,H-95);
+   if(raidSafeWalkable(x,y,20)&&T.every(z=>dist(z,{x,y})>=JY_THROW.gap))q={x,y};}
+  if(q)T.push(q);}
+ return T;
+}
+function startThrow(b){const S=b.jy,t=tv('tele');S.tele={kind:'throw',t,dur:t,ang:Math.atan2(p.y-b.y,p.x-b.x),targets:throwTargets(b),from:{x:b.x,y:b.y-90}};b.moving=false;raidSay(S.rage?'귀찮아!! 거기 있어!! (폭주)':'귀찮아… 거기 있어');window.jyThrowCount=(window.jyThrowCount||0)+1;}
+function landThrow(b,a){const S=b.jy,boosted=S.t<S.failUntil,dmg=tv('dmg')*(boosted?JY_BOSS.sleep.failDmg:1),r=JY_THROW.r;
+ let hitP=false;for(const z of a.targets){if(dist(z,p)<=r+(p.r||16)*.5){hitP=true;}fx.push({x:z.x,y:z.y,t:.5,ring:r});fx.push({x:z.x,y:z.y-30,t:.6,text:'퍽!',tcol:'#ffd7f2'});}
+ if(hitP){hit(b,p,dmg);window.jyThrowHits=(window.jyThrowHits||0)+1;}
+ raidHyePetHit(b,dmg,.5,q=>a.targets.some(z=>dist(z,q)<=r));
+ shake(3);S.throwCD=tv('cd');S.basicCD=Math.max(S.basicCD,.5);S.anim={row:0,t:0,dur:.3,from:4};S.lag=Math.max(JY_BOSS.minGap,JY_THROW.lag);
+}
+
+const baseTick=jyTick;
+jyTick=function(dt){
+ const R=singleRun,b=R?.boss,S=b?.jy;
+ if(!S||R.finished||b.hp<=0||p.hp<=0)return baseTick(dt);
+ if(S.throwCD==null)S.throwCD=JY_THROW.first;
+ const tBefore=S.t,before=S.tele;
+ baseTick(dt);
+ if(S.t===tBefore)return; // 시간 종료 등으로 이번 프레임 진행 없음
+ const boosted=S.t<S.failUntil;S.throwCD-=dt/(boosted?JY_BOSS.sleep.failCD:1);
+ // 예고가 끝난 프레임: 기본 처리기는 'throw' 를 모르므로 여기서 착지 판정
+ if(before?.kind==='throw'&&S.tele!==before&&before.t<=0){landThrow(b,before);return;}
+ // 아무 행동도 시작하지 않은 프레임에만 끼어듦 (수면·빔·따쉬·기본 공격 우선)
+ const idle=!S.tele&&!S.anim&&!(S.lag>0)&&!S.beam&&!(S.sleep>0)&&!(S.expose>0)&&!(S.panStun>0)&&!(b.stun>0);
+ if(idle&&S.throwCD<=0&&!playerHidden()&&dist(b,p)>=JY_THROW.minDist&&S.t<S.nextSleep&&S.t<S.nextBeam)startThrow(b);
+};
+
+const baseDraw=jyDrawDanger;
+jyDrawDanger=function(){
+ baseDraw();
+ const b=singleRun?.boss,a=b?.jy?.tele;if(!a||a.kind!=='throw')return;
+ const q=Math.max(0,1-a.t/a.dur),r=JY_THROW.r;g.save();
+ for(const z of a.targets){
+  g.fillStyle='#ff4fa526';g.strokeStyle='#ff8cc8';g.lineWidth=3;g.beginPath();g.arc(z.x,z.y,r,0,7);g.fill();g.stroke();
+  g.fillStyle='#ff5bb066';g.beginPath();g.arc(z.x,z.y,r*q,0,7);g.fill();
+ }
+ // 날아가는 베개: 예고 마지막 구간에 포물선으로 이동
+ const fly=Math.min(JY_THROW.fly,a.dur),u=1-a.t/fly;
+ if(a.t<=fly)for(const z of a.targets){const k=Math.max(0,Math.min(1,u)),x=a.from.x+(z.x-a.from.x)*k,y=a.from.y+(z.y-a.from.y)*k-Math.sin(k*Math.PI)*140;
+  g.save();g.translate(x,y);g.rotate(k*9);g.fillStyle='#fff4fb';g.strokeStyle='#c46a9c';g.lineWidth=3;g.beginPath();g.roundRect?g.roundRect(-26,-17,52,34,12):g.rect(-26,-17,52,34);g.fill();g.stroke();g.strokeStyle='#e7a6c9';g.beginPath();g.moveTo(-14,0);g.lineTo(14,0);g.stroke();g.restore();}
+ g.restore();
+};
+
+/* ── QA 화면 ── */
+const box=document.createElement('div');
+box.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#1d1626;display:grid;place-content:center;gap:12px;text-align:center;color:white;font:16px system-ui;padding:24px';
+const opts=Object.entries(DISPLAY_NAMES).filter(([k])=>CHARACTER_STATS[k]).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+box.innerHTML=`<h2>지영 레이드 · 신규 패턴 QA</h2><p>「귀찮아, 거기 있어」 베개 던지기<br><small>보스와 ${JY_THROW.minDist} 이상 떨어지면 사용 · 첫 사용 ${JY_THROW.first}초 · 쿨 ${JY_THROW.cd}초(폭주 ${JY_THROW.cdRage}초)</small></p>
+<select id="jyChar">${opts}</select>
+<label><input type="checkbox" id="jyRage"> 폭주 상태로 시작 (HP 30%)</label>
+<button style="padding:14px">전투 시작</button><small>QA 전용 · 기록·보상·랭킹 미저장</small>`;
+document.body.append(box);
+box.querySelector('button').onclick=()=>{
+ const k=box.querySelector('#jyChar').value,rage=box.querySelector('#jyRage').checked;
+ setQaUnlock(true);jyBossOverride='jiyoung';
+ document.body.classList.remove('titleOpen','modeOpen');for(const id of ['title','modePanel','singlePanel'])if(document.getElementById(id))document.getElementById(id).hidden=true;
+ box.remove();
+ singleRun={id:'jiyoung_raid',raid:true,qaOnly:true,bossKey:'jiyoung',weapon:0};document.querySelector('#character').value=k;raidEnterBattle(k);
+ if(rage&&singleRun?.boss){singleRun.boss.hp=Math.floor(singleRun.boss.max*.3);}
+ const tag=document.createElement('div');tag.style.cssText='position:fixed;left:12px;top:12px;z-index:9999;pointer-events:none;color:#ffe3f3;background:#2a1830d9;padding:6px 8px;border-radius:6px;font:12px system-ui';document.body.append(tag);
+ setInterval(()=>{const S=singleRun?.boss?.jy;if(!S)return;tag.textContent=`던지기 QA · 사용 ${window.jyThrowCount||0}회 · 맞음 ${window.jyThrowHits||0}회 · 다음 던지기 ${Math.max(0,S.throwCD??0).toFixed(1)}초 · 거리 ${Math.round(dist(singleRun.boss,p))}${S.rage?' · 폭주':''}`;},200);
+};
+})();
+</script>
+<script>
+(async()=>{try{
+ const res=await fetch('index.html',{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);let html=await res.text();
+ for(const need of ['function jyTick(','function jyDrawDanger(','const JY_BOSS=','function raidEnterBattle(','jyBossOverride'])if(!html.includes(need))throw Error('라이브 코드 구조가 바뀌었어요: '+need);
+ html=html.replace(/<script>\s*\(\(\)=>\{\s*"use strict";\s*const VERSION=[\s\S]*?<\/script>/,''); // 라이브 자동 이동 끔
+ html=html.replace(/\blocalStorage\b/g,'jyQaStorage').replace(/\bsessionStorage\b/g,'jyQaStorage');
+ const isolated='<script>const jyQaStorage=(()=>{const m=new Map();return {getItem:k=>m.get(String(k))??null,setItem:(k,v)=>m.set(String(k),String(v)),removeItem:k=>m.delete(String(k)),clear:()=>m.clear(),key:i=>Array.from(m.keys())[i]??null,get length(){return m.size}}})();<\/script>';
+ html=html.replace(/<head(\s[^>]*)?>/i,'$&<base href="../">'+isolated).replace('testMode: false, // live','testMode: true, // QA');
+ html=html.replace(/<script src="\.\/ai-help-live\.js[^"]*"><\/script>/,'');
+ const patch='<script>'+document.getElementById('jyThrowPatch').textContent+'<\/script>';
+ const i=html.lastIndexOf('</body>');html=i>=0?html.slice(0,i)+patch+html.slice(i):html+patch;
+ document.open();document.write(html);document.close();
+}catch(e){document.getElementById('status').textContent='QA 불러오기 실패: '+e.message;}})();
+</script>
+</body></html>

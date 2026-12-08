@@ -7216,7 +7216,7 @@ function attack(a, x, y) {
   if(feedbackFrozen(a))return false;
   if(a===p&&p.rehanSlide)return false;
   if(a===p&&character==="gyeongchan"&&p.gcImmune>0)return false;
-  if(a===p&&character==="jiyoung"&&p.jySleep>0)return false; // 지영 E 수면 중 공격 불가
+  if(a===p&&character==="jiyoung"&&(p.jySleep>0||p.jyBeam))return false; // 지영 E 수면 중 공격 불가 · R 발사 중에는 공격 버튼이 빔 방향 조절에만 쓰임
   if (a===p && singleRun?.secretBoss && singleRun.phase==="intro") return;
   if (a.stun > 0) return;
   if (a.cd > 0) return;
@@ -15927,7 +15927,7 @@ DISPLAY_NAMES.jiyoung='지영';CHARACTER_STATS.jiyoung={hp:2900,speed:.98,sight:
 SKILL_DATA.jiyoung={
  q:{name:'따쉬!',cd:7,dmg:550,range:210,radius:210,arc:60,maxTargets:4,stunChance:.2,stun:.8,aim:'dir',preview:'cone',text:'전방 손날치기와 초승달 충격파. 최대 {maxTargets}명 {dmg} 피해, {stunChance%} 확률로 {stun}초 기절'},
  e:{name:'아, 잠 좀 자자!',cd:12,dur:1,reduce:.7,dmg:600,radius:200,maxTargets:6,push:70,heal:.10,aim:'none',text:'{dur}초 수면, 받는 직접 피해 -{reduce%}. 맞으면 즉시 깨어나 반경 {radius} 최대 {maxTargets}명 {dmg} 피해·넉백. 끝나면 최대 HP {heal%} 회복'},
- r:{name:'으으!',dur:1.5,tick:.15,hits:10,dmg:180,range:600,width:130,maxTargets:8,moveMul:.5,aim:'dir',preview:'line',text:'X자 에너지 빔 {dur}초, {tick}초마다 {dmg} 피해 ({hits}회, 대상당 최대 1,800). 최대 {maxTargets}명 관통, 장애물에 막힘. 발사 중 이동속도 50%, 이동 방향으로 빔 회전'},
+ r:{name:'으으!',dur:1.5,tick:.15,hits:10,dmg:180,range:600,width:130,maxTargets:8,moveMul:.5,aim:'dir',preview:'line',text:'X자 에너지 빔 {dur}초, {tick}초마다 {dmg} 피해 ({hits}회, 대상당 최대 1,800). 최대 {maxTargets}명 관통, 장애물에 막힘. 발사 중 이동속도 50%, 공격 버튼(PC: 마우스)을 향한 방향으로 빔 회전'},
  passive:{name:'귀찮아…',full:5,mult:1.3,text:'공격하지 않으면 1초마다 20% 충전. 가득 차면 다음 공격(기본 공격·Q·E) 피해 ×{mult}, 궁극기 제외'},
 };
 CHARACTER_INFO.jiyoung={name:'지영',role:'근접 브루저 · 귀차니즘',skills:[['따쉬!','전방 손날 550 · 최대 4명 · 20% 기절'],['아, 잠 좀 자자!','1초 수면 · 맞으면 반격 600 · HP 10% 회복']],ult:['으으!','X자 관통 빔 180×10'],passive:'5초 동안 공격 안 하면 다음 공격 ×1.3'};
@@ -15970,8 +15970,8 @@ function tickJY(dt){p.jyIdle=(p.jyIdle||0)+dt;const E=SKILL_DATA.jiyoung.e;
  if(p.jyWakeT>0)p.jyWakeT=Math.max(0,p.jyWakeT-dt);if(p.jySleep>0)p.jySleepT=(p.jySleepT||0)+dt;
  if(p.jySleep>0){if(p.jySleepHit)jyWake(E,true);else{p.jySleep-=dt;if(p.jySleep<=0)jyWake(E,false);}}
  const s=p.jyBeam;if(!s)return;const S=s.S;s.t+=dt;
- // 2026-12-06: 발사 중에도 이동 입력(조이스틱·WASD) 쪽으로 빔이 천천히 돌아감 (초당 약 200°)
- {const [ix,iy]=tackleInput();if(Math.hypot(ix,iy)>.2){const ta=Math.atan2(iy,ix),d=Math.atan2(Math.sin(ta-s.ang),Math.cos(ta-s.ang)),mx=3.5*dt;s.ang+=Math.max(-mx,Math.min(mx,d));faceVec(Math.cos(s.ang),Math.sin(s.ang));}}
+ // 2026-12-08: 발사 중 빔 방향은 공격 입력으로 조절 (모바일: 공격 버튼을 끈 방향 · PC: 왼쪽 클릭 누른 채 마우스 방향). 이동 입력은 빔을 돌리지 않음. 회전 속도 초당 약 200°
+ {let ta=null;if(atkPress&&manualAim&&!manualAim.cancel)ta=Math.atan2(manualAim.y,manualAim.x);else if(!document.body.classList.contains("mobile")&&mouse.down&&mouse.x!==undefined)ta=Math.atan2(mouse.y-p.y,mouse.x-p.x);if(ta!==null){const d=Math.atan2(Math.sin(ta-s.ang),Math.cos(ta-s.ang)),mx=3.5*dt;s.ang+=Math.max(-mx,Math.min(mx,d));faceVec(Math.cos(s.ang),Math.sin(s.ang));}}
  const ux=Math.cos(s.ang),uy=Math.sin(s.ang);
  while(s.count<S.hits&&s.t>=s.count*S.tick){s.count++;for(const b of bots.filter(b=>{if(b.hp<=0||!canHit(p,b))return false;const rx=b.x-p.x,ry=b.y-p.y,al=rx*ux+ry*uy;return al>=0&&al<=S.range&&Math.abs(rx*uy-ry*ux)<=S.width/2+bodyR(b)&&clearLine(p,b);}).sort((a,b)=>dist(p,a)-dist(p,b)).slice(0,S.maxTargets))hit(p,b,S.dmg,{ult:true,raidSource:'r'});}
  if(s.t>=S.dur)p.jyBeam=null;}
