@@ -5,103 +5,16 @@
 <!--
   웨이브 모드 적 처치 연출 QA: 「잔상 + 흩어짐」
   - 라이브 index.html 을 불러와 저장소만 메모리로 분리(기록·보상·랭킹 미저장)하고, 아래 패치를 덧붙여 실행
-  - 라이브 코드는 바꾸지 않음. 수치는 DEATH_FX 한 곳에서 조절
-  - 구조: DeathFx(연출만 담당) ← drawMob 이 쓰러진 적일 때만 위임. 처치 판정·경험치·드롭은 그대로
+  - 2026-12-08 라이브 적용 완료. 연출·수치(DEATH_FX)는 index.html 에 있음. 이 페이지는 켜고 끄며 비교하는 버튼만 덧붙임
 -->
 <script type="text/plain" id="deathFxPatch">
 (()=>{
-/* ── 수치 ── 게임이 쓰러진 적을 0.6초 뒤 지우므로 연출 길이도 0.6초 */
-const DEATH_FX={
- dur:.6,
- grid:9,gridMobile:7,          // 조각 나누기 (빈 칸은 빼므로 실제 조각은 PC 약 30개, 폰 약 20개)
- maxActive:14,maxActiveMobile:8, // 동시에 흩어지는 적 수 상한 (넘으면 기존처럼 서서히 사라짐)
- ghosts:3,                      // 잔상 수
- ghostDrift:10,                 // 잔상이 뒤로 밀리는 거리(px)
- tint:"#b35cff",                // 잔상·빛 색 (적 오라와 같은 보라)
- flash:.08,                     // 처음 하얗게 번쩍이는 시간
- speed:[70,170],                // 조각이 날아가는 속도(px/s)
- rise:70,                       // 조각이 위로 뜨는 속도
- spin:7,                        // 조각 회전 속도(rad/s 최대)
- sparks:6                       // 마지막에 올라가는 빛 알갱이 수
-};
-window.DEATH_FX=DEATH_FX;
-const isMobile=()=>document.body.classList.contains("mobile");
-
-/* 죽은 순간의 그림 한 장(96×96 프레임)을 따로 떠 둠: 원본·보라 실루엣·조각 정보 */
-function snapshot(sh,fx0,fy0){
- const src=document.createElement("canvas");src.width=src.height=96;const sc=src.getContext("2d");sc.drawImage(sh,fx0,fy0,96,96,0,0,96,96);
- const silhouette=col=>{const c=document.createElement("canvas");c.width=c.height=96;const x=c.getContext("2d");x.drawImage(src,0,0);x.globalCompositeOperation="source-in";x.fillStyle=col;x.fillRect(0,0,96,96);return c;};
- const tint=silhouette(DEATH_FX.tint),white=silhouette("#fff");
- const n=isMobile()?DEATH_FX.gridMobile:DEATH_FX.grid,cell=96/n,cells=[];
- let data=null;try{data=sc.getImageData(0,0,96,96).data;}catch(e){}
- for(let i=0;i<n;i++)for(let j=0;j<n;j++){
-  if(data){let solid=0;for(let y=0;y<cell;y+=3)for(let x=0;x<cell;x+=3)if(data[((Math.floor(j*cell+y))*96+Math.floor(i*cell+x))*4+3]>40)solid++;if(solid<3)continue;} // 빈 칸은 조각으로 안 씀
-  cells.push({sx:i*cell,sy:j*cell,s:cell,r1:Math.random(),r2:Math.random(),r3:Math.random()});
- }
- return {src,tint,white,cells};
-}
-
-const DeathFx={
- active:new Set(),
- canStart(a){
-  if(a._dfx)return true;
-  for(const b of this.active)if(!(b.hp<=0)||b.deadT>=DEATH_FX.dur||!bots.includes(b))this.active.delete(b); // 끝난 것 정리
-  return this.active.size<(isMobile()?DEATH_FX.maxActiveMobile:DEATH_FX.maxActive);
- },
- start(a,frame){
-  const away=(a.impactAt!=null&&elapsed-a.impactAt<.5)?a.impactAng:Math.atan2(a.y-p.y,a.x-p.x);
-  a._dfx={...frame,ang:Number.isFinite(away)?away:-Math.PI/2,snap:snapshot(frame.sh,frame.fx0,frame.fy0)};
-  this.active.add(a);
- },
- draw(a){
-  const F=a._dfx,S=F.snap,D=DEATH_FX,t=Math.min(a.deadT||0,D.dur),u=t/D.dur,k=F.w/96,ca=Math.cos(F.ang),sa=Math.sin(F.ang);
-  g.save();
-  // 1) 잔상: 죽은 자리에 보라 실루엣이 겹겹이 남아, 날아가는 반대쪽으로 살짝 밀리며 흐려짐
-  for(let i=D.ghosts;i>=1;i--){const q=i/D.ghosts,d=D.ghostDrift*q*(.3+u),al=(1-u)*(.34-.07*i);if(al<=0)continue;
-   g.globalAlpha=al;g.drawImage(S.tint,F.x-ca*d,F.y-sa*d,F.w,F.w);}
-  // 2) 처음 잠깐: 몸 전체가 하얗게 번쩍
-  if(t<D.flash){g.globalAlpha=1;g.drawImage(S.src,F.x,F.y,F.w,F.w);g.globalAlpha=1-.4*t/D.flash;g.drawImage(S.white,F.x,F.y,F.w,F.w);}
-  // 3) 조각: 맞은 반대쪽 + 몸 바깥쪽 + 위로 흩어지며 돌고 작아짐
-  else{const tt=t-D.flash,cx=F.x+F.w/2,cy=F.y+F.w*.55;
-   for(const c of S.cells){const px=F.x+(c.sx+c.s/2)*k,py=F.y+(c.sy+c.s/2)*k,ox=px-cx,oy=py-cy,ol=Math.hypot(ox,oy)||1,sp=D.speed[0]+(D.speed[1]-D.speed[0])*c.r1;
-    const x=px+(ca*sp*.7+ox/ol*sp*.5)*tt,y=py+(sa*sp*.7+oy/ol*sp*.5)*tt-D.rise*tt*(.6+c.r2),sz=c.s*k*Math.max(0,1-u*(.7+.5*c.r3)),al=Math.max(0,1-u*(.8+.4*c.r2));
-    if(sz<=.5||al<=0)continue;
-    g.save();g.translate(x,y);g.rotate((c.r3-.5)*2*D.spin*tt);g.globalAlpha=al;g.drawImage(S.src,c.sx,c.sy,c.s,c.s,-sz/2,-sz/2,sz,sz);
-    if(tt<.12){g.globalAlpha=al*(1-tt/.12)*.7;g.drawImage(S.white,c.sx,c.sy,c.s,c.s,-sz/2,-sz/2,sz,sz);} // 갈라지는 순간 조각 가장자리 빛
-    else if(u>.35){g.globalCompositeOperation="lighter";g.globalAlpha=al*(u-.35);g.drawImage(S.tint,c.sx,c.sy,c.s,c.s,-sz/2,-sz/2,sz,sz);}
-    g.restore();}
-  }
-  // 4) 빛 알갱이: 후반에 위로 올라감
-  if(u>.3){const v=(u-.3)/.7;g.globalCompositeOperation="lighter";g.fillStyle=D.tint;
-   for(let i=0;i<D.sparks;i++){const r=((i*97)%13)/13,x=F.x+F.w*(.25+.5*r)+Math.sin(i*2.1+v*6)*6,y=F.y+F.w*.5-v*(40+30*((i*53)%7)/7);g.globalAlpha=(1-v)*.9;g.beginPath();g.arc(x,y,2.4*(1-v*.5),0,7);g.fill();}}
-  g.restore();
- }
-};
-window.DeathFx=DeathFx;window.deathFxOn=true;
-
-/* drawMob 과 같은 계산으로 지금 프레임 위치를 구함 (쓰러진 적 전용) */
-function mobFrame(a){
- const L=a.look||CORRUPT_LOOK[a.mob];if(!L)return null;const s=L.scale;
- const sh=corruptSheet(a.visual);if(!sh||!(sh.width||sh.naturalWidth))return null;
- const w=68*s,fx0=(a.moving?Math.floor(a.frame||0)%8:0)*96,fy0=(a.dir||0)*96;
- return {sh,fx0,fy0,w,x:a.x-w/2,y:a.y-w*(56/68)};
-}
-function eligible(a){return a.hp<=0&&!a.raidBoss&&!a.bossId&&a.mob!=="boss"&&a.pk===undefined&&!a.curseKind;}
-
-const baseDrawMob=drawMob;
-drawMob=function(a){
- if(window.deathFxOn&&eligible(a)){
-  if(!a._dfx&&!(a._dfxSkip)){const f=mobFrame(a);if(f&&DeathFx.canStart(a))DeathFx.start(a,f);else a._dfxSkip=true;}
-  if(a._dfx){DeathFx.draw(a);return;}
- }
- return baseDrawMob(a);
-};
-
+/* 연출은 라이브 index.html 의 DeathFx 를 그대로 씀. 여기는 비교·테스트 버튼만 */
 /* ── QA 패널 ── */
 const box=document.createElement("div");
 box.style.cssText="position:fixed;right:8px;top:50%;transform:translateY(-50%);z-index:2147483646;display:flex;flex-direction:column;gap:6px;font:12px system-ui;color:#fff";
 const btn=(label,fn)=>{const b=document.createElement("button");b.textContent=label;b.style.cssText="padding:7px 9px;border:0;border-radius:8px;background:#2a1838e6;color:#fff;font:600 12px system-ui;box-shadow:0 0 0 1px #b35cff88";b.onclick=e=>{e.stopPropagation();fn(b);};b.addEventListener("pointerdown",e=>e.stopPropagation());box.append(b);return b;};
-btn("연출 켜짐",b=>{window.deathFxOn=!window.deathFxOn;b.textContent=window.deathFxOn?"연출 켜짐":"연출 꺼짐 (예전)";});
+btn("연출 켜짐",b=>{DEATH_FX.enabled=!DEATH_FX.enabled;b.textContent=DEATH_FX.enabled?"연출 켜짐":"연출 꺼짐 (예전)";});
 btn("근처 적 처치",()=>{for(const b of bots.filter(b=>b.hp>0&&b.mob&&!b.bossId&&b.mob!=="boss"&&dist(b,p)<420)){b.impactAt=elapsed;b.impactAng=Math.atan2(b.y-p.y,b.x-p.x);b.hp=0;}});
 btn("무적",b=>{god=!god;b.textContent=god?"무적 켜짐":"무적";});
 const info=document.createElement("div");info.style.cssText="padding:4px 6px;border-radius:6px;background:#0008;text-align:center";box.append(info);
@@ -112,7 +25,7 @@ document.body.append(box);
 <script>
 (async()=>{try{
  const res=await fetch('index.html',{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);let html=await res.text();
- for(const need of ['function drawMob(a)','function corruptSheet(','CORRUPT_LOOK','compact(bots, (b) => b.hp > 0 || b.deadT < 0.6)'])if(!html.includes(need))throw Error('라이브 코드 구조가 바뀌었어요: '+need);
+ for(const need of ['function drawMob(a)','window.DeathFx=DeathFx','DeathFx.tryDraw(a','compact(bots, (b) => b.hp > 0 || b.deadT < 0.6)'])if(!html.includes(need))throw Error('라이브 코드 구조가 바뀌었어요: '+need);
  html=html.replace(/<script>\s*\(\(\)=>\{\s*"use strict";\s*const VERSION=[\s\S]*?<\/script>/,''); // 라이브 자동 이동 끔
  html=html.replace(/\blocalStorage\b/g,'dfxQaStorage').replace(/\bsessionStorage\b/g,'dfxQaStorage');
  const isolated='<script>const dfxQaStorage=(()=>{const m=new Map();return {getItem:k=>m.get(String(k))??null,setItem:(k,v)=>m.set(String(k),String(v)),removeItem:k=>m.delete(String(k)),clear:()=>m.clear(),key:i=>Array.from(m.keys())[i]??null,get length(){return m.size}}})();<\/script>';
