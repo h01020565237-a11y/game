@@ -13718,9 +13718,9 @@ el("nickCancel").onclick = () => {
 };
 // 타이틀 GAME START: 닉네임 확인
 function titleStartGate() {
-  if (profile?.nickname) return closeTitle();
-  sfx("ui_click");
-  openNick("register", () => closeTitle());
+  // QA only: no nickname registration or account calls.
+  closeNick();
+  return closeTitle();
 }
 // 설정(모드 선택 화면 톱니): 닉네임 표시·변경
 function syncNickUI() {
