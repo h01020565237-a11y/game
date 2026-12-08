@@ -84,6 +84,8 @@
   #fxReel .fxBtns button.gold{background:linear-gradient(#ffe7a0,#d49a2d);color:#38230b;border-color:#ffe3a0}
   #fxReel .fxBtns button[hidden]{display:none}
   #fxReel canvas.fxFw{position:absolute!important;inset:0!important;left:0!important;top:0!important;width:100%!important;height:100%!important;max-width:none!important;background:transparent!important;border:0!important;margin:0!important;padding:0!important;pointer-events:none!important;cursor:default!important;z-index:6}
+  /* 영입 컷신(z 20)이 레이드 모드 화면(z 28)·랭킹(35) 뒤에 깔리던 문제: 컷신 재생 중엔 맨 위로 */
+  body.csOpen #cutscene:not([hidden]){z-index:90!important}
   `;
   document.head.append(css);
 
