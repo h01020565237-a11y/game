@@ -1,5 +1,5 @@
 /* 통합 QA 빌드 (라이브 index.html 쪽)
-   - 새 UI(v22-toon.html)를 라이브 화면 위에 한 겹으로 띄움. 메뉴 상태(모드 선택·로비)일 때만 보이고,
+   - 새 UI(qa/v22-toon.html)를 라이브 화면 위에 한 겹으로 띄움. 메뉴 상태(모드 선택·로비)일 때만 보이고,
      전투·컷신·결과·라이브 전용 팝업(닉네임·저장 이전·상자 개봉 등)이 뜨면 숨김
    - 새 UI의 버튼은 아래 QAHost 함수로 라이브의 기존 함수를 그대로 부름
      (전투 시작, 장비 착용·강화·잠금·분해·제작, 어달밤 주문·단골 보상, 일일 미션·업적·이벤트 보상,
@@ -10,12 +10,12 @@
   const $=id=>document.getElementById(id);
   if(location.protocol==='file:'){ // 더블클릭으로 연 경우: 브라우저가 연결을 막고 게임 파일(assets)도 없음
     const n=document.createElement('div');n.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#0b1222;color:#f5dfaa;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font:bold 17px/1.6 system-ui';
-    n.textContent='통합 QA 빌드는 파일을 더블클릭해서는 열 수 없어요. GitHub 저장소에 올린 뒤 https://h01020565237-a11y.github.io/game/index-qa.html 로 열어 주세요.';
+    n.textContent='통합 QA 빌드는 파일을 더블클릭해서는 열 수 없어요. GitHub 저장소에 올린 뒤 https://h01020565237-a11y.github.io/game/qa/index-qa.html 로 열어 주세요.';
     document.body.append(n);return;
   }
   const H=window.QAHost={launching:false,last:null,onShow:null,toast:null,onLive:null};
   const f=document.createElement('iframe');
-  f.id='qaShell';f.src='v22-toon.html?host=1&v=20261208g&ui=campus';f.title='주엽공고';f.hidden=true;f.setAttribute('allow','autoplay');
+  f.id='qaShell';f.src='qa/v22-toon.html?host=1&v=20261208g&ui=campus';f.title='주엽공고';f.hidden=true;f.setAttribute('allow','autoplay');
   f.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;border:0;z-index:2147483000;background:#0b1222';
   f.setAttribute('scrolling','no');
   document.body.append(f);

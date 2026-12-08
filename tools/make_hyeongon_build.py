@@ -102,7 +102,9 @@ if mode == "test":
     old_qa = "  testMode: false, // live: never inherit QA from a previous page or old build"
     assert t.count(old_qa.replace("\n", NL)) == 1
     t = t.replace(old_qa, "  testMode: true, // 현곤 개편 QA 빌드: 전체 해금 · 영입·랭킹·보상 저장 없음", 1)
-    out = os.path.join(ROOT, "test-hyeongon.html")
+    # QA 페이지는 qa/ 폴더에 둠: <base href="../"> 로 그림·스크립트 경로는 사이트 맨 위 기준 그대로
+    t = t.replace('<meta charset="utf-8">', '<meta charset="utf-8"><base href="../">', 1)
+    out = os.path.join(ROOT, "qa", "test-hyeongon.html")
 else:
     out = src
 open(out, "w", encoding="utf-8", newline="").write(t)

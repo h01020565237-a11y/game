@@ -10,7 +10,7 @@
 "use strict";
 const VERSION="20261207-jichan-ultimate-fixed-v2";
 let busy=false,pending=null,lastCheck=0,initial=true;
-const root=new URL("./",location.href);
+const root=new URL("./",document.baseURI);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
 function panel(message,retry=false,allow=false){
  let p=document.getElementById("liveUpdatePanel");
@@ -2224,6 +2224,9 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
     <button onclick="god=!god">무적 전환</button>
     <button onclick="freeze=!freeze">AI 정지 전환</button>
   </div>
+  <script>/* 테스트 버튼: 주소 끝에 ?debug 를 붙였을 때만 보임 (예: index.html?debug) */
+  if (!/[?&]debug\b/.test(location.search)) document.getElementById("debugBar").style.display = "none";
+  </script>
   <div id="msg"></div>
 
   <!-- 순서 중요: 일반 script 들이 전역 변수를 공유합니다 (file:// 로 열어도 동작) -->
@@ -3496,7 +3499,7 @@ function loadImage(src) {
  const characterAsset=/^assets\/(characters|portraits|raid)\//.test(src);
  const retryAsset=characterAsset||/^assets\/maps\//.test(src);
  const finish=ok=>{entry.done=true;entry.failed=!ok;if(!ok)console.warn("이미지 로딩 실패:",src);};
- const versioned=(url,n)=>{if(!retryAsset||/^(data:|blob:)/.test(url))return url;const u=new URL(url,location.href);u.searchParams.set("v","20261206-claude-effects-map-direct-v3");if(n>1)u.searchParams.set("retry",String(n));return u.href;};
+ const versioned=(url,n)=>{if(!retryAsset||/^(data:|blob:)/.test(url))return url;const u=new URL(url,document.baseURI);u.searchParams.set("v","20261206-claude-effects-map-direct-v3");if(n>1)u.searchParams.set("retry",String(n));return u.href;};
  const assign=url=>{
    const n=++entry.attempts;let settled=false;
    const settle=ok=>{if(settled||entry.attempts!==n)return;settled=true;im.onload=null;im.onerror=null;

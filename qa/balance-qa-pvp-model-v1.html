@@ -1,0 +1,180 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><base href="../"><meta name="viewport" content="width=device-width,initial-scale=1"><title>주엽공고 PvP 기획 QA V1</title><style>body{font:15px system-ui;background:#101722;color:#ecf2f8;padding:18px}main{max-width:1200px;margin:auto}p{line-height:1.65;color:#becbda}section{display:flex;flex-wrap:wrap;gap:12px}label{display:grid;gap:4px}button,select{font:inherit;background:#26394e;color:white;padding:8px;border:1px solid #53677e;border-radius:6px}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{padding:8px;text-align:right;border-bottom:1px solid #344358}th:first-child{text-align:left}.scroll{overflow:auto}</style><main><h1>1:1 PvP 기획 QA V1</h1><p>실제 엔진이 아닌 양측 대칭 근사 모델. 라이브 소스의 PvP 무기/기본 스탯/스킬 기본값을 이용하며, 장비·카드·레이드 보너스 없음. 시작 게이지 0%, 탄창 3발. 양측 위치/처리 순서 교대, 60초 무승부.</p><section><label>무기<select id="weapon"><option value="0">고유 공격</option><option value="1">검</option><option value="2">망치</option><option value="3">권총</option><option value="4">산탄총</option><option value="5">저격총</option><option value="all">모든 무기 교차</option></select></label><label>반복(양측 교대 별도)<select id="rep"><option>10</option><option>1</option><option>30</option></select></label><label>시작 거리<select id="dist"><option>220</option><option>60</option><option>380</option></select></label><label>명중률 가정<select id="hit"><option>85</option><option>100</option><option>65</option></select></label><label>조작 정책<select id="policy"><option value="range">사거리 유지</option><option value="rush">접근전</option></select></label><label>일반 소환 생존 가정<select id="pet"><option>20</option><option>5</option><option>60</option></select></label><button id="run">계산</button><button id="csv">CSV 저장</button></section><p id="status"></p><table><thead><tr><th>캐릭터</th><th>승</th><th>패</th><th>무</th><th>승점률</th><th>평균 시간(초)</th></tr></thead><tbody id="rank"></tbody></table><h2>상성표</h2><div id="matrix" class="scroll"></div><p>한계: 1차원 거리 근사, 명중률/소환 생존 입력 가정, 실제 장애물·탄도·대시·이동 경로·소환수 HP/타깃 분산·스킬 시전 타이밍·상태이상 판정·후방 공격·상훈 충전 2회·윤곤 꼬치 누적·일부 패시브는 단순화 또는 누락. 기섭 공포는 행동 제한으로 근사. 무승부 0.5점. 실제 승률이 아니라 위험 조합 선별용. 소스 e007f31817d24708414bbd766c0837f6ae0275a1.</p></main><script>const weapons = [["맨손", 100, 0.5, 80], ["검", 250, 0.8, 120], ["망치", 700, 1.5, 100], ["권총", 650, 0.9, 240], ["샷건", 200, 1.8, 160], ["저격총", 1200, 2.4, 380], ["수류탄", 500, 2, 260]];
+const WEAPON_RULES = { 0: {gap: 0.3}, 1: { gap: 0.4, maxTargets: 2 }, 2: { gap: 0.8, maxTargets: 2 }, 3: { gap: 0.3, maxTargets: 2 }, 4: { gap: 0.6, maxTargets: 5 }, 5: { gap: 1.0, maxTargets: 3 } };
+const CHARACTER_STATS = {
+  suit: { hp: 2800, speed: 1.12, sight: 330, defense: .05, attack: 1 },
+  summoner: { hp: 3100, speed: 1, sight: 340, defense: .08, attack: 1 },
+  support: { hp: 3000, speed: .97, sight: 400, defense: .05, attack: 1 },
+  runner: { hp: 3300, speed: .92, sight: 360, defense: .12, attack: 1 },
+  octo: { hp: 2500, speed: 1.09, sight: 410, defense: 0, attack: 1 },
+  stripe: { hp: 2700, speed: .95, sight: 420, defense: .05, attack: 1 },
+  soccer: { hp: 3600, speed: 1.04, sight: 350, defense: 0, attack: 1 },
+  bear: { hp: 3050, speed: .89, sight: 370, defense: .25, attack: .90 },
+};
+const SKILL_DATA = {
+  suit: { // 동기: 민첩형 복서 (DONGI_SKILLSET.md)
+    combo: { name: "잽-스트레이트-훅", mults: [1, 1.2, 1.6], reset: 0.9, hookPush: 30 }, // 맨손 기본 공격 3연타 (초기 테스트값)
+    // 2026-11-29 리워크: 회피·연타·중거리 견제형 복서 (Q 충격파 관통 / E 섀도 복싱 강화 / R 360° 뎀프시롤)
+    q: { name: "충격파 스트레이트", cd: 6, dmg: 500, range: 330, pierce: 3, falloff: [1, 0.8, 0.6], speed: 900, width: 26, aim: "dir", preview: "line", text: "주먹에서 충격파 발사. 최대 {pierce}명 관통, {dmg} 피해 (대상별 100%/80%/60%). 장애물에 막힘" },
+    e: { name: "섀도 복싱", cd: 12, dur: 4, ghost: 0.35, rangeUp: 0.6, dodgeUp: 0.10, aim: "none", text: "{dur}초 동안 맨손 기본 공격 사거리 +{rangeUp%}, 잔상이 {ghost%} 피해로 한 번 더 타격. 직접 공격 회피 +{dodgeUp%}p (주운 무기에는 미적용)" },
+    r: { name: "뎀프시롤", dur: 3, tick: 0.125, hits: 24, dmg: 68, finish: 204, dmgSide: 34, finishSide: 102, radius: 120, maxTargets: 8, push: 70, dodge: 0.40, moveMul: 0.85, aim: "none", text: "{dur}초 동안 이동하며 주변 360°에 {hits}연타. 주 대상(가장 가까운 적) 타격당 {dmg}, 주변 {dmgSide}. 마지막 피니시 훅 {finish} (주변 {finishSide}) 피해와 넉백 (보스 면역). 직접 공격 회피율 {dodge%}" },
+    passive: { name: "위빙", dodge: .12, mult: 1, refund: 0.5, icd: 1, text: "직접 공격을 {dodge%} 확률로 회피. 회피하면 Q·E 남은 쿨타임 {refund}초 감소 (재발동 {icd}초). 지속 피해와 레이드 전멸기 제외" },
+  },
+  summoner: { // 현곤
+    q: { name: "썬더리 소환", cd: 15, aim: "none", text: "체력이 소진될 때까지 동행. 등장 즉시 범위 전격·감전, 이후 기본 공격 3회 적중마다 다시 사용. 사망·교체 후 15초 재소환 대기" },
+    // 2026-12-02 E 개편: 뮤린(지속 동행) → 간호순(즉발 지원). 수치는 제안값(미확정): 연출 1.5초 · 회복 15% · 현곤 공격력 +15% · 소환수 공격력 +25% · 6초 · 쿨 20초 · 범위 220
+    //   팀원(범위 안 아군, 소환수 제외): 회복 같음 + 공격력 +10% (2026-12-02 추가). 버프는 간호순이 사라져도 유지
+    //   스킬 강화 기획(기록만 — 스킬 강화 시스템 미구현, 아래 lv 는 코드에서 아직 안 씀):
+    //     Lv.2 회복량 15% → 20% / Lv.3 받는 피해 10% 감소 버프 추가 (현곤·소환수·범위 안 팀원, 중첩 없음, 범위는 220 유지)
+    //     Lv.4 공격력 상승·피해 감소 버프 지속 6초 → 8초 / Lv.5 쿨타임 20초 → 17초
+    e: { name: "간호순 소환", cd: 20, dur: 1.5, heal: 0.15, radius: 220, atkSelf: 0.15, atkPet: 0.25, atkTeam: 0.10, buffDur: 6, aim: "none", lv: [null, null, { heal: 0.20 }, { guard: 0.10 }, { buffDur: 8 }, { cd: 17 }], text: "간호순이 나타나 분홍 파동 1번: 반경 {radius} 안 현곤·소환수·팀원 최대 HP {heal%} 회복, 현곤 공격력 +{atkSelf%}·소환수 공격력 +{atkPet%}·팀원 공격력 +{atkTeam%} {buffDur}초 (다시 쓰면 중첩 없이 갱신). 썬더리·궁극기 소환수와 함께 사용 가능" },
+    r: { name: "너희로 정했다!", dur: 10, aim: "none", text: "화염·물·식물 최종 진화형 3마리를 동시에 10초간 소환. 기존 동행 소환수 유지" },
+    passive: { name: "동행 소환사", speed: 1, take: 1, text: "일반 동행 소환수 1마리와 궁극기 소환수 3마리까지 동시 유지" },
+  },
+  support: { // 은숙
+    // 기본 공격(맨손일 때): 빛의 구체 직선 발사 — 단일 대상, 장애물에 막힘
+    basic: { name: "빛의 구체", kind: "orb", dmg: 110, range: 260, speed: 560, width: 14, reload: 0.55 },
+    q: { name: "정신 차려!", cd: 8, dmg: 250, slow: 2.5, range: 350, speed: 650, aim: "dir", preview: "line", width: 16, text: "{dmg} 피해 탄을 쏴 {slow}초 둔화" },
+    e: { name: "걱정하지 마", cd: 12, heal: 0.15, guard: 0.2, dur: 3, radius: 200, aim: "none", text: "자신과 주변 아군 최대 HP {heal%} 즉시 회복, {dur}초간 받는 피해 -{guard%}" },
+    r: { name: "다들 내 뒤로!", dur: 6, radius: 130, tick: 0.5, healPerSec: 0.03, dmg: 100, slow: 1, aim: "none", text: "{dur}초간 따라다니는 영역: 아군 초당 {healPerSec%} 회복, 적 {tick}초마다 {dmg} 피해와 둔화" },
+    passive: { name: "내가 챙겨줄게", idle: 7, perSec: 0.01, radius: 200, text: "{idle}초간 안 맞으면 초당 최대 HP {perSec%} 회복 (자신·주변 아군, 맞으면 중단)" },
+  },
+  runner: { // 기섭 — 허세왕 리메이크
+    q: {name:"너 나 좋아하지?",cd:8,dmg:300,range:280,dur:2,maxTargets:3,speed:520,aim:"dir",preview:"cone",radius:280,arc:46,text:"하트 3발, 대상당 {dmg} 피해 및 {dur}초 매혹 (최대 {maxTargets}명, 이동·공격 중단)"},
+    e: {name:"나 야쿠자랑 거래하는 사람이야!",cd:12,dur:3,radius:180,maxTargets:6,weak:.25,aim:"none",text:"주변 최대 {maxTargets}명 {dur}초 공포 및 받는 피해 +{weak%} (보스는 공포 면역)"},
+    r: {name:"형님들! 처리해 주세요!",dur:4,pose:.5,dmg:250,rounds:4,range:330,aim:"none",text:"전화 후 상상 속 조직원 4명 {dur}초 소환, 각 4회 사격 (발당 {dmg}, 최대 기본 피해 1000). 이동·공격 가능"},
+    passive:{name:"내가 누군지 알아?",max:100,normal:2,elite:5,boss:20,hurt:3,mult:.20,text:"처치 시 일반 +2%, 엘리트 +5%, 보스 +20%; 피격 시 -3% (1초당 1회). 허세에 비례해 공격 피해 최대 +20%"},
+  },
+  octo: { // 상훈 — 2026-11-29 리워크 (테스트 빌드). 기본·스트릿 스킨 공통 (스킨은 외형만)
+    // ※ 표시가 "임시" 인 수치는 미확정 — 사용자 검토 후 확정. 이전 값: 기본 곡사 120·사거리 260 / Q 450·MISS / E 함정 250·1.5초 / R 5초 연속 120
+    // 기본 공격(맨손일 때): 탈의 촉수 1개가 길게 뻗어 중거리 적 1명 타격 후 수축. 벽에 막힘(직접 촉수). reload: 탄창 1발 충전(공격속도, 기존 0.6 유지)
+    //   hitAt: 휘두른 뒤 맞는 시점(초) = 촉수 모션 타격 시점 (OctoMotion basic 0.42초 × 0.55)
+    // 2026-11-29 사용자 결정: 탈 촉수 기본 공격 폐기 → 물총 (맑은 물방울 색). 피해·사거리·공격속도는 그대로, 투사체라 벽에 막힘
+    basic: { name: "물총", kind: "water", dmg: 130, range: 170, reload: 0.6, speed: 620, width: 9 },
+    // Q: 먹물 발사 — 지점 범위 즉발 피해 + 맞은 적마다 확률로 둔화 (둔화 세기·보스 면역은 기존 규칙: 35% 감속, 보스 안 걸림)
+    //   장판 지속 피해·재판정: 미확정 → 넣지 않음. 레이드 카운터(가스 예고 중 Q 적중)는 그대로
+    q: { name: "먹물 발사!", cd: 5, dmg: 450, radius: 85, range: 360, slowChance: 0.5, slowDur: 2, aim: "point", preview: "circle", text: "먹물 {dmg} 범위 피해, 맞은 적은 {slowChance%} 확률로 {slowDur}초 둔화" }, // 임시: slowChance 0.5, slowDur 2 (cd·dmg·범위는 이전 Q 값)
+    // E: 촉수 2개로 대상 1명을 양쪽에서 감아쥠 — 피해 1회 + 이동불가(속박, 기절 아님: 적은 공격 가능). 보스는 기존 규칙대로 속박 면역(피해만)
+    //   충전 2회·회복 cd 는 기존 E 방식 유지 (유지/제거는 결정 필요). 상훈은 속박 중 이동 가능 (QA 후 확정)
+    e: { name: "촉수 구속!", cd: 9, dmg: 250, root: 1.5, range: 240, hitAt: 0.47, dur: 2.15, aim: "point", preview: "circle", radius: 40, text: "최대 2회 충전 · 1회당 {cd}초 회복. 촉수 2개로 적 1명을 감아 {dmg} 피해와 {root}초 이동불가" }, // 임시: range 240 (dmg·root·cd 는 이전 E 값)
+    // R: 촉수 8개를 휘둘러 가까운 적 최대 8명을 각각 2회 타격 (발동 순간 대상 고정, 타격 때 생존·범위 재확인). 1명이어도 2회까지. 추가 속박·회복·넉백 없음
+    //   궁극기 충전 방식은 기존 그대로 (고정 쿨타임 없음). hits: 타격 시점(초) = 촉수 모션 1.1초 × 0.38 / 0.72
+    r: { name: "다 필요 없어!", dur: 1.1, radius: 180, dmg: 500, targets: 8, hits: [0.42, 0.79], aim: "none", text: "촉수 8개로 주변 적 최대 {targets}명을 각각 2회 공격, 1회당 {dmg} 피해" }, // 임시: dmg 500, radius 180
+    passive: { name: "나 삐졌어", perDmg: 1500, mult: 1.3, text: "맞으면 삐짐 게이지 충전, 가득 차면 다음 스킬 피해 ×{mult}" }, // 이름 후보 '나 안 삐졌는데?' (미확정 → 기존 이름 유지)
+  },
+  stripe: { // 경수
+    q: { name: "나 안 놀아", cd: 7, dur: 3, detect: 120, aim: "none", text: "{dur}초간 은신: 적 화면에서 사라지고 자동 조준·추적 대상에서 빠짐 (공격하면 풀림, 맞아도 유지)" },
+    e: { name: "두고 보자", cd: 9, dmg: 450, radius: 65, range: 84, aim: "dir", move: true, preview: "line", width: 50, text: "앞으로 돌진해 주변에 {dmg} 피해" },
+    r: { name: "나 건드리지 마!", count: 4, dur: 5, dmg: 90, atkCd: 0.6, spd: 1.6, aim: "none", text: "분신 {count}개가 {dur}초간 적을 쫓아 공격 (한 번에 {dmg} 피해)" },
+    passive: { name: "뒤끝 있어", mult: 1.5, text: "적의 등 뒤를 공격하면 피해 ×{mult}" },
+  },
+  soccer: { // 재한
+    basic: {name:"축구공 슈팅",kind:"soccer",dmg:260,reload:.6,range:230,speed:650,width:9},
+    q: { name: "감아차기", cd: 9, dmg: 400, range: 520, bend: 48, speed: 780, hitRadius: 32, aim: "dir", preview: "curve", text: "완만하게 휘는 관통 슈팅 {dmg} 피해, 벽에 맞으면 멈춤" },
+    e: { name: "태클", cd: 7, dmg: 350, radius: 32, range: 135, aim: "dir", move: true, preview: "line", width: 64, text: "전방 태클로 최대 2명에게 {dmg} 피해, 적중 시 15% 확률로 3초간 초당 50 출혈 피해" },
+    r: { name: "내가 마무리할게", dmgFirst: 1500, dmg: 600, range: 650, speed: 900, push: 80, blastRadius: 110, blastDmg: 500, aim: "dir", preview: "line", width: 36, text: "직선 관통 슈팅: 첫 적중 {dmgFirst} 피해 + 그 자리에서 폭발 {blastDmg} (1회), 이후 관통 {dmg} 피해와 넉백. 안 맞으면 최대 거리에서 폭발" },
+    passive: { name: "이 정도쯤이야", every: 4, mult: 1.3, text: "{every}번째 기본 공격마다 피해 ×{mult}" },
+  },
+  bear: { // 정용
+    q: { name: "나 원래 빠른데", cd: 7, dur: 1, speed: 1.7, push: 60, dmg: 200, range: 255, aim: "dir", move: true, preview: "line", width: 68, text: "{dur}초간 네발 질주 이동속도 ×{speed}, 조이스틱으로 방향 전환, 부딪힌 적에게 {dmg} 피해와 넉백 (대상당 1회)" },
+    e: { name: "나 안 삐졌는데", cd: 12, dur: 6, perSec: 0.025, moveMul: 1, reloadBoost: .30, aim: "none", text: "{dur}초간 매초 최대 HP {perSec%} 회복, 공격 충전 속도 +{reloadBoost%}" },
+    r: { name: "나 진짜 세거든", range: 320, jumpT: 0.6, radius: 120, inner: 60, dmg: 1400, dmgEdge: 600, stun: 1, guard: 0.3, guardDur: 3, aim: "point", move: true, preview: "circle", text: "지정 위치로 점프, 착지 중심({inner}) {dmg}·외곽 {dmgEdge} 피해와 {stun}초 기절, 착지 후 {guardDur}초간 받는 피해 -{guard%}" },
+    passive: { name: "별로 안 아픈데", perFoe: 0.08, maxFoes: 3, radius: 120, text: "주변 적 1명당 받는 피해 -{perFoe%} (최대 {maxFoes}명)" },
+  },
+};
+SKILL_DATA.fallen_support={
+  basic:{name:"암흑 구체",kind:"orb",dmg:110,range:260,speed:560,width:14,reload:.55},
+  q:{name:"나도 안 지켜!",cd:8,dmg:100,range:360,travel:450,slow:3,aim:"none",text:"가까운 적을 추적하는 암흑탄 3발 (각 {dmg} 피해), 3초간 이동속도 30% 감소"},
+  e:{name:"니들이 그럴 줄 알았어!",cd:10,dmg:400,range:220,radius:75,dur:4,aim:"point",preview:"circle",text:"지정 위치 암흑 폭발, 최대 3명에게 {dmg} 피해 및 {dur}초간 받는 피해 +15%"},
+  r:{name:"다 죽었어!!",dmg:1000,range:250,radius:140,aim:"point",preview:"circle",text:"지정 위치 암흑 폭발, 최대 6명에게 {dmg} 피해"},
+  passive:{name:"배신의 기억",text:"입힌 실제 피해의 3% 체력 흡수"}
+};
+SKILL_DATA.gyeongchan={q:{name:'경찬이의 열창',cd:10,dur:3,tick:.5,dmg:100,radius:140,slow:1,aim:'none',text:'3초간 음파, 0.5초마다 100 피해 및 둔화 (테스트 수치)'},e:{name:'선빵 로우킥',cd:10,dmg:500,range:80,stun:1,aim:'none',text:'가까운 적 1명 500 피해, 기섭 600, 기절 1초'},r:{name:'나 항복!',dur:2,speed:1.3,dmg:1200,radius:160,maxTargets:6,stun:1.5,aim:'none',text:'2초간 무적·이동속도 +30%·공격 불가, 종료 시 반경 160 내 최대 6명 1200 피해 + 흡수 피해 50%(최대 추가 1200), 1.5초 기절'},passive:{name:'특수 상성',text:'기섭에게 로우킥 피해 +20%'}};
+SKILL_DATA.jiyoung={
+ q:{name:'따쉬!',cd:7,dmg:550,range:210,radius:210,arc:60,maxTargets:4,stunChance:.2,stun:.8,aim:'dir',preview:'cone',text:'전방 손날치기와 초승달 충격파. 최대 {maxTargets}명 {dmg} 피해, {stunChance%} 확률로 {stun}초 기절'},
+ e:{name:'아, 잠 좀 자자!',cd:12,dur:1,reduce:.7,dmg:600,radius:200,maxTargets:6,push:70,heal:.10,aim:'none',text:'{dur}초 수면, 받는 직접 피해 -{reduce%}. 맞으면 즉시 깨어나 반경 {radius} 최대 {maxTargets}명 {dmg} 피해·넉백. 끝나면 최대 HP {heal%} 회복'},
+ r:{name:'으으!',dur:1.5,tick:.15,hits:10,dmg:180,range:600,width:130,maxTargets:8,moveMul:.5,aim:'dir',preview:'line',text:'X자 에너지 빔 {dur}초, {tick}초마다 {dmg} 피해 ({hits}회, 대상당 최대 1,800). 최대 {maxTargets}명 관통, 장애물에 막힘. 발사 중 이동속도 50%, 방향 고정'},
+ passive:{name:'귀찮아…',full:5,mult:1.3,text:'공격하지 않으면 1초마다 20% 충전. 가득 차면 다음 공격(기본 공격·Q·E) 피해 ×{mult}, 궁극기 제외'},
+};
+SKILL_DATA.daegeon={
+ q:{name:'오줌이 마려워!',cd:16,dur:5,bonus:.60,slow:.30,aim:'none',text:'{dur}초 동안 공격 피해 +{bonus%}, 이동속도 -{slow%} (패시브와 합연산)'},
+ e:{name:'하나님…!',cd:18,dur:5,reduce:.25,perSec:.03,aim:'none',text:'{dur}초 동안 받는 피해 -{reduce%}, 초당 최대 HP {perSec%} 회복'},
+ r:{name:'공중 회전!',range:280,jumpT:.6,jumpH:110,radius:140,dmg:1500,maxTargets:8,down:.5,conc:0,concDur:2,dur:1.1,aim:'point',move:true,preview:'circle',text:'지정 위치로 도약해 360° 회전 후 등으로 착지: 반경 {radius} 최대 {maxTargets}명 {dmg} 피해, 착지 후 {down}초 행동 불가. Lv.3부터 맞은 일반 적 {concDur}초 뇌진탕'},
+ passive:{name:'난 한놈만 패!',per:.04,max:5,text:'같은 대상을 연속 공격하면 피해 +{per%}씩 (최대 {max}중첩). 대상을 바꾸면 초기화, 주먹+발차기는 한 연계로 1중첩'},
+ // 강화: 단계마다 수치 하나 변경, 이전 단계 효과 유지 (인덱스 = 레벨)
+ lv:{q:[null,null,{bonus:.65},{slow:.25},{cd:15},{dur:6}],e:[null,null,{perSec:.032},{reduce:.30},{cd:17},{dur:6}],r:[null,null,{dmg:1650},{conc:2},{radius:150},{down:.25}]},
+};
+SKILL_DATA.yungon={basic:{name:'꼬치 투척',kind:'orb',dmg:120,range:270,speed:650,width:15,reload:.8},q:{name:'뜨거우니 조심하세요!',aim:'dir',preview:'cone',range:155,radius:155,arc:80,dmg:350,cd:8,text:'전방 화염 {dmg} 피해, 3초간 초당 50 화상'},e:{name:'이건 서비스입니다!',aim:'none',cd:12,dur:6,text:'체력 10% 회복 · 6초간 공격력 +15%, 이동속도 +10%'},r:{name:'어이쿠! 나베가!',aim:'point',preview:'circle',range:240,radius:120,dmg:300,dur:4,text:'지정 위치에 끓는 나베 국물 · 4초간 초당 {dmg} 피해 · 이동속도 15% 감소'},passive:{name:'성실한 사장님',every:5,count:3,text:'스킬 {every}회 사용 후 다음 기본 공격에서 꼬치 {count}발 (발당 60%)'}};
+
+Object.assign(CHARACTER_STATS,{fallen_support:{hp:2800,speed:1,defense:0,attack:1},gyeongchan:{hp:3400,speed:1.06,defense:0,attack:1},jiyoung:{hp:2900,speed:.98,defense:0,attack:1},yungon:{hp:2800,speed:1,defense:0,attack:1},daegeon:{hp:3000,speed:1.02,defense:0,attack:1}});
+const names={suit:"동기",summoner:"현곤",support:"은숙",runner:"기섭",octo:"상훈",stripe:"경수",soccer:"재한",bear:"정용",gyeongchan:"경찬",fallen_support:"타락한 은숙",yungon:"윤곤",jiyoung:"지영",daegeon:"대건"},ids=Object.keys(names),wn=["고유","검","망치","권총","산탄총","저격총"],cm={suit:1,summoner:.5,support:1.4,runner:1.2,octo:.5,stripe:1.1,soccer:1,bear:1.68};
+function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
+function duel(ca,wa,cb,wb,seed,opt){
+ const random=rng(seed),dt=.05;let d=opt.dist,time=0,ev=[];
+ const make=(ch,w)=>{let S=CHARACTER_STATS[ch],D=SKILL_DATA[ch],B=w===0&&D.basic? [D.basic.name,D.basic.dmg,D.basic.reload,D.basic.range]:w===0&&ch==="daegeon"?["",200,.4,80]:weapons[w];return {ch,w,S,D,B,hp:S.hp,max:S.hp,ammo:3,reload:0,next:0,q:0,e:0,u:0,ult:0,stun:0,root:0,slow:0,guard:0,buff:0,weak:0,hide:0,sleep:0,immune:0,heal:0,pet:0,petNext:0,petCD:0,petHits:0,combo:0,stack:0,damage:0,casts:0,last:-99,attackAt:-99,chargeDamage:0,absorbed:0,reflect:0,back:0}};
+ const A=make(ca,wa),B=make(cb,wb);
+ function heal(a,v){let h=Math.max(0,Math.min(v,a.max-a.hp));a.hp+=h;if(a.ch==="support"&&time>=a.ult)a.u=Math.min(1,a.u+h*.25*1.4/5000);}
+ function damage(a,b,v,k="basic",dot=false){
+ if(a.hp<=0||b.hp<=0||v<=0)return;
+ if(b.immune>time){if(b.ch==="gyeongchan")b.absorbed=Math.min(1200,b.absorbed+v*.5);return;}
+ if(!dot&&b.ch==="suit"&&random()<(b.ult>time?.4:b.buff>time?.22:.12)){b.q=Math.max(time,b.q-.5);b.e=Math.max(time,b.e-.5);return;}
+ if(!dot&&b.hide>time&&d>120&&random()<.8)return;
+ if(a.ch==="stripe"&&a.back>time)v*=1.5;
+ if(a.ch==="yungon"&&a.buff>time)v*=1.15;
+ if(a.ch==="summoner"&&a.buff>time)v*=k==="pet"?1.25:1.15;
+ if(a.ch==="daegeon")v*=1+(a.buff>time?.6:0)+(k==="basic"&&a.w<3?a.stack*.04:0);
+ if(a.ch==="jiyoung"&&!dot&&k!=="r"&&time-a.attackAt>=5)v*=1.3;
+ if(a.ch==="soccer"&&k==="basic"&&++a.combo%4===0)v*=1.3;
+ if(k!=="r")a.attackAt=time;
+ if(b.weak>time)v*=b.weakMul||1.25;
+ v*=1-b.S.defense;
+ if(b.ch==="bear"&&d<120)v*=.92;
+ if(b.guard>time)v*=1-(b.guardMul||0);
+ if(b.sleep>time&&!dot){v*=.3;b.sleep=0;heal(b,b.max*.1);if(d<=200)ev.push({t:time+.05,a:b,b:a,v:600,k:"e"});}
+ const actual=Math.min(b.hp,v);b.hp-=actual;b.last=time;a.damage+=actual;
+ if(k!=="r"&&k!=="pet"&&time>=a.ult){a.u=Math.min(1,a.u+actual*(cm[a.ch]||1)/5000);a.chargeDamage+=actual;}
+ if(a.ch==="fallen_support")heal(a,actual*.03);
+ if(b.ch==="octo")b.sulk=(b.sulk||0)+actual;
+ }
+ const queue=(a,b,v,k,t=0,range=999,dot=false)=>ev.push({t:time+t,a,b,v,k,range,dot});
+ function skill(a,b,k){
+ const S=a.D[k];if(!S||a.stun>time||a.sleep>time||a.immune>time)return;
+ if(k==="r"){if(a.u<1||a.ult>time)return;const reach=S.range||S.radius||420;if(d>reach&& !["summoner","stripe"].includes(a.ch))return;a.u=0;a.casts++;a.ult=time+(S.dur||1);}
+ else{if(a[k]>time)return;const reach=S.range||S.radius||999;if(k==="q"&&a.ch==="summoner"&&a.pet>time)return;if(d>reach&&!(k==="e"&&["support","summoner","bear","yungon","daegeon","jiyoung","suit"].includes(a.ch)))return;if(k==="e"&&["support","bear","yungon","daegeon","jiyoung"].includes(a.ch)&&a.hp/a.max>.85&&time>0.1)return;a[k]=time+S.cd;}
+ const q=(v,t=0,range=S.range||S.radius||999,dot=false)=>queue(a,b,v,k,t,range,dot);
+ const burst=(v,n,gap,range,delay=0)=>{for(let i=0;i<n;i++)q(v,delay+i*gap,range)};
+ switch(a.ch+":"+k){
+ case "suit:q":q(500,.15,330);break;case "suit:e":a.buff=time+4;break;case "suit:r":burst(68,23,.125,120);q(204,2.875,120);break;
+ case "summoner:q":a.pet=time+opt.petLife;a.petNext=time+.42;a.petHits=0;a.q=time+opt.petLife+15;break;case "summoner:e":heal(a,a.max*.15);a.buff=time+6;break;case "summoner:r":burst(440,8,1.25,260,.42);break;
+ case "support:q":q(250,.2,350);b.slow=Math.max(b.slow,time+2.5);break;case "support:e":heal(a,a.max*.15);a.guard=time+3;a.guardMul=.2;break;case "support:r":a.heal=time+6;a.healRate=.03;burst(100,12,.5,130);break;
+ case "runner:q":q(300,.2,280);b.stun=Math.max(b.stun,time+2);break;case "runner:e":b.stun=Math.max(b.stun,time+3);b.weak=time+3;b.weakMul=1.25;break;case "runner:r":burst(250*4,4,1,330,.5);break;
+ case "octo:q":q(450*((a.sulk||0)>=1500?1.3:1),.55,360);if((a.sulk||0)>=1500)a.sulk=0;if(random()<.5)b.slow=time+2;break;case "octo:e":q(250,.47,240);b.root=time+1.5;break;case "octo:r":q(500,.42,180);q(500,.79,180);break;
+ case "stripe:q":a.hide=time+3;a.back=time+3;break;case "stripe:e":d=Math.max(28,d-84);q(450,.1,65);a.hide=0;break;case "stripe:r":burst(360,7,.6,150,.6);break;
+ case "soccer:q":q(400,.25,520);break;case "soccer:e":d=Math.max(28,d-100);q(350,.3,67);if(random()<.15)for(let i=1;i<=3;i++)q(50,i,999,true);break;case "soccer:r":q(2000,.3,650);break;
+ case "bear:q":d=Math.max(28,d-180);q(200,.3,60);break;case "bear:e":a.heal=time+6;a.healRate=.025;a.buff=time+6;break;case "bear:r":d=45;q(1400,.6,120);b.stun=time+1.6;a.guard=time+3.6;a.guardMul=.3;break;
+ case "fallen_support:q":q(300,.25,360);b.slow=time+3;break;case "fallen_support:e":q(400,.1,295);b.weak=time+4;b.weakMul=1.15;break;case "fallen_support:r":q(1000,.1,390);break;
+ case "gyeongchan:q":burst(100,6,.5,140);b.slow=time+1;break;case "gyeongchan:e":q(500,0,80);b.stun=time+1;break;case "gyeongchan:r":a.immune=time+2;a.absorbed=0;ev.push({t:time+2,a,b,v:1200,k,range:160,absorb:true});break;
+ case "jiyoung:q":q(550,.1,210);if(random()<.2)b.stun=time+.8;break;case "jiyoung:e":a.sleep=time+1;break;case "jiyoung:r":burst(180,10,.15,600);break;
+ case "yungon:q":q(350,.1,155);for(let i=1;i<=3;i++)q(50,i,999,true);break;case "yungon:e":heal(a,a.max*.1);a.buff=time+6;break;case "yungon:r":burst(300,4,1,360,1.4);break;
+ case "daegeon:q":a.buff=time+5;break;case "daegeon:e":a.guard=time+5;a.guardMul=.25;a.heal=time+5;a.healRate=.03;break;case "daegeon:r":d=45;q(1500,.6,140);a.stun=time+1.1;a.stack=0;break;
+ }}
+ for(let tick=0;tick<opt.limit/dt;tick++){time=tick*dt;
+ for(const a of [A,B]){if(a.heal>time)heal(a,a.max*a.healRate*dt);if(a.ch==="support"&&time-a.last>=7)heal(a,a.max*.01*dt);if(a.sleep>0&&a.sleep<=time){a.sleep=0;heal(a,a.max*.1);}if(a.ammo<3){a.reload+=dt*(a.ch==="bear"&&a.buff>time?1.3:1);if(a.reload>=a.B[2]){a.reload-=a.B[2];a.ammo++;if(a.ammo===3)a.reload=0;}}}
+ const mov=a=>a.stun>time||a.root>time||a.sleep>time?0:150*a.S.speed*(a.slow>time?.65:1)*(a.ch==="daegeon"&&a.buff>time?.7:1);
+ const intent=a=>{const range=a.B[3];const target=opt.policy==="rush"?Math.min(65,range*.75):range*.75;return d>target+8?-1:d<target-8&&range>=150?1:0};
+ d=Math.max(28,Math.min(650,d+dt*(mov(A)*intent(A)+mov(B)*intent(B))));
+ const order=random()<.5?[[A,B],[B,A]]:[[B,A],[A,B]];
+ for(const [a,b] of order){if(a.hp<=0||b.hp<=0)continue;for(const k of ["r","e","q"])skill(a,b,k);if(a.pet>time&&a.petNext<=time){a.petNext=time+1.25;if(d<250){damage(a,b,95,"pet");if(a.petHits++%3===0)damage(a,b,210,"pet");}}
+ if(a.stun>time||a.sleep>time||a.immune>time||a.next>time||a.ammo<1)continue;const range=a.B[3]*(a.ch==="suit"&&a.w===0&&a.buff>time?1.6:1);if(d>range)continue;
+ a.ammo--;a.next=time+(WEAPON_RULES[a.w]?.gap||.3);a.hide=0;let v=a.B[1]*(a.D.basic&&a.w===0?1:a.S.attack);if(a.ch==="suit"&&a.w===0)v*=[1,1.2,1.6][a.combo++%3];if(a.w===4){const count=1+2*Math.floor(Math.min(2,Math.atan2(16,d)/(.2618)));v*=count*(.6+.4*(1-d/range));}
+ if(a.ch==="daegeon"&&a.w<3)a.stack=Math.min(5,a.stack+1);if(random()<opt.hit/100){damage(a,b,v,"basic");if(a.ch==="daegeon"&&a.w===0&&random()<.25)damage(a,b,300,"basic");if(a.ch==="suit"&&a.w===0&&a.buff>time)damage(a,b,v*.35,"e");}}
+ const due=ev.filter(e=>e.t<=time+1e-8);ev=ev.filter(e=>e.t>time+1e-8);for(const e of due){if(d<=(e.range??999)&&random()<opt.hit/100)damage(e.a,e.b,e.v+(e.absorb?e.a.absorbed:0),e.k,e.dot);}
+ if(A.hp<=0||B.hp<=0)break;
+ }
+ return {win:A.hp<=0&&B.hp<=0?0:A.hp<=0?-1:B.hp<=0?1:0,time:Math.min(opt.limit,time+dt),aHp:Math.max(0,A.hp),bHp:Math.max(0,B.hp),aUlt:A.casts,bUlt:B.casts};
+}
+function batch(opt){const out=[];const configs=ids.flatMap(ch=>(opt.weapon==="all"?[0,1,2,3,4,5]:[+opt.weapon]).map(w=>({ch,w})));for(let i=0;i<configs.length;i++)for(let j=i+1;j<configs.length;j++){const a=configs[i],b=configs[j];if(a.ch===b.ch)continue;let wins=0,loss=0,draw=0,t=0,au=0,bu=0;for(let k=0;k<opt.rep;k++){const z=duel(a.ch,a.w,b.ch,b.w,12345+k*7919,opt);const z2=duel(b.ch,b.w,a.ch,a.w,12345+k*7919,opt);for(const q of [z,{...z2,win:-z2.win,aUlt:z2.bUlt,bUlt:z2.aUlt}]){wins+=q.win===1;loss+=q.win===-1;draw+=q.win===0;t+=q.time;au+=q.aUlt;bu+=q.bUlt;}}out.push({a:a.ch,aw:a.w,b:b.ch,bw:b.w,wins,loss,draw,t:t/(2*opt.rep),au:au/(2*opt.rep),bu:bu/(2*opt.rep)});}return out;}
+
+
+const el=id=>document.getElementById(id);let rows=[];el("run").onclick=()=>{el("status").textContent="계산 중";setTimeout(()=>{const o={weapon:el("weapon").value,rep:+el("rep").value,dist:+el("dist").value,limit:60,hit:+el("hit").value,policy:el("policy").value,petLife:+el("pet").value};rows=batch(o);const n=rows.length*o.rep*2;el("status").textContent=n.toLocaleString()+"회 · "+rows.length+" 조합 · 기획 추정";let ranks=ids.map(ch=>{let w=0,l=0,d=0,t=0,c=0;for(const r of rows){if(r.a===ch){w+=r.wins;l+=r.loss;d+=r.draw;t+=r.t;c++}if(r.b===ch){w+=r.loss;l+=r.wins;d+=r.draw;t+=r.t;c++}}return {ch,w,l,d,rate:100*(w+d*.5)/(w+l+d),t:t/c}}).sort((a,b)=>b.rate-a.rate);el("rank").innerHTML=ranks.map(r=>"<tr><th>"+names[r.ch]+"</th>"+[r.w,r.l,r.d,r.rate.toFixed(1)+"%",r.t.toFixed(1)].map(x=>"<td>"+x+"</td>").join("")+"</tr>").join("");el("matrix").innerHTML="<table><thead><tr><th>승점률</th>"+ids.map(c=>"<th>"+names[c]+"</th>").join("")+"</tr></thead><tbody>"+ids.map(a=>"<tr><th>"+names[a]+"</th>"+ids.map(b=>{if(a===b)return "<td>—</td>";let w=0,n=0;for(const r of rows){if(r.a===a&&r.b===b){w+=r.wins+r.draw*.5;n+=r.wins+r.loss+r.draw}if(r.b===a&&r.a===b){w+=r.loss+r.draw*.5;n+=r.wins+r.loss+r.draw}}let p=100*w/n;return '<td style="background:rgba('+(p>=50?'35,160,95,':'200,70,70,')+Math.abs(p-50)/65+')">'+p.toFixed(0)+"%</td>"}).join("")+"</tr>").join("")+"</tbody></table>";},20);};
+el("csv").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\uFEFF"+[["a","aw","b","bw","wins","loss","draw","meanTime","aUlt","bUlt"],...rows.map(r=>[names[r.a],wn[r.aw],names[r.b],wn[r.bw],r.wins,r.loss,r.draw,r.t,r.au,r.bu])].map(r=>r.join(",")).join("\n")],{type:"text/csv;charset=utf-8"}));a.download="pvp-planning-v1.csv";a.click();URL.revokeObjectURL(a.href);};el("run").click();
+</script></html>

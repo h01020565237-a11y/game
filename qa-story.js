@@ -31,8 +31,8 @@
   function start(ms,k){
     if(typeof window.QA_LAUNCH_STORY==='function')return window.QA_LAUNCH_STORY(ms.id,k); // 통합 빌드: 라이브 전투 시작
     open(NAME[ms.reward]+' 영입 · '+ms.title, location.protocol==='file:'
-      ?'파일을 더블클릭해서 열면 실제 전투와 연결되지 않습니다. 사이트에 올린 뒤 index-qa.html 주소로 열어 주세요.'
-      :'새 UI 단독 미리보기라 전투는 시작하지 않습니다. 실제 전투는 index-qa.html에서 열어 주세요.');
+      ?'파일을 더블클릭해서 열면 실제 전투와 연결되지 않습니다. 사이트에 올린 뒤 qa/index-qa.html 주소로 열어 주세요.'
+      :'새 UI 단독 미리보기라 전투는 시작하지 않습니다. 실제 전투는 qa/index-qa.html에서 열어 주세요.');
   }
 
   // 다른 화면으로 갈 때 스토리 전용 배치(qaStory)를 떼어 냄 (안 떼면 어달밤 그림 칸이 0 높이로 찌그러짐)

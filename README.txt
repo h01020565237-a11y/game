@@ -5,11 +5,11 @@
 2. 이 폴더 안의 파일 전부와 qa-assets 폴더를 끌어다 놓기 (index.html 과 같은 위치, 맨 위)
    - 1단계 파일을 이미 올렸다면 같은 이름으로 덮어쓰기 됩니다.
 3. Commit changes
-4. 1~2분 뒤 https://h01020565237-a11y.github.io/game/index-qa.html 접속
+4. 1~2분 뒤 https://h01020565237-a11y.github.io/game/qa/index-qa.html 접속
    (파일을 더블클릭해서 열면 동작하지 않습니다. 꼭 위 주소로 여세요.)
 
 * 라이브 index.html 은 건드리지 않음. 새 파일만 추가됨.
-* index-qa.html = 현재 라이브 index.html 원본 + 두 군데만 다름
+* qa/index-qa.html = 현재 라이브 index.html 원본 + 두 군데만 다름
   (자동 최신 버전 이동 끔, 새 UI 연결 스크립트 1줄)
 * 지우려면 이 파일들만 삭제하면 원래대로.
 

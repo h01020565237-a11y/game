@@ -1,6 +1,6 @@
 # 현곤 개편 기획 기록 (2026-12-02, 테스트 빌드 단계)
 
-테스트 빌드: `test-hyeongon.html` (`python tools/make_hyeongon_build.py test`)
+테스트 빌드: `qa/test-hyeongon.html` (`python tools/make_hyeongon_build.py test`)
 라이브 반영: 사용자 승인 후 `python tools/make_hyeongon_build.py live` (버전 올리기·배포는 별도)
 코드: 본문 패치 = `tools/make_hyeongon_build.py` 의 PATCHES, 새 코드 = `tools/patches/hyeongon_rework.js`
 
