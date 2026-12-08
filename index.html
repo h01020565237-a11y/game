@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261208-brush-hud">
+  <meta name="juyeop-live-version" content="20261208-brush-font">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261208-brush-hud";
+const VERSION="20261208-brush-font";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",document.baseURI);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -1894,7 +1894,9 @@ body.summoner.summonChoose #touch .petBtn{display:block!important;overflow:hidde
 @keyframes bhpHit{0%{transform:rotate(-2deg) translateX(0)}30%{transform:rotate(-2deg) translateX(-4px)}60%{transform:rotate(-2deg) translateX(3px)}100%{transform:rotate(-2deg) translateX(0)}}
 </style>
 <style>/* 2026-12-08 붓글씨 보스 체력바(레이드) · 보스 스킬명 (#bossSkillCall). 글꼴은 --brush-font 한 곳에서 */
-:root{--brush-font:"Nanum Brush Script","Gungsuh","궁서","Batang",serif}
+@font-face{font-family:"JY Brush";src:url("assets/fonts/nanum-brush-subset.woff2") format("woff2");font-display:swap}
+/* 나눔손글씨 붓 (SIL OFL, assets/fonts/NanumBrushScript-OFL.txt) · 게임에 나오는 글자만 남긴 버전. 새 문구에 없는 글자는 아래 글꼴로 대신 보임 → tools/make_brush_font.py 로 다시 만들면 됨 */
+:root{--brush-font:"JY Brush","Nanum Brush Script","Gungsuh","궁서","Batang",serif}
 body.raidActive #bossHud{top:calc(env(safe-area-inset-top) + 4px);background:none;border:0;padding:0 6px 0 34px;line-height:normal;filter:drop-shadow(0 2px 3px #000c)}
 body.raidActive #bossName{display:block;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;padding-left:6px;font-family:var(--brush-font);font-size:clamp(14px,4.4cqh,20px);color:#fff4e4;
  text-shadow:-1.5px -1.5px 0 #1b0d08,1.5px -1.5px 0 #1b0d08,-1.5px 1.5px 0 #1b0d08,1.5px 1.5px 0 #1b0d08,0 0 5px #000c}
@@ -1910,6 +1912,7 @@ body.raidActive #qaBossTrail{background:#f3d7ae}
 #bossSkillCall.go span{animation:bscIn 1.3s ease-out both}
 @keyframes bscIn{0%{opacity:0;transform:scale(1.7) rotate(-4deg)}14%{opacity:1;transform:scale(.94) rotate(-2deg)}22%{transform:scale(1) rotate(-2deg)}78%{opacity:1;transform:scale(1) rotate(-2deg)}100%{opacity:0;transform:scale(1.04) rotate(-2deg) translateY(-6px)}}
 </style>
+<link rel="preload" href="assets/fonts/nanum-brush-subset.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body class="lobbyOpen">
   <div id="rotateHint">휴대폰을 가로로 돌려 주세요 ↻</div>
