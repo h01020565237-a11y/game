@@ -13748,7 +13748,7 @@ function buildRankTabs() {
   }
 }
 function wavePeriodRewardValid(r){
- return r&&typeof r.id==="string"&&r.id.startsWith("wave:")&&Number.isInteger(r.grade)&&r.grade>=0&&r.grade<=4&&Number.isInteger(r.slot)&&r.slot>=0&&r.slot<=3&&Number.isInteger(r.rank)&&r.rank>=1&&/^\d{4}-\d{2}-\d{2}$/.test(r.period)&&(r.slot!==0||typeof r.character==="string"&&!!DISPLAY_NAMES[r.character]);
+ return r&&typeof r.id==="string"&&r.id.startsWith("wave:")&&Number.isInteger(r.grade)&&r.grade>=0&&r.grade<=4&&Number.isInteger(r.slot)&&r.slot>=0&&r.slot<=3&&Number.isInteger(r.rank)&&r.rank>=1&&/^\d{4}-\d{2}-\d{2}$/.test(r.period)&&(r.slot!==0||typeof r.character==="string"&&(r.character===""||!!DISPLAY_NAMES[r.character]));
 }
 async function fetchWavePeriod(){
  if(ROSTER.testMode||!profile?.nickname||!profile.registered)throw new Error("닉네임 등록 후 이용 가능");
