@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261208-death-fx">
+  <meta name="juyeop-live-version" content="20261210-summon3d-sprites">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261208-death-fx";
+const VERSION="20261210-summon3d-sprites";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",document.baseURI);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -3030,6 +3030,13 @@ for (const d of PET_DEX) {
 // 소환수 번호 → 그래픽 (진화형은 기본형 그래픽, stage 만큼 조금 크게). 없으면 null → 기존 그림
 // Uploaded original companion sheets: repository root, 64px cells, 4 frames x 8 directions.
 const HYE_NEW_GFX = Object.fromEntries(Object.entries({25:"thunderi",151:"myurin",6:"bolkeron_final",9:"aquabi_final",3:"floraon_final"}).map(([dex,key])=>[dex,{key, G:{icon:"assets/summons/hyeongon/"+key+"_icon.webp?v=2",anims:Object.fromEntries(["idle","move","attack"].map(a=>[a,"assets/summons/hyeongon/"+key+"_"+a+".webp?v=2"]))},grow:[6,9,3].includes(Number(dex))?1.16:1}]));
+// 3D GLB에서 오프라인 렌더링한 128px 4프레임 × 8방향 이미지. 기존 2D 전투/AI 유지.
+const SUMMON_RENDER3D_ROOT="assets/summons/hyeongon/render3d/";
+const SUMMON_RENDER3D={25:{file:"pikachu",scale:.65,walk:true},6:{file:"charizard",scale:.72},9:{file:"blastoise",scale:.55},3:{file:"venusaur",scale:1.38}};
+for(const [dex,d] of Object.entries(SUMMON_RENDER3D)){
+  const base=SUMMON_RENDER3D_ROOT+d.file;
+  HYE_NEW_GFX[dex].G.render3d={icon:base+"_icon.png",scale:d.scale,anims:{idle:base+"_idle.png",move:base+(d.walk?"_move.png":"_idle.png"),attack:base+"_attack.png"}};
+}
 const SUMMON_BY_PET = {};
 for (const k in SUMMON_GFX) if (SUMMON_GFX[k].pet !== undefined) {
   const id=SUMMON_GFX[k].pet; SUMMON_BY_PET[id]=k;
@@ -3046,6 +3053,8 @@ function summonImg(src) { // 불러온 그림만 돌려줌 (공개 빌드처럼 
 }
 for (const k in SUMMON_GFX) for (const src of [SUMMON_GFX[k].icon, ...Object.values(SUMMON_GFX[k].anims)]) summonImg(src); // 미리 불러오기
 for (const {G} of Object.values(HYE_NEW_GFX)) for (const src of [G.icon,...Object.values(G.anims)]) summonImg(src);
+for(const {G} of Object.values(HYE_NEW_GFX)) if(G.render3d) for(const src of new Set([G.render3d.icon,...Object.values(G.render3d.anims)])) summonImg(src);
+summonImg(SUMMON_RENDER3D_ROOT+"blissey_attack.png");
 function summonGfx(id) {
   const d = PET_DEX[id];
   if (!d) return null;
@@ -3056,7 +3065,7 @@ function summonGfx(id) {
 }
 // 버튼·카드용: 소환수 아이콘 → (없으면) 기존 그림 → 아이콘 글자
 function petIconHTML(id, cls = "pet-art") {
-  const sg = summonGfx(id), ic = sg && summonImg(sg.G.icon);
+  const sg = summonGfx(id), ic = sg && (summonImg(sg.G.render3d?.icon) || summonImg(sg.G.icon));
   if (ic) return `<img class="${cls} summon-icon" src="${ic.src}" alt="" draggable="false">`;
   const im = petArt[id];
   return im ? `<img class="${cls}" src="${im.src}" alt="" draggable="false">` : `<strong>${mons[id][1]}</strong>`;
@@ -9510,6 +9519,10 @@ function summonAnimState(pt, sg) {
   let key = "idle", t = elapsed + (pt.id || 0) * 0.37, once = false;
   if (pt.atkAt !== undefined && elapsed - pt.atkAt < atkLen) (key = "attack"), (t = elapsed - pt.atkAt), (once = true);
   else if (pt.moving) key = "move";
+  const rd=sg.G.render3d, rendered=rd && summonImg(rd.anims[key]);
+  if(rendered && rendered.naturalWidth===512 && rendered.naturalHeight===1024){
+    return {im:rendered,dur:F.dur[key],t,once,row:((pt.dir||0)%8+8)%8,fw:128,fh:128,ft:[64,96],k:rd.scale,smooth:true};
+  }
   const im = summonImg(sg.G.anims[key]) || summonImg(sg.G.anims.idle);
   if (!im) return null;
   return { im, dur: F.dur[key], t, once, row: ((pt.dir || 0) % 8 + 8) % 8, fw: F.fw, fh: F.fh, ft: F.anchor, k: F.scale * sg.grow, smooth: true };
@@ -17459,13 +17472,18 @@ function hyeDrawNurses() {
     g.fillStyle = "rgba(120,20,70,.82)"; g.beginPath(); g.roundRect(x - w / 2, y - 11, w, 18, 9); g.fill();
     g.fillStyle = "#ffd6ec"; g.fillText(txt, x, y + 3); g.restore();
   }
-  if (!HYE_NURSE_IMG.naturalWidth) return;
+  const nurse3d=summonImg(SUMMON_RENDER3D_ROOT+"blissey_attack.png");
+  const nurseReady=nurse3d && nurse3d.naturalWidth===512 && nurse3d.naturalHeight===128;
+  if (!nurseReady && !HYE_NURSE_IMG.naturalWidth) return;
   for (const n of hyeNurses) {
     const t = n.t, alpha = t < 0.3 ? t / 0.3 : t > 1.1 ? Math.max(0, 1 - (t - 1.1) / 0.4) : 1;
     const s = t >= 0.3 && t < 0.6 ? 1 + 0.08 * Math.sin((t - 0.3) / 0.3 * Math.PI) : 1, size = 84 * s; // 그림 192칸에 몸 약 155 → 화면 키 약 68
     g.save(); g.globalAlpha = alpha;
     g.fillStyle = "rgba(20,24,36,.3)"; g.beginPath(); g.ellipse(n.x, n.y + 8, 16, 7, 0, 0, 7); g.fill();
-    g.drawImage(HYE_NURSE_IMG, n.x - size / 2, n.y + 8 - size * (183 / 192), size, size); // 발밑 = 그림 y 183
+    if(nurseReady){
+      const frame=Math.min(3,Math.max(0,Math.floor(t/1.5*4))),k=.78*s;
+      g.drawImage(nurse3d,frame*128,0,128,128,n.x-64*k,n.y+8-96*k,128*k,128*k);
+    }else g.drawImage(HYE_NURSE_IMG, n.x - size / 2, n.y + 8 - size * (183 / 192), size, size);
     g.restore();
   }
 }
