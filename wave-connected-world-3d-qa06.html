@@ -203,16 +203,16 @@ giseop:{name:'기섭',type:'기동형 총잡이',allowed:['pistol','rifle'],chan
 gyeongsu:{name:'경수',type:'암살자',allowed:['longsword','dagger'],change:'E'},
 hyeongon:{name:'현곤',type:'소환사',allowed:['orb','staff'],change:'고유'},
 eunsuk:{name:'은숙',type:'치유사',allowed:['holy_staff','orb'],change:'Q'},
-sanghun:{name:'상훈',type:'괴물',allowed:['tentacle','core'],change:'Q'},
+sanghun:{name:'상훈',type:'괴물',allowed:['watergun','core'],change:'Q'},
 jaehan:{name:'재한',type:'스트라이커',allowed:['football'],change:'Q'},
 jeongyong:{name:'정용',type:'탱커',allowed:['claw'],change:'Q'},
 gyeongchan:{name:'경찬',type:'음파사',allowed:['mic','sonic'],change:'Q'},
 fallen_eunsuk:{name:'타락한 은숙',type:'흑마법사',allowed:['dark_staff','orb','scythe'],change:'Q'},
-yungon:{name:'윤곤',type:'요리사',allowed:['kitchen_knife','pan'],change:'Q'},
-jiyoung:{name:'지영',type:'미들 탱커·서브 딜러',allowed:['gauntlet','shield'],change:'Q'},
+yungon:{name:'윤곤',type:'요리사',allowed:['kitchen_knife','pan','skewer'],change:'Q'},
+jiyoung:{name:'지영',type:'미들 탱커·서브 딜러',allowed:['gauntlet','orb'],change:'Q'},
 daegun:{name:'대건',type:'무투가',allowed:['glove','knuckle'],change:'고유'}
 };
-const GEAR={pistol:'권총',rifle:'라이플',glove:'권투 글러브',longsword:'장검',dagger:'단검',orb:'오브',staff:'지팡이',holy_staff:'신성 지팡이',tentacle:'촉수',core:'괴물의 핵',football:'축구공',claw:'클로',mic:'마이크',sonic:'음파 장비',dark_staff:'암흑 지팡이',scythe:'낫',kitchen_knife:'식칼',pan:'프라이팬',gauntlet:'건틀릿',shield:'방패',knuckle:'너클'};
+const GEAR={pistol:'권총',rifle:'라이플',glove:'권투 글러브',longsword:'장검',dagger:'단검',orb:'오브',staff:'지팡이',holy_staff:'신성 지팡이',watergun:'물총',core:'괴물의 핵',football:'축구공',claw:'클로',mic:'마이크',sonic:'음파 장비',dark_staff:'암흑 지팡이',scythe:'낫',kitchen_knife:'식칼',pan:'프라이팬',skewer:'꼬치',gauntlet:'건틀릿',shield:'방패',knuckle:'너클'};
 const LOADOUTS=new Map();const defaultLoadout=()=>({weapon:null,offhand:null,head:null,back:null});
 const SOCKETS={weapon:/right.?hand$/i,offhand:/left.?hand$/i,head:/(?:^|[:_])head$/i,back:/(?:spine2|upperchest|chest)$/i};
 let profile=null,rig=null,rigBusy=false,gearOpen=false,pack=null,manifest=[],loadSeq=0,gearLoader=null,pendingCosmetics={};
@@ -221,7 +221,7 @@ function allowedWeapon(key,id){return !!ROSTER[key]&&(!id||ROSTER[key].allowed.i
 function combatAllowed(){return !profile||!!(rig&&rig.equipped.weapon==='longsword'&&profile.allowed.includes('longsword'))}
 function status(t){$('gearResult').textContent=t}
 function getLoadout(key){if(!LOADOUTS.has(key))LOADOUTS.set(key,defaultLoadout());return LOADOUTS.get(key)}
-function populateWeapons(){const key=$('profileSelect').value,load=getLoadout(key),sel=$('gearSelect');sel.replaceChildren(new Option('미착용',''));if(key){const c=ROSTER[key];$('typeInfo').textContent=c.name+' · '+c.type+' · '+c.change+' 무기별 변경형 (기존 초안)';for(const id of c.allowed){const ok=!!pack?.file('equipment/'+id+'.glb');const o=new Option(GEAR[id]+(ok?' · 원본 확보':' · 원본 미확보'),id);o.disabled=!ok;sel.add(o)}if(allowedWeapon(key,load.weapon)&&[...sel.options].some(o=>o.value===load.weapon&&!o.disabled))sel.value=load.weapon}else $('typeInfo').textContent='기존 QA05 임시 무기와 자동 공격 시험 모드';pendingCosmetics={...load};$('cosmeticFile').value=''}
+function populateWeapons(){const key=$('profileSelect').value,load=getLoadout(key),sel=$('gearSelect');sel.replaceChildren(new Option('미착용',''));if(key){const c=ROSTER[key];$('typeInfo').textContent=c.name+' · '+c.type+' · '+(c.change==='고유'?'고유 스킬 유지':c.change+' 무기별 변경')+' (기존 설계 후보 · 실전 미연동)';for(const id of c.allowed){const ok=!!pack?.file('equipment/'+id+'.glb');const o=new Option(GEAR[id]+(ok?' · 원본 확보':' · 원본 미확보'),id);o.disabled=!ok;sel.add(o)}if(allowedWeapon(key,load.weapon)&&[...sel.options].some(o=>o.value===load.weapon&&!o.disabled))sel.value=load.weapon}else $('typeInfo').textContent='기존 QA05 임시 무기와 자동 공격 시험 모드';pendingCosmetics={...load};$('cosmeticFile').value=''}
 for(const [key,c] of Object.entries(ROSTER))$('profileSelect').add(new Option(c.name+' · '+c.type,key));
 $('profileSelect').onchange=populateWeapons;
 function setGearPanel(open){gearOpen=open;$('gearPanel').hidden=!open;holding=false;keys.clear();joy.x=joy.z=0;skillHud()}
