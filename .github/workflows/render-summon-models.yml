@@ -27,3 +27,5 @@ jobs:
           git add assets/summons/hyeongon/render3d/
           git commit -m "Render 3D summon models into eight-direction sprites"
           git push origin HEAD:qa-summon-render-20261210
+
+# Framing and color QA v2
