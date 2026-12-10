@@ -29,3 +29,5 @@ jobs:
           git push origin HEAD:qa-summon-render-20261210
 
 # Framing and color QA v2
+
+# Retry after icon crop syntax correction
