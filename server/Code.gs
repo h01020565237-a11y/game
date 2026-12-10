@@ -140,13 +140,13 @@ function raidAction_(db,b,userRows=null){
   sh.getRange(i+2,8,1,5).setValues([[new Date(),b.damage,credited,shards,killed]]);SpreadsheetApp.flush();
   return {ok:true,attemptId:r[0],credited,shards,killed,state:raidPublish_(db,raidSnapshot_(db,b.playerId))};
 }
-function doGet(e){try{const p=(e&&e.parameter)||{};if(!p.action||p.action==='health'){db_();return json_({ok:true,service:'juyeop-ranking',version:3});}const db=db_();if(p.action==='raid_board'){const lock=LockService.getScriptLock();lock.waitLock(10000);try{return json_({ok:true,state:raidSnapshot_(db,'')});}finally{lock.releaseLock();}}
+function doGet(e){try{const p=(e&&e.parameter)||{};if(!p.action||p.action==='health'){db_();return json_({ok:true,service:'juyeop-ranking',version:3});}const db=db_();if(p.action==='raid_board'){const lock=LockService.getScriptLock();if(!lock.tryLock(10000))return json_(fail_('SERVER_BUSY'));try{return json_({ok:true,state:raidSnapshot_(db,'')});}finally{lock.releaseLock();}}
   if(p.action!=='ranking')return json_(fail_('UNKNOWN_ACTION'));const ch=p.character||'all';if(ch!=='all'&&!CHARACTERS.includes(ch))return json_(fail_('INVALID_CHARACTER'));
   const users=rows_(db.getSheetByName('Users')),records=rows_(db.getSheetByName('Records')),names=new Map(users.map(r=>[String(r[0]),String(r[2])])),best=new Map();
   records.forEach(r=>{if(!names.has(String(r[0]))||(ch!=='all'&&r[1]!==ch))return;const item=Object.assign({playerId:String(r[0]),nickname:names.get(String(r[0]))},record_(r));const old=best.get(r[0]);if(!old||cmp_(item,old)<0)best.set(r[0],item);});
   const sorted=[...best.values()].sort(cmp_).slice(0,100);return json_({ok:true,character:ch,ranking:sorted.map((r,i)=>Object.assign({rank:i+1},r))});
 }catch(err){console.error(err);return json_(fail_('SERVER_ERROR'));}}
-function doPost(e){let b;try{b=JSON.parse(e.postData.contents);}catch(err){return json_(fail_('INVALID_JSON'));}if(!b||!identity_(b))return json_(fail_('INVALID_IDENTITY'));const lock=LockService.getScriptLock();try{lock.waitLock(10000);const db=db_(),us=db.getSheetByName('Users'),rs=db.getSheetByName('Records'),users=rows_(us),idx=users.findIndex(r=>r[0]===b.playerId),user=users[idx],hash=hash_(b.token);if(user&&user[1]!==hash)return json_(fail_('AUTH_FAILED'));
+function doPost(e){let b;try{b=JSON.parse(e.postData.contents);}catch(err){return json_(fail_('INVALID_JSON'));}if(!b||!identity_(b))return json_(fail_('INVALID_IDENTITY'));const lock=LockService.getScriptLock();try{if(!lock.tryLock(10000))return json_(fail_('SERVER_BUSY'));const db=db_(),us=db.getSheetByName('Users'),rs=db.getSheetByName('Records'),users=rows_(us),idx=users.findIndex(r=>r[0]===b.playerId),user=users[idx],hash=hash_(b.token);if(user&&user[1]!==hash)return json_(fail_('AUTH_FAILED'));
   if(b.action==='register'||b.action==='rename'){if(b.action==='rename'&&!user)return json_(fail_('NOT_REGISTERED'));if(b.action==='register'&&user)return json_({ok:true,nickname:user[2]});const n=nick_(b.nickname);if(!n)return json_(fail_('INVALID_NICKNAME'));const key=n.toLowerCase();if(users.some(r=>r[0]!==b.playerId&&r[3]===key))return json_(fail_('NICKNAME_TAKEN'));if(user)us.getRange(idx+2,3,1,2).setValues([[n,key]]);else us.appendRow([b.playerId,hash,n,key,new Date()]);return json_({ok:true,nickname:n});}
   if(b.action==='attendance_checkin'){
     if(!user)return json_(fail_('NOT_REGISTERED'));
@@ -171,7 +171,7 @@ function doPost(e){let b;try{b=JSON.parse(e.postData.contents);}catch(err){retur
   if(b.action!=='submit')return json_(fail_('UNKNOWN_ACTION'));if(!user)return json_(fail_('NOT_REGISTERED'));const epoch=PropertiesService.getScriptProperties().getProperty('RANKING_EPOCH');if(epoch&&b.rankingEpoch!==epoch)return json_(fail_('RANKING_VERSION_EXPIRED'));if(!CHARACTERS.includes(b.character)||!int_(b.wave,1,10000)||!int_(b.time,0,864000)||!int_(b.level,1,100000)||!int_(b.kills,0,10000000))return json_(fail_('INVALID_SCORE'));
   wavePeriodRecord_(db,b);
   const scores=rows_(rs),ri=scores.findIndex(r=>r[0]===b.playerId&&r[1]===b.character),prev=ri<0?null:record_(scores[ri]),better=!prev||cmp_(b,prev)<0;if(better){const row=[b.playerId,b.character,b.wave,b.time,b.level,b.kills,new Date()];if(ri<0)rs.appendRow(row);else rs.getRange(ri+2,1,1,row.length).setValues([row]);}return json_({ok:true,newBest:better});
-}catch(err){console.error(err);return json_(fail_('SERVER_ERROR'));}finally{try{SpreadsheetApp.flush();}finally{if(lock.hasLock())lock.releaseLock();}}}
+}catch(err){console.error(err);return json_(fail_('SERVER_ERROR'));}finally{if(lock.hasLock()){try{SpreadsheetApp.flush();}finally{lock.releaseLock();}}}}
 
 // Restore ONLY the three reported failed entry attempts, if still unfinished.
 function recoverFailedRaidEntries(){
