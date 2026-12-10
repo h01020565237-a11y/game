@@ -13021,9 +13021,19 @@ const rankPost = (body) => {
  if(["wave_period_status","reward_claim","reward_ack","raid_status","raid_start","raid_submit"].includes(body.action)){
   body={...body,rewardVersion:2,deviceId:rewardDeviceId(),legacyReceipts:rewardLegacyReceipts()};
  }
- return rankFetch({ method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify(body)});
+ const opts={method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify(body)};
+ const retryable=["wave_period_status","raid_status","reward_claim","reward_ack"].includes(body.action);
+ return retryable?rankRetry(()=>rankFetch(opts)):rankFetch(opts);
 };
-const rankGet = (q) => rankFetch({ method: "GET" }, "?" + new URLSearchParams(q).toString());
+async function rankRetry(run){
+ for(let i=0;;i++){
+  try{return await run();}
+  catch(e){if(i>=2||!["SERVER_BUSY","서버 응답이 늦어요","서버에 연결할 수 없어요"].includes(e.message))throw e;
+   await new Promise(resolve=>setTimeout(resolve,500*(2**i)+Math.floor(Math.random()*250)));
+  }
+ }
+}
+const rankGet = (q) => rankRetry(()=>rankFetch({ method: "GET" }, "?" + new URLSearchParams(q).toString()));
 async function rankHealth() {
   return rankGet({ action: "health" });
 }
