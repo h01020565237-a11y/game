@@ -1,0 +1,79 @@
+name: Verify and import summon GLBs (isolated QA branch)
+on:
+  push:
+    branches: [qa-summon-assets-20261210]
+    paths: ['.github/workflows/import-summon-glbs.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import exact verified assets only
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          curl --fail --location --retry 2 --connect-timeout 10 --max-time 120 'https://cdn.nostalgia64.xyz/assets/pokemon-violet/models/pikachu.glb' -o "$tmp/pikachu.glb"
+          printf '%s  %s\n' 'b12430238f9bd9327ffa95a210b72e02409dfe9a24941c653939cfaf2b0ab39c' "$tmp/pikachu.glb" | sha256sum -c -
+          curl --fail --location --retry 2 --connect-timeout 10 --max-time 120 'https://cdn.nostalgia64.xyz/assets/pokemon-champions/models/Charizard.glb' -o "$tmp/charizard.glb"
+          printf '%s  %s\n' 'a56e8507cd876cfb1d499df103d30f4dc84051304f71f9e863708b906d2ccd19' "$tmp/charizard.glb" | sha256sum -c -
+          curl --fail --location --retry 2 --connect-timeout 10 --max-time 120 'https://cdn.nostalgia64.xyz/assets/pokemon-champions/models/Blastoise.glb' -o "$tmp/blastoise.glb"
+          printf '%s  %s\n' 'c8fda5f54dd2d5c9d66a4f8c6b6cf04b6a3d79a6cf4f51b8896c5d90bb2eea36' "$tmp/blastoise.glb" | sha256sum -c -
+          curl --fail --location --retry 2 --connect-timeout 10 --max-time 120 'https://cdn.nostalgia64.xyz/assets/pokemon-champions/models/Venusaur%20%28Male%29.glb' -o "$tmp/venusaur.glb"
+          printf '%s  %s\n' 'f95e09658365aad801fc1c21d1e56439062ad6d50a6ebb2fb237ff93c1918ad5' "$tmp/venusaur.glb" | sha256sum -c -
+          curl --fail --location --retry 2 --connect-timeout 10 --max-time 120 'https://cdn.nostalgia64.xyz/assets/pokemon-violet/models/blissey.glb' -o "$tmp/blissey.glb"
+          printf '%s  %s\n' '520a2ebc5d5db07758d918326b8d738a87b0dc7d24ac20a00c542e877bf110e6' "$tmp/blissey.glb" | sha256sum -c -
+          mkdir -p 'assets/summons/hyeongon/3d'
+          for file in pikachu.glb charizard.glb blastoise.glb venusaur.glb blissey.glb; do
+            if test -e 'assets/summons/hyeongon/3d/'"$file"; then cmp "$tmp/$file" 'assets/summons/hyeongon/3d/'"$file"; else cp "$tmp/$file" 'assets/summons/hyeongon/3d/'"$file"; fi
+          done
+          cat > "$tmp/manifest.json" <<'JSON'
+          {
+            "purpose": "3D summon QA assets; separate from live gameplay",
+            "source": "Nostalgia64; third-party Pokémon assets, not a grant of IP rights",
+            "models": [
+              {
+                "file": "pikachu.glb",
+                "source": "https://cdn.nostalgia64.xyz/assets/pokemon-violet/models/pikachu.glb",
+                "sha256": "b12430238f9bd9327ffa95a210b72e02409dfe9a24941c653939cfaf2b0ab39c",
+                "animations": 77
+              },
+              {
+                "file": "charizard.glb",
+                "source": "https://cdn.nostalgia64.xyz/assets/pokemon-champions/models/Charizard.glb",
+                "sha256": "a56e8507cd876cfb1d499df103d30f4dc84051304f71f9e863708b906d2ccd19",
+                "animations": 18
+              },
+              {
+                "file": "blastoise.glb",
+                "source": "https://cdn.nostalgia64.xyz/assets/pokemon-champions/models/Blastoise.glb",
+                "sha256": "c8fda5f54dd2d5c9d66a4f8c6b6cf04b6a3d79a6cf4f51b8896c5d90bb2eea36",
+                "animations": 18
+              },
+              {
+                "file": "venusaur.glb",
+                "source": "https://cdn.nostalgia64.xyz/assets/pokemon-champions/models/Venusaur%20%28Male%29.glb",
+                "sha256": "f95e09658365aad801fc1c21d1e56439062ad6d50a6ebb2fb237ff93c1918ad5",
+                "animations": 18
+              },
+              {
+                "file": "blissey.glb",
+                "source": "https://cdn.nostalgia64.xyz/assets/pokemon-violet/models/blissey.glb",
+                "sha256": "520a2ebc5d5db07758d918326b8d738a87b0dc7d24ac20a00c542e877bf110e6",
+                "animations": 49
+              }
+            ]
+          }
+          JSON
+          if test -e 'assets/summons/hyeongon/3d/manifest.json'; then cmp "$tmp/manifest.json" 'assets/summons/hyeongon/3d/manifest.json'; else cp "$tmp/manifest.json" 'assets/summons/hyeongon/3d/manifest.json'; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- 'assets/summons/hyeongon/3d'
+          if ! git diff --cached --quiet; then
+            git commit -m 'Add five hash-verified summon GLB assets'
+            git push origin HEAD:qa-summon-assets-20261210
+          fi
