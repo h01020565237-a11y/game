@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>주엽공고</title>
-  <meta name="juyeop-live-version" content="20261210-summon3d-sprites">
+  <meta name="juyeop-live-version" content="20261211-combat-hud-alpha-v1">
   <script>
 (()=>{
 "use strict";
-const VERSION="20261210-summon3d-sprites";
+const VERSION="20261211-combat-hud-alpha-v1";
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",document.baseURI);
 const safe=()=>{try{return !singleRun&&(document.body.classList.contains("titleOpen")||document.body.classList.contains("lobbyOpen")||!document.getElementById("title")?.hidden||!document.getElementById("modePanel")?.hidden)&&document.getElementById("cutscene")?.hidden;}catch(e){return false;}};
@@ -1957,6 +1957,7 @@ body.raidActive #qaBossTrail{background:#f3d7ae}
  function playerHpState(){
   const c=document.body.classList,cs=document.getElementById("cutscene");
   const visible=!over&&!!p&&p.max>0&&!c.contains("titleOpen")&&!c.contains("lobbyOpen")&&!c.contains("modeOpen")&&!(cs&&cs.hidden===false);
+  c.toggle("combatSeeThrough",visible&&!!(singleRun?.raid||(singleRun?.endless&&!singleRun.story)));
   return visible?{visible,hp:p.hp,max:p.max}:{visible:false,hp:0,max:0};
  }
  const BrushHpGauge={
@@ -18242,5 +18243,24 @@ setInterval(attendanceRefresh,3000);
 #seasonGearPanel #qaHeroSkillTip .qhsChips b{font-size:1em;color:#a0d6ff!important;font-weight:600;white-space:nowrap}
 </style>
 
+
+<style id="combat-hud-alpha-v1">
+/* Wave/raid only. Visual layers only: preserve geometry, input and cooldown state. */
+body.combatSeeThrough #arena #brushHp svg{opacity:.65;filter:drop-shadow(0 1px 2px #0007)}
+body.combatSeeThrough #arena #brushHp .bhp-base{fill:#110b09;opacity:.385}
+body.combatSeeThrough #arena #brushHp .bhp-seal{background:#b8231d40;box-shadow:inset 0 0 0 2px #e9574a55,0 1px 2px #0004}
+body.combatSeeThrough #arena #brushHp .bhp-text{opacity:1}
+body.combatSeeThrough #arena #touch :is(#atk,#summonBtn,#bearHeal,#ultBtn,#dashBtn){--hud-bg-alpha:.30;--hud-icon-alpha:.48;--hud-edge-alpha:.55;border-color:rgb(143 193 255 / var(--hud-edge-alpha));background:radial-gradient(circle at 50% 32%,rgb(74 114 214 / var(--hud-bg-alpha)),rgb(35 57 138 / var(--hud-bg-alpha)) 70%,rgb(26 42 102 / var(--hud-bg-alpha)))!important;box-shadow:0 2px 3px #08162b55,inset 0 1px 0 #ffffff33}
+body.combatSeeThrough #arena #touch #atk{border-color:rgb(255 208 200 / var(--hud-edge-alpha));background:radial-gradient(circle at 50% 32%,rgb(255 122 104 / var(--hud-bg-alpha)),rgb(227 53 42 / var(--hud-bg-alpha)) 60%,rgb(168 27 19 / var(--hud-bg-alpha)))!important}
+body.combatSeeThrough #arena #touch #dashBtn{--hud-bg-alpha:.25}
+body.combatSeeThrough #arena #touch #ultBtn{background:conic-gradient(rgb(255 210 63 / var(--hud-bg-alpha)) var(--ult,0%),rgb(42 47 85 / var(--hud-bg-alpha)) 0)!important}
+body.combatSeeThrough #arena #touch #ultBtn.ready{box-shadow:0 0 10px #ffd23f88,0 0 3px #fff8}
+body.combatSeeThrough #arena #touch #ultBtn.active{box-shadow:0 0 10px #b06bff99}
+body.combatSeeThrough #arena #touch :is(#atk,#summonBtn,#bearHeal,#ultBtn,#dashBtn) .sk-ico{opacity:var(--hud-icon-alpha);transition:opacity .12s ease}
+body.combatSeeThrough #arena #touch #atk .w-ico{opacity:.9}
+body.combatSeeThrough #arena #touch :is(#atk,#summonBtn,#bearHeal,#ultBtn,#dashBtn) :is(.cdt,.ammo){opacity:.9;text-shadow:0 1px 2px #000,0 0 4px #000}
+body.combatSeeThrough #arena #touch :is(#atk,#summonBtn,#bearHeal,#ultBtn,#dashBtn):not(#ultBtn)::after{background:conic-gradient(#050a1c40 calc(var(--cd,0)*360deg),transparent 0)}
+body.combatSeeThrough #arena #touch :is(#atk,#summonBtn,#bearHeal,#ultBtn,#dashBtn):is(:active,.qa-pressed){--hud-bg-alpha:.68;--hud-icon-alpha:.85;--hud-edge-alpha:.9}
+</style>
 <script src="./ai-help-live.js?v=20261204-ai-help-v3"></script>
 <script src="qa-livefx.js?v=20261208e"></script>
