@@ -11,14 +11,14 @@ function unlock(){if(!sound15)return;const ctx=context();if(ctx&&ctx.state!=='ru
 let preloaded=false;
 for(const ev of ['pointerdown','pointerup','touchend','keydown','click'])window.addEventListener(ev,unlock,{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sound15&&audio15?.state==='suspended')audio15.resume().catch(()=>{})});
-function synth(ctx,k){const id=k+':'+ctx.sampleRate;if(generated.has(id))return generated.get(id);
+function synth(ctx,k){const id=k+':'+ctx.sampleRate+(ctx.mediaPCM?':media':'');if(generated.has(id))return generated.get(id);
 const dur={swing:.095,blade:.13,magic:.14,shot:.105,punch:.11,heavy:.16,hit:.075,hurt:.15,cast:.15}[k]||.10;
 const n=Math.ceil(ctx.sampleRate*dur),b=ctx.createBuffer(1,n,ctx.sampleRate),a=b.getChannelData(0);let low=0,phase=0,seed=2911;
 for(let i=0;i<n;i++){let t=i/ctx.sampleRate,f=t/dur;seed=(Math.imul(seed,1664525)+1013904223)>>>0;const noise=seed/2147483648-1;low+=.16*(noise-low);let freq=k==='magic'||k==='cast'?490+550*f:k==='hurt'?145-70*f:k==='heavy'?115-45*f:k==='punch'?185-95*f:240-140*f;phase+=2*Math.PI*freq/ctx.sampleRate;
 let v=k==='swing'||k==='blade'?(noise-low)*Math.sin(Math.PI*f)*(k==='blade'?.8:.48):k==='magic'||k==='cast'?(Math.sin(phase)*.55+(noise-low)*.18)*Math.exp(-4*f):k==='shot'?(.85*noise+.15*Math.sin(phase))*Math.exp(-8*f):(.65*low+.37*Math.sin(phase)+.25*noise*Math.exp(-12*f))*Math.exp(-5*f);
 a[i]=v*Math.min(1,t*900,(dur-t)*300);}
 generated.set(id,b);return b}
-function wavURL(k){if(mediaURLs.has(k))return mediaURLs.get(k);const rate=24000,buf=synth({sampleRate:rate,createBuffer:(c,n)=>{const a=new Float32Array(n);return {getChannelData:()=>a}}},k),a=buf.getChannelData(0),b=new ArrayBuffer(44+a.length*2),v=new DataView(b);
+function wavURL(k){if(mediaURLs.has(k))return mediaURLs.get(k);const rate=24000,buf=synth({mediaPCM:true,sampleRate:rate,createBuffer:(c,n)=>{const a=new Float32Array(n);return {getChannelData:()=>a}}},k),a=buf.getChannelData(0),b=new ArrayBuffer(44+a.length*2),v=new DataView(b);
 for(const [pos,s] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])for(let i=0;i<s.length;i++)v.setUint8(pos+i,s.charCodeAt(i));
 for(const [pos,n] of [[4,b.byteLength-8],[16,16],[24,rate],[28,rate*2],[40,a.length*2]])v.setUint32(pos,n,true);for(const [pos,n] of [[20,1],[22,1],[32,2],[34,16]])v.setUint16(pos,n,true);
 const gain=k==='swing'?.55:k==='hurt'?.85:.95;for(let i=0;i<a.length;i++)v.setInt16(44+i*2,Math.round(Math.max(-1,Math.min(1,a[i]*gain))*32767),true);
