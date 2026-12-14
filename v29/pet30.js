@@ -33,7 +33,12 @@
     return p;
   }
   const owns = f => BASE.includes(f) || st().owned.includes(f);
-  const unlocked = f => Math.max(0, Math.min(2, st().unlock[f] | 0));
+  const maxStage = f => Math.max(0,(families16[f]?.names.length||1)-1);
+  const unlocked = f => Math.max(0, Math.min(maxStage(f), st().unlock[f] | 0));
+  const shopPool = () => familyKeys16.filter(f => !BASE.includes(f));
+  const shopPoolSize = () => shopPool().length;
+  const visibleOwned = f => owns(f) && (!BASE.includes(f) || !window.Story30 || Story30.has('hyeongon'));
+  const discoveredForms = () => familyKeys16.filter(visibleOwned).flatMap(f=>families16[f].names.slice(0,unlocked(f)+1));
 
   // 예전 보유(웨이브 10·15·20·25 해금, juyeop.qa16.team)를 한 번 옮기고 owned16 을 저장값에 맞춘다
   function sync() {
@@ -98,16 +103,16 @@
   // 어달밤: renew30 shopRoll 이 Save26.tx 안에서 부른다. null 이면 원래 결과
   function shopRoll(i, rnd = Math.random) {
     if (!(rnd() < (CFG.shopChance[i] || 0))) return null;
-    const pool = familyKeys16.filter(f => !BASE.includes(f)), f = pool[Math.floor(rnd() * pool.length)], p = st(), name = families16[f].names[0];
+    const pool = shopPool(); if (!pool.length) return null; const f = pool[Math.floor(rnd() * pool.length)], p = st(), name = families16[f].names[0];
     if (p.owned.includes(f)) { p.shards += CFG.dupShards; return { grade: -1, name: `진화 조각 +${CFG.dupShards}`, icon: iconOf(name), sub: `${name}(중복) → 진화 조각` }; }
-    p.owned.push(f); owned16.add(f); saveTeam16(); found(name);
+    p.owned.push(f); found(name);
     return { grade: -1, name, icon: iconOf(name), sub: `새 소환수 · ${famName(f)} 계열 · 현곤 소환수 편성에서 사용` };
   }
 
   // ── 도감: 진화 해금 ────────────────────────────────────────
   function unlock(f) {
-    if (!owns(f)) return toast('아직 없는 소환수입니다.');
-    const u = unlocked(f); if (u >= 2) return; const c = CFG.unlockCost[u];
+    if (!visibleOwned(f)) return toast('아직 없는 소환수입니다.');
+    const u = unlocked(f); if (u >= maxStage(f)) return; const c = CFG.unlockCost[u];
     if (st().shards < c) return toast(`진화 조각이 부족합니다 (${st().shards} / ${c})`);
     const r = Save26.tx(() => { const p = st(); if (p.shards < c) throw Error('shards'); p.shards -= c; p.unlock[f] = u + 1; });
     if (!r.ok) return toast('저장 실패 · 다시 시도하세요.');
@@ -115,9 +120,9 @@
   }
   function unlockHtml() {
     const p = st();
-    return `<div class="pet30u"><p class="pet30h"><b>진화 조각 ${p.shards}</b> <small>획득: 웨이브 10·20·30·40 보스(단계별 하루 첫 처치)·레이드 보스 처치 ${Math.round(CFG.dropChance * 100)}% · 어달밤 중복 소환수</small><button type="button" class="b30 qaOnly30" data-pet30="qa">QA 조각 +100</button></p><div class="pet30list">${familyKeys16.filter(owns).map(f => {
+    return `<div class="pet30u"><p class="pet30h"><b>진화 조각 ${p.shards}</b> <small>획득: 웨이브 10·20·30·40 보스(단계별 하루 첫 처치)·레이드 보스 처치 ${Math.round(CFG.dropChance * 100)}% · 어달밤 중복 소환수</small><button type="button" class="b30 qaOnly30" data-pet30="qa">QA 조각 +100</button></p><div class="pet30list">${familyKeys16.filter(visibleOwned).map(f => {
       const u = unlocked(f), n = families16[f].names, c = CFG.unlockCost[u];
-      return `<div class="pet30row"><img src="${esc(iconOf(n[u]))}" alt=""><span><b>${esc(n[u])}</b><small>${famName(f)} · ${['기본형', '1차 진화', '최종 진화'][u]} 해금</small></span>${u < 2 ? `<button type="button" class="b30 ${p.shards >= c ? 'main30' : ''}" data-pet30="u:${f}">${u ? '최종' : '1차'} 해금 · 조각 ${c}</button>` : '<em>해금 완료</em>'}</div>`;
+      return `<div class="pet30row"><img src="${esc(iconOf(n[u]))}" alt=""><span><b>${esc(n[u])}</b><small>${famName(f)} · ${['기본형', '1차 진화', '최종 진화'][u]} 해금</small></span>${u < maxStage(f) ? `<button type="button" class="b30 ${p.shards >= c ? 'main30' : ''}" data-pet30="u:${f}" ${p.shards<c?'disabled':''}>${u ? '최종' : '1차'} 해금 · 조각 ${c}</button>` : maxStage(f)===0?'<em>진화 없음</em>':'<em>해금 완료</em>'}</div>`;
     }).join('')}</div></div>`;
   }
 
@@ -165,5 +170,5 @@
   document.head.append(css);
 
   try { sync(); } catch (e) { console.warn('[pet30] sync', e); }
-  window.Pet30 = { _bossCheck: bossCheck, _run: () => run.slice(), CFG, st, sync, unlock, unlockHtml, shopRoll, openTeam, setSlot, unlocked, owns };
+  window.Pet30 = { _bossCheck: bossCheck, _run: () => run.slice(), CFG, st, sync, unlock, unlockHtml, shopRoll, shopPoolSize, discoveredForms, openTeam, setSlot, unlocked, owns };
 })();

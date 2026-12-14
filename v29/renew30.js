@@ -188,6 +188,7 @@
     const r = tx(() => { const s = S(); if (s.gold < m.price) throw Error('gold'); s.gold -= m.price; res = shopRoll(m); shop().orders++; });
     shopBusy = false;
     if (!r.ok) { toast(r.error === 'gold' ? '골드가 부족합니다.' : '저장 실패 · 주문이 취소되었습니다 (골드 차감 없음).'); return null; }
+    window.Pet30?.sync(); // 저장 성공 후에만 전투 편성에 새 보유 상태 반영
     await reveal(res, '어달밤 · ' + m.name);
     return res;
   }
@@ -354,11 +355,14 @@
         tip: n === 2 ? '획득 경로: 소환수 도감에서 진화 조각 60개(추가)로 최종 해금 → 웨이브 계열 카드 Lv.5 (레이드는 바로 출전)' : n === 1 ? '획득 경로: 소환수 도감에서 진화 조각 20개로 1차 해금 → 웨이브 계열 카드 Lv.3 (레이드는 바로 출전)' : defaultTeam16.includes(f) ? '획득 경로: 현곤 영입 시 기본 지급' : '획득 경로: 어달밤 주문에서 낮은 확률로 획득' };
     });
   }
+  let petBookTab31='catalog';
   function renderBook(host, kind) {
-    const b = book(), rows = bookRows(kind), list = b[kind], n = rows.filter(r => list.includes(r.id)).length;
-    host.innerHTML = `<div class="book30"><nav class="tabs30">${[['cards', '웨이브 카드 도감'], ['pets', '소환수 도감']].map(([k, t]) => `<button type="button" class="b30 ${k === kind ? 'on30' : ''}" data-act21="book30:${k}">${t}</button>`).join('')}<span class="count30">발견 ${n} / ${rows.length}</span>${qaOn ? `<button type="button" class="b30 qaOnly30" data-act21="bookQA30:${kind}">다음 항목 발견 테스트</button>` : ''}</nav><p class="hint30" role="status">${kind === 'cards' ? '획득한 카드만 공개됩니다.' : '소환하거나 보유한 소환수만 공개됩니다. 진화 단계마다 따로 기록됩니다.'}</p><div class="bookGrid30">${rows.map((r, i) => list.includes(r.id)
+    const b = book(), rows = bookRows(kind), list = kind==='pets'?[...new Set([...b.pets,...(window.Pet30?.discoveredForms()||[])])]:b[kind], n = rows.filter(r => list.includes(r.id)).length;
+    const evolution=kind==='pets'&&petBookTab31==='evolution';
+    host.innerHTML = `<div class="book30"><nav class="tabs30">${[['cards', '웨이브 카드 도감'], ['pets', '소환수 도감']].map(([k, t]) => `<button type="button" class="b30 ${k === kind ? 'on30' : ''}" data-act21="book30:${k}">${t}</button>`).join('')}<span class="count30">발견 ${n} / ${rows.length}</span>${qaOn ? `<button type="button" class="b30 qaOnly30" data-act21="bookQA30:${kind}">다음 항목 발견 테스트</button>` : ''}</nav><p class="hint30" role="status">${kind === 'cards' ? '획득한 카드만 공개됩니다.' : '소환하거나 보유한 소환수만 공개됩니다. 진화 단계마다 따로 기록됩니다.'}</p>${kind==='pets'?`<div class="petBookTabs31"><button type="button" class="b30 ${!evolution?'on30':''}" data-petview31="catalog">도감 목록</button><button type="button" class="b30 ${evolution?'on30':''}" data-petview31="evolution">진화 해금 · 조각 ${window.Pet30?.st().shards||0}</button></div>`:''}${evolution?`<div class="petBookScroll31">${window.Pet30?.unlockHtml()||''}</div>`:`<div class="bookGrid30">${rows.map((r, i) => list.includes(r.id)
       ? `<button type="button" class="cell30 on30" data-book="${i}" title="${esc(r.tip)}"><img src="${esc(r.icon)}" alt=""><b>${esc(r.name)}</b><small>${esc(r.desc)}</small></button>`
-      : `<button type="button" class="cell30 off30" data-book="${i}" aria-label="미발견 · 획득 조건 보기"></button>`).join('')}</div>${kind === 'pets' && window.Pet30 ? Pet30.unlockHtml() : ''}</div>`;
+      : `<button type="button" class="cell30 off30" data-book="${i}" aria-label="미발견 · 획득 조건 보기"></button>`).join('')}</div>`}</div>`;
+    host.querySelectorAll('[data-petview31]').forEach(btn=>btn.onclick=()=>{petBookTab31=btn.dataset.petview31;renderBook(host,kind);});
     host.querySelectorAll('[data-book]').forEach(btn => btn.onclick = () => { const r = rows[+btn.dataset.book]; host.querySelector('.hint30').textContent = !list.includes(r.id) ? '미발견 · ' + r.tip : kind === 'cards' ? r.tip : r.name + ' · ' + r.tip; });
   }
   function bookQA(kind) { if (!qaOn) return; const rows = bookRows(kind), next = rows.find(r => !book()[kind].includes(r.id)); if (next) { book()[kind].push(next.id); window.Save26.persist(); } }
