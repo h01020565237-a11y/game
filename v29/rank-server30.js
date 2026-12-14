@@ -1,0 +1,158 @@
+// rank-server30.js — 랭킹·월드 레이드 서버 어댑터 (2026-12-14). renew30.js 의 로컬 대역(Renew30.RankApi)을 같은 모양으로 바꿔 끼운다.
+// 서버 = 라이브와 같은 Apps Script (D:\game\server\Code.gs · WaveRankingRewards.gs) 의 API 그대로:
+//   GET  ?action=health | ranking&character= | raid_board
+//   POST register · submit · wave_period_status · reward_claim · reward_ack · raid_status · raid_start · raid_submit
+// 사용자 결정 2026-12-14: "연결 가능한 코드만 넣어 둔다. 라이브로 올릴 때 랭킹 서버만 초기화하고 그대로 사용".
+//   → 기본은 꺼짐(로컬 대역 그대로). QA 빌드 점수가 라이브 순위표에 섞이지 않게.
+//   켜기: localStorage 'juyeop.renewal.rankServer' = 'on' (주소를 바꾸려면 'juyeop.renewal.rankServerUrl' 에 /exec 주소)
+//         또는 라이브 교체 때 CFG.enabled = true 로.
+// 라이브 교체 체크리스트: ① 서버에서 resetWaveRanking 등으로 기록 초기화 ② 새 RANKING_EPOCH 를 스크립트 속성에 넣고 CFG.epoch 를 같은 값으로
+//   ③ v29 레이드 요일표(Renew30.raidBossOf, 격일)와 서버 raidIdFor_(월수금일 지찬 / 화목토 지영)를 하나로 맞출 것 — 지금은 다르다.
+// 계정: 라이브와 같은 기기 저장소(battlelab.profile, battlelab.reward.device.v2)를 그대로 읽어 같은 playerId·닉네임을 이어 쓴다.
+(() => {
+  'use strict';
+  const CFG = {
+    enabled: document.querySelector('meta[name="juyeop-live-version"]')?.content!=="v29-dev",
+    url: 'https://script.google.com/macros/s/AKfycbwNbdh8exke0WeZPmRokyOWLeZhg9jBtISFDJ9gDVbwHnHMTUvP9KuZmVOeT8tkPwluOA/exec',
+    epoch: 'season3-1201',   // 서버 스크립트 속성 RANKING_EPOCH 와 같아야 submit 이 받아들여진다
+    timeout: 12000,
+  };
+  // v29 캐릭터 id → 서버(라이브) id
+  const CHAR = { donggi: 'suit', hyeongon: 'summoner', eunsuk: 'support', giseop: 'runner', sanghun: 'octo', gyeongsu: 'stripe', jaehan: 'soccer', jeongyong: 'bear', fallen: 'fallen_support', gyeongchan: 'gyeongchan', yungon: 'yungon', jiyoung: 'jiyoung', daegeon: 'daegeon' };
+  const ERR = { NICKNAME_TAKEN: '이미 쓰는 닉네임입니다.', INVALID_NICKNAME: '닉네임은 한글·영문·숫자 2~12자입니다.', NOT_REGISTERED: '닉네임 등록이 필요합니다.', RANKING_VERSION_EXPIRED: '랭킹 시즌이 바뀌었습니다 (epoch 확인).', RAID_DAILY_LIMIT: '오늘 레이드 참여 횟수를 다 썼습니다.', RAID_DEFEATED: '오늘 보스는 이미 토벌되었습니다.', RAID_RESET_SOON: '자정 직전이라 입장할 수 없습니다.', CLIENT_UPDATE_REQUIRED: '게임을 새로고침해 주세요.', REWARD_OTHER_DEVICE: '다른 기기에서 수령 중인 보상입니다.', AUTH_FAILED: '계정 확인 실패' };
+
+  // ── 계정 (라이브 저장 키 공유) ──
+  const PROFILE_KEY = 'battlelab.profile', DEVICE_KEY = 'battlelab.reward.device.v2', QUEUE_KEY = () => 'juyeop.renewal.rankQueue.' + CFG.epoch;
+  const uuid = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = crypto.getRandomValues(new Uint8Array(1))[0] & 15; return (c === 'x' ? r : (r & 3) | 8).toString(16); });
+  function profile() {
+    let p = null; try { p = JSON.parse(localStorage.getItem(PROFILE_KEY)); } catch (_) { }
+    if (!p || !p.playerId || !p.token) { p = { playerId: uuid(), token: uuid() + uuid(), nickname: '', registered: false }; localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); }
+    return p;
+  }
+  const saveProfile = p => localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+  function deviceId() { let id = localStorage.getItem(DEVICE_KEY); if (!id) { id = uuid(); localStorage.setItem(DEVICE_KEY, id); } return id; }
+
+  // ── 요청 ──
+  async function call(opts, query = '') {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), CFG.timeout);
+    try {
+      const res = await fetch(CFG.url + query, { ...opts, signal: ctl.signal, redirect: 'follow' });
+      const data = await res.json();
+      if (!data || data.ok === false) { const e = Error(ERR[data?.error] || data?.error || 'server'); e.code = data?.error; throw e; }
+      return data;
+    } catch (e) { if (e.name === 'AbortError') throw Error('서버 응답 시간 초과'); throw e; } finally { clearTimeout(t); }
+  }
+  const get = q => call({ method: 'GET' }, '?' + new URLSearchParams({ ...q, _t: Date.now() }).toString());
+  function legacyIds(){
+    try{
+      const old=JSON.parse(localStorage.getItem('battlelab.season2.gear.v1')||'{}');
+      return [...new Set([...Object.keys(old.waveRewardReceipts||{}),...Object.keys(old.raidDailyReceipts||{})])].slice(0,2000);
+    }catch{return []}
+  }
+  const post = body => {
+    const p = profile(); body = { playerId: p.playerId, token: p.token, ...body };
+    if (['wave_period_status', 'reward_claim', 'reward_ack', 'raid_status', 'raid_start', 'raid_submit'].includes(body.action)) body = { ...body, rewardVersion: 2, deviceId: deviceId(), legacyReceipts: legacyIds() };
+    return call({ method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(body) });   // text/plain = 사전 요청 없음
+  };
+  async function register(nickname) { const p = profile(); const r = await post({ action: p.registered ? 'rename' : 'register', nickname }); p.nickname = r.nickname || nickname; p.registered = true; saveProfile(p); return p.nickname; }
+  async function ensureRegistered() {
+    const p = profile(); if (p.registered) return true;
+    const n = (prompt('랭킹에 쓸 닉네임 (한글·영문·숫자 2~12자)', p.nickname || '') || '').trim(); if (!n) throw Error('닉네임 등록이 필요합니다.');
+    await register(n); flush(); return true;
+  }
+
+  // ── 웨이브 기록 제출 (대기열: 실패해도 다음에 다시) ──
+  const queue = () => { try { return JSON.parse(localStorage.getItem(QUEUE_KEY())) || []; } catch (_) { return []; } };
+  const setQueue = q => localStorage.setItem(QUEUE_KEY(), JSON.stringify(q.slice(-30)));
+  let flushing = false;
+  async function flush() {
+    if (!CFG.enabled || flushing || !profile().registered) return; flushing = true;
+    try { for (const rec of queue()) { await post({ action: 'submit', rankingEpoch: CFG.epoch, ...rec }); setQueue(queue().filter(x => x.at !== rec.at)); } }
+    catch (e) { console.warn('[rank-server30] submit', e.message); } finally { flushing = false; }
+  }
+  function queueWave(cleared) {
+    if (!CFG.enabled || !(cleared > 0) || window.QAMode?.on) return;   // QA 모드 판은 서버에 올리지 않음
+    const actor = window.QAActor?.active, character = CHAR[actor]; if (!character) return;
+    const time = Math.max(0, Math.round(typeof elapsed14 === 'number' ? elapsed14 : 0)), kills = runKills; runKills = 0;
+    setQueue([...queue(), { at: Date.now(), character, wave: Math.floor(cleared), time: Math.min(time, 864000), level: 1, kills: Math.min(kills, 1e7) }]); flush();
+  }
+  // 판 처치 수 (서버 기록용). 웨이브 모드 처치만 센다.
+  let runKills = 0;
+  if (typeof enemyDeath === 'function') { const prevDeath = enemyDeath; enemyDeath = function () { if (enemyMode === 'wave' && !window.StoryRun30?.active?.()) runKills++; return prevDeath.apply(this, arguments); }; }
+  if (typeof reset14 === 'function') { const prevReset = reset14; reset14 = function () { runKills = 0; return prevReset.apply(this, arguments); }; }
+  if (window.Renew30?.recordWave) { const prev = Renew30.recordWave; Renew30.recordWave = function (cleared) { const r = prev.apply(this, arguments); try { queueWave(cleared); } catch (e) { console.warn(e); } return r; }; }
+
+  // ── 월드 레이드: 입장 시 raid_start, 끝나면 raid_submit (비동기 — 서버가 거절하면 그 판은 서버 기록에 안 들어감) ──
+  let attempt = null;
+  if (window.Renew30?.raidEnter) {
+    const prev = Renew30.raidEnter;
+    Renew30.raidEnter = async function (boss,day) {
+      if(!CFG.enabled)return prev.apply(this,arguments);
+      await ensureRegistered();
+      const t=Renew30.raidToday(),block=Renew30.raidGate(t);
+      if(t.day!==day||t.boss!==boss||block)return {ok:false,changed:true,msg:block||'레이드 날짜를 다시 확인하세요.'};
+      const a={attemptId:uuid(),boss,character:CHAR[window.menuQA21.get().actor]};
+      const d=await post({action:'raid_start',attemptId:a.attemptId,character:a.character});
+      if(!d.state||d.state.day!==day||d.state.boss!==boss)return {ok:false,changed:true,msg:'오늘 보스를 다시 확인하세요.'};
+      a.startedHP=d.startedHP;attempt=a;
+      Save26.tx(()=>{const r=Save26.get().raid30;r.attempts=d.state.attempts;r.dealt=Math.max(0,d.state.maxHP-d.startedHP);r.maxHP=d.state.maxHP;});
+      return {ok:true};
+    };
+  }
+  if (window.Wear27?.settleRaid) {
+    const prev = Wear27.settleRaid;
+    Wear27.settleRaid = function (o = {}) {
+      const r = prev.apply(this, arguments), a = attempt; attempt = null;
+      if (a && !a.failed && CFG.enabled) {
+        const send = () => post({ action: 'raid_submit', attemptId: a.attemptId, damage: Math.max(0, Math.min(Math.floor(o.dealt || 0), a.startedHP ?? 1e9)) }).catch(e => console.warn('[rank-server30] raid_submit', e.message));
+        a.startedHP != null ? send() : setTimeout(send, 2500);   // 시작 응답이 늦게 오면 잠깐 기다림
+      }
+      return r;
+    };
+  }
+
+  // ── 순위표·보상 (renew30 openRanking 이 쓰는 RankApi 를 그대로 바꿔 끼움) ──
+  const local = window.Renew30?.RankApi ? { ...Renew30.RankApi } : null;
+  const nf = n => Number(n || 0).toLocaleString();
+  const NAME = new Proxy({}, { get: (_, v) => { const k = Object.keys(CHAR).find(k => CHAR[k] === v); return k ? (window.Story30?.NAME?.[k] || k) : undefined; } });   // Story30 은 이 파일보다 늦게 로드
+  const server = {
+    async board(mode, tab) {
+      const me = profile().playerId;
+      if (mode === 'wave') {
+        if (tab === 'now') { await ensureRegistered(); const v = await post({ action: 'wave_period_status' }); return (v.ranking || []).map((r, i) => ({ rank: r.rank || i + 1, name: r.nickname || r.name || 'Player', value: r.wave + '웨이브', me: r.playerId === me })); }
+        const d = await get({ action: 'ranking', character: 'all' }), rows = (d.ranking || []).map(r => ({ rank: r.rank, name: `${r.nickname} · ${NAME[r.character] || r.character}`, value: `${r.wave}웨이브 · ${nf(r.kills)}처치`, me: r.playerId === me }));
+        return tab === 'me' ? rows.filter(r => r.me) : rows;
+      }
+      if (tab === 'me') { await ensureRegistered(); const s = (await post({ action: 'raid_status' })).state; return [{ rank: s.contributors.find(q => q.id === me)?.rank || '-', name: '오늘 내 피해', value: `${nf(s.myDamage)} 피해 · ${s.attempts}회 참여`, me: true }]; }
+      const s = (await get({ action: 'raid_board' })).state, list = tab === 'prev' ? s.previousContributors : s.contributors;
+      return (list || []).slice(0, 100).map(q => ({ rank: q.rank, name: `${q.name} · ${NAME[q.character] || q.character}`, value: nf(q.damage) + ' 피해', me: q.id === me }));
+    },
+    async rewards(mode) {
+      await ensureRegistered();
+      const list = mode === 'wave' ? (await post({ action: 'wave_period_status' })).rewards : (await post({ action: 'raid_status' })).state.rewards;
+      const ST = { available: 'available', reserved: 'reserved', claimed: 'claimed', other_device: 'claimed', legacy_hold: 'claimed' };
+      return (list || []).map(r => ({ id: r.id, mode, state: ST[r.claimState] || 'available', label: mode === 'wave' ? `${r.period} 주간 ${r.rank}위` : `${r.day} 레이드 ${r.rank}위 · 피해 ${nf(r.damage)}` }));
+    },
+    // 서버 보상 = 순위 → v29 상자 (사용자 결정 2026-12-13: 1~3위 각자 상자, 4위부터 기본 상자). 서버가 준 live 형식 장비 내용은 쓰지 않는다.
+    async claim(id) {
+      const d = await post({ action: 'reward_claim', rewardId: id }); if (d.claimState === 'claimed') throw Error('state');
+      const rank = Number(await this._rank(id)) || 99;if(!['reserved','available'].includes(d.claimState))throw Error('state');
+      return { id, box: rank <= 3 ? 'rank' + rank : 'basic' };
+    },
+    async ack(id) { await post({ action: 'reward_ack', rewardId: id }); return true; },
+    async _rank(id) {
+      const mode = id.startsWith('wave:') ? 'wave' : 'raid';
+      const list = mode === 'wave' ? (await post({ action: 'wave_period_status' })).rewards : (await post({ action: 'raid_status' })).state.rewards;
+      return list.find(r => r.id === id)?.rank;
+    },
+  };
+  if (CFG.enabled && window.Renew30?.RankApi) { Object.assign(Renew30.RankApi, server); flush(); }
+
+  window.RankServer30 = {
+    CFG, CHAR, profile, register, flush, queue, health: () => get({ action: 'health' }),
+    // QA: 켜고 끄기 (새로고침 후 적용)
+    enable(url) { localStorage.setItem('juyeop.renewal.rankServer', 'on'); if (url) localStorage.setItem('juyeop.renewal.rankServerUrl', url); return '새로고침하면 서버 연결'; },
+    disable() { localStorage.removeItem('juyeop.renewal.rankServer'); return '새로고침하면 로컬 대역'; },
+    local,
+  };
+})();

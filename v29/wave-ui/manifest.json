@@ -1,0 +1,194 @@
+{
+  "common_01": [
+    "화상",
+    "wave-ui/common_01.webp"
+  ],
+  "common_02": [
+    "냉기",
+    "wave-ui/common_02.webp"
+  ],
+  "common_03": [
+    "연쇄 전격",
+    "wave-ui/common_03.webp"
+  ],
+  "common_04": [
+    "가시 갑옷",
+    "wave-ui/common_04.webp"
+  ],
+  "common_05": [
+    "독성",
+    "wave-ui/common_05.webp"
+  ],
+  "common_06": [
+    "약점 노출",
+    "wave-ui/common_06.webp"
+  ],
+  "common_07": [
+    "밀치기",
+    "wave-ui/common_07.webp"
+  ],
+  "common_08": [
+    "도탄 코어",
+    "wave-ui/common_08.webp"
+  ],
+  "common_09": [
+    "폭발 코어",
+    "wave-ui/common_09.webp"
+  ],
+  "common_12": [
+    "범위 확장",
+    "wave-ui/common_12.webp"
+  ],
+  "common_13": [
+    "관통",
+    "wave-ui/common_13.webp"
+  ],
+  "common_14": [
+    "수호 방패",
+    "wave-ui/common_14.webp"
+  ],
+  "common_16": [
+    "자석",
+    "wave-ui/common_16.webp"
+  ],
+  "common_17": [
+    "황금 주머니",
+    "wave-ui/common_17.webp"
+  ],
+  "common_18": [
+    "행운의 클로버",
+    "wave-ui/common_18.webp"
+  ],
+  "common_19": [
+    "응급치료 키트",
+    "wave-ui/common_19.webp"
+  ],
+  "common_20": [
+    "치유의 구체",
+    "wave-ui/common_20.webp"
+  ],
+  "core_01": [
+    "이기어검",
+    "wave-units/1.webp"
+  ],
+  "core_05": [
+    "자동 사격 드론",
+    "wave-units/5.webp"
+  ],
+  "core_07": [
+    "회전 표창",
+    "wave-units/7.webp"
+  ],
+  "summon_01": [
+    "전기 강화",
+    "assets/card_individual/summon/summon_01_icon.png"
+  ],
+  "summon_02": [
+    "화염 강화",
+    "assets/card_individual/summon/summon_02_icon.png"
+  ],
+  "summon_03": [
+    "물 강화",
+    "assets/card_individual/summon/summon_03_icon.png"
+  ],
+  "summon_04": [
+    "식물 강화",
+    "assets/card_individual/summon/summon_04_icon.png"
+  ],
+  "summon_05": [
+    "회복 강화",
+    "assets/card_individual/summon/summon_05_icon.png"
+  ],
+  "summon_06": [
+    "고스트 강화",
+    "assets/card_individual/summon/summon_06_icon.png"
+  ],
+  "summon_07": [
+    "냉기 지원 강화",
+    "assets/card_individual/summon/summon_07_icon.png"
+  ],
+  "summon_08": [
+    "초능력 강화",
+    "assets/card_individual/summon/summon_08_icon.png"
+  ],
+  "summon_09": [
+    "방어 강화",
+    "assets/card_individual/summon/summon_09_icon.png"
+  ],
+  "evo_01": [
+    "화염검진",
+    "wave-ui/evo_01.webp"
+  ],
+  "evo_05": [
+    "교차 사격망",
+    "assets/card_individual/evo/evo_05_icon.png"
+  ],
+  "evo_07": [
+    "맹독 수리검",
+    "assets/card_individual/evo/evo_07_icon.png"
+  ],
+  "evo_21": [
+    "천둥 폭풍",
+    "assets/card_individual/evo/evo_21_icon.png"
+  ],
+  "evo_22": [
+    "불멸의 화염",
+    "assets/card_individual/evo/evo_22_icon.png"
+  ],
+  "evo_23": [
+    "초고압 물대포",
+    "assets/card_individual/evo/evo_23_icon.png"
+  ],
+  "evo_24": [
+    "맹독 정원",
+    "assets/card_individual/evo/evo_24_icon.png"
+  ],
+  "evo_25": [
+    "생명의 축복",
+    "assets/card_individual/evo/evo_25_icon.png"
+  ],
+  "evo_26": [
+    "심연의 저주",
+    "assets/card_individual/evo/evo_26_icon.png"
+  ],
+  "evo_27": [
+    "극한의 축복",
+    "assets/card_individual/evo/evo_27_icon.png"
+  ],
+  "evo_28": [
+    "초능력 특이점",
+    "assets/card_individual/evo/evo_28_icon.png"
+  ],
+  "evo_29": [
+    "절대 수호자",
+    "assets/card_individual/evo/evo_29_icon.png"
+  ],
+  "stat_atk": [
+    "공격력",
+    "wave-ui/stat_atk.webp"
+  ],
+  "stat_aspd": [
+    "공격속도",
+    "wave-ui/stat_aspd.webp"
+  ],
+  "stat_move": [
+    "이동속도",
+    "wave-ui/stat_move.webp"
+  ],
+  "stat_guard": [
+    "받는 피해 감소",
+    "wave-ui/stat_guard.webp"
+  ],
+  "stat_hp": [
+    "최대 체력",
+    "wave-ui/stat_hp.webp"
+  ],
+  "stat_cool": [
+    "스킬 쿨타임 감소",
+    "wave-ui/stat_cool.webp"
+  ],
+  "qa_turret": [
+    "자동 포탑",
+    "wave-units/19.webp"
+  ]
+}

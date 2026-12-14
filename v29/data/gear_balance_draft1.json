@@ -1,0 +1,410 @@
+{
+  "version": "draft-1",
+  "slots": [
+    "armor",
+    "shoes",
+    "accessory"
+  ],
+  "main": [
+    "hp",
+    "move",
+    "cdr"
+  ],
+  "grades": [
+    "일반",
+    "고급",
+    "희귀",
+    "영웅",
+    "전설",
+    "레이드"
+  ],
+  "mainPct": [
+    [
+      5,
+      2,
+      2
+    ],
+    [
+      10,
+      3,
+      4
+    ],
+    [
+      15,
+      4,
+      6
+    ],
+    [
+      20,
+      6,
+      8
+    ],
+    [
+      23,
+      8,
+      10
+    ],
+    [
+      30,
+      10,
+      12
+    ]
+  ],
+  "effectMultiplier": [
+    0.35,
+    0.5,
+    0.65,
+    0.8,
+    1,
+    1.1
+  ],
+  "exclusiveLegendaryMainFromRaid": 1.25,
+  "upgrade": {
+    "step": 0.05,
+    "gold": [
+      100,
+      180,
+      300,
+      450,
+      650,
+      900,
+      1250,
+      1700,
+      2300,
+      3100
+    ],
+    "stones": [
+      1,
+      2,
+      3,
+      5,
+      7,
+      10,
+      14,
+      19,
+      25,
+      32
+    ],
+    "success": 1
+  },
+  "equipmentCapsPct": {
+    "defense": 15,
+    "dodge": 10,
+    "move": 25,
+    "cdr": 20,
+    "crit": 25,
+    "ult": 25,
+    "direct": 18,
+    "heal": 25,
+    "dashLen": 15,
+    "dashCD": 10,
+    "knock": 30,
+    "slow": 35,
+    "shield": 10
+  },
+  "recipes": {
+    "일반": {
+      "gold": 300
+    },
+    "고급": {
+      "gold": 800,
+      "green": 6
+    },
+    "희귀": {
+      "gold": 2000,
+      "blue": 8
+    },
+    "영웅": {
+      "gold": 4500,
+      "purple": 10
+    },
+    "전설": {
+      "gold": 12000,
+      "purple": 30,
+      "seal": 6
+    },
+    "레이드": {
+      "gold": 3000,
+      "mats": 40,
+      "bossShard": 100
+    },
+    "전용 전설": {
+      "gold": 20000,
+      "purple": 50,
+      "seal": 12,
+      "bossShard": 150
+    }
+  },
+  "items": [
+    {
+      "id": "armor_01",
+      "name": "주엽공고 교복",
+      "slot": "armor",
+      "file": "icons/armor_01.png",
+      "effect": "def",
+      "legendaryPct": 3,
+      "description": "상시 받는 피해 감소"
+    },
+    {
+      "id": "armor_02",
+      "name": "검은 정장",
+      "slot": "armor",
+      "file": "icons/armor_02.png",
+      "effect": "skill",
+      "legendaryPct": 5,
+      "description": "상시 직접 스킬 피해 증가"
+    },
+    {
+      "id": "armor_03",
+      "name": "버건디 후드티",
+      "slot": "armor",
+      "file": "icons/armor_03.png",
+      "effect": "dodge",
+      "legendaryPct": 4,
+      "description": "상시 회피율 증가"
+    },
+    {
+      "id": "armor_04",
+      "name": "가죽 재킷",
+      "slot": "armor",
+      "file": "icons/armor_04.png",
+      "effect": "def",
+      "legendaryPct": 6,
+      "description": "체력 40% 이하에서 받는 피해 감소"
+    },
+    {
+      "id": "armor_05",
+      "name": "야구 점퍼",
+      "slot": "armor",
+      "file": "icons/armor_05.png",
+      "effect": "basic",
+      "legendaryPct": 6,
+      "description": "상시 기본 공격 피해 증가"
+    },
+    {
+      "id": "armor_06",
+      "name": "보호 조끼",
+      "slot": "armor",
+      "file": "icons/armor_06.png",
+      "effect": "rangedDef",
+      "legendaryPct": 6,
+      "description": "적 투사체 피해 감소"
+    },
+    {
+      "id": "armor_07",
+      "name": "검은띠 도복",
+      "slot": "armor",
+      "file": "icons/armor_07.png",
+      "effect": "melee",
+      "legendaryPct": 7,
+      "description": "근접 기본 공격 피해 증가"
+    },
+    {
+      "id": "armor_08",
+      "name": "공업 실습복",
+      "slot": "armor",
+      "file": "icons/armor_08.png",
+      "effect": "elite",
+      "legendaryPct": 5,
+      "description": "정예·보스 대상 직접 피해 증가"
+    },
+    {
+      "id": "armor_09",
+      "name": "급식실 앞치마",
+      "slot": "armor",
+      "file": "icons/armor_09.png",
+      "effect": "heal",
+      "legendaryPct": 10,
+      "description": "직접 받는 회복량 증가"
+    },
+    {
+      "id": "armor_10",
+      "name": "체육복",
+      "slot": "armor",
+      "file": "icons/armor_10.png",
+      "effect": "move",
+      "legendaryPct": 3,
+      "description": "상시 이동속도 증가"
+    },
+    {
+      "id": "shoes_01",
+      "name": "러닝화",
+      "slot": "shoes",
+      "file": "icons/shoes_01.png",
+      "effect": "move",
+      "legendaryPct": 3,
+      "description": "상시 이동속도 증가"
+    },
+    {
+      "id": "shoes_02",
+      "name": "정장 구두",
+      "slot": "shoes",
+      "file": "icons/shoes_02.png",
+      "effect": "skill",
+      "legendaryPct": 4,
+      "description": "상시 직접 스킬 피해 증가"
+    },
+    {
+      "id": "shoes_03",
+      "name": "축구화",
+      "slot": "shoes",
+      "file": "icons/shoes_03.png",
+      "effect": "dashLen",
+      "legendaryPct": 12,
+      "description": "대시 거리 증가"
+    },
+    {
+      "id": "shoes_04",
+      "name": "군화",
+      "slot": "shoes",
+      "file": "icons/shoes_04.png",
+      "effect": "knock",
+      "legendaryPct": 25,
+      "description": "피격 시 밀려나는 거리 감소"
+    },
+    {
+      "id": "shoes_05",
+      "name": "삼선 슬리퍼",
+      "slot": "shoes",
+      "file": "icons/shoes_05.png",
+      "effect": "dodge",
+      "legendaryPct": 3,
+      "description": "상시 회피율 증가"
+    },
+    {
+      "id": "shoes_06",
+      "name": "농구화",
+      "slot": "shoes",
+      "file": "icons/shoes_06.png",
+      "effect": "dashCD",
+      "legendaryPct": 8,
+      "description": "대시 재사용 시간 감소"
+    },
+    {
+      "id": "shoes_07",
+      "name": "안전화",
+      "slot": "shoes",
+      "file": "icons/shoes_07.png",
+      "effect": "def",
+      "legendaryPct": 3,
+      "description": "상시 받는 피해 감소"
+    },
+    {
+      "id": "shoes_08",
+      "name": "캔버스화",
+      "slot": "shoes",
+      "file": "icons/shoes_08.png",
+      "effect": "basic",
+      "legendaryPct": 4,
+      "description": "상시 기본 공격 피해 증가"
+    },
+    {
+      "id": "shoes_09",
+      "name": "노란 장화",
+      "slot": "shoes",
+      "file": "icons/shoes_09.png",
+      "effect": "slow",
+      "legendaryPct": 30,
+      "description": "이동속도 감소 효과의 강도 완화"
+    },
+    {
+      "id": "shoes_10",
+      "name": "학교 실내화",
+      "slot": "shoes",
+      "file": "icons/shoes_10.png",
+      "effect": "heal",
+      "legendaryPct": 8,
+      "description": "직접 받는 회복량 증가"
+    },
+    {
+      "id": "accessory_01",
+      "name": "톱니바퀴 목걸이",
+      "slot": "accessory",
+      "file": "icons/accessory_01.png",
+      "effect": "basic",
+      "legendaryPct": 6,
+      "description": "상시 기본 공격 피해 증가"
+    },
+    {
+      "id": "accessory_02",
+      "name": "루비 반지",
+      "slot": "accessory",
+      "file": "icons/accessory_02.png",
+      "effect": "crit",
+      "legendaryPct": 5,
+      "description": "상시 치명타 확률 증가"
+    },
+    {
+      "id": "accessory_03",
+      "name": "물방울 귀걸이",
+      "slot": "accessory",
+      "file": "icons/accessory_03.png",
+      "effect": "heal",
+      "legendaryPct": 12,
+      "description": "직접 받는 회복량 증가"
+    },
+    {
+      "id": "accessory_04",
+      "name": "손목시계",
+      "slot": "accessory",
+      "file": "icons/accessory_04.png",
+      "effect": "ult",
+      "legendaryPct": 10,
+      "description": "공격으로 얻는 궁극기 충전량 증가"
+    },
+    {
+      "id": "accessory_05",
+      "name": "가죽 팔찌",
+      "slot": "accessory",
+      "file": "icons/accessory_05.png",
+      "effect": "def",
+      "legendaryPct": 3,
+      "description": "상시 받는 피해 감소"
+    },
+    {
+      "id": "accessory_06",
+      "name": "복주머니",
+      "slot": "accessory",
+      "file": "icons/accessory_06.png",
+      "effect": "shield",
+      "legendaryPct": 8,
+      "description": "전투 시작 시 최대 체력 비례 보호막 1회"
+    },
+    {
+      "id": "accessory_07",
+      "name": "교표 배지",
+      "slot": "accessory",
+      "file": "icons/accessory_07.png",
+      "effect": "elite",
+      "legendaryPct": 6,
+      "description": "정예·보스 대상 직접 피해 증가"
+    },
+    {
+      "id": "accessory_08",
+      "name": "학생증",
+      "slot": "accessory",
+      "file": "icons/accessory_08.png",
+      "effect": "mob",
+      "legendaryPct": 8,
+      "description": "일반 적 대상 직접 피해 증가"
+    },
+    {
+      "id": "accessory_09",
+      "name": "졸업 반지",
+      "slot": "accessory",
+      "file": "icons/accessory_09.png",
+      "effect": "skill",
+      "legendaryPct": 6,
+      "description": "상시 직접 스킬 피해 증가"
+    },
+    {
+      "id": "accessory_10",
+      "name": "클로버 목걸이",
+      "slot": "accessory",
+      "file": "icons/accessory_10.png",
+      "effect": "dodge",
+      "legendaryPct": 4,
+      "description": "상시 회피율 증가"
+    }
+  ]
+}

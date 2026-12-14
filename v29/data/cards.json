@@ -1,0 +1,924 @@
+[
+  {
+    "id": "common_01",
+    "name": "화염 구슬",
+    "category": "attack",
+    "description": "주변을 회전하며 접촉 피해·화상",
+    "icon": "assets/card_individual/attack/common_01_icon.png",
+    "growth": "개수, 피해, 지속",
+    "maxLevel": 5,
+    "card": "assets/card_individual/attack/common_01_card.png"
+  },
+  {
+    "id": "common_02",
+    "name": "얼음 결정",
+    "category": "attack",
+    "description": "주기적으로 냉기 방출·둔화",
+    "icon": "assets/card_individual/attack/common_02_icon.png",
+    "growth": "범위, 주기, 둔화 지속",
+    "maxLevel": 5,
+    "card": "assets/card_individual/attack/common_02_card.png"
+  },
+  {
+    "id": "common_03",
+    "name": "번개의 반지",
+    "category": "attack",
+    "description": "가까운 적 대상 연쇄 번개",
+    "icon": "assets/card_individual/attack/common_03_icon.png",
+    "growth": "연쇄 대상, 피해, 주기",
+    "maxLevel": 5,
+    "card": "assets/card_individual/attack/common_03_card.png"
+  },
+  {
+    "id": "common_04",
+    "name": "가시 갑옷",
+    "category": "attack",
+    "description": "직접 피격 시 근처 적에게 반격",
+    "icon": "assets/card_individual/attack/common_04_icon.png",
+    "growth": "반격 피해, 범위, 내부 쿨타임",
+    "maxLevel": 5,
+    "card": "assets/card_individual/attack/common_04_card.png"
+  },
+  {
+    "id": "common_05",
+    "name": "독구름",
+    "category": "attack",
+    "description": "이동 경로에 짧은 독 장판",
+    "icon": "assets/card_individual/attack/common_05_icon.png",
+    "growth": "피해, 지속, 최대 장판 수",
+    "maxLevel": 5,
+    "card": "assets/card_individual/attack/common_05_card.png"
+  },
+  {
+    "id": "common_06",
+    "name": "블랙홀",
+    "category": "attack",
+    "description": "일정 주기 작은 흡인 영역",
+    "icon": "assets/card_individual/attack/common_06_icon.png",
+    "growth": "반경, 지속, 피해",
+    "maxLevel": 5,
+    "card": "assets/card_individual/attack/common_06_card.png"
+  },
+  {
+    "id": "common_07",
+    "name": "대지의 결정",
+    "category": "attack",
+    "description": "주기적 지면 파동",
+    "icon": "assets/card_individual/attack/common_07_icon.png",
+    "growth": "범위, 피해",
+    "maxLevel": 5,
+    "card": "assets/card_individual/attack/common_07_card.png"
+  },
+  {
+    "id": "common_08",
+    "name": "도탄 코어",
+    "category": "attack",
+    "description": "기본 원거리 투사체의 제한적 도탄(호환 무기만)",
+    "icon": "assets/card_individual/attack/common_08_icon.png",
+    "growth": "도탄 횟수, 후속 피해",
+    "maxLevel": 5,
+    "card": "assets/card_individual/attack/common_08_card.png"
+  },
+  {
+    "id": "common_09",
+    "name": "폭발 코어",
+    "category": "attack",
+    "description": "일정 횟수 직접 공격 적중 시 작은 폭발",
+    "icon": "assets/card_individual/attack/common_09_icon.png",
+    "growth": "피해, 반경",
+    "maxLevel": 5,
+    "card": "assets/card_individual/attack/common_09_card.png"
+  },
+  {
+    "id": "common_10",
+    "name": "원소 수정",
+    "category": "attack",
+    "description": "주기적 속성 탄환",
+    "icon": "assets/card_individual/attack/common_10_icon.png",
+    "growth": "피해, 속성 순환",
+    "maxLevel": 5,
+    "card": "assets/card_individual/attack/common_10_card.png"
+  },
+  {
+    "id": "common_11",
+    "name": "먹물 주머니",
+    "category": "attack",
+    "description": "주기적 먹물 장판 및 둔화",
+    "icon": "assets/card_individual/attack/common_11_icon.png",
+    "growth": "지속, 범위",
+    "maxLevel": 5,
+    "card": "assets/card_individual/attack/common_11_card.png"
+  },
+  {
+    "id": "common_12",
+    "name": "공명석",
+    "category": "attack",
+    "description": "주기적 근거리 음파",
+    "icon": "assets/card_individual/attack/common_12_icon.png",
+    "growth": "피해, 범위",
+    "maxLevel": 5,
+    "card": "assets/card_individual/attack/common_12_card.png"
+  },
+  {
+    "id": "common_13",
+    "name": "집중 렌즈",
+    "category": "attack",
+    "description": "일정 횟수 직접 공격 후 보조 직선 광선",
+    "icon": "assets/card_individual/attack/common_13_icon.png",
+    "growth": "사거리, 피해",
+    "maxLevel": 5,
+    "card": "assets/card_individual/attack/common_13_card.png"
+  },
+  {
+    "id": "common_14",
+    "name": "수호 방패",
+    "category": "support",
+    "description": "주기적으로 피해 흡수 보호막",
+    "icon": "assets/card_individual/support/common_14_icon.png",
+    "growth": "흡수량, 재생 주기",
+    "maxLevel": 5,
+    "card": "assets/card_individual/support/common_14_card.png"
+  },
+  {
+    "id": "common_15",
+    "name": "시간의 모래시계",
+    "category": "support",
+    "description": "주변 적 주기적 감속",
+    "icon": "assets/card_individual/support/common_15_icon.png",
+    "growth": "범위, 지속",
+    "maxLevel": 5,
+    "card": "assets/card_individual/support/common_15_card.png"
+  },
+  {
+    "id": "common_16",
+    "name": "자석",
+    "category": "support",
+    "description": "골드·재료 수집 반경 증가",
+    "icon": "assets/card_individual/support/common_16_icon.png",
+    "growth": "수집 반경",
+    "maxLevel": 5,
+    "card": "assets/card_individual/support/common_16_card.png"
+  },
+  {
+    "id": "common_17",
+    "name": "황금 주머니",
+    "category": "support",
+    "description": "획득 골드 증가",
+    "icon": "assets/card_individual/support/common_17_icon.png",
+    "growth": "보너스, 상한",
+    "maxLevel": 5,
+    "card": "assets/card_individual/support/common_17_card.png"
+  },
+  {
+    "id": "common_18",
+    "name": "행운의 클로버",
+    "category": "support",
+    "description": "상위 등급 제작 재료 드롭 확률 소폭 증가",
+    "icon": "assets/card_individual/support/common_18_icon.png",
+    "growth": "보너스, 상한",
+    "maxLevel": 5,
+    "card": "assets/card_individual/support/common_18_card.png"
+  },
+  {
+    "id": "common_19",
+    "name": "응급치료 키트",
+    "category": "support",
+    "description": "주기적 체력 회복",
+    "icon": "assets/card_individual/support/common_19_icon.png",
+    "growth": "회복량, 주기",
+    "maxLevel": 5,
+    "card": "assets/card_individual/support/common_19_card.png"
+  },
+  {
+    "id": "common_20",
+    "name": "치유의 구체",
+    "category": "support",
+    "description": "주기적 소량 체력 회복",
+    "icon": "assets/card_individual/support/common_20_icon.png",
+    "growth": "회복량, 주기 (키트와 합산 상한)",
+    "maxLevel": 5,
+    "card": "assets/card_individual/support/common_20_card.png"
+  },
+  {
+    "id": "common_21",
+    "name": "바람의 결정",
+    "category": "attack",
+    "description": "주기적 근거리 바람 파동",
+    "icon": "assets/card_individual/attack/common_21_icon.png",
+    "growth": "범위, 피해",
+    "maxLevel": 5,
+    "card": "assets/card_individual/attack/common_21_card.png"
+  },
+  {
+    "id": "core_01",
+    "name": "이기어검",
+    "category": "core",
+    "description": "전용 보조 아이템",
+    "icon": "assets/card_individual/core/core_01_icon.png",
+    "maxLevel": 5,
+    "card": "assets/card_individual/core/core_01_card.png"
+  },
+  {
+    "id": "core_02",
+    "name": "충격의 파편",
+    "category": "core",
+    "description": "전용 보조 아이템",
+    "icon": "assets/card_individual/core/core_02_icon.png",
+    "maxLevel": 5,
+    "card": "assets/card_individual/core/core_02_card.png"
+  },
+  {
+    "id": "core_03",
+    "name": "환영의 주먹",
+    "category": "core",
+    "description": "전용 보조 아이템",
+    "icon": "assets/card_individual/core/core_03_icon.png",
+    "maxLevel": 5,
+    "card": "assets/card_individual/core/core_03_card.png"
+  },
+  {
+    "id": "core_04",
+    "name": "야수의 발톱",
+    "category": "core",
+    "description": "전용 보조 아이템",
+    "icon": "assets/card_individual/core/core_04_icon.png",
+    "maxLevel": 5,
+    "card": "assets/card_individual/core/core_04_card.png"
+  },
+  {
+    "id": "core_05",
+    "name": "자동 사격 드론",
+    "category": "core",
+    "description": "전용 보조 아이템",
+    "icon": "assets/card_individual/core/core_05_icon.png",
+    "maxLevel": 5,
+    "card": "assets/card_individual/core/core_05_card.png"
+  },
+  {
+    "id": "core_06",
+    "name": "관통 탄환 장치",
+    "category": "core",
+    "description": "전용 보조 아이템",
+    "icon": "assets/card_individual/core/core_06_icon.png",
+    "maxLevel": 5,
+    "card": "assets/card_individual/core/core_06_card.png"
+  },
+  {
+    "id": "core_07",
+    "name": "회전 표창",
+    "category": "core",
+    "description": "전용 보조 아이템",
+    "icon": "assets/card_individual/core/core_07_icon.png",
+    "maxLevel": 5,
+    "card": "assets/card_individual/core/core_07_card.png"
+  },
+  {
+    "id": "core_08",
+    "name": "속성 구체",
+    "category": "core",
+    "description": "전용 보조 아이템",
+    "icon": "assets/card_individual/core/core_08_icon.png",
+    "maxLevel": 5,
+    "card": "assets/card_individual/core/core_08_card.png"
+  },
+  {
+    "id": "core_10",
+    "name": "회전 축구공",
+    "category": "core",
+    "description": "전용 보조 아이템",
+    "icon": "assets/card_individual/core/core_10_icon.png",
+    "maxLevel": 5,
+    "card": "assets/card_individual/core/core_10_card.png"
+  },
+  {
+    "id": "core_11",
+    "name": "회전 쌍절곤",
+    "category": "core",
+    "description": "전용 보조 아이템",
+    "icon": "assets/card_individual/core/core_11_icon.png",
+    "maxLevel": 5,
+    "card": "assets/card_individual/core/core_11_card.png"
+  },
+  {
+    "id": "core_12",
+    "name": "부유 꼬치",
+    "category": "core",
+    "description": "전용 보조 아이템",
+    "icon": "assets/card_individual/core/core_12_icon.png",
+    "maxLevel": 5,
+    "card": "assets/card_individual/core/core_12_card.png"
+  },
+  {
+    "id": "core_13",
+    "name": "회전 촉수",
+    "category": "core",
+    "description": "전용 보조 아이템",
+    "icon": "assets/card_individual/core/core_13_icon.png",
+    "maxLevel": 5,
+    "card": "assets/card_individual/core/core_13_card.png"
+  },
+  {
+    "id": "core_14",
+    "name": "전격 보호막",
+    "category": "core",
+    "description": "전용 보조 아이템",
+    "icon": "assets/card_individual/core/core_14_icon.png",
+    "maxLevel": 5,
+    "card": "assets/card_individual/core/core_14_card.png"
+  },
+  {
+    "id": "core_15",
+    "name": "공명 마이크",
+    "category": "core",
+    "description": "전용 보조 아이템",
+    "icon": "assets/card_individual/core/core_15_icon.png",
+    "maxLevel": 5,
+    "card": "assets/card_individual/core/core_15_card.png"
+  },
+  {
+    "id": "core_16",
+    "name": "암흑의 눈",
+    "category": "core",
+    "description": "전용 보조 아이템",
+    "icon": "assets/card_individual/core/core_16_icon.png",
+    "maxLevel": 5,
+    "card": "assets/card_individual/core/core_16_card.png"
+  },
+  {
+    "id": "core_17",
+    "name": "불타는 화로",
+    "category": "core",
+    "description": "전용 보조 아이템",
+    "icon": "assets/card_individual/core/core_17_icon.png",
+    "maxLevel": 5,
+    "card": "assets/card_individual/core/core_17_card.png"
+  },
+  {
+    "id": "core_18",
+    "name": "보라 에너지 구체",
+    "category": "core",
+    "description": "전용 보조 아이템",
+    "icon": "assets/card_individual/core/core_18_icon.png",
+    "maxLevel": 5,
+    "card": "assets/card_individual/core/core_18_card.png"
+  },
+  {
+    "id": "core_19",
+    "name": "환영 발차기",
+    "category": "core",
+    "description": "전용 보조 아이템",
+    "icon": "assets/card_individual/core/core_19_icon.png",
+    "maxLevel": 5,
+    "card": "assets/card_individual/core/core_19_card.png"
+  },
+  {
+    "id": "summon_01",
+    "name": "전기 강화",
+    "category": "summon",
+    "description": "편성된 계열만 등장",
+    "icon": "assets/card_individual/summon/summon_01_icon.png",
+    "maxLevel": 5,
+    "condition": "현곤 · 해당 계열 편성",
+    "card": "assets/card_individual/summon/summon_01_card.png"
+  },
+  {
+    "id": "summon_02",
+    "name": "화염 강화",
+    "category": "summon",
+    "description": "편성된 계열만 등장",
+    "icon": "assets/card_individual/summon/summon_02_icon.png",
+    "maxLevel": 5,
+    "condition": "현곤 · 해당 계열 편성",
+    "card": "assets/card_individual/summon/summon_02_card.png"
+  },
+  {
+    "id": "summon_03",
+    "name": "물 강화",
+    "category": "summon",
+    "description": "편성된 계열만 등장",
+    "icon": "assets/card_individual/summon/summon_03_icon.png",
+    "maxLevel": 5,
+    "condition": "현곤 · 해당 계열 편성",
+    "card": "assets/card_individual/summon/summon_03_card.png"
+  },
+  {
+    "id": "summon_04",
+    "name": "식물 강화",
+    "category": "summon",
+    "description": "편성된 계열만 등장",
+    "icon": "assets/card_individual/summon/summon_04_icon.png",
+    "maxLevel": 5,
+    "condition": "현곤 · 해당 계열 편성",
+    "card": "assets/card_individual/summon/summon_04_card.png"
+  },
+  {
+    "id": "summon_05",
+    "name": "회복 강화",
+    "category": "summon",
+    "description": "편성된 계열만 등장",
+    "icon": "assets/card_individual/summon/summon_05_icon.png",
+    "maxLevel": 5,
+    "condition": "현곤 · 해당 계열 편성",
+    "card": "assets/card_individual/summon/summon_05_card.png"
+  },
+  {
+    "id": "summon_06",
+    "name": "고스트 강화",
+    "category": "summon",
+    "description": "편성된 계열만 등장",
+    "icon": "assets/card_individual/summon/summon_06_icon.png",
+    "maxLevel": 5,
+    "condition": "현곤 · 해당 계열 편성",
+    "card": "assets/card_individual/summon/summon_06_card.png"
+  },
+  {
+    "id": "summon_07",
+    "name": "냉기 지원 강화",
+    "category": "summon",
+    "description": "편성된 계열만 등장",
+    "icon": "assets/card_individual/summon/summon_07_icon.png",
+    "maxLevel": 5,
+    "condition": "현곤 · 해당 계열 편성",
+    "card": "assets/card_individual/summon/summon_07_card.png"
+  },
+  {
+    "id": "summon_08",
+    "name": "초능력 강화",
+    "category": "summon",
+    "description": "편성된 계열만 등장",
+    "icon": "assets/card_individual/summon/summon_08_icon.png",
+    "maxLevel": 5,
+    "condition": "현곤 · 해당 계열 편성",
+    "card": "assets/card_individual/summon/summon_08_card.png"
+  },
+  {
+    "id": "summon_09",
+    "name": "방어 강화",
+    "category": "summon",
+    "description": "편성된 계열만 등장",
+    "icon": "assets/card_individual/summon/summon_09_icon.png",
+    "maxLevel": 5,
+    "condition": "현곤 · 해당 계열 편성",
+    "card": "assets/card_individual/summon/summon_09_card.png"
+  },
+  {
+    "id": "evo_01",
+    "name": "화염검진",
+    "category": "evo",
+    "description": "부유 검 3개가 적을 각각 추적하고 베기 후 화상 흔적을 남김. 공격 종료 후 복귀",
+    "icon": "assets/card_individual/evo/evo_01_icon.png",
+    "requires": [
+      "core_01",
+      "common_01"
+    ],
+    "condition": "검",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_01_card.png"
+  },
+  {
+    "id": "evo_02",
+    "name": "대지분쇄",
+    "category": "evo",
+    "description": "직접 공격과 별도로 주기적인 지면 충격파 발생. 가까운 적을 밀어냄",
+    "icon": "assets/card_individual/evo/evo_02_icon.png",
+    "requires": [
+      "core_02",
+      "common_07"
+    ],
+    "condition": "망치 (비활성 후보)",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_02_card.png"
+  },
+  {
+    "id": "evo_03",
+    "name": "반격 권법",
+    "category": "evo",
+    "description": "주기적 근접 연타에 더해 피격 시 제한된 자동 반격",
+    "icon": "assets/card_individual/evo/evo_03_icon.png",
+    "requires": [
+      "core_03",
+      "common_04"
+    ],
+    "condition": "권투 글러브 / 동기",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_03_card.png"
+  },
+  {
+    "id": "evo_04",
+    "name": "맹독 발톱",
+    "category": "evo",
+    "description": "가까운 적에게 자동 연속 할퀴기, 중독 부여",
+    "icon": "assets/card_individual/evo/evo_04_icon.png",
+    "requires": [
+      "core_04",
+      "common_05"
+    ],
+    "condition": "클로",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_04_card.png"
+  },
+  {
+    "id": "evo_05",
+    "name": "교차 사격망",
+    "category": "evo",
+    "description": "드론 2기가 서로 다른 적을 사격하고 제한된 도탄 발생",
+    "icon": "assets/card_individual/evo/evo_05_icon.png",
+    "requires": [
+      "core_05",
+      "common_08"
+    ],
+    "condition": "총기 / 기섭",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_05_card.png"
+  },
+  {
+    "id": "evo_06",
+    "name": "관통 폭발탄",
+    "category": "evo",
+    "description": "주기적으로 조준 사격, 마지막 적중 위치에서 한 번 폭발",
+    "icon": "assets/card_individual/evo/evo_06_icon.png",
+    "requires": [
+      "core_06",
+      "common_09"
+    ],
+    "condition": "저격총 (비활성 후보)",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_06_card.png"
+  },
+  {
+    "id": "evo_07",
+    "name": "맹독 수리검",
+    "category": "evo",
+    "description": "회전 표창이 주변 적에게 피해·중독. 주기적으로 표창 하나가 밖으로 날아갔다 복귀",
+    "icon": "assets/card_individual/evo/evo_07_icon.png",
+    "requires": [
+      "core_07",
+      "common_05"
+    ],
+    "condition": "표창 / 경수",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_07_card.png"
+  },
+  {
+    "id": "evo_08",
+    "name": "연쇄 마력구",
+    "category": "evo",
+    "description": "유도 마력탄이 적중하면 인접 적에게 연쇄 번개",
+    "icon": "assets/card_individual/evo/evo_08_icon.png",
+    "requires": [
+      "core_08",
+      "common_03"
+    ],
+    "condition": "지팡이",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_08_card.png"
+  },
+  {
+    "id": "evo_09",
+    "name": "응급 방어막",
+    "category": "evo",
+    "description": "주기적 회복과 제한된 보호막 부여. 공격보다 생존 중심",
+    "icon": "assets/card_individual/evo/evo_09_icon.png",
+    "requires": [
+      "common_20",
+      "common_14"
+    ],
+    "condition": "주사기",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_09_card.png"
+  },
+  {
+    "id": "evo_10",
+    "name": "빙결 슈팅",
+    "category": "evo",
+    "description": "회전 공 접촉 및 간헐적 도탄 슈팅, 둔화 적용",
+    "icon": "assets/card_individual/evo/evo_10_icon.png",
+    "requires": [
+      "core_10",
+      "common_02"
+    ],
+    "condition": "축구공 / 재한",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_10_card.png"
+  },
+  {
+    "id": "evo_11",
+    "name": "폭풍연격",
+    "category": "evo",
+    "description": "독립 회전 공격 및 주기적 X자 참격",
+    "icon": "assets/card_individual/evo/evo_11_icon.png",
+    "requires": [
+      "core_11",
+      "common_21"
+    ],
+    "condition": "쌍절곤 / 대건 (쌍절곤)",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_11_card.png"
+  },
+  {
+    "id": "evo_12",
+    "name": "화염 꼬치진",
+    "category": "evo",
+    "description": "순차 찌르기 및 화상 흔적",
+    "icon": "assets/card_individual/evo/evo_12_icon.png",
+    "requires": [
+      "core_12",
+      "common_01"
+    ],
+    "condition": "꼬치",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_12_card.png"
+  },
+  {
+    "id": "evo_13",
+    "name": "심해의 포박",
+    "category": "evo",
+    "description": "순차 촉수 공격·먹물 둔화",
+    "icon": "assets/card_individual/evo/evo_13_icon.png",
+    "requires": [
+      "core_13",
+      "common_11"
+    ],
+    "condition": "쭈꾸미 다리 / 상훈",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_13_card.png"
+  },
+  {
+    "id": "evo_14",
+    "name": "뇌전 영역",
+    "category": "evo",
+    "description": "주기적 주변 전격과 연쇄 번개. 짧은 둔화 및 작은 보호막으로 근접 압박 완화",
+    "icon": "assets/card_individual/evo/evo_14_icon.png",
+    "requires": [
+      "core_14",
+      "common_03"
+    ],
+    "condition": "은숙",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_14_card.png"
+  },
+  {
+    "id": "evo_15",
+    "name": "야수의 지진",
+    "category": "evo",
+    "description": "근거리 연속 할퀴기 뒤 짧은 지면 충격파. 포위 탈출 지원",
+    "icon": "assets/card_individual/evo/evo_15_icon.png",
+    "requires": [
+      "core_04",
+      "common_07"
+    ],
+    "condition": "정용",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_15_card.png"
+  },
+  {
+    "id": "evo_16",
+    "name": "공명 폭발",
+    "category": "evo",
+    "description": "일정 주기마다 원형 음파 확산, 바깥으로 퍼질수록 피해 감소. 적을 계속 기절시키지는 않음",
+    "icon": "assets/card_individual/evo/evo_16_icon.png",
+    "requires": [
+      "core_15",
+      "common_12"
+    ],
+    "condition": "경찬",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_16_card.png"
+  },
+  {
+    "id": "evo_17",
+    "name": "심연의 폭풍",
+    "category": "evo",
+    "description": "암흑 구체가 적을 공격하고 일정 주기마다 작은 흡인과 폭발. 보스 강제 이동 면역",
+    "icon": "assets/card_individual/evo/evo_17_icon.png",
+    "requires": [
+      "core_16",
+      "common_06"
+    ],
+    "condition": "타락한 은숙",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_17_card.png"
+  },
+  {
+    "id": "evo_18",
+    "name": "화염 주방",
+    "category": "evo",
+    "description": "주기적으로 적의 위치에 화염 장판 생성, 범위 피해. 기존 궁극기 나베와 별개",
+    "icon": "assets/card_individual/evo/evo_18_icon.png",
+    "requires": [
+      "core_17",
+      "common_01"
+    ],
+    "condition": "윤곤",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_18_card.png"
+  },
+  {
+    "id": "evo_19",
+    "name": "교차 광선",
+    "category": "evo",
+    "description": "두 방향의 짧은 에너지 빔이 순차 발사. 기존 궁극기보다 좁고 약한 보조 공격",
+    "icon": "assets/card_individual/evo/evo_19_icon.png",
+    "requires": [
+      "core_18",
+      "common_13"
+    ],
+    "condition": "지영",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_19_card.png"
+  },
+  {
+    "id": "evo_20",
+    "name": "천공 격파",
+    "category": "evo",
+    "description": "맨손/격투 장비: 주기적 전방 발차기 후 국소 착지 충격파",
+    "icon": "assets/card_individual/evo/evo_20_icon.png",
+    "requires": [
+      "core_19",
+      "common_07"
+    ],
+    "condition": "대건",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_20_card.png"
+  },
+  {
+    "id": "evo_21",
+    "name": "천둥 폭풍",
+    "category": "evo",
+    "description": "광역 낙뢰·연쇄 전격",
+    "icon": "assets/card_individual/evo/evo_21_icon.png",
+    "requires": [
+      "summon_01",
+      "common_03"
+    ],
+    "condition": "현곤 · 해당 계열 편성",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_21_card.png"
+  },
+  {
+    "id": "evo_22",
+    "name": "불멸의 화염",
+    "category": "evo",
+    "description": "국소 폭발·화상",
+    "icon": "assets/card_individual/evo/evo_22_icon.png",
+    "requires": [
+      "summon_02",
+      "common_01"
+    ],
+    "condition": "현곤 · 해당 계열 편성",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_22_card.png"
+  },
+  {
+    "id": "evo_23",
+    "name": "초고압 물대포",
+    "category": "evo",
+    "description": "직선 관통·넉백",
+    "icon": "assets/card_individual/evo/evo_23_icon.png",
+    "requires": [
+      "summon_03",
+      "common_13"
+    ],
+    "condition": "현곤 · 해당 계열 편성",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_23_card.png"
+  },
+  {
+    "id": "evo_24",
+    "name": "맹독 정원",
+    "category": "evo",
+    "description": "덩굴 장판·중독",
+    "icon": "assets/card_individual/evo/evo_24_icon.png",
+    "requires": [
+      "summon_04",
+      "common_05"
+    ],
+    "condition": "현곤 · 해당 계열 편성",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_24_card.png"
+  },
+  {
+    "id": "evo_25",
+    "name": "생명의 축복",
+    "category": "evo",
+    "description": "회복·피해 감소",
+    "icon": "assets/card_individual/evo/evo_25_icon.png",
+    "requires": [
+      "summon_05",
+      "common_20"
+    ],
+    "condition": "현곤 · 해당 계열 편성",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_25_card.png"
+  },
+  {
+    "id": "evo_26",
+    "name": "심연의 저주",
+    "category": "evo",
+    "description": "약화·기습",
+    "icon": "assets/card_individual/evo/evo_26_icon.png",
+    "requires": [
+      "summon_06",
+      "common_06"
+    ],
+    "condition": "현곤 · 해당 계열 편성",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_26_card.png"
+  },
+  {
+    "id": "evo_27",
+    "name": "극한의 축복",
+    "category": "evo",
+    "description": "아군 공격력/속도 강화·냉기",
+    "icon": "assets/card_individual/evo/evo_27_icon.png",
+    "requires": [
+      "summon_07",
+      "common_02"
+    ],
+    "condition": "현곤 · 해당 계열 편성",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_27_card.png"
+  },
+  {
+    "id": "evo_28",
+    "name": "초능력 특이점",
+    "category": "evo",
+    "description": "흡인·폭발",
+    "icon": "assets/card_individual/evo/evo_28_icon.png",
+    "requires": [
+      "summon_08",
+      "common_06"
+    ],
+    "condition": "현곤 · 해당 계열 편성",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_28_card.png"
+  },
+  {
+    "id": "evo_29",
+    "name": "절대 수호자",
+    "category": "evo",
+    "description": "도발·피해 감소·제한 회복",
+    "icon": "assets/card_individual/evo/evo_29_icon.png",
+    "requires": [
+      "summon_09",
+      "common_14"
+    ],
+    "condition": "현곤 · 해당 계열 편성",
+    "maxLevel": 1,
+    "card": "assets/card_individual/evo/evo_29_card.png"
+  },
+  {
+    "id": "stat_atk",
+    "name": "공격력",
+    "category": "stat",
+    "description": "기본 공격 피해 증가",
+    "icon": "assets/card_individual/stat/stat_atk_icon.png",
+    "status": "UI 예시 · 실제 카드 등록 및 수치 확인 필요",
+    "card": "assets/card_individual/stat/stat_atk_card.png"
+  },
+  {
+    "id": "stat_aspd",
+    "name": "공격속도",
+    "category": "stat",
+    "description": "공격 주기 개선",
+    "icon": "assets/card_individual/stat/stat_aspd_icon.png",
+    "status": "UI 예시 · 실제 카드 등록 및 수치 확인 필요",
+    "card": "assets/card_individual/stat/stat_aspd_card.png"
+  },
+  {
+    "id": "stat_move",
+    "name": "이동속도",
+    "category": "stat",
+    "description": "이동속도 증가",
+    "icon": "assets/card_individual/stat/stat_move_icon.png",
+    "status": "UI 예시 · 실제 카드 등록 및 수치 확인 필요",
+    "card": "assets/card_individual/stat/stat_move_card.png"
+  },
+  {
+    "id": "stat_guard",
+    "name": "받는 피해 감소",
+    "category": "stat",
+    "description": "받는 피해 감소",
+    "icon": "assets/card_individual/stat/stat_guard_icon.png",
+    "status": "UI 예시 · 실제 카드 등록 및 수치 확인 필요",
+    "card": "assets/card_individual/stat/stat_guard_card.png"
+  },
+  {
+    "id": "stat_hp",
+    "name": "최대 체력",
+    "category": "stat",
+    "description": "최대 체력 증가",
+    "icon": "assets/card_individual/stat/stat_hp_icon.png",
+    "status": "UI 예시 · 실제 카드 등록 및 수치 확인 필요",
+    "card": "assets/card_individual/stat/stat_hp_card.png"
+  },
+  {
+    "id": "stat_cool",
+    "name": "스킬 쿨타임 감소",
+    "category": "stat",
+    "description": "스킬 재사용 대기시간 감소",
+    "icon": "assets/card_individual/stat/stat_cool_icon.png",
+    "status": "UI 예시 · 실제 카드 등록 및 수치 확인 필요",
+    "card": "assets/card_individual/stat/stat_cool_card.png"
+  }
+]

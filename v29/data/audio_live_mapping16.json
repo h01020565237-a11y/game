@@ -1,0 +1,14 @@
+{
+  "source": "https://github.com/h01020565237-a11y/game/blob/main/index.html",
+  "local_files_bundled": false,
+  "remote_playback_verified": false,
+  "paths": {
+    "pistol": "assets/weapon-feedback/pistol.flac",
+    "sniper": "assets/weapon-feedback/sniper.flac",
+    "punch": "assets/sounds/punch-001.flac",
+    "sword": "assets/weapon-feedback/sword.flac",
+    "hammer": "assets/weapon-feedback/hammer.flac",
+    "glove": "assets/sounds/boxer-custom.mp3"
+  },
+  "rifle": "pistol reused as QA mapping; independent rifle sound not verified"
+}
