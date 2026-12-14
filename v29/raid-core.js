@@ -211,9 +211,9 @@
     ui('raidSupplyText17').textContent = full ? '보급 가득 참 · 대기 ' + S.pending : '보급 ' + Math.floor(S.dmg / CFG.supply.threshold * 100) + '%' + (S.pending ? ' · 대기 ' + S.pending : '');
     ui('raidSupplyFill17').style.width = (full ? 100 : S.dmg / CFG.supply.threshold * 100) + '%';
     const bn = ui('raidBanner17'); bn.hidden = !(R.bannerT > 0); if (!bn.hidden) bn.textContent = R.banner;
-    ui('raidName16').textContent = R.def.name + ' · 월드 레이드 QA';
+    ui('raidName16').textContent = R.def.name + ' · 월드 레이드';
     ui('raidStatus16').textContent = R.def.status?.(R) || '';
-    ui('wave14').textContent = '월드 레이드 QA'; ui('kills14').textContent = '내 피해 ' + Math.floor(R.dealt).toLocaleString() + ' · 서버 미연동';
+    ui('wave14').textContent = '월드 레이드'; ui('kills14').textContent = '내 피해 ' + Math.floor(R.dealt).toLocaleString();
     renderItems();
   }
 
@@ -268,7 +268,7 @@
     if (!R || R.ended) return; R.ended = true; enemyPause = true; clearInput();
     const sec = Math.round(CFG.duration - R.timer);
     result14(title);
-    ui('choices14').textContent = `준 피해 ${Math.floor(R.dealt).toLocaleString()} · ${Math.floor(sec / 60)}분 ${sec % 60}초 · 보급 수령 ${R.supplyGot || 0}회 · QA 전용, 서버 저장 없음`;
+    ui('choices14').textContent = `준 피해 ${Math.floor(R.dealt).toLocaleString()} · ${Math.floor(sec / 60)}분 ${sec % 60}초 · 보급 수령 ${R.supplyGot || 0}회`;
     // 보물상자 정산 (wear27.js). R.ended 로 한 판에 한 번만.
     const loot = window.Wear27?.settleRaid({ boss: R.key, dealt: R.dealt, killed: R.boss.hp <= 0 });
     if (loot) ui('choices14').textContent += ' · ' + loot;

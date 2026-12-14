@@ -311,3 +311,21 @@ function grantTongkwiShards20261201(){
     SpreadsheetApp.flush();console.log('통퀴: 조각 100개 보상 등록 완료');
   }finally{lock.releaseLock();}
 }
+
+// Explicit admin-only editor operation. Does not expose a public destructive endpoint.
+function resetRenewalWaveRanking20261215(){
+ const lock=LockService.getScriptLock();lock.waitLock(10000);
+ try{
+  const db=db_(),props=PropertiesService.getScriptProperties(),marker='RENEWAL_WAVE_RESET_20261215';
+  if(props.getProperty(marker))throw Error('Already reset; refusing a second reset');
+  wavePeriodSheets_(db);wavePeriodStatus_(db,''); // settle earlier periods before clearing anything
+  const rs=db.getSheetByName('Records'),ps=db.getSheetByName('WavePeriodRecords'),current=wavePeriodKey_(new Date());
+  const stamp=Utilities.formatDate(new Date(),'Asia/Seoul','yyyyMMdd_HHmmss');
+  rs.copyTo(db).setName('Archive_Records_'+stamp);ps.copyTo(db).setName('Archive_WavePeriod_'+stamp);
+  const n=Math.max(0,rs.getLastRow()-1);if(n)rs.getRange(2,1,n,rs.getLastColumn()).clearContent();
+  const rows=rows_(ps);let removed=0;for(let i=rows.length-1;i>=0;i--)if(raidRowDay_(rows[i][0])===current){ps.deleteRow(i+2);removed++;}
+  // Match currently deployed client epoch. Separate epoch migration needs coordinated client/server release.
+  props.setProperty('RANKING_EPOCH','season3-1201');props.setProperty(marker,new Date().toISOString());SpreadsheetApp.flush();
+  console.log(JSON.stringify({ok:true,recordsRemoved:n,currentPeriodRecordsRemoved:removed,period:current,epoch:'season3-1201',usersRaidAndRewardHistoryPreserved:true}));
+ }finally{lock.releaseLock();}
+}

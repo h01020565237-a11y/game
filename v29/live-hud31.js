@@ -1,0 +1,41 @@
+// Live battle HUD and accessible result presentation; no combat changes.
+(()=>{
+'use strict';
+if(window.QAMode?.live===false)return;
+const hud=ui('hud14'),inv=ui('inventory14'),modal=ui('modal14'),choices=ui('choices14'),actions=ui('pauseActions14'),title=ui('title14');
+hud.append(inv);
+ui('settings14').hidden=true;ui('openMenu21').hidden=true;
+const style=document.createElement('style');
+style.textContent=`
+.stage #settings14,.stage #openMenu21,.stage #restart14{display:none!important}
+.stage #hud14{grid-template-areas:"hp . pause" "wave . pause" "cards . pause";grid-template-rows:auto auto auto;align-items:start;row-gap:5px}
+.stage #hud14 #inventory14{grid-area:cards;position:static!important;top:auto!important;left:auto!important;max-width:none!important;width:100%;display:flex;flex-wrap:wrap;gap:3px;align-items:flex-start;min-width:0;pointer-events:none;margin:0}
+.stage #hud14 #inventory14:empty{display:none}
+.stage #inventory14 span{min-width:0;white-space:nowrap;font-size:10px!important;line-height:1;padding:1px 2px;gap:1px}
+.stage #inventory14 img{width:20px;height:20px;object-fit:contain}
+#modal14 .panel14:has(.resultSummary31){width:min(560px,88%);max-height:88%;padding:12px 18px;box-sizing:border-box;text-align:left;overflow:auto}
+#modal14 .panel14:has(.resultSummary31) h2{text-align:center;font-size:clamp(18px,3.5vh,25px);margin:0 0 9px}
+#modal14 #choices14.resultSummary31{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;text-align:left;justify-content:stretch;line-height:1.4;font-size:clamp(12px,2.9vh,15px);color:#eef3fa}
+#choices14 .resultLine31{padding:4px 6px;border-bottom:1px solid #a9bbd22e;min-width:0;overflow-wrap:anywhere}
+#choices14 .resultLine31.full{grid-column:1/-1}
+#choices14 .resultLine31 strong{color:#f7d699;font-weight:800}
+#modal14 .panel14:has(.resultSummary31) #pauseActions14{display:flex;justify-content:center;gap:8px;margin-top:10px}
+#choices14 .rankStatus31{grid-column:1/-1;font-size:12px;color:#d1deef;padding:4px 6px}
+`;
+document.head.append(style);
+ui('pause14btn').onclick=()=>{if(enemyPause||enemyFailed||pause14)return;pause14=true;clearInput();title.textContent='일시정지';choices.replaceChildren();choices.classList.remove('resultSummary31');ui('resume14').hidden=false;actions.hidden=false;modal.hidden=false;};
+const clean=s=>s.replace(/QA 전용,?\s*서버 저장 없음|서버 저장 없음|서버 미연동|\s*\(QA\)|\s*·\s*QA\b|\bQA\b/g,'').replace(/\s*·\s*·\s*/g,' · ').replace(/\s*·\s*$/,'').trim();
+let lastRaw='',rendering=false;
+function format(){if(rendering)return;
+ const isResult=!modal.hidden&&!actions.hidden&&ui('resume14').hidden&&!choices.querySelector('button')&&!choices.querySelector('.card14');
+ if(!isResult){choices.classList.remove('resultSummary31');lastRaw='';return}
+ if(choices.querySelector('.resultLine31'))return;
+ const raw=clean(choices.textContent);if(!raw)return;lastRaw=raw;rendering=true;
+ const parts=raw.split(/\s*·\s*/).filter(Boolean);const rows=parts.map(t=>{const e=document.createElement('div');e.className='resultLine31'+(t.length>25?' full':'');const m=t.match(/^(획득 골드|클리어|준 피해|보급 수령|재료|장비 획득:|진화 조각 추첨:)\s*(.*)$/);if(m){const b=document.createElement('strong');b.textContent=m[1];e.append(b,document.createTextNode(' '+m[2]))}else e.textContent=t;return e});
+ choices.classList.add('resultSummary31');choices.replaceChildren(...rows);
+ if(enemyMode==='wave'&&/클리어 [1-9]/.test(raw)&&window.RankServer30){const s=document.createElement('div');s.className='rankStatus31';s.textContent=RankServer30.waveStatus?.()||'랭킹 기록 확인 중';choices.append(s)}
+ rendering=false;
+}
+const observer=new MutationObserver(format);observer.observe(modal,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});
+window.addEventListener('waveRankStatus31',()=>{const e=choices.querySelector('.rankStatus31');if(e)e.textContent=window.RankServer30?.waveStatus()||''});
+})();

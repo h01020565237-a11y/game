@@ -54,21 +54,23 @@
     if (['wave_period_status', 'reward_claim', 'reward_ack', 'raid_status', 'raid_start', 'raid_submit'].includes(body.action)) body = { ...body, rewardVersion: 2, deviceId: deviceId(), legacyReceipts: legacyIds() };
     return call({ method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(body) });   // text/plain = 사전 요청 없음
   };
-  async function register(nickname) { const p = profile(); const r = await post({ action: p.registered ? 'rename' : 'register', nickname }); p.nickname = r.nickname || nickname; p.registered = true; saveProfile(p); return p.nickname; }
+  async function register(nickname) { const p = profile(); const r = await post({ action: p.registered ? 'rename' : 'register', nickname }); p.nickname = r.nickname || nickname; p.registered = true; saveProfile(p); flush(); return p.nickname; }
   async function ensureRegistered() {
-    const p = profile(); if (p.registered) return true;
-    const n = (prompt('랭킹에 쓸 닉네임 (한글·영문·숫자 2~12자)', p.nickname || '') || '').trim(); if (!n) throw Error('닉네임 등록이 필요합니다.');
+    const p = profile(); if (p.registered) {flush();return true;}
+    const n = (p.nickname || prompt('랭킹에 쓸 닉네임 (한글·영문·숫자 2~12자)', '') || '').trim(); if (!n) throw Error('닉네임 등록이 필요합니다.');
     await register(n); flush(); return true;
   }
 
   // ── 웨이브 기록 제출 (대기열: 실패해도 다음에 다시) ──
   const queue = () => { try { return JSON.parse(localStorage.getItem(QUEUE_KEY())) || []; } catch (_) { return []; } };
   const setQueue = q => localStorage.setItem(QUEUE_KEY(), JSON.stringify(q.slice(-30)));
-  let flushing = false;
+  let flushing = false, waveStatus31='랭킹 기록 전송 대기';
+  function reportWave31(t){waveStatus31=t;window.dispatchEvent(new Event('waveRankStatus31'));}
   async function flush() {
-    if (!CFG.enabled || flushing || !profile().registered) return; flushing = true;
-    try { for (const rec of queue()) { await post({ action: 'submit', rankingEpoch: CFG.epoch, ...rec }); setQueue(queue().filter(x => x.at !== rec.at)); } }
-    catch (e) { console.warn('[rank-server30] submit', e.message); } finally { flushing = false; }
+    if (!CFG.enabled || flushing || !queue().length) return;
+    const p=profile();if(!p.registered&&!p.nickname){reportWave31('닉네임 등록 후 기록 전송');return;}flushing=true;reportWave31('랭킹 기록 전송 중');
+    try { if(!p.registered)await register(p.nickname); for (const rec of queue()) { await post({ action: 'submit', rankingEpoch: CFG.epoch, ...rec }); setQueue(queue().filter(x => x.at !== rec.at)); } reportWave31('랭킹 기록 서버 접수 완료'); }
+    catch (e) { reportWave31('랭킹 기록 전송 대기 · 자동 재시도');console.warn('[rank-server30] submit', e.message); } finally { flushing = false; }
   }
   function queueWave(cleared) {
     if (!CFG.enabled || !(cleared > 0) || window.QAMode?.on) return;   // QA 모드 판은 서버에 올리지 않음
@@ -119,6 +121,7 @@
     async board(mode, tab) {
       const me = profile().playerId;
       if (mode === 'wave') {
+        await flush();
         if (tab === 'now') { await ensureRegistered(); const v = await post({ action: 'wave_period_status' }); return (v.ranking || []).map((r, i) => ({ rank: r.rank || i + 1, name: r.nickname || r.name || 'Player', value: r.wave + '웨이브', me: r.playerId === me })); }
         const d = await get({ action: 'ranking', character: 'all' }), rows = (d.ranking || []).map(r => ({ rank: r.rank, name: `${r.nickname} · ${NAME[r.character] || r.character}`, value: `${r.wave}웨이브 · ${nf(r.kills)}처치`, me: r.playerId === me }));
         return tab === 'me' ? rows.filter(r => r.me) : rows;
@@ -146,10 +149,10 @@
       return list.find(r => r.id === id)?.rank;
     },
   };
-  if (CFG.enabled && window.Renew30?.RankApi) { Object.assign(Renew30.RankApi, server); flush(); }
+  if (CFG.enabled && window.Renew30?.RankApi) { Object.assign(Renew30.RankApi, server); flush();window.addEventListener('online',flush);document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush()});setInterval(flush,20000); }
 
   window.RankServer30 = {
-    CFG, CHAR, profile, register, flush, queue, health: () => get({ action: 'health' }),
+    CFG, CHAR, profile, register, flush, queue, waveStatus:()=>waveStatus31, health: () => get({ action: 'health' }),
     // QA: 켜고 끄기 (새로고침 후 적용)
     enable(url) { localStorage.setItem('juyeop.renewal.rankServer', 'on'); if (url) localStorage.setItem('juyeop.renewal.rankServerUrl', url); return '새로고침하면 서버 연결'; },
     disable() { localStorage.removeItem('juyeop.renewal.rankServer'); return '새로고침하면 로컬 대역'; },
