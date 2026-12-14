@@ -478,13 +478,14 @@
   function play(id, fanfare = true, opt = {}) {
     const data = opt.data || window.StoryScenes30?.[id]; if (!data) return Promise.resolve();
     const title = opt.title || `${window.Story30.NAME[id]} 영입`;
+    window.StoryAudio31?.begin(data);
     return new Promise(res => {
       const layer = document.getElementById('layer30') || document.body;
       const box = document.createElement('div'); box.className = 'modal30 scene30 story30scene';
       if (data.iframe) {
         box.innerHTML = `<div class="sceneFrame30"><iframe title="${title} 컷신" allow="autoplay" src="${data.iframe}"></iframe><button type="button" class="b30 skip30">SKIP</button></div>`;
         layer.append(box);
-        const done = () => { window.removeEventListener('message', onMsg); box.remove(); if (fanfare) window.Renew30?.fanfare?.(); res(); };
+        const done = () => { window.removeEventListener('message', onMsg); window.StoryAudio31?.stop(); box.remove(); if (fanfare) window.Renew30?.fanfare?.(); res(); };
         const onMsg = e => { if (e.data?.type === data.done) done(); };
         window.addEventListener('message', onMsg); box.querySelector('.skip30').onclick = done; return;
       }
@@ -500,10 +501,11 @@
         shot.className = 'shot30 mv-' + (s.motion || 'still'); void shot.offsetWidth; shot.classList.add('go30');
         cap.textContent = k === last ? (opt.lastCap || `${title} 완료`) : `${k + 1} / ${scenes.length}`;   // 대사는 그림 말풍선에 있음
         next.textContent = k === last ? (opt.lastBtn || '확인') : '다음 ▶'; skip.hidden = k === last;
-        if (s.unlock && fanfare) window.Renew30?.fanfare?.();
-        if (k < last) timer = setTimeout(() => show(k + 1), (s.t || 2.5) * 1000);
+        window.StoryAudio31?.show(s);
+        if (s.unlock && fanfare && !s.sfx?.some(x=>x[1]==='fanfare')) window.Renew30?.fanfare?.();
+        if (k < last) {const deadline=performance.now()+(s.t||2.5)*1000+5000;const advance=()=>{if(i!==k)return;if(window.StoryAudio31?.busy()&&performance.now()<deadline){timer=setTimeout(advance,100);return;}show(k+1)};timer=setTimeout(advance,(s.t||2.5)*1000);}
       };
-      const done = () => { clearTimeout(timer); box.remove(); res(); };
+      const done = () => { clearTimeout(timer); window.StoryAudio31?.stop(); box.remove(); res(); };
       next.onclick = () => { if (i < last) show(i + 1); else done(); };
       shot.onclick = () => { if (i < last) show(i + 1); };
       skip.onclick = () => show(last);
