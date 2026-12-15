@@ -52,7 +52,10 @@ function persist26(){if(batch26)return true;try{if(!current26())return false;con
 function restore26(snap){const o=JSON.parse(snap);for(const k of Object.keys(save26))delete save26[k];Object.assign(save26,o);}
 function tx26(fn){const snap=JSON.stringify(save26);batch26++;let value;try{value=fn();}catch(e){batch26--;restore26(snap);return {ok:false,error:e.message};}batch26--;if(window.__failSave30||!persist26()){restore26(snap);return {ok:false,error:'save'};}return {ok:true,value};}
 // v27 비무기 장비(wear27.js): 같은 save26 의 wear 칸을 쓰고 골드·제련 조각을 공유한다.
-window.Save26={get:()=>save26,persist:persist26,tx:tx26,current:current26,originalProfile,transferQA,refresh:()=>{if(!root.hidden&&!busy)render()}};if(window.Wear27)Wear27.attach(window.Save26.get,persist26);if(window.Mission28)Mission28.attach(window.Save26.get,persist26);
+function rollUpgrade26(lv){
+ return Math.random()*100<rate26[lv]?lv+1:lv>=6?lv-1:lv;
+}
+window.Save26={rollUpgrade:rollUpgrade26,get:()=>save26,persist:persist26,tx:tx26,current:current26,originalProfile,transferQA,refresh:()=>{if(!root.hidden&&!busy)render()}};if(window.Wear27)Wear27.attach(window.Save26.get,persist26);if(window.Mission28)Mission28.attach(window.Save26.get,persist26);
 const getItem26=id=>save26.bag.find(i=>i.id===id),itemFor26=a=>{const i=getItem26(save26.equip[a]);return i&&canEquip(a,i.type)?i:undefined;},owner26=id=>Object.keys(save26.equip).find(a=>save26.equip[a]===id&&canEquip(a,getItem26(id)?.type||'')),// 무기 규칙(WEAPON_PLAN30)이 바뀌어 못 드는 장비는 착용 안 한 것으로 본다
 eligible26=i=>!!i&&!owner26(i.id)&&!i.locked&&i.grade!==5;
 let detailId26=null,multi26=false,picked26=new Set(),gradeFilter26='all';let settled26=true;
@@ -142,8 +145,8 @@ function upgradeDialog27(i,weapon=false,result='',failed=false){
    const art=weapon?`<p><b>${name} +${lv} → +${lv+1}</b></p>`:
     `<div class="upArt27"><figure>${wearImg27(i)}<figcaption>+${lv}</figcaption></figure><span>→</span><figure>${wearImg27(i,lv+1)}<figcaption>+${lv+1}</figcaption></figure></div>${stat(W.LABEL[W.MAIN[W.def(i).slot]],'+'+W.pct(W.mainPct(i))+' → +'+W.pct(W.mainPct(i,lv+1)))}`;
    body=`${line}${art}${costRow30('골드',save26.gold,c.gold)}${costRow30('제련 조각',save26.shards,c.stones)}
-    ${weapon?stat('성공 확률',rate26[lv]+'%'):''}
-    <p class="muted21">${weapon?'+7 이상 시도 시 실패하면 1단계 하락합니다.':'확정 강화 · 주능력치만 오릅니다.'}</p>
+    ${stat('성공 확률',rate26[lv]+'%')}
+    <p class="muted21">+7 이상 시도 시 실패하면 1단계 하락합니다.${weapon?'':' 주능력치만 오릅니다.'}</p>
     ${poor?'<div class="short27">재화가 부족합니다.</div>':''}`;
  }
  // Keep the footer and focus in place when the next attempt is available.
@@ -169,8 +172,7 @@ function attemptUpgrade31(k,weapon){
      const r=Wear27.upgrade(k);if(!r.ok)throw Error(r.msg);
    }else{
      save26.gold-=costGold26[before];save26.shards-=costShard26[before];
-     if(Math.random()*100<rate26[before])i.lv++;
-     else if(before>=6)i.lv--;
+     i.lv=rollUpgrade26(before);
    }
  });
  const current=find();

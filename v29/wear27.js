@@ -4,7 +4,7 @@
 //  - 무기만 캐릭터에 귀속. 비무기 30종은 모든 캐릭터가 착용 가능.
 //  - 희귀 이상은 획득 시 CFG.exclusiveChance 확률로 '전용' → 13명 전체 중 무작위 1명에게 귀속.
 //  - 전용은 같은 등급 공용보다 주능력치·효과 모두 CFG.exclusiveMul 배.
-//  - 강화는 실패·하락 없음, 주능력치에만 반영 (초기안 5장).
+//  - 무기와 동일한 강화 확률 및 하락 규칙, 주능력치에만 반영 (초기안 5장).
 // 저장: menu21.js 의 save26.wear (골드·제련 조각은 무기와 공유). 외형은 바꾸지 않는다.
 (() => {
   'use strict';
@@ -101,6 +101,38 @@
   const W = () => { const s = getSave(); if (!s.wear) attach(getSave, persistSave); return s.wear; };
   const validInst = i => i && typeof i.id === 'string' && BY_ID[i.item] && Number.isInteger(i.grade) && i.grade >= 0 && i.grade < GRADES.length
     && Number.isInteger(i.lv) && i.lv >= 0 && i.lv <= CFG.maxLv && (i.owner == null || typeof i.owner === 'string');
+  // Freeze the guaranteed-upgrade prices independently of future balance changes.
+  function refundWear31(s) {
+    const api = window.Save26;
+    if (!api || api.transferQA || s.wearRefund31) return;
+    const result = api.tx(() => {
+      const gold = [100,180,300,450,650,900,1250,1700,2300,3100];
+      const stones = [1,2,3,5,7,10,14,19,25,32];
+      const receipt = { gold: 0, shards: 0, levels: {} };
+      const ids = new Set();
+      for (const i of s.wear.bag) {
+        if (!validInst(i) || ids.has(i.id) || i.lv > gold.length) throw Error('invalid wear');
+        ids.add(i.id);
+        if (!i.lv) continue;
+        receipt.levels[i.id] = i.lv;
+        for (let j = 0; j < i.lv; j++) {
+          receipt.gold += gold[j];
+          receipt.shards += stones[j];
+        }
+        i.lv = 0;
+      }
+      s.gold += receipt.gold;
+      s.shards += receipt.shards;
+      s.wearRefund31 = receipt;
+      return receipt;
+    });
+    if (!result.ok) {
+      setTimeout(() => alert('강화 초기화와 환급을 저장하지 못했습니다. 다른 게임 탭을 닫고 다시 접속해 주세요.'), 0);
+    } else if (result.value.gold) {
+      const r = result.value;
+      setTimeout(() => alert('방어구·장신구·신발 ' + Object.keys(r.levels).length + '개 강화 초기화 완료 (+0)\n골드 +' + r.gold.toLocaleString() + ' · 제련 조각 +' + r.shards.toLocaleString() + '\n이제 무기와 같은 강화 확률이 적용됩니다.'), 0);
+    }
+  }
   function attach(getter, persist) {
     getSave = getter; persistSave = persist || persistSave;
     const s = getSave(); let w = s.wear;
@@ -110,6 +142,8 @@
       if(window.Save26?.transferQA!==false) for (const it of ITEMS) w.bag.push({ id: 'w' + (++w.seq), item: it.id, grade: 0, lv: 0, owner: null });
       s.wear = w; persistSave();
     }
+    refundWear31(s);
+    w = s.wear; // tx rollback replaces nested objects
     w.bag = w.bag.filter(validInst);
     const m = w.mats && typeof w.mats === 'object' ? w.mats : {}; w.mats = Object.fromEntries(MATS.map(k => [k, Number.isInteger(m[k]) && m[k] > 0 ? m[k] : 0]));
     for (const a of Object.keys(w.equip)) for (const sl of SLOTS) {
@@ -189,7 +223,9 @@
     const i = inst(id), s = getSave(); if (!i) return { ok: false, msg: '장비를 찾을 수 없습니다.' };
     const c = upgradeCost(i); if (!c) return { ok: false, msg: '최대 단계입니다.' };
     if (s.gold < c.gold || s.shards < c.stones) return { ok: false, msg: '재화가 부족합니다.' };
-    s.gold -= c.gold; s.shards -= c.stones; i.lv++; save(); return { ok: true, lv: i.lv };
+    if (!window.Save26.transferQA && !s.wearRefund31) return { ok: false, msg: '환급 저장 후 다시 시도하세요.' };
+    const next = window.Save26.rollUpgrade(i.lv);
+    s.gold -= c.gold; s.shards -= c.stones; i.lv = next; save(); return { ok: true, lv: i.lv };
   }
 
   // ── 분해 ────────────────────────────────────────────────────────────
