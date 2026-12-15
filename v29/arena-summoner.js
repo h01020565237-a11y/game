@@ -201,16 +201,45 @@
   function nativeMinion36(data){return new Promise((resolve,reject)=>{const im=new Image(),timer=setTimeout(()=>reject(Error('image timeout')),5000);im.onload=()=>{clearTimeout(timer);if(im.naturalWidth!==384||im.naturalHeight!==192)reject(Error('invalid image size'));else resolve(im);};im.onerror=()=>{clearTimeout(timer);reject(Error('image decode error'));};im.src=data;});}
   async function loadMinion36(kind){
     minionArtState36[kind]='loading';
-    for(const [mode,fn] of [['pixels',()=>decodeMinion36(minionData36[kind])],['image',()=>nativeMinion36(minionData36[kind])],['file',()=>nativeMinion36('assets/menu21/'+kind+'36.png?v=original36g')]]){
+    for(const [mode,fn] of [['file',()=>nativeMinion36('assets/menu21/'+kind+'36.png?v=original36h')],['image',()=>nativeMinion36(minionData36[kind])],['pixels',()=>decodeMinion36(minionData36[kind])]]){
       try{minionSheets36[kind]=await fn();minionArtState36[kind]='ready:'+mode;return true;}catch(e){minionErrors36[kind]=String(e);}
     }
     minionArtState36[kind]='failed';console.error('[소환수 원본 이미지 로드 실패]',kind,minionErrors36[kind]);return false;
   }
   window.arenaMinionArtReady36=Promise.all([loadMinion36(GAS),loadMinion36(SNAKE)]);
-  function missingMinion36(cx,d){cx.save();cx.fillStyle='#e7b6ff';cx.font='bold 11px system-ui';cx.textAlign='center';cx.fillText('이미지 오류',0,-25);cx.restore();}
+  function drawGas(cx, d, z, dead) {
+    const t = performance.now() / 1000 + (d.id || 0), bob = Math.sin(d.runT * 3 + d.id) * 4, swell = d.puff ? 1 + .25 * Math.min(1, d.puff.t / CLOUD.wind) : 1, k = z * .9 * swell;
+    const spread = dead ? 1 + (1 - Math.min(1, d.dead / 1.25)) * 1.5 : 1;
+    cx.save(); cx.translate(0, -34 * z + bob);
+    cx.fillStyle = '#00000022'; cx.beginPath(); cx.ellipse(0, 34 * z - bob, 18 * z, 6 * z, 0, 0, Math.PI * 2); cx.fill();
+    const blobs = [[0, 0, 17], [-13, 4, 11], [13, 3, 12], [-6, -11, 10], [8, -10, 9], [0, 10, 11]];
+    for (const [i, [bx, by, br]] of blobs.entries()) { const w = Math.sin(t * 2 + i) * 1.5; cx.fillStyle = i % 2 ? '#6f8f3a' : '#7a6a9e'; cx.strokeStyle = '#2a1f25'; cx.lineWidth = 2; cx.beginPath(); cx.arc(bx * k * spread, by * k * spread, (br + w) * k, 0, Math.PI * 2); cx.fill(); cx.stroke(); }
+    for (const [i, [bx, by, br]] of blobs.entries()) { cx.fillStyle = i % 2 ? '#a7c95c' : '#a493c9'; cx.beginPath(); cx.arc((bx - 2) * k * spread, (by - 3) * k * spread, br * .55 * k, 0, Math.PI * 2); cx.fill(); }
+    if (!dead) { cx.fillStyle = '#ffe14a'; for (const s of [-1, 1]) { cx.beginPath(); cx.ellipse(s * 6 * k, -2 * k, 3.6 * k, 1.6 * k, s * .35, 0, Math.PI * 2); cx.fill(); } }
+    cx.restore();
+  }
+  function drawSnake(cx, d, z, dead) {
+    const a = d.angle || 0, fx = Math.sin(a), fy = Math.cos(a) * .55, side = fx < 0 ? -1 : 1, k = z * .85;
+    const strike = d.bite ? (d.bite.t < BITE.wind ? -.35 * d.bite.t / BITE.wind : Math.max(0, 1 - (d.bite.t - BITE.wind) / .2)) : 0;   // 웅크렸다가 앞으로 튀어나감
+    const wig = dead ? 0 : Math.sin(d.runT * 9) * (d.phase === 'run' ? 5 : 1.5), pts = [];
+    for (let i = 0; i < 9; i++) { const s = i / 8, back = (1 - s) * 34 - s * 0, perp = Math.sin(s * 5 + d.runT * 8) * wig; pts.push([(-fx * back + fy * perp) * k, (-fy * back - fx * perp * .5) * k - (dead ? 3 : 8 * s) * k]); }
+    const hx = pts[8][0] + fx * (10 + 16 * strike) * k, hy = pts[8][1] + fy * (10 + 16 * strike) * k - (dead ? 0 : 6 + 6 * Math.max(0, -strike)) * k;
+    cx.save(); cx.fillStyle = '#00000022'; cx.beginPath(); cx.ellipse(0, 2, 24 * z, 7 * z, 0, 0, Math.PI * 2); cx.fill();
+    cx.lineCap = 'round'; cx.lineJoin = 'round';
+    const path = () => { cx.beginPath(); cx.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) cx.lineTo(q[0], q[1]); cx.lineTo(hx, hy); };
+    cx.strokeStyle = '#2a1f25'; cx.lineWidth = 15 * k; path(); cx.stroke();
+    cx.strokeStyle = '#3f8a7a'; cx.lineWidth = 11 * k; path(); cx.stroke();
+    cx.strokeStyle = '#f0a04b'; cx.lineWidth = 4 * k; path(); cx.stroke();
+    cx.fillStyle = '#2a1f25'; for (let i = 1; i < 8; i += 2) { cx.beginPath(); cx.arc(pts[i][0], pts[i][1] - 3 * k, 2.2 * k, 0, Math.PI * 2); cx.fill(); }
+    cx.fillStyle = '#3f8a7a'; cx.strokeStyle = '#2a1f25'; cx.lineWidth = 2; cx.beginPath(); cx.ellipse(hx, hy, 11 * k, 8 * k, 0, 0, Math.PI * 2); cx.fill(); cx.stroke();
+    if (!dead) { cx.fillStyle = '#fff2a8'; cx.beginPath(); cx.arc(hx + side * 4 * k, hy - 3 * k, 2.6 * k, 0, Math.PI * 2); cx.fill(); cx.fillStyle = '#2a1f25'; cx.fillRect(hx + side * 4 * k - .8, hy - 5 * k, 1.6, 4 * k); }
+    if (strike > .2 && !dead) { cx.strokeStyle = '#ffffff'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(hx + fx * 8 * k, hy - 2 * k); cx.lineTo(hx + fx * 12 * k, hy + 4 * k); cx.stroke(); }
+    cx.restore();
+  }
+  function fallbackMinion36(cx,d,z,dead,kind){ (kind===GAS?drawGas:drawSnake)(cx,{...d,runT:Number.isFinite(d.runT)?d.runT:0,id:d.id||0},z,dead); }
   function drawMinion36(cx,d,z,dead,kind){
     const im=minionSheets36[kind];
-    if(!im){missingMinion36(cx,d);return;}
+    if(!im){fallbackMinion36(cx,d,z,dead,kind);return;}
     z=Number.isFinite(z)&&z>0?z:1;const gas=kind===GAS,dir=((Math.round(Number.isFinite(d.dir)?d.dir:(Number.isFinite(d.angle)?d.angle:0)/(Math.PI/4))%8)+8)%8;
     let row=0,dx=0,dy=0,stretch=1,wide=(gas?82:94)*z;
     if(dead){row=3;dy=gas?-3*z:0;}
@@ -227,10 +256,10 @@
     try {
       cx.imageSmoothingEnabled=false;
       cx.fillStyle='#24202c33';cx.beginPath();cx.ellipse(0,0,(gas?19:24)*z,6*z,0,Math.PI*2);cx.fill();
-      cx.drawImage(im,dir*48,row*48,48,48,dx-24*k*stretch,dy-34*k*stretch,wide*stretch,wide*stretch);
+      cx.drawImage(im,dir*48,row*48,48,48,dx-24*k*stretch,dy-34*k*stretch,wide*stretch,wide*stretch);failedMinionArt36.delete(kind);
     } catch(e) { if(!failedMinionArt36.has(kind))console.warn('[소환수 이미지 오류]',kind,e); failedMinionArt36.add(kind);minionErrors36[kind]=String(e); }
     finally { cx.restore(); }
-    if(failedMinionArt36.has(kind))missingMinion36(cx,d);
+    if(failedMinionArt36.has(kind))fallbackMinion36(cx,d,z,dead,kind);
   }
   const failedMinionArt36 = new Set();
   const MINION_ART = {
@@ -264,5 +293,5 @@
     if(!isTrainer(d)||d.action19)return drawEnemyPrev(d);
     d.action19=true;try{return drawEnemyPrev(d);}finally{delete d.action19;}
   };
-  window.qaSummoner = { summon: SUMMON, cloud: CLOUD, bite: BITE, trainers: TRAINERS, state: () => ({ orbs: orbs.length, clouds: clouds.length, minions: minionCount(), bleed: bleedT, version:'original36g',art:{...minionArtState36},errors:{...minionErrors36},drawErrors:[...failedMinionArt36] }) };
+  window.qaSummoner = { summon: SUMMON, cloud: CLOUD, bite: BITE, trainers: TRAINERS, state: () => ({ orbs: orbs.length, clouds: clouds.length, minions: minionCount(), bleed: bleedT, version:'original36h',art:{...minionArtState36},errors:{...minionErrors36},drawErrors:[...failedMinionArt36] }) };
 })();
