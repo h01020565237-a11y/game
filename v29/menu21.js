@@ -118,6 +118,7 @@ const resultBefore26=result14;result14=function(title){let note='',growthText=''
  let cleared=/웨이브 완료/.test(title)?lastWave17():Math.max(0,waveNo-1);
  if(window.Wear27)note=Wear27.settleWave(cleared,typeof stat16!=='undefined'?stat16.materials:{});
  window.Mission28?.onWaveEnd(cleared);
+ if(cleared>0&&!window.QAMode?.on)save26.bestClear39=Math.max(save26.bestClear39||0,cleared);
  window.Renew30?.recordWave(cleared);
  if(cleared && window.Classic35){
    const k=Classic35.kit(cleared);
@@ -350,7 +351,93 @@ async function qaWaveGo30(){if(!window.QAMode?.on)return;const d=$('dialog26'),v
  // setTestWave 가 reset() 으로 카드를 지우므로 카드는 그 뒤에 준다
  if(!qa14.setTestWave(s.wave)){warn('웨이브 설정 실패');return;}
  qa16.clear();for(const [id,l] of Object.entries(s.cards))if(l>0)qa16.give(id,l);playerHP=maxHP14();}
-function prepareFooter30(){if(mode==='wave')return rankBtn30('wave')+(window.QAMode?.on?btn('웨이브 테스트 (QA)','qaWave30','qaOnly30'):'')+btn('웨이브 시작','start:wave','gold21');if(window.QAMode?.on)return `<span class="qaOnly30 qaTag30">QA 보스 선택</span>`+btn('지찬 레이드 (QA)','start:raid_jichan')+btn('지영 레이드 (QA)','start:raid_jiyoung');return '';}   // 일반 레이드 도전은 캐릭터 카드 안 (장비 관리 옆)
+// Daily sweeps use the local inventory transaction. Never run combat/ranking hooks.
+function sweepState39(){
+ const day=Renew30.kstDay(),s=save26.sweep39;
+ let best=Number.isSafeInteger(save26.bestClear39)?save26.bestClear39:0;
+ for(const row of Object.values(save26.rank30?.wave||{}))
+   if(Number.isSafeInteger(row?.best))best=Math.max(best,row.best);
+ const left=s?.day>day?0:3-(s?.day===day?s.used:0);
+ const p=save26.pet30?.daily,used=p?.day===day?p.tiers:[];
+ const tiers=Object.keys(Pet30.CFG.bossShards).map(Number).filter(t=>t<=best&&!used.includes(t));
+ return {best,day,left,tiers};
+}
+function sweepButton39(){
+ if(!window.Pet30||!window.Renew30)return '';
+ return btn('즉시 소탕 '+sweepState39().left+'/3','sweep39');
+}
+function sweepBase39(n){
+ const cap=lastWave17(),stop=Math.min(n,cap);
+ let kills=(n-stop)*goal17(cap);
+ for(let i=1;i<=stop;i++)kills+=goal17(i);
+ const mats={},cfg=Wear27.CFG.clearMats;
+ for(const k of Wear27.MATS)mats[k]=(cfg.every[k]||0)*n+(cfg.every5[k]||0)*Math.floor(n/5)+(cfg.every10[k]||0)*Math.floor(n/10);
+ return {kills,gold:kills*8,xp:Math.round(n*.8),mats};
+}
+function sweepGrant39(count,actor,day){
+ const {best,left,tiers,day:now}=sweepState39();
+ if(!current26()||day!==now||!Number.isSafeInteger(best)||best<=0||!Number.isInteger(count)||count<1||count>left||locked30(actor))throw Error('stale');
+ const base=sweepBase39(best),mats={고급:0,희귀:0,영웅:0};
+ for(let i=0;i<count;i++){
+   const drop={...base.mats};
+   // Base kill drops, without run-specific cards.
+   for(let j=0;j<base.kills;j++){
+     const q=Math.random();
+     if(q<.025)drop[q<.002?'영웅':q<.009?'희귀':'고급']++;
+   }
+   for(const k of Wear27.MATS)mats[k]+=Math.round(drop[k]*.8);
+ }
+ if(!Wear27.addMats(mats))throw Error('materials');
+ const gold=count*base.gold;
+ save26.gold+=gold;
+ const xp=save26.heroXP35||={},old=xp[actor]||0,cap=Classic35.cfg.cap;
+ const gain=Math.max(0,Math.min(base.xp*count,5*cap*(cap-1)/2-old));
+ xp[actor]=old+gain;
+ const rolls=[];
+ if(tiers.length){
+   const p=Pet30.st(),cfg=Pet30.CFG;
+   if(p.daily?.day!==day)p.daily={day,tiers:[]};
+   for(const t of tiers){
+     const [lo,hi]=cfg.bossShards[t];
+     const n=Math.random()<cfg.dropChance?lo+Math.floor(Math.random()*(hi-lo+1)):0;
+     p.daily.tiers.push(t);p.shards+=n;rolls.push('W'+t+' '+(n?'+'+n:'미획득'));
+   }
+ }
+ save26.sweep39={day,used:3-left+count};
+ save26.bestClear39=best;
+ return {mats,gold,gain,rolls};
+}
+let sweepDay39;
+function sweep39(k){
+ if(busy||screen!=='prepare'||mode!=='wave')return;
+ const {day,left,best,tiers}=sweepState39(),actor=selectedActor,name=aName(actor);
+ const line=t=>'<div style="margin:6px 0;line-height:1.4">'+t+'</div>';
+ if(!k){
+   sweepDay39=day;
+   const base=sweepBase39(best);
+   const body=!best?'웨이브를 1단계 이상 클리어하면 소탕할 수 있어요.':!left?'오늘 소탕을 모두 사용했어요.':
+     line('<b>W1 ~ W'+best+' · '+name+'</b>')+
+     line('1회당 골드 +'+base.gold.toLocaleString()+' · 경험치 +'+base.xp+' (만렙 제외)')+
+     line('강화 재료 무작위 · 기본 보상의 80%')+
+     line(tiers.length?'진화 조각 추첨 · W'+tiers.join(' / W')+' 각 '+Math.round(Pet30.CFG.dropChance*100)+'%':best<10?'W10부터 소환수 진화 조각 추첨':'오늘 가능한 보스 추첨 완료')+
+     line('직접 전투와 합쳐 보스별 하루 1회 추첨');
+   dialog26('웨이브 소탕 · '+left+'/3',body+line('매일 0시 초기화 (한국 시간)'));
+   $('dialog26').querySelector('footer').style.flexWrap='wrap';
+   if(best&&left)$('dialog26').querySelector('footer').insertAdjacentHTML('beforeend',btn('1회 소탕','sweep39:1','gold21')+(left>1?btn(left+'회 일괄','sweep39:'+left,'gold21'):''));
+   return;
+ }
+ if(!sweepDay39)return;
+ const date=sweepDay39;sweepDay39=null;
+ const r=tx26(()=>sweepGrant39(+k,actor,date));
+ if(!r.ok)return dialog26('소탕 실패','횟수와 보상은 변경되지 않았어요. 새로고침 후 다시 시도해 주세요.');
+ const {gold,gain,mats,rolls}=r.value;
+ render();
+ dialog26(k+'회 소탕 완료 · 남은 횟수 '+(left-k)+'/3',
+   line('<b>골드 +'+gold.toLocaleString()+'</b> · '+name+' 경험치 +'+gain+' (Lv.'+Classic35.progress(actor).level+')')+
+   line(Wear27.MATS.map(t=>t+' +'+mats[t]).join(' · '))+
+   (rolls.length?line('소환수 진화 조각<br>'+rolls.join(' · ')):''));
+}
+function prepareFooter30(){if(mode==='wave')return rankBtn30('wave')+sweepButton39()+(window.QAMode?.on?btn('웨이브 테스트 (QA)','qaWave30','qaOnly30'):'')+btn('웨이브 시작','start:wave','gold21');if(window.QAMode?.on)return `<span class="qaOnly30 qaTag30">QA 보스 선택</span>`+btn('지찬 레이드 (QA)','start:raid_jichan')+btn('지영 레이드 (QA)','start:raid_jiyoung');return '';}   // 일반 레이드 도전은 캐릭터 카드 안 (장비 관리 옆)
 function raidStartBtn30(){const t=window.Renew30?.raidToday();if(!t)return '';const boss=raidBanner30?.boss||t.boss,left=Math.max(0,t.max-t.attempts);return btn(window.QAMode?.on?`${Renew30.RAID.names[boss]||t.name} 레이드 도전`:`레이드 도전 · ${left}/${t.max}`,'start:raid_'+boss,'gold21 manage28 raidGo28');}
 function gearReceipt29(){
  if(transferQA)return '';
@@ -363,7 +450,7 @@ function gearReceipt29(){
  ${stat('장비 골드',(q.baseGold+x.gold).toLocaleString())}${stat('강화 골드',q.upgradeGold.toLocaleString())}${stat('제련 조각',q.stones.toLocaleString())}
  ${stat('고급 / 희귀 / 영웅 재료',q.mats[0]+' / '+q.mats[1]+' / '+(q.mats[2]+x.hero))}</section>`;
 }
-function render(){if(qaFundsAllowed36()&&!save26.qaFunds36)qaFunds36();const footer=$('prepareAction24');footer.innerHTML=screen==='prepare'?prepareFooter30():'';footer.querySelectorAll('button').forEach(b=>b.disabled=busy);if(busy&&screen==='prepare')footer.insertAdjacentHTML('beforeend',btn('로딩 취소','cancelStart'));footer.hidden=screen!=='prepare'||!footer.innerHTML;const id=selectedActor,w=selectedWeapon(),q=basicProfile(w,id),an=aName(id);const title=screen==='title';$('titleGate22').hidden=!title;root.classList.toggle('titleMode22',title);if(title){titleGate();return;}
+function render(){if(qaFundsAllowed36()&&!save26.qaFunds36)qaFunds36();const footer=$('prepareAction24');footer.innerHTML=screen==='prepare'?prepareFooter30():'';footer.querySelectorAll('button').forEach(b=>{b.disabled=busy;if(mode==='wave')b.style.minWidth='0'});if(busy&&screen==='prepare')footer.insertAdjacentHTML('beforeend',btn('로딩 취소','cancelStart'));footer.hidden=screen!=='prepare'||!footer.innerHTML;const id=selectedActor,w=selectedWeapon(),q=basicProfile(w,id),an=aName(id);const title=screen==='title';$('titleGate22').hidden=!title;root.classList.toggle('titleMode22',title);if(title){titleGate();return;}
 let prev=history23.at(-1);let back=$('back21');back.disabled=false;back.textContent='← '+(prev?label23(prev.screen,prev.mode):screen==='lobby'?'시작 화면':'로비');back.setAttribute('aria-label','뒤로가기: '+back.textContent.slice(2));$('title21').textContent=({lobby:'주엽공고',character:'캐릭터',equipment:'장비',prepare:modeInfo[mode][0]+' 준비',battle:'전투',shop:'어달밤',events:'미션 · 이벤트',notices:'공지사항',settings:'설정',book:'도감',raidIntro:'월드 레이드',story:'스토리'})[screen]||'주엽공고';root.dataset.screen26=screen;root.style.setProperty('--hero29',HERO29[id]||'#e8382f');$('tabs21').innerHTML=screen==='lobby'?ib26('notice','공지사항','screen:notices')+ib26('event','이벤트','screen:events')+'<span class="topSpacer26"></span>'+ib26('settings','설정','screen:settings'):(['character','equipment','prepare','shop'].includes(screen)?wallet26():'')+ib26('home','홈','screen:lobby')+ib26('settings','설정','screen:settings');$('tabs21').hidden=false;{let evb=$('tabs21').querySelector('[data-act21="screen:events"]');if(evb&&window.Mission28){let n=Mission28.claimable();if(n)evb.dataset.badge28=n;}}let faces=['character','equipment','prepare'].includes(screen);$('faces21').hidden=!faces;$('faces21').style.display=faces?'flex':'none';let scroll=$('faces21').scrollLeft;$('faces21').innerHTML=faces?actorIds.map(k=>`<button data-act21="actor:${k}" class="${id===k?'active21':''} ${locked30(k)?'locked30':''}" ${locked30(k)?`aria-label="${aName(k)} 잠김"`:''}><img src="${pic('face',k)}" alt=""><span class="faceLabel35"><span>${locked30(k)?'🔒 ':''}${aName(k)}</span>${locked30(k)?'':`<small>Lv.${window.Classic35?.progress(k).level||1}</small>`}</span></button>`).join(''):'';$('faces21').scrollLeft=scroll;let el=$('content21');let preview=`<div class="pane21 preview21"><img id="preview21" class="previewActor25" src="${pic('actor',id)}" alt="${an} 원본 캐릭터 미리보기"><div class="slotRail26 left26"><button class="slot26 ${itemFor26(id)?gradeCls27(itemFor26(id)):''}" data-act21="weaponTip" aria-label="현재 무기 능력치"><img src="${wp(w)}" alt=""><small>무기</small></button>${wearSlot27(id,'armor')}</div><div class="slotRail26 right26">${wearSlot27(id,'shoes')}${wearSlot27(id,'accessory')}</div><h3>${an}</h3><span class="muted21">${wName(w)}${itemFor26(id)?' +'+itemFor26(id).lv:''}</span></div>`;
 if(screen==='lobby'){el.innerHTML=`<div class="lobby26"><div class="lobbyLead26"><span>JUYEOP</span><h1>주엽공고</h1><p>오늘의 이야기를 시작하세요.</p></div><div class="zig26"><button class="scene26 story26" data-act21="screen:story"><span>01</span><strong>스토리</strong><small>${window.Story30?`영입 ${Story30.progress().n} / ${Story30.progress().max}`:"사건 일지"}</small></button><button class="scene26 battle26" data-act21="screen:battle"><span>02</span><strong>전투</strong><small>웨이브 · PvP · 레이드</small></button><button class="scene26 shop26" data-act21="screen:shop"><span>03</span><strong>어달밤</strong><small>윤곤의 안주 주문</small></button></div><nav class="bottom26">${ib26('character','캐릭터','screen:character')}${ib26('equipment','장비','screen:equipment')}${ib26('book','도감','screen:book')}${ib26('mission','미션','mission30')}</nav></div>`;{let mb=el.querySelector('[data-act21="mission30"]'),n=window.Mission28?.claimable()||0;if(mb&&n)mb.dataset.badge28=n;}return;}
 if(screen==='book'){Renew30.renderBook(el,book30);return;}if(screen==='story'){if(window.Story30)Story30.render(el);else el.innerHTML='<p class="muted21">스토리 모듈을 불러오지 못했습니다.</p>';return;}
@@ -427,7 +514,7 @@ async function close(start=null){
   }catch(e){if(token===launchToken){root.hidden=false;pause14=true;console.error(e);warn('전투 시작 실패: '+e.message+' · 다시 시도하세요.');}return false;}
   finally{if(token===launchToken){busy=false;if(!root.hidden)render();}if(!root.hidden)pause14=true;}
 }
-root.addEventListener('click',e=>{let b=e.target.closest('[data-act21]');if(!b||b.disabled)return;let [cmd,k]=b.dataset.act21.split(':');warn('');if(cmd==='qaFunds36'){if(!qaFundsAllowed36())return;const r=qaFunds36();render();warn(r.ok?'QA 재화 충전 완료':'QA 재화 저장 실패 · 다른 탭을 닫고 새로고침해 주세요.');return;}if(click28(cmd,k)||wearClick27(cmd,k))return;if(cmd==='screen')go(k);else if(cmd==='settingsTab31'&&['combat','sound'].includes(k)){settingsTab31=k;render();}else if(cmd==='mode'){if(k==='raid')go('raidIntro','raid');else if(k==='wave')go('prepare',k);}else if(cmd==='mission30'){evTab28='daily';go('events');}else if(cmd==='filter'){filter=k;render();}else if(cmd==='toggle'){showAll=!showAll;render();}else if(cmd==='weaponTip'){currentTip26();}else if(cmd==='dialogClose'){$('dialog26').hidden=true;}else if(cmd==='item26'){if(multi26){if(eligible26(getItem26(k))&&getItem26(k).lv===0){if(picked26.has(k))picked26.delete(k);else picked26.add(k);}}else detailId26=k;let pos=root.querySelector('.inventory22')?.scrollTop||0;render();root.querySelector('.inventory22').scrollTop=pos;}else if(cmd==='multi26'){multi26=!multi26;picked26.clear();render();}else if(cmd==='all26'){for(let b of root.querySelectorAll('[data-act21^="item26:"]')){let i=getItem26(b.dataset.act21.split(':')[1]);if(eligible26(i)&&i.lv===0)picked26.add(i.id);}render();}else if(cmd==='upgrade26'){const i=getItem26(detailId26);if(!upgradeState30(i,true).blocked)upgradeDialog27(i,true);}else if(cmd==='doUpgrade26'){attemptUpgrade31(k,true);}else if(cmd==='dismantle26'||cmd==='bulkDismantle26'){let ids=cmd==='dismantle26'?[detailId26]:[...picked26];let items=ids.map(getItem26).filter(i=>eligible26(i)&&(cmd!=='bulkDismantle26'||i.lv===0));if(!items.length)return;dialog26('장비 분해',`<p>${items.length}개 장비를 분해합니다. 복구할 수 없습니다.</p>${stat('제련 조각 획득','+'+items.reduce((n,i)=>n+1+i.grade+Math.floor(i.lv/2),0))}<p class="muted21">착용·잠금·레이드 장비 제외. 제작 재료는 아직 미연동.</p>`,'doDismantle26:'+items.map(i=>i.id).join(','));}else if(cmd==='doDismantle26'){let ids=k.split(','),items=ids.map(getItem26);$('dialog26').hidden=true;if(!items.every(eligible26))return;save26.shards+=items.reduce((n,i)=>n+1+i.grade+Math.floor(i.lv/2),0);save26.bag=save26.bag.filter(i=>!ids.includes(i.id));picked26.clear();persist26();render();warn('분해 완료');}else if(cmd==='equip'){let i=getItem26(detailId26),w=i?.type||'fist';if(!canEquip(selectedActor,w)||(i&&owner26(i.id)&&owner26(i.id)!==selectedActor)){warn('현재 장착할 수 없습니다.');return;}cancelLaunch();hasBattle=false;if(i)save26.equip[selectedActor]=i.id;else delete save26.equip[selectedActor];persist26();render();warn('장착 완료');}else if(cmd==='actor'&&k!==selectedActor){if(!actorIds.includes(k))return;if(locked30(k)){warn(lockMsg30(k));return;}cancelLaunch();selectedActor=k;hasBattle=false;detail=selectedWeapon();detailId26=itemFor26(k)?.id||'fist';multi26=false;picked26.clear();render();}else if(cmd==='start')void close(k);else if(cmd==='qaWave30')qaWaveDialog30();else if(cmd==='qaWaveGo30')void qaWaveGo30();else if(cmd==='cancelStart'){cancelLaunch();render();warn('전투 시작 취소');}else if(cmd==='soundTest31'){if(!sound15){warn('전투 효과음을 먼저 켜 주세요.');return;}const ok=window.CombatAudio31?.test(),q=window.CombatAudio31?.status();warn(ok?'타격음 재생 · '+(q.route==='web'?'기본':'예비')+' 경로':'소리를 못 냈어요 · '+(q?.context||'')+' '+(q?.error||'')+' — 한 번 더 눌러 주세요.');}else if(cmd==='sound'){sound15=!sound15;render();}else if(cmd==='auto'){ui('auto').click();render();}});
+root.addEventListener('click',e=>{let b=e.target.closest('[data-act21]');if(!b||b.disabled)return;let [cmd,k]=b.dataset.act21.split(':');warn('');if(cmd==='sweep39')return sweep39(k);if(cmd==='qaFunds36'){if(!qaFundsAllowed36())return;const r=qaFunds36();render();warn(r.ok?'QA 재화 충전 완료':'QA 재화 저장 실패 · 다른 탭을 닫고 새로고침해 주세요.');return;}if(click28(cmd,k)||wearClick27(cmd,k))return;if(cmd==='screen')go(k);else if(cmd==='settingsTab31'&&['combat','sound'].includes(k)){settingsTab31=k;render();}else if(cmd==='mode'){if(k==='raid')go('raidIntro','raid');else if(k==='wave')go('prepare',k);}else if(cmd==='mission30'){evTab28='daily';go('events');}else if(cmd==='filter'){filter=k;render();}else if(cmd==='toggle'){showAll=!showAll;render();}else if(cmd==='weaponTip'){currentTip26();}else if(cmd==='dialogClose'){$('dialog26').hidden=true;}else if(cmd==='item26'){if(multi26){if(eligible26(getItem26(k))&&getItem26(k).lv===0){if(picked26.has(k))picked26.delete(k);else picked26.add(k);}}else detailId26=k;let pos=root.querySelector('.inventory22')?.scrollTop||0;render();root.querySelector('.inventory22').scrollTop=pos;}else if(cmd==='multi26'){multi26=!multi26;picked26.clear();render();}else if(cmd==='all26'){for(let b of root.querySelectorAll('[data-act21^="item26:"]')){let i=getItem26(b.dataset.act21.split(':')[1]);if(eligible26(i)&&i.lv===0)picked26.add(i.id);}render();}else if(cmd==='upgrade26'){const i=getItem26(detailId26);if(!upgradeState30(i,true).blocked)upgradeDialog27(i,true);}else if(cmd==='doUpgrade26'){attemptUpgrade31(k,true);}else if(cmd==='dismantle26'||cmd==='bulkDismantle26'){let ids=cmd==='dismantle26'?[detailId26]:[...picked26];let items=ids.map(getItem26).filter(i=>eligible26(i)&&(cmd!=='bulkDismantle26'||i.lv===0));if(!items.length)return;dialog26('장비 분해',`<p>${items.length}개 장비를 분해합니다. 복구할 수 없습니다.</p>${stat('제련 조각 획득','+'+items.reduce((n,i)=>n+1+i.grade+Math.floor(i.lv/2),0))}<p class="muted21">착용·잠금·레이드 장비 제외. 제작 재료는 아직 미연동.</p>`,'doDismantle26:'+items.map(i=>i.id).join(','));}else if(cmd==='doDismantle26'){let ids=k.split(','),items=ids.map(getItem26);$('dialog26').hidden=true;if(!items.every(eligible26))return;save26.shards+=items.reduce((n,i)=>n+1+i.grade+Math.floor(i.lv/2),0);save26.bag=save26.bag.filter(i=>!ids.includes(i.id));picked26.clear();persist26();render();warn('분해 완료');}else if(cmd==='equip'){let i=getItem26(detailId26),w=i?.type||'fist';if(!canEquip(selectedActor,w)||(i&&owner26(i.id)&&owner26(i.id)!==selectedActor)){warn('현재 장착할 수 없습니다.');return;}cancelLaunch();hasBattle=false;if(i)save26.equip[selectedActor]=i.id;else delete save26.equip[selectedActor];persist26();render();warn('장착 완료');}else if(cmd==='actor'&&k!==selectedActor){if(!actorIds.includes(k))return;if(locked30(k)){warn(lockMsg30(k));return;}cancelLaunch();selectedActor=k;hasBattle=false;detail=selectedWeapon();detailId26=itemFor26(k)?.id||'fist';multi26=false;picked26.clear();render();}else if(cmd==='start')void close(k);else if(cmd==='qaWave30')qaWaveDialog30();else if(cmd==='qaWaveGo30')void qaWaveGo30();else if(cmd==='cancelStart'){cancelLaunch();render();warn('전투 시작 취소');}else if(cmd==='soundTest31'){if(!sound15){warn('전투 효과음을 먼저 켜 주세요.');return;}const ok=window.CombatAudio31?.test(),q=window.CombatAudio31?.status();warn(ok?'타격음 재생 · '+(q.route==='web'?'기본':'예비')+' 경로':'소리를 못 냈어요 · '+(q?.context||'')+' '+(q?.error||'')+' — 한 번 더 눌러 주세요.');}else if(cmd==='sound'){sound15=!sound15;render();}else if(cmd==='auto'){ui('auto').click();render();}});
 $('back21').onclick=()=>{if(!$('dialog26').hidden){$('dialog26').hidden=true;return;}back23()};window.addEventListener('keydown',e=>{if(!root.hidden){e.stopImmediatePropagation();if(e.key==='Escape')$('back21').click();}},true);
 let entry=document.createElement('button');entry.id='openMenu21';entry.textContent='로비';entry.onclick=()=>open('lobby');stage14.append(entry);const resultHome24=document.createElement('button');resultHome24.id='resultHome24';resultHome24.textContent='로비로';resultHome24.onclick=()=>open('lobby');ui('pauseActions14').append(resultHome24);
 window.menuQA21={open,close,startStory:a=>{if(!actorIds.includes(a))return false;selectedActor=a;return close('story');},screen:()=>screen,show:go,get:()=>({screen,actor:selectedActor,weapon:selectedWeapon(),loadedActor:QAActor.active,loadedWeapon:weapon,detail,open:!root.hidden,paused:pause14,hasBattle,busy,equipOrigin,mode,history:history23.map(v=>({...v}))}),inventory:()=>JSON.parse(JSON.stringify(save26)),markers:()=>markerData21()};
