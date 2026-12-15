@@ -198,7 +198,7 @@
   };
   let liveKey = '', liveStats = null;
   function live() {
-    if (!getSave()) return null; const a = window.QAActor?.active, k = a + ':' + version;
+    if (!getSave()) return null; const a = window.QAActor?.active, k = a + ':' + version + ':' + (window.weaponStatsKey36?.(a)||'');
     if (k !== liveKey) { liveKey = k; liveStats = statsFor(a); } return liveStats;
   }
   // index.html 이 부르는 배율: 장비가 없거나 모듈이 안 붙었으면 1
