@@ -29,7 +29,7 @@
   // 공방 제작 (초안 4장 레시피). 품목·등급을 골라 +0 확정 제작, 보관함으로 (자동 착용 없음).
   // 전설·레이드는 레이드 보상 전용이라 제작 목록에서 뺀다.
   // 제작은 추첨 없음 (사용자 결정 2026-12-13): 희귀 이상은 공용/전용을 직접 고르고, 전용은 지금 고른 캐릭터에 귀속, 골드·재료 ×1.5.
-  CFG.recipes = [{ gold: 300 }, { gold: 800, 고급: 6 }, { gold: 2000, 희귀: 8 }, { gold: 4500, 영웅: 10 }];
+  CFG.recipes = [{ gold: 300 }, { gold: 800, 고급: 6 }, { gold: 2000, 희귀: 8 }, { gold: 4500, 영웅: 10 }, {gold:0,parts:30}, {gold:0,parts:50}];
   CFG.craftExclusiveCostMul = 1.5;
   // 전설·레이드는 무조건 추첨제 (사용자 결정 2026-12-13): 제작·선택 불가, 획득(grant) 때만 공용/전용 추첨.
   // 레이드 보상을 붙일 때도 grant() 를 거치게 할 것 — owner 를 직접 넣는 경로를 만들지 않는다.
@@ -319,20 +319,35 @@
   // ── 공방 제작 ───────────────────────────────────────────────────────
   // owner: 전용으로 만들 캐릭터 id (없으면 공용). 전용은 희귀 이상만.
   const craftCost = (grade, owner = null) => {
-    const r = CFG.recipes[grade]; if (!r) return null; if (owner && grade < CFG.exclusiveFrom) return null;
+    const r = CFG.recipes[grade]; if (!r) return null; if (owner && (grade < CFG.exclusiveFrom || r.parts)) return null;
     const m = owner ? CFG.craftExclusiveCostMul : 1; return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.ceil(v * m)]));
   };
   // 부족한 항목 목록 (비어 있으면 제작 가능)
   function craftShort(grade, owner = null) {
     const c = craftCost(grade, owner), s = getSave(); if (!c || !s) return ['제작 불가 등급'];
+    if (c.parts) return (s.gearParts32?.[grade] || 0) >= c.parts ? [] : [GRADES[grade]+' 장비 조각'];
     const out = []; if (s.gold < c.gold) out.push('골드');
     for (const k of MATS) if ((c[k] || 0) > W().mats[k]) out.push(k + ' 재료'); return out;
+  }
+  function craftParts32(key,grade,weapon,c) {
+    const s=getSave(), w=W();
+    const r=window.Save26.tx(()=>{
+      if (!(s.gearParts32?.[grade]>=c.parts)) throw Error('parts');
+      s.gearParts32[grade]-=c.parts;
+      const i=weapon ? {id:'q'+(++s.seq),type:key,grade,lv:0,isNew:true} :
+        {id:'w'+(++w.seq),item:key,grade,owner:null,lv:0,isNew:true};
+      (weapon?s.bag:w.bag).push(i);
+      version++;
+      return i;
+    });
+    return r.ok?{ok:true,item:r.value}:{ok:false,msg:'제작 실패 · 조각 차감 없음'};
   }
   function craft(itemId, grade, owner = null) {
     if (!BY_ID[itemId]) return { ok: false, msg: '품목을 찾을 수 없습니다.' };
     if (owner && !actors().includes(owner)) return { ok: false, msg: '캐릭터를 찾을 수 없습니다.' };
     const c = craftCost(grade, owner); if (!c) return { ok: false, msg: owner ? '전용은 희귀 이상만 제작할 수 있습니다.' : '이 등급은 제작할 수 없습니다.' };
     const short = craftShort(grade, owner); if (short.length) return { ok: false, msg: short.join('·') + ' 부족' };
+    if(c.parts)return craftParts32(itemId,grade,false,c);
     // 차감과 발급을 한 번에 저장 (중간 실패 시 되돌림)
     const s = getSave(), w = W(), snap = { gold: s.gold, mats: { ...w.mats }, seq: w.seq, n: w.bag.length };
     try {
@@ -347,6 +362,7 @@
     const s = getSave(); if (!s || typeof weapons === 'undefined' || type === 'fist' || !weapons.includes(type)) return { ok: false, msg: '무기를 찾을 수 없습니다.' };
     const c = craftCost(grade); if (!c) return { ok: false, msg: '이 등급은 제작할 수 없습니다.' };
     const short = craftShort(grade); if (short.length) return { ok: false, msg: short.join('·') + ' 부족' };
+    if(c.parts)return craftParts32(type,grade,true,c);
     const w = W(), snap = { gold: s.gold, mats: { ...w.mats }, seq: s.seq, n: s.bag.length };
     try {
       s.gold -= c.gold; for (const k of MATS) w.mats[k] -= c[k] || 0;

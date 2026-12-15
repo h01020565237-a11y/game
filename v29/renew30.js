@@ -118,14 +118,14 @@
   const GEAR_MIX = { weapon: 0.5 };   // 무기 확률. 나머지는 비무기(방어구·신발·장신구)
   const wpName = k => (typeof names !== 'undefined' && names[k]) || k;
   // Save26.tx 안에서만 부른다 (Wear27.grant 의 저장은 tx 가 한 번으로 모음)
-  function grantGear(grade, rnd = Math.random) {
+  function grantGear(grade, rnd = Math.random, slot = null) {
     const s = S();
-    if (rnd() < GEAR_MIX.weapon || !window.Wear27) {
+    if (slot ? slot === "weapon" : (rnd() < GEAR_MIX.weapon || !window.Wear27)) {
       const pool = weapons.filter(k => k !== 'fist'), type = pool[Math.floor(rnd() * pool.length)];
       const it = { id: 'q' + (++s.seq), type, grade, lv: 0, isNew: true }; s.bag.push(it);
       return { kind: 'weapon', grade, name: wpName(type), icon: `assets/menu21/weapon_${type}.png`, sub: '무기 · 보관함에 넣었습니다', ref: it.id };
     }
-    const it = Wear27.grantRandom(null, grade, rnd); it.isNew = true; const d = Wear27.def(it);
+    const it = Wear27.grantRandom(slot, grade, rnd); it.isNew = true; const d = Wear27.def(it);
     return { kind: 'wear', grade, name: d.name, icon: d.icon, sub: `${Wear27.SLOT_NAMES[d.slot]} · ${it.owner ? Wear27.actorName(it.owner) + ' 전용' : '공용'}`, ref: it.id };
   }
 
@@ -164,8 +164,9 @@
     { name: '간단한 안주', food: 0, price: 300, weights: [250, 450, 220, 65, 15, 0], gold: [80, 220], stone: [2, 4] },
     { name: '모둠 안주', food: 1, price: 800, weights: [200, 420, 0, 260, 100, 20], gold: [200, 600], stone: [6, 10] },
     { name: '사장님 특선', food: 2, price: 2000, weights: [150, 370, 0, 100, 300, 80], gold: [500, 1300], stone: [16, 24] },
+    { name: '윤곤이 특제 오마카세', food: 2, gems: true, price: 50, weights: [50,150,0,0,350,300], gold: [500,1300], stone: [16,24] },
   ];
-  for (const m of SHOP) if (m.weights.reduce((a, b) => a + b, 0) !== 1000) console.warn('[renew30] 어달밤 확률 합계 오류', m.name);
+  for (const m of SHOP) if (m.weights.reduce((a, b) => a + b, 0) !== (m.gems ? 850 : 1000)) console.warn('[renew30] 어달밤 확률 합계 오류', m.name);
   const STAMPS = 30;
   const shop = () => { const s = S(); if (!s.shop30 || !Number.isInteger(s.shop30.orders)) s.shop30 = { orders: 0, recruited: false }; return s.shop30; };
   // 영입 판정은 story30.js(스토리 영입 저장)가 맡는다. 없을 때만 예전 규칙(윤곤만 잠금).
@@ -177,19 +178,40 @@
     if (j === 1) { const n = roll(m.stone, rnd); s.shards += n; return { grade: -1, name: '제련 조각 +' + n, icon: ICON.stone, sub: '강화 재료' }; }
     return grantGear(j - 2, rnd);
   }
+  function special32(rnd = Math.random) {
+    const j = pick([60,30,8,2], rnd), grade = 4 + j % 2;
+    if (j >= 2) return grantGear(grade, rnd, ['weapon','armor','shoes','accessory'][Math.floor(rnd()*4)]);
+    const parts = S().gearParts32 ||= {}, n = roll(grade === 4 ? [3,5] : [2,4], rnd);
+    parts[grade] = (parts[grade] || 0) + n;
+    return {grade, name: GRADES[grade]+' 장비 조각 +'+n, icon: ICON.stone,
+      sub: '공방 · 전 부위 공용 조각 '+parts[grade]+' / '+Wear27.CFG.recipes[grade].parts};
+  }
+  function buy32(m) {
+    const key = m.gems ? 'gems' : 'gold';
+    return tx(() => {
+      const s = S();
+      if (!(s[key] >= m.price)) throw Error(key);
+      if (m.gems && (!window.Pet30?.shopPoolSize() || !window.Wear27)) throw Error('loading');
+      s[key] -= m.price;
+      const base = shopRoll(m), bonus = m.gems ? special32() : null;
+      shop().orders++;
+      return {base,bonus};
+    });
+  }
   let shopBusy = false;
   async function order(i) {
     const m = SHOP[i]; if (!m || shopBusy || revealBusy) return null;
-    if (S().gold < m.price) { toast('골드가 부족합니다.'); return null; }
+    if (!((m.gems ? S().gems : S().gold) >= m.price)) { toast(m.gems?'보석이 부족합니다.':'골드가 부족합니다.'); return null; }
+    shopBusy = true;
     unlockAudio();
-    const yes = await confirm30({ title: '주문 확인', body: `<p><b>${m.name}</b> · ${m.price.toLocaleString()} 골드</p><p class="muted30">골드·제련 조각·장비 중 하나가 나옵니다. 낮은 확률로 현곤 소환수. 주문 1회 = 단골 도장 1개.</p>`, ok: '주문하기' });
-    if (!yes) return null;                                   // 취소: 차감 없음
-    shopBusy = true; let res = null;
-    const r = tx(() => { const s = S(); if (s.gold < m.price) throw Error('gold'); s.gold -= m.price; res = shopRoll(m); shop().orders++; });
+    const yes = await confirm30({ title: '주문 확인', body: m.gems ? '<p><b>윤곤이 특제 오마카세 · 보석 50개</b></p><p>기본 보상 1개 + 전설·레이드 장비 조각 또는 완제품 1종</p><p>조각은 네 부위 공용입니다. 단골 도장 1개가 적립됩니다.</p>' : `<p><b>${m.name}</b> · ${m.price.toLocaleString()} 골드</p><p class="muted30">골드·제련 조각·장비 중 하나가 나옵니다. 낮은 확률로 현곤 소환수. 주문 1회 = 단골 도장 1개.</p>`, ok: '주문하기' });
+    if (!yes) { shopBusy=false; return null; }                                   // 취소: 차감 없음
+    const r = buy32(m), res = r.value?.base;
     shopBusy = false;
-    if (!r.ok) { toast(r.error === 'gold' ? '골드가 부족합니다.' : '저장 실패 · 주문이 취소되었습니다 (골드 차감 없음).'); return null; }
+    if (!r.ok) { toast(r.error === 'gold' ? '골드가 부족합니다.' : r.error==='gems'?'보석이 부족합니다.':'주문 취소 · 재화 차감 없음'); return null; }
     window.Pet30?.sync(); // 저장 성공 후에만 전투 편성에 새 보유 상태 반영
-    await reveal(res, '어달밤 · ' + m.name);
+    await reveal(res, m.gems ? '오마카세 · 기본 보상 1/2' : '어달밤 · ' + m.name);
+    if (r.value.bonus) await reveal(r.value.bonus, '오마카세 · 특별 보상 2/2');
     return res;
   }
   // 단골 30회 → 윤곤 영입 (컷신 6장, 라이브 그림)

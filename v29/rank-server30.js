@@ -49,10 +49,54 @@
       return [...new Set([...Object.keys(old.waveRewardReceipts||{}),...Object.keys(old.raidDailyReceipts||{})])].slice(0,2000);
     }catch{return []}
   }
+  // Only authenticated raid snapshots count. Keep receipts with the local inventory.
+  function creditGems32(state, me) {
+    if (!state?.day || !CFG.enabled || !window.Save26 || Save26.transferQA || me!==profile().playerId) return;
+    const s=Save26.get(), paid=s.raidGem32||{}, grants=[];
+    function check(day,n,dead) {
+      if(!day || day<'2026-12-15' || !Number.isSafeInteger(n) || n<0) return;
+      const old=paid[day]||{}, count=Math.max(n,old.count||0);
+      if(!count)return;
+      const clear=!!(old.clear||dead), amount=count-(old.count||0)+(clear&&!old.clear?10:0);
+      if(amount)grants.push({day,count,clear,amount});
+    }
+    check(state.day,state.attempts,state.remainingHP===0);
+    const list=state.previousContributors;
+    if(Array.isArray(list)&&state.previousDay<state.day&&state.previousMaxHP>0) {
+      const mine=list.find(q=>q.id===me);
+      check(state.previousDay,mine?Math.max(1,Number.isSafeInteger(mine.attempts)?mine.attempts:1):0,
+        list.reduce((a,q)=>a+Number(q.damage||0),0)>=state.previousMaxHP);
+    }
+    if(!grants.length)return;
+    const amount=grants.reduce((a,g)=>a+g.amount,0);
+    const result=Save26.tx(()=>{
+      s.gems=(s.gems||0)+amount;
+      const log=s.raidGem32||={};
+      for(const {day,count,clear} of grants)log[day]={count,clear};
+    });
+    if(result.ok){
+      window.Renew30?.toast('월드 레이드 · 보석 +'+amount);
+      if(['shop','raidIntro','character','equipment'].includes(window.menuQA21?.screen()))Save26.refresh();
+    }else window.Renew30?.toast('보석 저장 실패 · 다시 접속해 주세요.');
+  }
+  let syncing32=false, lastSync32=0;
+  async function syncGems(force=false){
+    if(!CFG.enabled||syncing32||document.hidden||(!force&&Date.now()-lastSync32<30000))return;
+    if(!profile().registered)return;
+    syncing32=true;lastSync32=Date.now();
+    try{await post({action:'raid_status'});}catch(e){console.warn('레이드 보석 동기화',e.message);}
+    finally{syncing32=false;}
+  }
   const post = body => {
     const p = profile(); body = { playerId: p.playerId, token: p.token, ...body };
     if (['wave_period_status', 'reward_claim', 'reward_ack', 'raid_status', 'raid_start', 'raid_submit'].includes(body.action)) body = { ...body, rewardVersion: 2, deviceId: deviceId(), legacyReceipts: legacyIds() };
-    return call({ method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(body) });   // text/plain = 사전 요청 없음
+    return call({ method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(body) }).then(data=>{
+      if(['raid_status','raid_start','raid_submit'].includes(body.action)){
+        try{creditGems32(data.state,p.playerId);}catch(e){console.warn('레이드 보석 지급',e.message);}
+        if(body.action==='raid_submit'&&!data.state)setTimeout(()=>syncGems(true),500);
+      }
+      return data;
+    });
   };
   async function register(nickname) { const p = profile(); const r = await post({ action: p.registered ? 'rename' : 'register', nickname }); p.nickname = r.nickname || nickname; p.registered = true; saveProfile(p); flush(); return p.nickname; }
   async function ensureRegistered() {
@@ -151,8 +195,18 @@
   };
   if (CFG.enabled && window.Renew30?.RankApi) { Object.assign(Renew30.RankApi, server); flush();window.addEventListener('online',flush);document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush()});setInterval(flush,20000); }
 
+  if(CFG.enabled){
+    setTimeout(()=>syncGems(),1200);
+    window.addEventListener('online',()=>syncGems(true));
+    document.addEventListener('visibilitychange',()=>syncGems());
+    setInterval(()=>{
+      const day=Renew30.kstDay(), rec=Save26.get().raidGem32?.[day];
+      const prev=Save26.get().raidGem32?.[Renew30.kstDay(Date.now()-86400000)];
+      if((rec&&!rec.clear)||(prev&&!prev.clear&&lastSync32<Date.parse(day+'T00:00:00+09:00')))syncGems();
+    },120000);
+  }
   window.RankServer30 = {
-    CFG, CHAR, profile, register, flush, queue, waveStatus:()=>waveStatus31, health: () => get({ action: 'health' }),
+    CFG, CHAR, profile, register, flush, queue, syncGems, waveStatus:()=>waveStatus31, health: () => get({ action: 'health' }),
     // QA: 켜고 끄기 (새로고침 후 적용)
     enable(url) { localStorage.setItem('juyeop.renewal.rankServer', 'on'); if (url) localStorage.setItem('juyeop.renewal.rankServerUrl', url); return '새로고침하면 서버 연결'; },
     disable() { localStorage.removeItem('juyeop.renewal.rankServer'); return '새로고침하면 로컬 대역'; },

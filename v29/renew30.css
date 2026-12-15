@@ -218,3 +218,22 @@ html:not(.qa30) .qaOnly30 { display: none !important; }
 #menu21 .petBookScroll31 .pet30row small,#menu21 .petBookScroll31 .pet30h small{color:#534b41;opacity:1}
 #menu21 .petBookScroll31 .pet30row button{flex:none;font-size:11px;padding:4px 6px;white-space:nowrap}
 #menu21 .petBookScroll31 .pet30row button:disabled{opacity:.5}
+
+#menu21 .wallet26 .gem26{opacity:1}
+#menu21 .eoMenu30{box-sizing:border-box;top:4%;max-height:calc(93% - 62px);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;width:min(430px,54%)}
+#menu21 .eoMenu30>*{flex-shrink:0}
+#menu21 .eoMenu30 h3 small{float:right;font:700 13px sans-serif;color:#693785}
+#menu21 .eoItem30.oma32{background:#ffe5d6;border-color:#923b27;padding:4px}
+#menu21 .eoItem30.oma32 .btn21:not(:disabled){background:#bcebdd;color:#173b34}
+#menu21 .craftSide27{overflow-y:auto;touch-action:pan-y}
+@media(max-height:480px){
+ #menu21 .eoMenu30{top:2%;max-height:calc(96% - 54px);gap:2px;padding:4px 7px}
+ #menu21 .eoItem30{grid-template-columns:28px 1fr auto;gap:4px;padding-top:2px}
+ #menu21 .eoItem30 img{width:28px;height:28px}
+ #menu21 .eoItem30 b{font-size:13px;word-break:keep-all}
+ #menu21 .eoMenu30 .btn21{padding:3px 6px;min-height:28px;font-size:13px}
+ #menu21 .eoItem30 small{display:none}
+}
+#menu21 .eoLinks30{align-items:center;gap:5px;justify-content:space-between}
+#menu21 .eoLinks30 small{font-size:11px;word-break:keep-all}
+#menu21 .eoLinks30 button{flex-shrink:0}
