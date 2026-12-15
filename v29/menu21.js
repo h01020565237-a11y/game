@@ -94,6 +94,7 @@ window.weaponConfig36=(cfg,w,a)=>{const i=itemFor26(a);if(!i||i.type!==w||!windo
 window.weaponStatsKey36=a=>{const i=itemFor26(a);return i?[i.id,i.type,i.grade,i.lv].join(':'):''};
 window.weaponEffectItem36=(w,a)=>{const i=itemFor26(a);return i?.type===w?{type:i.type,grade:i.grade,lv:i.lv}:null};
 window.weaponVisualItem36=w=>window.weaponEffectItem36(w,QAActor.active);
+window.weaponPetBonus36=a=>window.WeaponRenew36?.petBonus(itemFor26(a))||{hp:0,atk:0};
 window.weaponStatsSource36=a=>window.WeaponRenew36?.stat(itemFor26(a))||{};
 basicProfile=function(w=weapon,a=QAActor.active){return itemProfile26(w,a,itemFor26(a));};
 const resultBefore26=result14;result14=function(title){let note='',growthText='';if(!settled26&&enemyMode==='wave'&&!window.StoryRun30?.active()){save26.gold+=Math.max(0,Math.floor(gold14));settled26=true;
