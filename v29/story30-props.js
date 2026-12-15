@@ -17,7 +17,7 @@
   };
   const ART = {}; let artReq = false;
   function loadArt() { if (artReq) return; artReq = true; for (const k of ['intact', 'hit', 'cracked', 'heavy', 'burst1', 'burst2', 'debris']) { const im = new Image(); im.src = `assets/effects/chest-${k}.webp`; ART[k] = im; } }
-  const icons = {}; const icon = w => icons[w] || (icons[w] = Object.assign(new Image(), { src: `assets/menu21/weapon_${w}.png` }));
+  const icons = {}; const icon = w => icons[w] || (icons[w] = Object.assign(new Image(), { src: window.WeaponRenew36?.icon(w)||`assets/menu21/weapon_${w}.png` }));
 
   ECFG.sp30_prop = { name: '물체', hp: 1e6, spd: 0, range: 0, dur: 1, hit: 1, damage: 0, def: 0, color: '#a87a44' };
   enemyLoad.then(() => { for (const s of Object.keys(EF)) EIM['sp30_prop_' + s] ??= EIM['bully_' + s]; });

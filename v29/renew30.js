@@ -73,7 +73,7 @@
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   // 슬롯 그림 후보: 무기 + 비무기 아이콘
   function poolIcons() {
-    const w = (typeof weapons !== 'undefined' ? weapons : []).filter(k => k !== 'fist').map(k => `assets/menu21/weapon_${k}.png`);
+    const w = (typeof weapons !== 'undefined' ? weapons : []).filter(k => k !== 'fist').map(k => window.WeaponRenew36?.icon(k)||`assets/menu21/weapon_${k}.png`);
     const g = (window.Wear27?.ITEMS || []).map(i => i.icon);
     return [...w, ...g, ICON.gold, ICON.stone];
   }
@@ -123,7 +123,7 @@
     if (slot ? slot === "weapon" : (rnd() < GEAR_MIX.weapon || !window.Wear27)) {
       const pool = weapons.filter(k => k !== 'fist'), type = pool[Math.floor(rnd() * pool.length)];
       const it = { id: 'q' + (++s.seq), type, grade, lv: 0, isNew: true }; s.bag.push(it);
-      return { kind: 'weapon', grade, name: wpName(type), icon: `assets/menu21/weapon_${type}.png`, sub: '무기 · 보관함에 넣었습니다', ref: it.id };
+      return { kind: 'weapon', grade, name: window.WeaponRenew36?.name(type,grade)||wpName(type), icon: window.WeaponRenew36?.icon(type)||`assets/menu21/weapon_${type}.png`, sub: '무기 · 보관함에 넣었습니다', ref: it.id };
     }
     const it = Wear27.grantRandom(slot, grade, rnd); it.isNew = true; const d = Wear27.def(it);
     return { kind: 'wear', grade, name: d.name, icon: d.icon, sub: `${Wear27.SLOT_NAMES[d.slot]} · ${it.owner ? Wear27.actorName(it.owner) + ' 전용' : '공용'}`, ref: it.id };
