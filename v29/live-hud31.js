@@ -31,7 +31,7 @@ function format(){if(rendering)return;
  if(!isResult){choices.classList.remove('resultSummary31');lastRaw='';return}
  if(choices.querySelector('.resultLine31'))return;
  const raw=clean(choices.textContent);if(!raw)return;lastRaw=raw;rendering=true;
- const parts=raw.split(/\s*·\s*/).filter(Boolean);const rows=parts.map(t=>{const e=document.createElement('div');e.className='resultLine31'+(t.length>25?' full':'');const m=t.match(/^(획득 골드|클리어|준 피해|보급 수령|재료|장비 획득:|진화 조각 추첨:)\s*(.*)$/);if(m){const b=document.createElement('strong');b.textContent=m[1];e.append(b,document.createTextNode(' '+m[2]))}else e.textContent=t;return e});
+ const parts=raw.split(/\s*·\s*/).filter(Boolean);const rows=parts.map(t=>{const e=document.createElement('div');e.className='resultLine31'+(/^(획득 경험치|레벨업)/.test(t)?' growthResult35 full':t.length>25?' full':'');const m=t.match(/^(획득 경험치|레벨업|획득 골드|클리어|준 피해|보급 수령|재료|장비 획득:|진화 조각 추첨:)\s*(.*)$/);if(m){const b=document.createElement('strong');b.textContent=m[1];e.append(b,document.createTextNode(' '+m[2]))}else e.textContent=t;return e});
  choices.classList.add('resultSummary31');choices.replaceChildren(...rows);
  if(enemyMode==='wave'&&!window.StoryRun30?.active?.()){
    const k=Classic35.kit(),details=document.createElement('details'),summary=document.createElement('summary');
