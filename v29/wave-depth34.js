@@ -122,7 +122,7 @@
   };
 
   // ── 배정·진행 ────────────────────────────────────────────
-  const isElite = d => !d.boss18 && !d.prop && d.kind.endsWith('_elite') && !isCostume18(d.kind);
+  const isElite = d => !d.boss18 && !d.prop && d.kind.endsWith('_elite') && !isCostume18(d.kind) && !window.isArenaSummon36?.(d);
   const busy = d => d.action19 || d.yk || d.pg || d.arena20 || d.cover || d.phase === 'attack' || d.intro19 > 0;
   let lastStart = 9, clock = 0;
   const acting = () => targs.filter(d => d.act34 && eligible(d) && !d.boss18).length;

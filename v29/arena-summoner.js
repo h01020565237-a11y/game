@@ -30,7 +30,8 @@
   const SHARE = 0.2, LIMIT = 2;   // 일반 등장 중 소환사 비율, 종류마다 동시에 최대 2명
   enemyLoad.then(() => { for (const k of [...Object.keys(TRAINERS), GAS, SNAKE]) for (const s of Object.keys(EF)) EIM[k + '_' + s] ??= EIM['arena_card_fan_' + s]; });
 
-  const kindOf = d => baseKind18(d.kind), isTrainer = d => !!TRAINERS[kindOf(d)], isMinion = d => kindOf(d) === GAS || kindOf(d) === SNAKE;
+  const kindOf = d => typeof d?.kind==='string'?baseKind18(d.kind):'', isTrainer = d => !!TRAINERS[kindOf(d)], isMinion = d => kindOf(d) === GAS || kindOf(d) === SNAKE;
+  window.isArenaSummon36=d=>isTrainer(d)||isMinion(d);
   const spawnPrev = spawnNormal18;
   spawnNormal18 = function () {
     if (map14 !== STAGE || refWave17(waveNo) >= 20 || Math.random() >= SHARE) return spawnPrev();
@@ -128,7 +129,8 @@
       if (!targs.some(t => t.id === o.owner && eligible(t))) { o.t = -1; continue; }   // 소환사가 죽으면 소환 취소
       o.t += dt; if (o.t < SUMMON.fly) continue;
       o.t = -1; if (minionCount() - orbs.length >= SUMMON.total) continue;
-      const g = spawnEnemy(o.kind, o.x, o.y, o.owner); if (g) { g.cool = o.kind === GAS ? CLOUD.first : BITE.first; ring(o.x, o.y, 34, '#b18be0', .35); }
+      if (!ECFG[o.kind] || !Number.isFinite(o.x) || !Number.isFinite(o.y) || !valid14(o.x,o.y,18)) continue;
+      const g = spawnEnemy(o.kind, o.x, o.y, o.owner); if (g) { g.cool = o.kind === GAS ? CLOUD.first : BITE.first; g.arenaMinion36=true; g.dir=0; g.angle=0; g.runT=0; g.phase='idle'; face19(g,p.x,p.y); ring(o.x, o.y, 34, '#b18be0', .35); }
     }
     orbs = orbs.filter(o => o.t >= 0);
     for (const g of clouds) g.t -= dt;
@@ -211,8 +213,8 @@
   minionSheets36[SNAKE].src = 'assets/menu21/arena_snake36.png';
   function drawMinion36(cx,d,z,dead,kind,fallback){
     const im=minionSheets36[kind];
-    if(!im.complete||im.naturalWidth!==384||im.naturalHeight!==192){fallback(cx,d,z,dead);return;}
-    const gas=kind===GAS,dir=((Math.round(Number.isFinite(d.dir)?d.dir:(d.angle||0)/(Math.PI/4))%8)+8)%8;
+    if(failedMinionArt36.has(kind)||!im.complete||im.naturalWidth!==384||im.naturalHeight!==192){fallback(cx,d,z,dead);return;}
+    z=Number.isFinite(z)&&z>0?z:1;const gas=kind===GAS,dir=((Math.round(Number.isFinite(d.dir)?d.dir:(Number.isFinite(d.angle)?d.angle:0)/(Math.PI/4))%8)+8)%8;
     let row=0,dx=0,dy=0,stretch=1,wide=(gas?82:94)*z;
     if(dead){row=3;dy=gas?-3*z:0;}
     else if(gas){
@@ -225,23 +227,44 @@
     }
     const k=wide/48;
     cx.save();
-    cx.imageSmoothingEnabled=false;
-    cx.fillStyle='#24202c33';cx.beginPath();cx.ellipse(0,0,(gas?19:24)*z,6*z,0,Math.PI*2);cx.fill();
-    cx.drawImage(im,dir*48,row*48,48,48,dx-24*k*stretch,dy-34*k*stretch,wide*stretch,wide*stretch);
-    cx.restore();
+    try {
+      cx.imageSmoothingEnabled=false;
+      cx.fillStyle='#24202c33';cx.beginPath();cx.ellipse(0,0,(gas?19:24)*z,6*z,0,Math.PI*2);cx.fill();
+      cx.drawImage(im,dir*48,row*48,48,48,dx-24*k*stretch,dy-34*k*stretch,wide*stretch,wide*stretch);
+    } catch(e) { failedMinionArt36.add(kind); console.warn('[소환수 이미지 오류]',kind,e); }
+    finally { cx.restore(); }
+    if(failedMinionArt36.has(kind))fallback(cx,d,z,dead);
   }
+  const failedMinionArt36 = new Set();
   const MINION_ART = {
     [GAS]:(cx,d,z,dead)=>drawMinion36(cx,d,z,dead,GAS,drawGas),
     [SNAKE]:(cx,d,z,dead)=>drawMinion36(cx,d,z,dead,SNAKE,drawSnake)
   };
-  // 기본 근접 부채꼴 예고(drawEnemy)는 이 적들에게 맞지 않아 끈다 (action19 가 있으면 안 그림. drawEnemy 안에서는 그 용도뿐).
+  // The snake/gas do not have humanoid frame manifests. Draw them directly, without EIM,
+  // BossSprites, EnemyArt wrappers, or temporary action19 flags. Keep health bars in world space.
   const drawEnemyPrev = drawEnemy;
-  drawEnemy = function (d) { if (!(isTrainer(d) || isMinion(d)) || d.action19) return drawEnemyPrev(d); d.action19 = true; try { return drawEnemyPrev(d); } finally { delete d.action19; } };
-  const artDraw = EnemyArt.draw, artDead = EnemyArt.drawDead;
-  EnemyArt.draw = (cx, d, kind, scale) => MINION_ART[kind] ? (MINION_ART[kind](cx, d, scale / 1.3, false), true) : artDraw(cx, d, kind, scale);
-  EnemyArt.drawDead = (cx, d, kind, scale) => {
-    if (!MINION_ART[kind]) return artDead(cx, d, kind, scale);
-    cx.save(); cx.translate(d.x, d.y); cx.globalAlpha *= Math.min(1, d.dead / .5); MINION_ART[kind](cx, d, scale / 1.3, true); cx.restore(); return true;
+  function drawArenaMinion36(d){
+    if(d.dead<0||!Number.isFinite(d.x)||!Number.isFinite(d.y))return;
+    const kind=kindOf(d),dead=d.dead>0,z=1;
+    c.save();try{
+      c.translate(d.x,d.y);
+      if(dead)c.globalAlpha*=Math.min(1,d.dead/.5);
+      if(!dead&&d.flash>0)c.filter='brightness(2.8)';
+      MINION_ART[kind](c,d,z,dead);
+    }finally{c.restore();}
+    if(dead)return;
+    const y=d.y-70,w=38,ratio=Number.isFinite(d.max)&&d.max>0?Math.max(0,Math.min(1,d.hp/d.max)):0;
+    c.save();try{
+      c.fillStyle='#402d2b';c.fillRect(d.x-w/2,y,w,5);
+      c.fillStyle='#c94f43';c.fillRect(d.x-w/2+1,y+1,(w-2)*ratio,3);
+      c.font='bold 11px system-ui';c.textAlign='center';c.strokeStyle='#302b26';c.lineWidth=3;
+      c.strokeText(ECFG[kind].name,d.x,y-3);c.fillStyle='#fff4d9';c.fillText(ECFG[kind].name,d.x,y-3);
+    }finally{c.restore();}
+  }
+  drawEnemy = function(d){
+    if(isMinion(d))return drawArenaMinion36(d);
+    if(!isTrainer(d)||d.action19)return drawEnemyPrev(d);
+    d.action19=true;try{return drawEnemyPrev(d);}finally{delete d.action19;}
   };
-  window.qaSummoner = { summon: SUMMON, cloud: CLOUD, bite: BITE, trainers: TRAINERS, state: () => ({ orbs: orbs.length, clouds: clouds.length, minions: minionCount(), bleed: bleedT }) };
+  window.qaSummoner = { summon: SUMMON, cloud: CLOUD, bite: BITE, trainers: TRAINERS, state: () => ({ orbs: orbs.length, clouds: clouds.length, minions: minionCount(), bleed: bleedT, artFallback:[...failedMinionArt36] }) };
 })();

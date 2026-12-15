@@ -37,7 +37,7 @@
   const story = () => !!window.StoryRun30?.active?.();
   const active = () => enemyMode === 'wave' && !window.raidWorld && !story();
   const normal = d => d && typeof d.kind === 'string' && !d.prop && !d.boss18 && !d.boss && d !== boss18
-    && !isCostume18(d.kind) && !d.kind.startsWith('sm30_') && !d.kind.startsWith('sb30_') && !!ECFG[d.kind];
+    && !isCostume18(d.kind) && !window.isArenaSummon36?.(d) && !d.kind.startsWith('sm30_') && !d.kind.startsWith('sb30_') && !!ECFG[d.kind];
   const ranged = d => ['singer', 'arena_card_fan', 'arena_bug_catcher', 'arena_scientist', 'yakuza_gunner', 'yakuza_captain'].includes(baseKind18(d.kind));
 
   // ── 플레이어 진행 방향 (평활) ──
