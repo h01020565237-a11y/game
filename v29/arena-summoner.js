@@ -8,7 +8,7 @@
 // 뱀: 기어서 쫓아옴 → 웅크리기 예고 0.45초 → 물기 0.65D + 출혈 3초(1초마다 0.12D). 공격 간격 2.2초, 이동 1.1V.
 //   회피·무적으로 피하면 출혈 없음. 출혈은 쌓이지 않고 남은 시간만 갱신.
 // 소환수 처치는 웨이브 목표·골드에 안 들어감 (반복 파밍 방지).
-// 그림: 소환사 = tools/enemy-art/trainer2.js 로 구운 챗지피티 그림. 소환수 = 게임이 직접 그리는 임시 그림 (정식 그림 미정).
+// 그림: 소환사는 기존 유지. 소환수는 첨부 GLB에서 추출한 8방향 2D 포즈를 사용.
 // 기준값(경기장 환산): D=26, V=205. 체력은 요청서에 없어 임시값.
 (() => {
   'use strict';
@@ -204,7 +204,36 @@
     if (strike > .2 && !dead) { cx.strokeStyle = '#ffffff'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(hx + fx * 8 * k, hy - 2 * k); cx.lineTo(hx + fx * 12 * k, hy + 4 * k); cx.stroke(); }
     cx.restore();
   }
-  const MINION_ART = { [GAS]: drawGas, [SNAKE]: drawSnake };
+  // Original uploaded GLBs -> 48x48 cells, 8 directions, rows idle/move/attack/faint.
+  // No 3D runtime or extra attack hitboxes. Retain the old drawing as a load-error fallback.
+  const minionSheets36 = { [GAS]: new Image(), [SNAKE]: new Image() };
+  minionSheets36[GAS].src = 'assets/menu21/arena_gas36.png';
+  minionSheets36[SNAKE].src = 'assets/menu21/arena_snake36.png';
+  function drawMinion36(cx,d,z,dead,kind,fallback){
+    const im=minionSheets36[kind];
+    if(!im.complete||im.naturalWidth!==384||im.naturalHeight!==192){fallback(cx,d,z,dead);return;}
+    const gas=kind===GAS,dir=((Math.round(Number.isFinite(d.dir)?d.dir:(d.angle||0)/(Math.PI/4))%8)+8)%8;
+    let row=0,dx=0,dy=0,stretch=1,wide=(gas?82:94)*z;
+    if(dead){row=3;dy=gas?-3*z:0;}
+    else if(gas){
+      dy=(-13+Math.sin((d.runT||0)*3+(d.id||0))*3)*z;
+      if(d.puff){const q=Math.min(1,d.puff.t/CLOUD.wind);row=q>.38?2:0;stretch=1+.16*q;}
+      else row=Math.floor((d.runT||0)*4)%2;
+    }else{
+      if(d.bite){const q=d.bite.t;row=q>=BITE.wind?2:0;const strike=q<BITE.wind?-.25*q/BITE.wind:Math.max(0,1-(q-BITE.wind)/.2);dx=Math.sin(d.bite.angle)*12*z*strike;dy=Math.cos(d.bite.angle)*6*z*strike;stretch=q<BITE.wind?1-.12*q/BITE.wind:1;}
+      else if(d.phase==='run'){row=Math.floor((d.runT||0)*8)%2;dx=Math.sin((d.runT||0)*10)*1.4*z;dy=Math.sin((d.runT||0)*8)*1.1*z;}
+    }
+    const k=wide/48;
+    cx.save();
+    cx.imageSmoothingEnabled=false;
+    cx.fillStyle='#24202c33';cx.beginPath();cx.ellipse(0,0,(gas?19:24)*z,6*z,0,Math.PI*2);cx.fill();
+    cx.drawImage(im,dir*48,row*48,48,48,dx-24*k*stretch,dy-34*k*stretch,wide*stretch,wide*stretch);
+    cx.restore();
+  }
+  const MINION_ART = {
+    [GAS]:(cx,d,z,dead)=>drawMinion36(cx,d,z,dead,GAS,drawGas),
+    [SNAKE]:(cx,d,z,dead)=>drawMinion36(cx,d,z,dead,SNAKE,drawSnake)
+  };
   // 기본 근접 부채꼴 예고(drawEnemy)는 이 적들에게 맞지 않아 끈다 (action19 가 있으면 안 그림. drawEnemy 안에서는 그 용도뿐).
   const drawEnemyPrev = drawEnemy;
   drawEnemy = function (d) { if (!(isTrainer(d) || isMinion(d)) || d.action19) return drawEnemyPrev(d); d.action19 = true; try { return drawEnemyPrev(d); } finally { delete d.action19; } };
