@@ -262,19 +262,20 @@
   // 결과 기록은 정상 종료 판에서만 (recordWave / settleRaid 훅). 보상 수령: claim(예약) → 지급(tx) → ack. 실패 시 원래 상태로.
   const weekOf = day => { const d = new Date(day + 'T00:00:00Z'), w = (d.getUTCDay() + 6) % 7; return new Date(d - w * 864e5).toISOString().slice(0, 10); };
   const rk = () => { const s = S(); if (!s.rank30 || typeof s.rank30 !== 'object') s.rank30 = { wave: {}, raid: {}, rewards: {} }; return s.rank30; };
-  function waveKit32(){
-    const main = weapon === 'fist' && ['daegeon','gyeongchan'].includes(window.QAActor?.active) ? '기본 발차기' : names[weapon] || weapon;
-    const aux = cards14.filter(c => c.category === 'core' && level14(c.id)>0)
-      .map(c => c.name+' Lv.'+level14(c.id));
-    return {weapon:main,aux};
-  }
+  function waveKit32(n){return Classic35.kit(n)}
   function waveRow32(r){
-    const k=r.loadout, aux=Array.isArray(k?.aux)?k.aux.join(' · ')||'선택 없음':'미기록';
-    return `<div class="row30 waveRow32 ${r.me?'me30':''}"><b>${esc(r.rank)}</b><strong>${esc(r.name)}</strong><em>${esc(r.wave)} 스테이지</em><div><small>장착 무기</small>${esc(k?.weapon||'미기록')}</div><div><small>보조 무기</small>${esc(aux)}</div></div>`;
+    let k=r.loadout;
+    if(typeof k==='string'){try{k=JSON.parse(k)}catch{k=null}}
+    const list=v=>Array.isArray(v)?v.join(' · ')||'선택 없음':'미기록';
+    const modern=k?.v===35, lv=modern?'Lv.'+k.level:'레벨 미기록';
+    const span=modern?Classic35.fmt(k.ms):Number.isFinite(r.time)?'구버전 누적 '+Classic35.fmt(r.time*1000):'시간 미기록';
+    const parts=Array.isArray(k?.gear)?k.gear.filter(Boolean).map(g=>'<div><small>'+esc(g.slot)+'</small>'+esc(Classic35.label(g))+'</div>').join(''):'<div><small>무기</small>'+esc(k?.weapon||'미기록')+'</div>';
+    const others=Array.isArray(k?.cards)?k.cards.filter(v=>!k.aux?.includes(v)):[];
+    return `<div class="row30 waveRow32 ${r.me?'me30':''}"><b>${esc(r.rank)}</b><strong>${esc(r.name)}</strong><em>W${esc(r.wave)} · ${esc(span)}</em><div>${esc(lv)}</div><div><small>보조 무기</small>${esc(list(k?.aux))}</div>${others.length?'<div><small>기타 카드</small>'+esc(list(others))+'</div>':''}${parts}</div>`;
   }
   function recordWave(cleared) {
     if (!(cleared > 0)) return; const R = rk(), wk = weekOf(kstDay()), r = R.wave[wk] ||= { best: 0, runs: 0 };
-    r.runs++; if (cleared > r.best) { r.best = cleared; r.loadout=waveKit32(); r.at = Date.now(); }
+    r.runs++; if (cleared > r.best) { r.best = cleared; r.loadout=waveKit32(cleared); r.at = Date.now(); }
   }
   function recordRaid(boss, dealt) {
     const day = kstDay(), R = rk(), r = R.raid[day] ||= { boss, dealt: 0, best: 0, runs: 0 };

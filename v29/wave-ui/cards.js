@@ -1,6 +1,6 @@
 const WaveUI=(()=>{
  const css=document.createElement('link');css.rel='stylesheet';css.href='wave-ui/cards.css';document.head.append(css);
- const tones={core:['보조 무기','#ffba55'],attack:['공격','#ff9172'],support:['지원','#60edbc'],summon:['소환','#9cadff'],stat:['능력치','#69ccff'],evo:['진화','#e8a4ff']};
+ const tones={core:['보조 무기','#ffba55'],attack:['공격','#ff9172'],strike:['지원 공격','#8fd0ff'],support:['지원','#60edbc'],summon:['소환','#9cadff'],stat:['능력치','#69ccff'],evo:['진화','#e8a4ff']};
  const art={},events=[],note=document.createElement('div');note.id='waveNote';note.hidden=true;stage14.append(note);
  for(const id of [...cards14.map(a=>a.id).filter(k=>/^(common_|stat_|evo_01$)/.test(k)),'gold','material']){
   const im=art[id]=new Image(),a=card16.get(id),old=a?.icon;

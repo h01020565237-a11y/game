@@ -33,6 +33,15 @@ function format(){if(rendering)return;
  const raw=clean(choices.textContent);if(!raw)return;lastRaw=raw;rendering=true;
  const parts=raw.split(/\s*·\s*/).filter(Boolean);const rows=parts.map(t=>{const e=document.createElement('div');e.className='resultLine31'+(t.length>25?' full':'');const m=t.match(/^(획득 골드|클리어|준 피해|보급 수령|재료|장비 획득:|진화 조각 추첨:)\s*(.*)$/);if(m){const b=document.createElement('strong');b.textContent=m[1];e.append(b,document.createTextNode(' '+m[2]))}else e.textContent=t;return e});
  choices.classList.add('resultSummary31');choices.replaceChildren(...rows);
+ if(enemyMode==='wave'&&!window.StoryRun30?.active?.()){
+   const k=Classic35.kit(),details=document.createElement('details'),summary=document.createElement('summary');
+   details.style.cssText='grid-column:1/-1;padding:4px 6px;font-size:13px;line-height:1.55';
+   summary.textContent='출전 Lv.'+k.level+' · 장비와 카드 보기';summary.style.cursor='pointer';details.append(summary);
+   for(const text of [...k.gear.map(x=>x.slot+'　'+Classic35.label(x)),'보조 무기　'+(k.aux.join(' · ')||'선택 없음')]){
+     const line=document.createElement('div');line.textContent=text;details.append(line);
+   }
+   choices.append(details);
+ }
  if(enemyMode==='wave'&&/클리어 [1-9]/.test(raw)&&window.RankServer30){const s=document.createElement('div');s.className='rankStatus31';s.textContent=RankServer30.waveStatus?.()||'랭킹 기록 확인 중';choices.append(s)}
  rendering=false;
 }
@@ -56,7 +65,7 @@ window.addEventListener('waveRankStatus31',()=>{const e=choices.querySelector('.
  .rankBody30 .waveRow32{grid-template-columns:28px minmax(0,1fr) auto;gap:3px 8px;text-align:left;overflow-wrap:anywhere}
  .waveRow32>div{grid-column:2/-1;font-size:13px;line-height:1.4}
  .waveRow32 small{display:inline-block;margin-right:8px;font-size:12px;font-weight:800;color:#605348}
- .waveRow32 em{white-space:nowrap;font-size:14px}
+ .rankBody30 .waveRow32{height:auto;min-height:max-content;padding:9px 10px;white-space:normal}.waveRow32 em{white-space:nowrap;font-size:14px}
  `;
  document.head.append(css);
  let last=-1;
@@ -65,9 +74,9 @@ window.addEventListener('waveRankStatus31',()=>{const e=choices.querySelector('.
    const result=prev.apply(this,arguments);
    const hide=enemyMode!=='wave'||!!window.StoryRun30?.active?.()||ended14;
    if(timer.hidden!==hide)timer.hidden=hide;
-   const sec=Math.floor(elapsed14);
-   if(!hide&&last!==sec){
-     last=sec;timer.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+   const sec=Math.floor(Classic35.clock());
+   if(!hide&&(last!==sec||timer.dataset.hot!==String(Classic35.rage()))){timer.dataset.hot=String(Classic35.rage());
+     last=sec;timer.style.background=Classic35.rage()?'#a22119ee':'';timer.textContent=(Classic35.rage()?'광폭화 ':'')+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
    }
    return result;
  };

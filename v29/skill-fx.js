@@ -391,7 +391,7 @@
     try { return withCtx(ctxOf(a), () => orig.area(a, x, y, r, damage, max, o)); } finally { FX.inArea = false; }
   };
   shot = function (a, damage, range, o = {}) {
-    const n = skillShots.length; orig.shot(a, damage, range, o); const b = skillShots[n]; if (!b) return;
+    const n = skillShots.length; orig.shot(a, damage, range, o); const b = skillShots[n]; if (!b || b.fallenShot) return;
     const st = styleOf(a); if (!st && !KIND_PAL[o.kind]) return; b.fx = true;
     const pal = shotPal(b), x = b.x, y = b.y - 35;
     if (o.kind === 'wave') { dust(b.x, b.y, 8, { ang: Math.atan2(b.dy, b.dx) + Math.PI, spread: 1, sp: 120 }); groundRing(b.x, b.y, 8, 36, .25, pal); }

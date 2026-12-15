@@ -1,6 +1,12 @@
 /* Shared simulation. All positions use world coordinates, time in seconds. */
 const WaveUnits=(()=>{
- const cfg={range:320,active:5,interval:.55,radius:78,speed:6.28,touch:34,windup:.16,returnSpeed:1040,cooldown:2.5,turretLife:12,turretRest:6};
+ const cfg={range:320,active:5,interval:.55,radius:78,speed:6.28,touch:34,windup:.16,returnSpeed:1040,cooldown:2.5,turretLife:12,turretRest:6,
+ /* 회전 표창 1회 피해 배율 (레벨 1~5, 진화). 2026-12-15: 0.48 고정 → 적 9명 기준 초당 피해를 이기어검·드론·포탑(Lv.5 약 100)과 비슷하게 */
+ orbitMul:[.2,.19,.18,.14,.12],orbitEvo:.145,
+ /* 교차 사격망(드론 진화): 2기라서 간격·피해를 따로 낮춘다 */
+ evoGun:{cycle:1.35,dmg:.75},
+ /* 연사 (2026-12-15): 한 발 피해(10+5×레벨)는 그대로, 발사 간격·탄속만 조절. cycle = 레벨별 한 묶음 간격(초), burst = 한 묶음 발수, gap = 묶음 안 간격 */
+ gun:{5:{cycle:[.8,.68,1.05,.85,.68],burst:l=>l>=3?2:1,gap:.09,speed:950},19:{cycle:[.42,.37,.33,.28,.24],burst:()=>1,gap:0,speed:1050}}};
  const tau=Math.PI*2,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
  const point=(a,r,q)=>({x:a.x+r*Math.cos(q),y:a.y+r*Math.sin(q)});
  const place=(u,b)=>{u.x=b.x;u.y=b.y};
@@ -85,7 +91,7 @@ const WaveUnits=(()=>{
    if(i>0){
     const dx=x-ax,dy=y-ay,v=Math.min(1,Math.max(0,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1)));
     if(Math.hypot(ax+dx*v,ay+dy*v)<=cfg.touch&&clear(p,d)){
-     u.contacts.set(d,time+.55);env.sound?.('spin');hurt(d,Math.round(u.n*.48),u.col,u.e?{poison:2}:{});break
+     u.contacts.set(d,time+.55);env.sound?.('spin');hurt(d,Math.max(1,Math.round(u.n*(u.e?cfg.orbitEvo:cfg.orbitMul[u.l-1]))),u.col,u.e?{poison:2}:{});break
     }
    }
    ax=x;ay=y
@@ -106,7 +112,8 @@ const WaveUnits=(()=>{
  }else place(u,{x:p.x+(u.i?66:-66),y:p.y-64+Math.sin(time*4)*6});
  if(u.cd>0)return;
  const ds=nearby(u,u.k===19?300:320),d=ds[u.i]||ds[0];if(!d)return;
- u.flip=d.x<u.x;u.cd=u.k===19?.85:1.35;u.n=10+u.l*5;
+ const g=cfg.gun[u.k];if(!(u.left>0))u.left=g.burst(u.l);u.left--;
+ u.flip=d.x<u.x;u.cd=Math.max(-dt,u.cd)+(u.left>0?g.gap:g.cycle[u.l-1]*(u.e?cfg.evoGun.cycle:1)-g.gap*(g.burst(u.l)-1));u.n=(10+u.l*5)*(u.e?cfg.evoGun.dmg:1);
  env.sound?.('shot');shots.push({u,x:u.x+(u.k===19?(u.flip?-28:28):0),y:u.y-(u.k===19?31:15),d,n:u.n,life:1.1,bounce:u.e?1:0,seen:[]})
  }
  function tick(delta,owner,targets,spec){
@@ -116,7 +123,7 @@ const WaveUnits=(()=>{
  prevP={x:p.x,y:p.y};prior.clear();if(units.some(u=>u.k===7))for(const d of foes)prior.set(d,{x:d.x,y:d.y});
  shots=shots.filter(b=>{
  const {d,u}=b;if(!alive(d)||(b.life-=dt)<=0||!clear(b,d))return false;
- if(!fly(b,d,(u.k===19?530:470)*dt))return true;
+ if(!fly(b,d,cfg.gun[u.k].speed*dt))return true;
  hurt(d,b.n,u.col);b.seen.push(d);fx('ring',d,u.col,26);
  if(b.bounce-->0){const other=nearby(d,140).find(v=>!b.seen.includes(v));if(other){b.d=other;b.n*=.6;return true}}
  return false
@@ -139,7 +146,7 @@ const WaveUnits=(()=>{
  c.drawImage(im,-im.width*z/2,-im.height*z/2,im.width*z,im.height*z);c.restore();
  if(k===19){c.fillStyle='#182337';c.fillRect(x-25,y+9,50,5);c.fillStyle='#ffd257';c.fillRect(x-24,y+10,48*Math.max(0,1-u.age/cfg.turretLife),3)}
  }
- for(const b of shots){const tail=point(b,-15,angle(b,b.d));path(tail,b,b.u.col,7);path(tail,b,'#fff',3)}
+ for(const b of shots){const tail=point(b,-30,angle(b,b.d));path(tail,b,b.u.col,5);path(tail,b,'#fff',2)}
  for(const v of effects){
  const t=v.age/v.life;c.save();c.globalAlpha=1-t;
  if(v.type==='beam'){path(v,v.b,v.color,v.r);path(v,v.b,'white',2)}

@@ -35,7 +35,7 @@
   spawnNormal18 = function () {
     if (map14 !== STAGE) return spawnPrev();
     const live = targs.filter(eligible), count = k => live.filter(d => baseKind18(d.kind) === k).length;
-    let pool = (POOLS.find(p => waveNo <= p.to) || POOLS.at(-1)).kinds.filter(k => !(count(k) >= (LIMIT[k] ?? 99)));
+    let pool = (POOLS.find(p => refWave17(waveNo) <= p.to) || POOLS.at(-1)).kinds.filter(k => !(count(k) >= (LIMIT[k] ?? 99)));
     if (!pool.length) pool = ['micman'];
     const k = pool[Math.floor(Math.random() * pool.length)], elite = eliteWave18 !== waveNo || eliteTurn30(normalSpawns18);
     const d = spawnEnemy(k + (elite ? '_elite' : '')); if (d) { normalSpawns18++; if (elite) eliteWave18 = waveNo; } return d;

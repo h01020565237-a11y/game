@@ -13,16 +13,20 @@
     const f = { name, x, y, t0: performance.now(), scale: o.scale ?? CFG.scale[name] ?? 1, rot: o.rot || 0, follow: o.follow || null, dy: o.dy || 0, alpha: o.alpha ?? 1, loops: o.loops || 1, flip: !!o.flip };
     live.push(f); return f;
   }
+  // 한 장면만 그리기: 이름과 경과 ms 로 프레임을 골라 (x, y) 에 (wave-strikes33 등 자기 시간을 쓰는 쪽에서도 사용)
+  function draw1(name, ms, x, y, { scale = 1, alpha = 1, rot = 0, flip = false } = {}) {
+    const d = D[name], im = IMG[name]; if (!d || !im.complete || !im.naturalWidth) return;
+    let t = ms, k = 0; while (k < d.frames.length - 1 && t >= d.frames[k][4]) { t -= d.frames[k][4]; k++; }
+    const [sx, sy, sw, sh] = d.frames[k];
+    c.save(); c.globalAlpha = Math.max(0, alpha); c.imageSmoothingEnabled = false; c.translate(x, y); if (rot) c.rotate(rot); c.scale(scale * (flip ? -1 : 1), scale);
+    c.drawImage(im, sx, sy, sw, sh, -d.pivot[0], -d.pivot[1], sw, sh); c.restore();
+  }
   function draw() {
     if (!live.length) return; const now = performance.now();
     for (let i = live.length - 1; i >= 0; i--) {
-      const f = live[i], d = D[f.name], im = IMG[f.name];
-      let t = now - f.t0; if (t >= d.total * f.loops) { live.splice(i, 1); continue; }
-      if (!im.complete || !im.naturalWidth) continue;
-      t %= d.total; let k = 0; while (k < d.frames.length - 1 && t >= d.frames[k][4]) { t -= d.frames[k][4]; k++; }
-      const [sx, sy, sw, sh] = d.frames[k], x = f.follow ? f.follow.x : f.x, y = (f.follow ? f.follow.y : f.y) + f.dy;
-      c.save(); c.globalAlpha = f.alpha; c.imageSmoothingEnabled = false; c.translate(x, y); if (f.rot) c.rotate(f.rot); c.scale(f.scale * (f.flip ? -1 : 1), f.scale);
-      c.drawImage(im, sx, sy, sw, sh, -d.pivot[0], -d.pivot[1], sw, sh); c.restore();
+      const f = live[i], d = D[f.name], t = now - f.t0;
+      if (t >= d.total * f.loops) { live.splice(i, 1); continue; }
+      draw1(f.name, t % d.total, f.follow ? f.follow.x : f.x, (f.follow ? f.follow.y : f.y) + f.dy, f);
     }
   }
   if (typeof skillDrawTop === 'function') { const prev = skillDrawTop; skillDrawTop = function () { const r = prev.apply(this, arguments); try { draw(); } catch (e) { console.warn('[fx30]', e); } return r; }; }
@@ -41,5 +45,5 @@
     const prev = hitBasic;
     hitBasic = function (d) { const ok = prev.apply(this, arguments); if (ok && isGun()) play('bulletHit', d.x, d.y - 40, { rot: Math.atan2(d.y - p.y, d.x - p.x) }); return ok; };
   }
-  window.FX30 = { CFG, play, live, D };
+  window.FX30 = { CFG, play, draw1, live, D };
 })();

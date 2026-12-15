@@ -119,8 +119,8 @@
   function queueWave(cleared) {
     if (!CFG.enabled || !(cleared > 0) || window.QAMode?.on) return;   // QA 모드 판은 서버에 올리지 않음
     const actor = window.QAActor?.active, character = CHAR[actor]; if (!character) return;
-    const time = Math.max(0, Math.round(typeof elapsed14 === 'number' ? elapsed14 : 0)), kills = runKills; runKills = 0;
-    setQueue([...queue(), { at: Date.now(), character, loadout:Renew30.waveKit32(), wave: Math.floor(cleared), time: Math.min(time, 864000), level: 1, kills: Math.min(kills, 1e7) }]); flush();
+    const loadout=Renew30.waveKit32(cleared), time=Math.floor(loadout.ms/1000), kills=runKills; runKills = 0;
+    setQueue([...queue(), { at: Date.now(), character, loadout, kit35:loadout, wave: Math.floor(cleared), time: Math.min(time, 864000), level: loadout.level, kills: Math.min(kills, 1e7) }]); flush();
   }
   // 판 처치 수 (서버 기록용). 웨이브 모드 처치만 센다.
   let runKills = 0;
@@ -166,8 +166,8 @@
       const me = profile().playerId;
       if (mode === 'wave') {
         await flush();
-        if (tab === 'now') { await ensureRegistered(); const v = await post({ action: 'wave_period_status' }); return (v.ranking || []).map((r, i) => ({ rank: r.rank || i + 1, name: r.nickname || r.name || 'Player', wave:r.wave, loadout:r.loadout, value: r.wave + '웨이브', me: r.playerId === me })); }
-        const d = await get({ action: 'ranking', character: 'all' }), rows = (d.ranking || []).map(r => ({ rank: r.rank, name: `${r.nickname} · ${NAME[r.character] || r.character}`, wave:r.wave, loadout:r.loadout, value: `${r.wave}웨이브 · ${nf(r.kills)}처치`, me: r.playerId === me }));
+        if (tab === 'now') { await ensureRegistered(); const v = await post({ action: 'wave_period_status' }); return (v.ranking || []).map((r, i) => ({ rank: r.rank || i + 1, name: (r.nickname || r.name || 'Player')+' · '+(NAME[r.character]||r.character||''), wave:r.wave, time:r.time, loadout:r.kit35||r.loadout, value: r.wave + '웨이브', me: r.playerId === me })); }
+        const d = await get({ action: 'ranking', character: 'all' }), rows = (d.ranking || []).map(r => ({ rank: r.rank, name: `${r.nickname} · ${NAME[r.character] || r.character}`, wave:r.wave, time:r.time, loadout:r.kit35||r.loadout, value: `${r.wave}웨이브 · ${nf(r.kills)}처치`, me: r.playerId === me }));
         return tab === 'me' ? rows.filter(r => r.me) : rows;
       }
       if (tab === 'me') { await ensureRegistered(); const s = (await post({ action: 'raid_status' })).state; return [{ rank: s.contributors.find(q => q.id === me)?.rank || '-', name: '오늘 내 피해', value: `${nf(s.myDamage)} 피해 · ${s.attempts}회 참여`, me: true }]; }

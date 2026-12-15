@@ -382,23 +382,23 @@
   const meleeWeapon = () => { const w = (window.wbase30 || (x => x))((typeof weapon === 'string' && weapon) || 'fist'); return !(['pistol', 'rifle', 'sniper', 'staff', 'book'].includes(w) || w.startsWith('shuriken')); };
   let shieldLeft = 0, projectileHit = false;
   const sayAt = (text, color) => { try { skillFx.push({ type: 'text', x: p.x, y: p.y - 95, t: .8, life: .8, color, text }); } catch (_) { } };
-  let critShown = 0;   // 같은 프레임 다단히트에 글자가 겹치지 않게
-  const critAt = d => { const now = performance.now(); if (!d || now - critShown < 120) return; critShown = now; window.FX30?.play('crit', d.x, d.y - 45); try { skillFx.push({ type: 'text', x: d.x, y: d.y - 92, t: .7, life: .7, color: '#ffd84a', text: '치명타!' }); } catch (_) { } };
   function hook() {
     if (typeof hitBasic === 'function') {
       const prev = hitBasic;
       hitBasic = function (d, e, a, dx, dy, index, profile, heavy, finisher, baseDamage) {
         const s = live(); if (s) baseDamage *= 1 + s.direct('basic', isElite(d), meleeWeapon()) / 100;
-        if (Number.isFinite(baseDamage)) { const c = critRoll(); if (c > 1) { baseDamage *= c; critAt(d); } }
-        return prev.call(this, d, e, a, dx, dy, index, profile, heavy, finisher, baseDamage);
+        const prior=d.crit35, mult=Number.isFinite(baseDamage)?critRoll():1;
+        d.crit35=mult>1;if(d.crit35)baseDamage*=mult;
+        try{return prev.call(this, d, e, a, dx, dy, index, profile, heavy, finisher, baseDamage);}finally{d.crit35=prior;}
       };
     }
     if (typeof skillHit === 'function') {
       const prev = skillHit;
       skillHit = function (d, num, a, o) {
         const s = live(); if (s && num) num *= 1 + s.direct('skill', isElite(d), false) / 100;
-        if (num) { const c = critRoll(); if (c > 1) { num *= c; critAt(d); } }
-        return prev.call(this, d, num, a, o);
+        const prior=d.crit35, mult=num?critRoll():1;
+        d.crit35=mult>1;if(d.crit35)num*=mult;
+        try{return prev.call(this, d, num, a, o);}finally{d.crit35=prior;}
       };
     }
     if (typeof stunPlayer19 === 'function') {

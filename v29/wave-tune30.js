@@ -16,8 +16,10 @@
     // 41~ (무한 순환, 2026-12-14 결정): 실제 번호로 계속 오르되 한 회차(40웨이브)마다 아래 배수. 41 이 40 보다 쉬워지지 않음.
     // 기획서 v1 1장 표: 일반 체력 +50% · 공격 +25%, 보스 체력 +60%. 웨이브마다 회차 배수^(1/40) 씩 나눠 적용
     loop: { from: 40, len: 40, hp: 1.5, atk: 1.25, bossHp: 1.6 },
+    // 순환 보정 (2026-12-15): 앞 맵 적은 기본 능력치가 낮아 41~49 가 38~40 보다 쉬웠다 → 41부터 일반 적 기본 체력 하한, 맵별 공격 보정
+    loopFloor: { hp: 200, atk: [1.4, 1.25, 1.15, 1] },
     eliteHp: 2,
-    eliteEvery: [[10, 7], [20, 6], [30, 5], [Infinity, 4]],              // [~웨이브, N마리마다 1마리 정예] (웨이브 첫 적은 기존대로 정예)
+    eliteEvery: [[10, 7], [20, 6], [30, 5], [80, 4], [Infinity, 3]],              // [~웨이브, N마리마다 1마리 정예] (웨이브 첫 적은 기존대로 정예)
     drop: { gold: 15, mat: 12, blink: 3 },                               // 초. 마지막 blink 초 동안 깜빡임
     slow: { rate: 0.3, real: 1.4, hold: 0.5 },                           // 보스 처치: 1.4초(실시간) 동안 0.3배속, 쓰러진 뒤 0.5초 쉬고 카드
     hit: { flash: 0.35, bar: true },
@@ -40,13 +42,15 @@
   const bossKind = k => Object.values(bossKinds18).includes(k);
 
   // ── 1) 적 피해 배율: index.html 두 곳(적 근접·damageEnemyVictim18)이 이 함수를 부른다 ──
-  window.waveAtk30 = () => waveOn() ? atkMul(waveNo) : 1 + .045 * (waveNo - 1);
+  window.waveAtk30 = () => waveOn() ? atkMul(waveNo) * (waveNo > O.from ? CFG.loopFloor.atk[map14] || 1 : 1) : 1 + .045 * (waveNo - 1);
 
   // ── 1) 적 체력 + 2) 정예 체력 ──
   const spawnPrev = spawnEnemy;
   spawnEnemy = function (kind, ...rest) {
     const d = spawnPrev.call(this, kind, ...rest);
     if (d && waveOn() && ECFG[kind] && ECFG[kind].hp < 1e5) {
+      if (bossKind(kind) && waveNo > O.from) d.max = Math.max(d.max, ECFG[bossKinds18[O.from]]?.hp || 0);   // 순환 보스: 기본 체력을 40웨이브 보스 이상으로 (50 이승우가 40 기섭의 절반이 되지 않게)
+      else if (waveNo > O.from) d.max = Math.max(d.max, CFG.loopFloor.hp);
       const m = bossKind(kind) ? bossMul(waveNo) : hpMul(waveNo) * (kind.endsWith('_elite') ? CFG.eliteHp : 1);
       d.hp = d.max = d.whiteHP = Math.round(d.max * m); d.tune30 = +m.toFixed(2);
     }
@@ -59,7 +63,7 @@
   let slow = null;   // { wave, t0, boss, done }
   const showPrev = show14;
   show14 = function () {
-    if (waveOn() && bossKinds18[waveNo] && boss18 && !(slow?.wave === waveNo && slow.done)) {
+    if (waveOn() && bossKindAt18(waveNo) && boss18 && !(slow?.wave === waveNo && slow.done)) {
       if (slow?.wave !== waveNo) startSlow();
       pending14 = false; return;   // 연출 동안은 카드 안 띄우고 전투(쓰러지는 모션)를 계속 돌린다
     }
@@ -84,7 +88,7 @@
     for (let i = n; i < drops16.length; i++) { const q = drops16[i]; if (q.life30 == null) q.life30 = q.type === 'gold' ? CFG.drop.gold : CFG.drop.mat; }
   };
   const advancePrev = advance14;
-  advance14 = function () { const was = waveNo; const r = advancePrev.apply(this, arguments); if (bossKinds18[was]) drops16 = []; return r; };
+  advance14 = function () { const was = waveNo; const r = advancePrev.apply(this, arguments); if (bossKindAt18(was)) drops16 = []; return r; };
   const mapPrev = drawMap14;
   drawMap14 = function () {
     const all = drops16, b = CFG.drop.blink, now = performance.now() / 1000;

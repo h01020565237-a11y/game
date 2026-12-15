@@ -33,8 +33,8 @@
   const kindOf = d => baseKind18(d.kind), isTrainer = d => !!TRAINERS[kindOf(d)], isMinion = d => kindOf(d) === GAS || kindOf(d) === SNAKE;
   const spawnPrev = spawnNormal18;
   spawnNormal18 = function () {
-    if (map14 !== STAGE || waveNo >= 20 || Math.random() >= SHARE) return spawnPrev();
-    const pool = Object.keys(TRAINERS).filter(k => waveNo >= TRAINERS[k].from && targs.filter(d => eligible(d) && kindOf(d) === k).length < LIMIT);
+    if (map14 !== STAGE || refWave17(waveNo) >= 20 || Math.random() >= SHARE) return spawnPrev();
+    const pool = Object.keys(TRAINERS).filter(k => refWave17(waveNo) >= TRAINERS[k].from && targs.filter(d => eligible(d) && kindOf(d) === k).length < LIMIT);
     if (!pool.length) return spawnPrev();
     const d = spawnEnemy(pool[Math.floor(Math.random() * pool.length)]); if (d) normalSpawns18++; return d || spawnPrev();
   };

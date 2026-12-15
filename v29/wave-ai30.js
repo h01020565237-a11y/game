@@ -15,6 +15,14 @@
     spawnMin: 480, spawnMax: 1000,
     // 중후반 근거리 적 역할 비중 (합 1). 잠긴 역할은 직진 추적으로.
     roles: { chase: .40, flank: .20, block: .15, surround: .15, ambush: .10 },
+    // 구간별 비중 (2026-12-15, 기획서 6장 표): 21~ 근·원거리 연계, 31~ 포위망·퇴로 차단 위주. [이 웨이브부터, 비중]
+    bands: [[31, { chase: .18, flank: .20, block: .24, surround: .26, ambush: .12 }], [21, { chase: .28, flank: .22, block: .20, surround: .18, ambush: .12 }]],
+    // 공세(21~): 일정 간격으로 가까운 적 여럿이 느낌표를 띄운 뒤 서로 다른 방향에서 한꺼번에 파고든다. 플레이어 뒤쪽 한 방향은 비워 둔다
+    surge: { from: 21, every: [[81, 6], [41, 7], [31, 8.5], [21, 11]], n: [[41, 6], [31, 5], [21, 4]], wind: .6, time: 2.2, speed: 1.55, cap: 1.28, near: [140, 620], lead: .35 },
+    // 공격 후 이탈(31~): 근접 적이 한 번 때리고 옆으로 빠졌다가 다시 들어온다
+    hitRun: { from: 31, time: .55, share: .6 },
+    // 예측 조준(21~): 원거리 적이 플레이어가 움직이는 쪽을 노린다. 예고가 뜬 뒤에는 방향 고정이라 방향을 바꾸면 피한다
+    aim: { from: 21, lead: [[31, .42], [21, .28]] },
     unlock: { flank: 6, block: 11, surround: 16, ambush: 16, rangedPincer: 21, reroll: 31 },
     engage: 150,                       // 이 거리(+적 사거리) 안이면 역할 무시하고 직접 추적
     think: [.45, .75], thinkOff: [1.1, 1.5],   // 목표 갱신 주기 (화면 안 / 밖)
@@ -30,7 +38,7 @@
   const active = () => enemyMode === 'wave' && !window.raidWorld && !story();
   const normal = d => d && typeof d.kind === 'string' && !d.prop && !d.boss18 && !d.boss && d !== boss18
     && !isCostume18(d.kind) && !d.kind.startsWith('sm30_') && !d.kind.startsWith('sb30_') && !!ECFG[d.kind];
-  const ranged = d => ['singer', 'arena_card_fan', 'arena_bug_catcher', 'arena_scientist'].includes(baseKind18(d.kind));
+  const ranged = d => ['singer', 'arena_card_fan', 'arena_bug_catcher', 'arena_scientist', 'yakuza_gunner', 'yakuza_captain'].includes(baseKind18(d.kind));
 
   // ── 플레이어 진행 방향 (평활) ──
   const P = { vx: 0, vy: 0, lx: null, ly: null, ang: 0, dt: 1 / 60 };
@@ -91,7 +99,7 @@
 
   // ── 접근 역할 ──
   function roleFor(d) {
-    const W = waveNo, u = CFG.unlock, R = CFG.roles; let q = rnd(), role = 'chase';
+    const W = waveNo, u = CFG.unlock, R = (CFG.bands.find(([w]) => W >= w) || [0, CFG.roles])[1]; let q = rnd(), role = 'chase';
     for (const [k, w] of Object.entries(R)) { if ((q -= w) < 0) { role = k; break; } }
     if (W < (u[role] || 0)) role = 'chase';
     if (ranged(d)) role = W >= u.rangedPincer ? 'pincer' : 'chase';   // 원거리: W21부터 협공 위치
@@ -130,18 +138,25 @@
   // 플레이어보다 빠른 적 허가 (fastLimit 명) — 가장 가까운 순으로
   let fastIds = new Set(), fastT = 0;
   function refreshFast() {
-    const cap = CFG.playerSpeed * CFG.fastRatio, mul = 1 + .014 * (waveNo - 1);
+    const cap = CFG.playerSpeed * CFG.fastRatio, mul = 1 + .014 * (Math.min(waveNo, 40) - 1);
     fastIds = new Set(targs.filter(t => !t.dead && normal(t) && (ECFG[t.kind].spd || 0) * mul > cap)
       .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, CFG.fastLimit).map(t => t.id));
   }
   const prevMove = enemyMove14;
   enemyMove14 = function (d, x, y, s, victim = p) {
-    if (!CFG.move || victim !== p || !active() || !normal(d)) return prevMove.apply(this, arguments);
+    // walk19 을 쓰는 적(팽고팽고 신규·부산항 전부)은 p 대신 좌표만 넘긴다 → 같은 자리면 플레이어 추적으로 본다. (전에는 여기서 빠져 31~40 에 접근 AI 가 없었음)
+    const atPlayer = victim === p || (!!victim && victim.x === p.x && victim.y === p.y);
+    if (!CFG.move || !(atPlayer || d.ai30?.surge > 0 && !d.pg && d.phase !== 'attack') || !active() || !normal(d)) return prevMove.apply(this, arguments);
     const A = d.ai30 || (d.ai30 = { role: roleFor(d), side: rnd() < .5 ? -1 : 1, next: 0, g: null, born: performance.now() });
     // 속도 제한
     const now = performance.now(); if (now > fastT) { fastT = now + 500; refreshFast(); }
     const dt = P.dt || 1 / 60, capS = CFG.playerSpeed * CFG.fastRatio * dt;
     if (s > capS && !fastIds.has(d.id)) s = capS;
+    if (A.surge > 0) {   // 공세 중: 맡은 방향으로 파고든다
+      const S = CFG.surge, a = A.surgeAng, k = Math.min(1, dist0(d) / 260), gx = p.x + P.vx * S.lead + Math.cos(a) * 95 * k - d.x, gy = p.y + P.vy * S.lead + Math.sin(a) * 95 * k - d.y, gl = Math.hypot(gx, gy) || 1;
+      if (A.surge > S.time) return;   // 예고: 제자리
+      return prevMove.call(this, d, gx / gl, gy / gl, Math.min(s * S.speed, CFG.playerSpeed * S.cap * dt), { x: d.x + gx, y: d.y + gy });
+    }
     // 재포위: W31부터 주기적으로 역할 다시 뽑기
     if (waveNo >= CFG.unlock.reroll && now - A.born > CFG.rerollEvery * 1000) { A.born = now; A.role = roleFor(d); A.next = 0; }
     const e = ECFG[d.kind], dist = Math.hypot(p.x - d.x, p.y - d.y);
@@ -163,6 +178,52 @@
     d.dir = (Math.round(Math.atan2(gx, gy) / (Math.PI / 4)) + 8) % 8;
     return r;
   };
+
+  // ── 공세·공격 후 이탈 (매 스텝, 원래 행동이 끝난 뒤) ──
+  const dist0 = d => Math.hypot(p.x - d.x, p.y - d.y), by = (rows, W) => rows.find(([w]) => W >= w)?.[1];
+  let surgeT = 5;
+  function startSurge() {
+    const S = CFG.surge, n = by(S.n, waveNo), pool = targs.filter(d => !d.dead && normal(d) && !ranged(d) && d.ai30 && !d.act34 && d.phase !== 'attack' && dist0(d) > S.near[0] && dist0(d) < S.near[1]);
+    if (pool.length < 3) return false;
+    const gap = Math.floor(rnd() * 8), open = Array.from({ length: 8 }, (_, i) => i).filter(i => i !== gap);   // 8방향 중 한 칸은 비움
+    for (const d of pool.sort((a, b) => dist0(a) - dist0(b)).slice(0, n)) {
+      const at = Math.atan2(d.y - p.y, d.x - p.x); open.sort((i, j) => Math.cos(at - j * TAU / 8) - Math.cos(at - i * TAU / 8));
+      d.ai30.surgeAng = (open.shift() ?? gap) * TAU / 8; d.ai30.surge = S.wind + S.time; stats.surge = (stats.surge || 0) + 1;
+      window.FX30?.play('alert', d.x, d.y - 120, { follow: d, dy: -120 });
+    }
+    return true;
+  }
+  function tactics(dt) {
+    const W = waveNo, S = CFG.surge, H = CFG.hitRun;
+    if (W >= S.from && (surgeT -= dt) <= 0) surgeT = startSurge() ? by(S.every, W) : 1;
+    for (const d of targs) {
+      const A = d.ai30; if (!A || d.dead) continue;
+      if (A.surge > 0) { A.surge -= dt; if (d.phase === 'attack') A.surge = 0; }
+      if (W < H.from || ranged(d) || d.kind.endsWith('_elite')) continue;
+      if (d.phase === 'attack') { A.struck = true; A.back = 0; continue; }
+      if (A.struck) { A.struck = false; if (rnd() < H.share) { A.back = H.time; A.backSide = rnd() < .5 ? -1 : 1; } }
+      if (!(A.back > 0) || d.stop > 0 || d.stun > 0 || d.fear > 0) continue;
+      A.back -= dt; const l = dist0(d) || 1, ux = (d.x - p.x) / l, uy = (d.y - p.y) / l, a = .95 * A.backSide, vx = ux * Math.cos(a) - uy * Math.sin(a), vy = ux * Math.sin(a) + uy * Math.cos(a), s = Math.min(150, ECFG[d.kind].spd * 1.25) * dt;
+      prevMove.call(window, d, vx, vy, s, { x: d.x + vx * 99, y: d.y + vy * 99 }); d.phase = 'run'; d.runT += dt;
+    }
+  }
+  const tacticStep = enemyStep;
+  enemyStep = function (dt) { const r = tacticStep.apply(this, arguments); if (CFG.move && dt > 0 && active() && !enemyPause && !enemyFailed && !pending14 && !exit14 && !travel17 && !ended14) tactics(dt); return r; };
+  const resetPrev = reset14; reset14 = function () { surgeT = 5; return resetPrev.apply(this, arguments); };
+  const advPrev = advance14; advance14 = function () { surgeT = Math.max(surgeT, 4); return advPrev.apply(this, arguments); };
+
+  // ── 예측 조준: 사격 예고가 막 시작된 순간에만 방향을 앞쪽으로 ──
+  function leadPoint(d, speed) { const L = by(CFG.aim.lead, waveNo) || 0, t = Math.min(L, dist0(d) / speed); return { x: p.x + P.vx * t, y: p.y + P.vy * t }; }
+  const aimPrev = specialEnemy19;
+  specialEnemy19 = function (d, dt) {
+    const y0 = d.yk, r0 = d.arena20, out = aimPrev.apply(this, arguments);
+    if (!CFG.move || waveNo < CFG.aim.from || !active() || !normal(d)) return out;
+    const a = d.yk && d.yk !== y0 && d.yk.gun ? d.yk : d.arena20 && d.arena20 !== r0 && ['card', 'cards', 'flask', 'poison'].includes(d.arena20.type) ? d.arena20 : null;
+    if (a) { const q = leadPoint(d, 470); face19(d, q.x, q.y); a.angle = d.angle; if ('x' in a) { a.x = q.x; a.y = q.y; } }
+    return out;
+  };
+  const singPrev = shootEnemy18;
+  shootEnemy18 = function (d, victim, e) { if (CFG.move && active() && waveNo >= CFG.aim.from && victim === p) { const q = leadPoint(d, 360); d.angle = Math.atan2(q.x - d.x, q.y - d.y); } return singPrev.apply(this, arguments); };
 
   window.WaveAI30 = { CFG, stats, P, roles: () => targs.filter(t => t.ai30 && !t.dead).reduce((o, t) => (o[t.ai30.role] = (o[t.ai30.role] || 0) + 1, o), {}) };
 })();

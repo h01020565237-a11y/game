@@ -255,6 +255,13 @@
   setSkill('fallen', 1, '암흑 낙인', 10, .75, 'cast', C.violet, a => {
     const q = point(a, N.fallenE.range), list = near(q.x, q.y, N.fallenE.r).slice(0, N.fallenE.max);
     const spots = list.length ? list : [{ x: q.x, y: q.y, none: true }];
+    if(weapon==='rodDark' && window.ClassicFX35){
+      spots.forEach((d,j)=>schedule(j*.07,()=>{
+        if(!d.none&&!alive(d))return;
+        ClassicFX35.burst(d);
+        if(!d.none)skillHit(d,N.fallenE.dmg,a,{vulnerable:N.fallenE.weak});
+      }));return;
+    }
     spots.forEach((d, j) => {
       [[0, 0], [-16, 8], [14, 5]].forEach(([ox, oy], k) => {
         const go = () => {

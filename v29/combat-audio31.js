@@ -1,47 +1,64 @@
-// Shared combat SFX. No damage, timing or input changes.
-(()=>{
-'use strict';
-const decoded=new Map(),loading=new Set(),last=new Map(),generated=new Map(),active=new Set();
-const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), mediaPools=new Map(), mediaURLs=new Map();
-let primed=false, lastError='', lastRoute='', lastChannel='';
-const samplePaths={fist:'assets/sounds/punch-001.flac',glove:'assets/sounds/boxer-custom.mp3',sword:'assets/weapon-feedback/sword.flac',hammer:'assets/weapon-feedback/hammer.flac',pistol:'assets/weapon-feedback/pistol.flac',sniper:'assets/weapon-feedback/sniper.flac'};
-function context(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!audio15||audio15.state==='closed')audio15=new AC();return audio15}catch{return null}}
-function preload(ctx){for(const [key,path] of Object.entries(samplePaths)){if(decoded.has(key)||loading.has(key))continue;loading.add(key);fetch(path).then(r=>{if(!r.ok)throw Error('sfx HTTP '+r.status);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).then(b=>decoded.set(key,b)).catch(()=>{}).finally(()=>loading.delete(key));}}
-function unlock(){if(!sound15)return;const ctx=context();if(ctx&&ctx.state!=='running')Promise.resolve(ctx.resume()).catch(e=>{lastError=e.name||'resume'});if(ctx&&!preloaded){preloaded=true;preload(ctx)}if(ios||!ctx)primeMedia();}
-let preloaded=false;
-for(const ev of ['pointerdown','pointerup','touchend','keydown','click'])window.addEventListener(ev,unlock,{capture:true,passive:true});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sound15&&audio15?.state==='suspended')audio15.resume().catch(()=>{})});
-function synth(ctx,k){const id=k+':'+ctx.sampleRate+(ctx.mediaPCM?':media':'');if(generated.has(id))return generated.get(id);
-const dur={swing:.095,blade:.13,magic:.14,shot:.105,punch:.11,heavy:.16,hit:.075,hurt:.15,cast:.15}[k]||.10;
-const n=Math.ceil(ctx.sampleRate*dur),b=ctx.createBuffer(1,n,ctx.sampleRate),a=b.getChannelData(0);let low=0,phase=0,seed=2911;
-for(let i=0;i<n;i++){let t=i/ctx.sampleRate,f=t/dur;seed=(Math.imul(seed,1664525)+1013904223)>>>0;const noise=seed/2147483648-1;low+=.16*(noise-low);let freq=k==='magic'||k==='cast'?490+550*f:k==='hurt'?145-70*f:k==='heavy'?115-45*f:k==='punch'?185-95*f:240-140*f;phase+=2*Math.PI*freq/ctx.sampleRate;
-let v=k==='swing'||k==='blade'?(noise-low)*Math.sin(Math.PI*f)*(k==='blade'?.8:.48):k==='magic'||k==='cast'?(Math.sin(phase)*.55+(noise-low)*.18)*Math.exp(-4*f):k==='shot'?(.85*noise+.15*Math.sin(phase))*Math.exp(-8*f):(.65*low+.37*Math.sin(phase)+.25*noise*Math.exp(-12*f))*Math.exp(-5*f);
-a[i]=v*Math.min(1,t*900,(dur-t)*300);}
-generated.set(id,b);return b}
-function wavURL(k){if(mediaURLs.has(k))return mediaURLs.get(k);const rate=24000,buf=synth({mediaPCM:true,sampleRate:rate,createBuffer:(c,n)=>{const a=new Float32Array(n);return {getChannelData:()=>a}}},k),a=buf.getChannelData(0),b=new ArrayBuffer(44+a.length*2),v=new DataView(b);
-for(const [pos,s] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])for(let i=0;i<s.length;i++)v.setUint8(pos+i,s.charCodeAt(i));
-for(const [pos,n] of [[4,b.byteLength-8],[16,16],[24,rate],[28,rate*2],[40,a.length*2]])v.setUint32(pos,n,true);for(const [pos,n] of [[20,1],[22,1],[32,2],[34,16]])v.setUint16(pos,n,true);
-const gain=k==='swing'?.55:k==='hurt'?.85:.95;for(let i=0;i<a.length;i++)v.setInt16(44+i*2,Math.round(Math.max(-1,Math.min(1,a[i]*gain))*32767),true);
-const url=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));mediaURLs.set(k,url);return url}
-const mediaKinds={swing:'swing','basic-hit':'punch',gun:'shot','skill-hit':'hit','auto-hit':'hit',hurt:'hurt',cast:'cast'};
-function pool(channel){if(mediaPools.has(channel))return mediaPools.get(channel);const rows=Array.from({length:channel==='basic-hit'?2:1},()=>{const el=new Audio(wavURL(mediaKinds[channel]||'hit'));el.preload='auto';el.playsInline=true;return {el,primed:false,serial:0}});const p={rows,i:0};mediaPools.set(channel,p);return p}
-function primeMedia(){try{for(const channel of Object.keys(mediaKinds)){for(const row of pool(channel).rows){if(row.primed||row.priming)continue;row.priming=true;const id=++row.serial;row.el.muted=true;Promise.resolve(row.el.play()).then(()=>{row.primed=true;if(id===row.serial){row.el.pause();row.el.currentTime=0;row.el.muted=false}}).catch(e=>{lastError=e.name||'media unlock';row.el.muted=false}).finally(()=>row.priming=false)}}primed=true}catch(e){lastError=e.name||'media setup'}}
-function webPlay(channel,k,vol,sample){const ctx=context();if(!ctx||ctx.state!=='running'||active.size>=14)return false;try{const src=ctx.createBufferSource(),g=ctx.createGain();const b=sample&&decoded.get(sample);src.buffer=b||synth(ctx,k);g.gain.value=vol;src.connect(g).connect(ctx.destination);active.add(src);src.onended=()=>{active.delete(src);src.disconnect();g.disconnect()};src.start();lastRoute=b?'WebAudio sample':'WebAudio PCM';lastChannel=channel;return true}catch(e){lastError=e.name||'WebAudio';return false}}
-function mediaPlay(channel,k,vol,sample){try{const p=pool(channel),row=p.rows[p.i++%p.rows.length],el=row.el,id=++row.serial;const src=sample&&samplePaths[sample]?new URL(samplePaths[sample],document.baseURI).href:wavURL(k);el.muted=false;el.volume=Math.min(1,vol);if(el.src!==src)el.src=src;else el.currentTime=0;
-const fallback=()=>{if(id!==row.serial||!sound15)return;const wav=wavURL(k);if(el.src!==wav){el.src=wav;Promise.resolve(el.play()).then(()=>{lastRoute='HTMLAudio PCM';lastChannel=channel;lastError=''}).catch(e=>{lastError=e.name||'media fallback';webPlay(channel,k,vol,sample)})}else webPlay(channel,k,vol,sample)};
-Promise.resolve(el.play()).then(()=>{lastRoute=sample?'HTMLAudio sample':'HTMLAudio PCM';lastChannel=channel;lastError=''}).catch(e=>{lastError=e.name||'media play';fallback()});return true}catch(e){lastError=e.name||'media';return webPlay(channel,k,vol,sample)}}
-function play(channel,k,vol,sample=null,interval=45){if(!sound15)return false;const now=performance.now();if(now-(last.get(channel)??-10000)<interval)return false;last.set(channel,now);if(ios)return mediaPlay(channel,k,vol,sample);return webPlay(channel,k,vol,sample)||mediaPlay(channel,k,vol,sample)}
-const base=w=>typeof wbase30==='function'?wbase30(w):w;
-function meleeType(w){const k=base(w);return k==='fist'||k==='glove'?'punch':k==='hammer'||k==='lionhammer'?'heavy':k==='staff'||k==='book'||k==='tentacle'?'magic':'blade'}
-function contact(w,heavy=false){const k=base(w),t=meleeType(w),sample=k==='fist'||k==='glove'?k:null;return play('basic-hit',heavy?'heavy':t==='punch'?'punch':'hit',sample ? .95 : heavy ? .65 : .48,sample,42)}
-const previousStrike=strike;strike=function(i){if(sound15&&!gun()){const k=base(weapon),t=meleeType(weapon);play('swing',t==='punch'||t==='heavy'?'swing':t,t==='punch'?.25:.31,t==='blade'?'sword':t==='heavy'?'hammer':null,35)}return previousStrike.apply(this,arguments)};
-const previousGun=playGun15;playGun15=function(w){if(!sound15)return;const k=base(w);if(!ios&&(k==='rifle'||w==='waterGun')&&audio15?.state==='running')return previousGun.apply(this,arguments);if(!play('gun','shot',k==='sniper'?.7:.5,k==='sniper'?'sniper':'pistol',25)&&audio15?.state!=='running')return previousGun.apply(this,arguments)};
-const previousBasic=hitBasic;hitBasic=function(d,e,a,dx,dy,index,profile,heavy,finisher){const n=e?.amounts?.length||0;const ok=previousBasic.apply(this,arguments);if(ok&&e?.amounts?.length>n&&e.amounts.at(-1)>0)contact(e.weapon||weapon,heavy||finisher);return ok};
-const previousSkill=skillHit;skillHit=function(d,num){const before=d?.hp;const ok=previousSkill.apply(this,arguments);if(num>0&&d?.hp<before)play('skill-hit','hit',.32,null,75);return ok};
-const previousAuto=autoHit14;autoHit14=function(d,num){const before=d?.hp;const result=previousAuto.apply(this,arguments);if(num>0&&d?.hp<before)play('auto-hit','hit',.14,null,120);return result};
-const previousDamage=skillDamageToPlayer;skillDamageToPlayer=function(){const n=previousDamage.apply(this,arguments);if(n>0)play('hurt','hurt',.45,null,85);return n};
-const previousCast=castSkill;castSkill=function(){const ok=previousCast.apply(this,arguments);if(ok)play('cast','cast',.24,null,90);return ok};
-function mute(){for(const src of active)try{src.stop()}catch{}active.clear();for(const p of mediaPools.values())for(const row of p.rows){row.serial++;row.el.pause()}}
-window.CombatAudio31={test(){if(!sound15)return false;unlock();last.delete('basic-hit');return contact('fist',false)},status:()=>({enabled:sound15,ios,context:audio15?.state||'none',lastRoute,lastChannel,lastError,primed})};
-window.addEventListener('click',()=>{if(!sound15)mute()});
+// combat-audio31.js — 전투 효과음: 어떤 순간에 어떤 소리를 낼지. 피해·타이밍·입력은 바꾸지 않는다.
+// 2026-12-15 다시 씀: 출력은 sfx-engine33.js. 소리를 바꾸려면 아래 SOUNDS / WEAPON 표만 고친다.
+(() => {
+  'use strict';
+  const X = window.Sfx33, S = 'assets/sounds/', W = 'assets/weapon-feedback/';
+  const sweep = (a, b) => { let ph = 0, t0 = 0; return (t, f) => { ph += 2 * Math.PI * (a + (b - a) * f) * Math.max(0, t - t0); t0 = t; return Math.sin(ph); }; };   // a→b Hz 로 미끄러지는 사인파
+  const whoosh = (len, vol = 1) => { let lo = 0; return { len, vol, synth: (t, f, n) => { lo += .16 * (n - lo); return (n - lo) * Math.sin(Math.PI * f) ** 2; } }; };
+  const thump = (a, b, len, vol = 1, at = 0) => { const s = sweep(a, b); return { len, vol, at, synth: (t, f) => s(t, f) * Math.exp(-5 * f) }; };
+  const crack = (len, vol = 1, at = 0) => ({ len, vol, at, synth: (t, f, n) => n * Math.exp(-9 * f) });
+  // from = 원본 앞쪽 무음/예비음을 건너뛸 위치(초). sword.flac 은 0.28초, hammer.flac 은 0.34초에 정점이 있다.
+  const SOUNDS = {
+    swing_punch: [[whoosh(.11)], .34],
+    swing_blade: [[{ file: W + 'sword.flac', from: .13, len: .42 }, whoosh(.12, .25)], .55],
+    swing_heavy: [[whoosh(.2), thump(120, 60, .2, .4)], .5],
+    swing_magic: [[{ len: .14, synth: ((s) => (t, f, n) => (s(t, f) * .7 + n * .15) * Math.exp(-4 * f))(sweep(490, 1040)) }], .4],
+    hit_punch: [[{ file: S + 'punch-001.flac', len: .16 }, { file: S + 'hit-001.flac', len: .12, vol: .55 }, thump(170, 70, .13, .5)], .92],
+    hit_glove: [[{ file: S + 'boxer-custom.mp3', from: .085, len: .2, vol: 1.7 }, { file: S + 'hit-001.flac', len: .12, vol: .45 }, thump(150, 60, .14, .5)], .95],
+    hit_blade: [[{ file: S + 'sword-001.flac', len: .2 }, { file: S + 'hit-001.flac', len: .12, vol: .7 }, thump(200, 80, .1, .35)], .85],
+    hit_heavy: [[{ file: W + 'hammer.flac', from: .3, len: .5 }, { file: S + 'hit-001.flac', len: .12, vol: .5 }, thump(110, 45, .22, .6)], .97],
+    hit_magic: [[{ file: S + 'impact-001.flac', len: .3, rate: 1.35 }, { file: S + 'hit-001.flac', len: .12, vol: .4, rate: 1.3 }], .75],
+    finisher: [[{ file: S + 'impact-001.flac', len: .45, vol: 1.2 }, { file: S + 'hit-001.flac', len: .13, vol: .7, rate: .8 }, thump(120, 42, .26, .8)], .97],
+    skill_hit: [[{ file: S + 'impact-001.flac', len: .32, vol: 1.2 }, { file: S + 'hit-001.flac', len: .12, vol: .6 }], .78],
+    auto_hit: [[{ file: S + 'hit-001.flac', len: .11 }], .42],
+    hurt: [[{ file: S + 'hit-001.flac', len: .13, rate: .72 }, thump(160, 62, .2, .9), crack(.05, .5)], .9],
+    cast: [[{ len: .16, synth: ((s) => (t, f, n) => (s(t, f) * .6 + n * .18) * Math.exp(-4 * f))(sweep(490, 1040)) }], .42],
+    shot: [[{ file: W + 'pistol.flac', len: .3 }], .7],
+    shot_sniper: [[{ file: W + 'sniper.flac', len: .9 }], .85],
+    // 지원 공격 (wave-strikes33.js)
+    thunder: [[crack(.09, 1), { len: .6, at: .02, vol: .9, synth: ((lo) => (t, f, n) => { lo += .05 * (n - lo); return lo * 5 * Math.exp(-4 * f); })(0) }], .8],
+    ice: [[{ len: .34, synth: ((a, b) => (t, f, n) => (a(t, f) * .5 + b(t, f) * .35 + n * .3 * Math.exp(-14 * f)) * Math.exp(-6 * f))(sweep(2100, 1500), sweep(3150, 2500)) }], .5],
+    gust: [[{ len: .7, synth: ((lo) => (t, f, n) => { lo += (.04 + .1 * Math.sin(Math.PI * f)) * (n - lo); return lo * Math.sin(Math.PI * f); })(0) }], .55],
+    boom: [[{ file: S + 'impact-001.flac', len: .6, rate: .75, vol: 1.3 }, thump(95, 35, .45, 1), crack(.16, .5)], .9],
+  };
+  for (const [name, [layers, peak]] of Object.entries(SOUNDS)) X.define(name, layers, peak).catch(e => console.warn('[sfx]', name, e));
+
+  const base = w => typeof wbase30 === 'function' ? wbase30(w) : w;
+  const KIND = { fist: 'punch', glove: 'glove', hammer: 'heavy', lionhammer: 'heavy', staff: 'magic', book: 'magic', tentacle: 'magic' };
+  const kindOf = w => KIND[base(w)] || 'blade';
+  const vary = (n = .07) => 1 - n + Math.random() * n * 2;   // 같은 소리가 기계처럼 반복되지 않게
+  const swing = w => { const k = kindOf(w); return X.play('swing_' + (k === 'glove' ? 'punch' : k), { channel: 'swing', gap: 35, rate: vary() }); };
+  function contact(w, heavy) {
+    const ok = X.play('hit_' + kindOf(w), { channel: 'basic-hit', gap: 42, rate: vary() });
+    if (heavy) X.play('finisher', { channel: 'finisher', gap: 90, vol: .8 });
+    return ok;
+  }
+
+  const prevStrike = strike; strike = function () { if (!gun()) swing(weapon); return prevStrike.apply(this, arguments); };
+  const prevGun = playGun15; playGun15 = function (w) {
+    if (typeof sound15 !== 'undefined' && !sound15) return; const k = base(w);
+    if ((k === 'rifle' || w === 'waterGun') && X.healthy()) return prevGun.apply(this, arguments);
+    X.play(k === 'sniper' ? 'shot_sniper' : 'shot', { channel: 'gun', gap: 25, rate: vary(.03) });
+  };
+  const prevBasic = hitBasic; hitBasic = function (d, e, a, dx, dy, index, profile, heavy, finisher) {
+    const n = e?.amounts?.length || 0, ok = prevBasic.apply(this, arguments);
+    if (ok && e?.amounts?.length > n && e.amounts.at(-1) > 0) contact(e.weapon || weapon, heavy || finisher);
+    return ok;
+  };
+  const prevSkill = skillHit; skillHit = function (d, num) { const before = d?.hp, ok = prevSkill.apply(this, arguments); if (num > 0 && d?.hp < before) X.play('skill_hit', { channel: 'skill-hit', gap: 70, rate: vary() }); return ok; };
+  const prevAuto = autoHit14; autoHit14 = function (d, num) { const before = d?.hp, r = prevAuto.apply(this, arguments); if (num > 0 && d?.hp < before) X.play('auto_hit', { channel: 'auto-hit', gap: 110, rate: vary(.12) }); return r; };
+  const prevDamage = skillDamageToPlayer; skillDamageToPlayer = function () { const n = prevDamage.apply(this, arguments); if (n > 0) X.play('hurt', { channel: 'hurt', gap: 85, rate: vary(.05) }); return n; };
+  const prevCast = castSkill; castSkill = function () { const ok = prevCast.apply(this, arguments); if (ok) X.play('cast', { gap: 90 }); return ok; };
+
+  window.CombatAudio31 = { test() { if (!sound15) return false; X.wake(); return contact('fist', true); }, status: X.status };
 })();
