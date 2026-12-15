@@ -95,7 +95,7 @@
   }
 
   function startTele(R, b, kind) {
-    const S = b.jy, ang = Math.atan2(p.y - b.y, p.x - b.x);
+    const S=b.jy,q=nearestVictim20(b),ang=Math.atan2(q.y-b.y,q.x-b.x);
     if (kind === 'basic') { const t = J.basic.wind; S.tele = { kind, t, dur: t, ang, range: v(S, J.basic, 'range') }; }
     if (kind === 'dashi') { const t = J.dashi.tele, i = Math.floor(Math.random() * 4), j = (i + 1 + Math.floor(Math.random() * 3)) % 4; S.tele = { kind, t, dur: t, ang: i * Math.PI / 2, dirs: [i * Math.PI / 2, j * Math.PI / 2], range: v(S, J.dashi, 'range') }; RC.say('따쉬!', 1); }
     RC.face(b, S.tele.ang); b.moving = false;
@@ -207,13 +207,13 @@
     if (S.t >= S.nextSleep) { S.sleep = J.sleep.dur; raid16.shield = J.sleep.shield; S.lastShield = raid16.shield; S.nextSleep = S.t + J.sleep.every; RC.say(`${J.sleep.dur}초 안에 보호막 ${J.sleep.shield.toLocaleString()}을 깨세요!`, 2.2); return; }
     if (S.t >= S.nextWarp) {   // 강화 중에도 사용 (옛 X빔의 '강화 중 금지'는 20초 주기와 겹쳐 뺌)
       S.nextWarp = S.t + J.warp.every; startWarp(R, b); return; }
-    const d = dist(b, p), hidden = !!buffs.stealth;
+    const target20=nearestVictim20(b),d=dist(b,target20),hidden=!!buffs.stealth&&target20===p;
     if (S.rotCD <= 0 && !hidden) { startRotate(R, b); return; }
     if (S.balloonCD <= 0 && !hidden && startBalloon(R, b)) return;
     if (window.Berry && S.berryCD <= 0 && !S.berry && !hidden && berryCall(R, b)) return;
     if (S.dashiCD <= 0 && d <= v(S, J.dashi, 'range') + 40 && !hidden) { startTele(R, b, 'dashi'); return; }
     if (S.basicCD <= 0 && d <= v(S, J.basic, 'range') - 10 && !hidden) { startTele(R, b, 'basic'); return; }
-    if (d > J.chase && !hidden) RC.walkTo(b, p.x, p.y, dt, spd); else RC.face(b, Math.atan2(p.y - b.y, p.x - b.x));
+    if(d>J.chase&&!hidden)RC.walkTo(b,target20.x,target20.y,dt,spd);else RC.face(b,Math.atan2(target20.y-b.y,target20.x-b.x));
   }
 
   // ---------- 그림 ----------

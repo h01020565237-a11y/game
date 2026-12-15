@@ -43,7 +43,7 @@
 
   const victims = () => [p, ...allies.filter(a => a.hp > 0 && a.t > 0 && a.role !== 'healer' && !a.o.ghost)];
   const isBoss = o => o === boss18 || /teacher|costumeBoss|jichanWave|giseop/.test(o.kind) || o.boss;
-  function begin(d, type) { face19(d, p.x, p.y); d.phase = 'attack'; d.t = 0; d.hitDone = false; d.pg = { type, t: 0, angle: d.angle, hit: new Set() }; }
+  function begin(d, type) { const q=nearestVictim20(d);face19(d,q.x,q.y); d.phase = 'attack'; d.t = 0; d.hitDone = false; d.pg = { type, t: 0, angle: d.angle, hit: new Set() }; }
   function finish(d) { d.pg = null; d.phase = 'idle'; d.t = 0; }
 
   function rush(d, a, dt, factor) {
@@ -82,19 +82,20 @@
     const e = ECFG[d.kind], elite = d.kind.endsWith('_elite'), factor = elite ? 1.25 : 1, tempo = d.rhythm18 > 0 ? 1.18 : 1;
     d.rhythm18 = Math.max(0, (d.rhythm18 || 0) - dt); d.cool = Math.max(0, (d.cool ?? 2) - dt); d.buffCD = Math.max(0, (d.buffCD || 0) - dt);
     if (d.pg) { const a = d.pg, s = dt * tempo * (elite ? 1.15 : 1); a.t += s; (a.type === 'rush' ? rush : spin)(d, a, s, factor); return true; }
-    if (buffs.stealth) { d.phase = 'idle'; return true; }
-    const dist = Math.hypot(p.x - d.x, p.y - d.y), clear = clearLine15(d.x, d.y, p.x, p.y, 4), spd = e.spd * tempo * (d.skillSlow > 0 ? (d.skillSlowFactor || 1) : 1);
+    const target20=nearestVictim20(d);
+    if (buffs.stealth&&target20===p) { d.phase = 'idle'; return true; }
+    const dist = Math.hypot(target20.x - d.x, target20.y - d.y), clear = clearLine15(d.x, d.y, target20.x, target20.y, 4), spd = e.spd * tempo * (d.skillSlow > 0 ? (d.skillSlowFactor || 1) : 1);
     if (k === 'paengo_drunk') {
       if (!d.cool && dist >= RUSH.from && dist <= RUSH.to && clear) { begin(d, 'rush'); return true; }
       if (dist < RUSH.from && !d.cool) { begin(d, 'rush'); return true; }
       // 비틀비틀: 플레이어 쪽으로 가되 좌우로 크게 흔들림
       d.wob = (d.wob ?? (d.id || 0) * 1.7) + dt * 2.3;
-      const ux = (p.x - d.x) / (dist || 1), uy = (p.y - d.y) / (dist || 1), s = Math.sin(d.wob) * 90;
-      if (dist < 70) { face19(d, p.x, p.y); d.phase = 'idle'; return true; }
-      walk19(d, p.x - uy * s, p.y + ux * s, dt, spd); return true;
+      const ux = (target20.x - d.x) / (dist || 1), uy = (target20.y - d.y) / (dist || 1), s = Math.sin(d.wob) * 90;
+      if (dist < 70) { face19(d, target20.x, target20.y); d.phase = 'idle'; return true; }
+      walk19(d, target20.x - uy * s, target20.y + ux * s, dt, spd); return true;
     }
-    if (dist <= SPIN.range * .85 && clear) { if (!d.cool) { begin(d, 'spin'); return true; } face19(d, p.x, p.y); d.phase = 'idle'; return true; }
-    walk19(d, p.x, p.y, dt, spd); return true;
+    if (dist <= SPIN.range * .85 && clear) { if (!d.cool) { begin(d, 'spin'); return true; } face19(d, target20.x, target20.y); d.phase = 'idle'; return true; }
+    walk19(d, target20.x, target20.y, dt, spd); return true;
   }
   const specialPrev = specialEnemy19; specialEnemy19 = (d, dt) => step(d, dt) || specialPrev(d, dt);
 

@@ -68,16 +68,16 @@
     return zones;
   }
   function startTele(R, b, kind) {
-    const ang = Math.atan2(p.y - b.y, p.x - b.x), ph = RC.phase();
+    const target20=nearestVictim20(b);const ang = Math.atan2(target20.y - b.y, target20.x - b.x), ph = RC.phase();
     const t = kind === 'ultimate' ? J.tele.ult[ph - 1] : kind === 'change' ? J.tele.change : kind === 'spin' ? J.tele.spin : J.tele.other;
     const a = { kind, t, dur: t, ang };
     if (kind === 'ultimate') { a.safes = safeZones(R); a.facing = b.dir; RC.say('다 나가!! · 가까운 안전지대로!', t); }
-    if (kind === 'jump') a.target = RC.freeSpot(p.x, p.y, b.r) || { x: b.x, y: b.y };
+    if (kind === 'jump') a.target = RC.freeSpot(target20.x, target20.y, b.r) || { x: b.x, y: b.y };
     if (kind === 'spin') { const q = rushPath(b, ang); a.ang = q.ang; a.target = { x: q.x, y: q.y }; }
     if (kind === 'cans') {
-      a.targets = [{ x: p.x, y: p.y }];
-      for (let i = 0; i < 2; i++) for (let j = 0; j < 25; j++) { const x = p.x + (Math.random() - .5) * J.cans.spread[0], y = p.y + (Math.random() - .5) * J.cans.spread[1]; if (RC.valid(x, y, 20) && a.targets.every(z => Math.hypot(z.x - x, z.y - y) > J.cans.gap)) { a.targets.push({ x, y }); break; } }
-      while (a.targets.length < 3) a.targets.push(RC.freeSpot(p.x + (a.targets.length === 1 ? -150 : 150) * K, p.y, 16) || { x: p.x, y: p.y });
+      a.targets = [{ x: target20.x, y: target20.y }];
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 25; j++) { const x = target20.x + (Math.random() - .5) * J.cans.spread[0], y = target20.y + (Math.random() - .5) * J.cans.spread[1]; if (RC.valid(x, y, 20) && a.targets.every(z => Math.hypot(z.x - x, z.y - y) > J.cans.gap)) { a.targets.push({ x, y }); break; } }
+      while (a.targets.length < 3) a.targets.push(RC.freeSpot(target20.x + (a.targets.length === 1 ? -150 : 150) * K, target20.y, 16) || { x: target20.x, y: target20.y });
     }
     if (kind !== 'ultimate') RC.say(NAMES[kind], 1.1);
     RC.face(b, a.ang); b.tele = a;
@@ -146,7 +146,7 @@
     if (R.impact?.kind === 'ultimate' && R.impact.t > 0) return;
     if (playerStunned()) { /* 보스는 계속 */ }
     b.cd -= dt;
-    if (b.cd > 0) { if (dist(b, p) > J.chase && !buffs.stealth) RC.walkTo(b, p.x, p.y, dt, J.spd); else RC.face(b, Math.atan2(p.y - b.y, p.x - b.x)); return; }
+    if (b.cd > 0) {const q=nearestVictim20(b);if(dist(b,q)>J.chase&&(!buffs.stealth||q!==p))RC.walkTo(b,q.x,q.y,dt,J.spd);else RC.face(b,Math.atan2(q.y-b.y,q.x-b.x));return;}
     const kind = nextPattern(R, b);
     if (kind === 'sleep') { rest(R, b, 'sleep'); return; }
     startTele(R, b, kind);

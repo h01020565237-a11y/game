@@ -48,14 +48,14 @@
 
   let shots = [];
   const victims = () => [p, ...allies.filter(a => a.hp > 0 && a.t > 0 && a.role !== 'healer' && !a.o.ghost)];
-  function begin(d, type) { face19(d, p.x, p.y); const m = MOVES[type]; d.phase = 'attack'; d.t = 0; d.hitDone = false; d.yk = { type, t: 0, n: 0, angle: d.angle, ...m }; }
+  function begin(d, type) { const q=nearestVictim20(d);face19(d,q.x,q.y); const m = MOVES[type]; d.phase = 'attack'; d.t = 0; d.hitDone = false; d.yk = { type, t: 0, n: 0, angle: d.angle, ...m }; }
   function strike(d, a, factor) {
     if (a.gun) { shots.push({ x: d.x + Math.sin(a.angle) * 28, y: d.y + Math.cos(a.angle) * 28, dx: Math.sin(a.angle), dy: Math.cos(a.angle), left: a.range + 40, damage: a.damage * factor, owner: d.id }); return; }
     if (a.buff) {
       for (const o of targs) if (o !== d && !o.prop && eligible(o) && Math.hypot(o.x - d.x, o.y - d.y) <= a.range) { o.rhythm18 = Math.max(o.rhythm18 || 0, a.buff); ring(o.x, o.y, 22, '#ffd36a', .3); }
       ring(d.x, d.y, a.range, '#ffd36a', .45); return;
     }
-    if (playerIn19(d, a)) damageEnemyVictim18(p, a.damage * factor);
+    for(const q of combatVictims20())if(victimIn20(d,a,q))damageEnemyVictim18(q,a.damage*factor);
   }
   function act(d, dt, e, factor) {
     const a = d.yk; a.t += dt;
@@ -72,22 +72,23 @@
     const e = ECFG[d.kind], elite = d.kind.endsWith('_elite'), factor = elite ? 1.25 : 1, tempo = d.rhythm18 > 0 ? 1.18 : 1;
     d.rhythm18 = Math.max(0, (d.rhythm18 || 0) - dt); d.cool = Math.max(0, d.cool - dt); d.special = Math.max(0, (d.special ?? 3) - dt);
     if (d.yk) { act(d, dt * tempo * (elite ? 1.15 : 1), e, factor); return true; }
-    if (buffs.stealth) { d.phase = 'idle'; return true; }
-    const dist = Math.hypot(p.x - d.x, p.y - d.y), clear = clearLine15(d.x, d.y, p.x, p.y, 4), spd = e.spd * tempo * (d.skillSlow > 0 ? (d.skillSlowFactor || 1) : 1);
+    const target20=nearestVictim20(d);
+    if (buffs.stealth&&target20===p) { d.phase = 'idle'; return true; }
+    const dist = Math.hypot(target20.x - d.x, target20.y - d.y), clear = clearLine15(d.x, d.y, target20.x, target20.y, 4), spd = e.spd * tempo * (d.skillSlow > 0 ? (d.skillSlowFactor || 1) : 1);
     const use = type => { begin(d, type); d.cool = MOVES[type].cool; return true; };
     if (k === 'yakuza_captain' && !d.special && targs.some(o => o !== d && !o.prop && eligible(o) && Math.hypot(o.x - d.x, o.y - d.y) <= MOVES.command.range)) { d.special = MOVES.command.cool; return use('command'); }
     if (k === 'yakuza_gunner' || k === 'yakuza_captain') {
       const [min, max] = k === 'yakuza_gunner' ? [170, 320] : [140, 280];
-      if (dist < min) { let dx = (d.x - p.x) / (dist || 1), dy = (d.y - p.y) / (dist || 1); if (!valid14(d.x + dx * 30, d.y + dy * 30, 20)) [dx, dy] = [-dy * (d.side || 1), dx * (d.side || 1)]; enemyMove14(d, dx, dy, spd * dt, p); face19(d, p.x, p.y); d.phase = 'run'; d.runT += dt; return true; }
-      if (dist <= max && clear) { if (!d.cool) return use('shot'); face19(d, p.x, p.y); d.phase = 'idle'; return true; }
-      walk19(d, p.x, p.y, dt, spd); return true;
+      if (dist < min) { let dx = (d.x - target20.x) / (dist || 1), dy = (d.y - target20.y) / (dist || 1); if (!valid14(d.x + dx * 30, d.y + dy * 30, 20)) [dx, dy] = [-dy * (d.side || 1), dx * (d.side || 1)]; enemyMove14(d, dx, dy, spd * dt, target20); face19(d, target20.x, target20.y); d.phase = 'run'; d.runT += dt; return true; }
+      if (dist <= max && clear) { if (!d.cool) return use('shot'); face19(d, target20.x, target20.y); d.phase = 'idle'; return true; }
+      walk19(d, target20.x, target20.y, dt, spd); return true;
     }
     const melee = { yakuza_brawler: 'combo', yakuza_club: 'swing', yakuza_axe: 'slam' }[k], reach = MOVES[melee].range;
     if (k === 'yakuza_club' && !d.special && dist > 110 && dist < 190 && clear) { d.special = MOVES.lunge.cool; return use('lunge'); }
-    if (dist <= reach && clear) { if (!d.cool) return use(melee); face19(d, p.x, p.y); d.phase = 'idle'; return true; }
+    if (dist <= reach && clear) { if (!d.cool) return use(melee); face19(d, target20.x, target20.y); d.phase = 'idle'; return true; }
     // 각목패는 멀리 있을 때 옆으로 돌아 들어온다
-    if (k === 'yakuza_club' && dist > 150) { const s = d.side || 1, ux = (p.x - d.x) / dist, uy = (p.y - d.y) / dist; walk19(d, p.x - uy * s * 120, p.y + ux * s * 120, dt, spd); return true; }
-    walk19(d, p.x, p.y, dt, spd); return true;
+    if (k === 'yakuza_club' && dist > 150) { const s = d.side || 1, ux = (target20.x - d.x) / dist, uy = (target20.y - d.y) / dist; walk19(d, target20.x - uy * s * 120, target20.y + ux * s * 120, dt, spd); return true; }
+    walk19(d, target20.x, target20.y, dt, spd); return true;
   }
   const specialPrev = specialEnemy19; specialEnemy19 = (d, dt) => step(d, dt) || specialPrev(d, dt);
 

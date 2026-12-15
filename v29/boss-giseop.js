@@ -53,8 +53,8 @@
     shots.push({ x, y, vx: Math.sin(angle) * CFG.shot.speed, vy: Math.cos(angle) * CFG.shot.speed, damage, owner: d.id, life: 1.4 });
   }
   function throwGrenade(d) {
-    const g = CFG.grenade, l = Math.hypot(p.x - d.x, p.y - d.y), k = l > g.range ? g.range / l : 1;
-    grenades.push({ sx: d.x, sy: d.y, tx: d.x + (p.x - d.x) * k, ty: d.y + (p.y - d.y) * k, t: 0, owner: d.id });
+    const g = CFG.grenade, q=d.action19||nearestVictim20(d),l = Math.hypot(q.x - d.x, q.y - d.y), k = l > g.range ? g.range / l : 1;
+    grenades.push({ sx: d.x, sy: d.y, tx: d.x + (q.x - d.x) * k, ty: d.y + (q.y - d.y) * k, t: 0, owner: d.id });
   }
 
   // 공격 진행: 시간·방향은 기존 tickBossAction19 가 맡고, 여기서는 발사 순간만 처리한다.
@@ -76,8 +76,8 @@
     const first = { sprayCD: 3, grenadeCD: 4, coverCD: CFG.cover.first, craneCD: CFG.crane.first };
     for (const k of ['shotCD', 'grenadeCD', 'sprayCD', 'coverCD', 'craneCD']) d[k] = Math.max(0, (d[k] ?? first[k] ?? 0) - dt);
     if (d.action19) { d.cover = null; tickAction(d, dt); return; }
-    const l = Math.hypot(p.x - d.x, p.y - d.y), clear = clearLine15(d.x, d.y, p.x, p.y, 3);
-    if (buffs.stealth) { d.phase = 'idle'; d.cover = null; return; }
+    const target20=nearestVictim20(d);const l = Math.hypot(target20.x - d.x, target20.y - d.y), clear = clearLine15(d.x, d.y, target20.x, target20.y, 3);
+    if (buffs.stealth&&target20===p) { d.phase = 'idle'; d.cover = null; return; }
     if (d.hp <= d.max * CFG.spray.below && !d.sprayCD) { mark19(d, 'spray', CFG.spray.dur, 520, Math.PI); ring(d.x, d.y, 95, '#ff4a3a', .5); d.sprayCD = CFG.spray.cooldown; return; }
     if (!d.craneCD) { mark19(d, 'crane', CFG.crane.dur, 0, Math.PI); d.craneCD = CFG.crane.cooldown; return; }
     // 엄폐 자리로 이동 중: 닿거나 시간이 다 되면 그 자리에서 쏜다
@@ -88,17 +88,17 @@
     }
     if (!d.coverCD) { const s = coverSpot(d); d.coverCD = CFG.cover.cooldown; if (s) { d.cover = { x: s.x, y: s.y, t: 0 }; return; } }
     if (!d.grenadeCD && l <= CFG.grenade.range) { mark19(d, 'grenade', CFG.grenade.dur, CFG.grenade.range, Math.PI); d.grenadeCD = CFG.grenade.cooldown; return; }
-    if (l < CFG.keep[0]) { const dx = (d.x - p.x) / (l || 1), dy = (d.y - p.y) / (l || 1); enemyMove14(d, dx, dy, ECFG[KIND].spd * dt, p); d.phase = 'run'; d.runT += dt; face19(d, p.x, p.y); return; }
-    if (l > CFG.keep[1] || !clear) { walk19(d, p.x, p.y, dt, ECFG[KIND].spd); return; }
+    if (l < CFG.keep[0]) { const dx = (d.x - target20.x) / (l || 1), dy = (d.y - target20.y) / (l || 1); enemyMove14(d, dx, dy, ECFG[KIND].spd * dt, target20); d.phase = 'run'; d.runT += dt; face19(d, target20.x, target20.y); return; }
+    if (l > CFG.keep[1] || !clear) { walk19(d, target20.x, target20.y, dt, ECFG[KIND].spd); return; }
     if (!d.shotCD && !d.cool) { mark19(d, 'burst', CFG.burst.dur, CFG.burst.range, .2); d.shotCD = CFG.burst.cooldown; return; }
-    face19(d, p.x, p.y); d.phase = 'idle';
+    face19(d, target20.x, target20.y); d.phase = 'idle';
   }
   function tickExtras(dt) {
     for (const s of shots) {
       if (!alive(s.owner)) { s.life = 0; continue; }
       s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
       if (!valid14(s.x, s.y, 4)) { s.life = 0; window.PortProps?.shot(s.x, s.y); }   // 상자·드럼통이면 맞음
-      else if (Math.hypot(p.x - s.x, p.y - s.y) <= CFG.shot.radius) { window.Wear27?.projectile(); damageEnemyVictim18(p, s.damage); s.life = 0; }
+      else {const q=combatVictims20().find(q=>Math.hypot(q.x-s.x,q.y-s.y)<=CFG.shot.radius);if(q){if(q===p)window.Wear27?.projectile();damageEnemyVictim18(q,s.damage);s.life=0;}}
     }
     shots = shots.filter(s => s.life > 0);
     const g = CFG.grenade;
@@ -106,7 +106,7 @@
       n.t += dt;
       if (n.t >= g.flight + g.fuse && !n.done) {
         n.done = true; ring(n.tx, n.ty, g.radius, '#ff7a3d', .35);
-        if (alive(n.owner) && Math.hypot(p.x - n.tx, p.y - n.ty) <= g.radius) damageEnemyVictim18(p, g.damage);
+        if(alive(n.owner))for(const q of combatVictims20())if(Math.hypot(q.x-n.tx,q.y-n.ty)<=g.radius)damageEnemyVictim18(q,g.damage);
       }
     }
     grenades = grenades.filter(n => !n.done && alive(n.owner));
@@ -115,7 +115,7 @@
       q.t += dt;
       if (!q.done && q.t >= k.warn + k.fall) {
         q.done = true; ring(q.x, q.y, k.w * .6, '#c9a46a', .35); if (enabled('shake')) { shakeLife = shakeLife = Math.max(shakeLife || 0, .22); shakeT = .22; shakeAmp = Math.max(shakeAmp, 6); }
-        if (Math.abs(p.x - q.x) <= k.w / 2 && Math.abs(p.y - q.y) <= k.h / 2) damageEnemyVictim18(p, k.damage);
+        for(const v of combatVictims20())if(Math.abs(v.x-q.x)<=k.w/2&&Math.abs(v.y-q.y)<=k.h/2)damageEnemyVictim18(v,k.damage);
       }
     }
     // 보스가 죽어도 이미 떨어지는 컨테이너는 끝까지 (경고 중이면 취소)
