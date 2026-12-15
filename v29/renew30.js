@@ -240,9 +240,19 @@
   // 결과 기록은 정상 종료 판에서만 (recordWave / settleRaid 훅). 보상 수령: claim(예약) → 지급(tx) → ack. 실패 시 원래 상태로.
   const weekOf = day => { const d = new Date(day + 'T00:00:00Z'), w = (d.getUTCDay() + 6) % 7; return new Date(d - w * 864e5).toISOString().slice(0, 10); };
   const rk = () => { const s = S(); if (!s.rank30 || typeof s.rank30 !== 'object') s.rank30 = { wave: {}, raid: {}, rewards: {} }; return s.rank30; };
+  function waveKit32(){
+    const main = weapon === 'fist' && ['daegeon','gyeongchan'].includes(window.QAActor?.active) ? '기본 발차기' : names[weapon] || weapon;
+    const aux = cards14.filter(c => c.category === 'core' && level14(c.id)>0)
+      .map(c => c.name+' Lv.'+level14(c.id));
+    return {weapon:main,aux};
+  }
+  function waveRow32(r){
+    const k=r.loadout, aux=Array.isArray(k?.aux)?k.aux.join(' · ')||'선택 없음':'미기록';
+    return `<div class="row30 waveRow32 ${r.me?'me30':''}"><b>${esc(r.rank)}</b><strong>${esc(r.name)}</strong><em>${esc(r.wave)} 스테이지</em><div><small>장착 무기</small>${esc(k?.weapon||'미기록')}</div><div><small>보조 무기</small>${esc(aux)}</div></div>`;
+  }
   function recordWave(cleared) {
     if (!(cleared > 0)) return; const R = rk(), wk = weekOf(kstDay()), r = R.wave[wk] ||= { best: 0, runs: 0 };
-    r.runs++; if (cleared > r.best) { r.best = cleared; r.at = Date.now(); }
+    r.runs++; if (cleared > r.best) { r.best = cleared; r.loadout=waveKit32(); r.at = Date.now(); }
   }
   function recordRaid(boss, dealt) {
     const day = kstDay(), R = rk(), r = R.raid[day] ||= { boss, dealt: 0, best: 0, runs: 0 };
@@ -263,9 +273,9 @@
       const R = rk(), today = kstDay();
       if (mode === 'wave') {
         const wk = weekOf(today), cur = R.wave[wk], all = Object.values(R.wave).reduce((a, r) => Math.max(a, r.best), 0);
-        if (tab === 'now') return cur ? [{ rank: 1, name: '나', value: cur.best + '웨이브', me: true }] : [];
-        if (tab === 'all') return all ? [{ rank: 1, name: '나', value: all + '웨이브', me: true }] : [];
-        if (tab === 'me') return cur ? [{ rank: 1, name: '이번 주 최고', value: cur.best + '웨이브 · ' + cur.runs + '판', me: true }] : [];
+        if (tab === 'now') return cur ? [{ rank: 1, name: '나', wave:cur.best, loadout:cur.loadout, value: cur.best + '웨이브', me: true }] : [];
+        if (tab === 'all') return all ? [{ rank: 1, name: '나', wave:all, loadout:Object.values(R.wave).find(r=>r.best===all)?.loadout, value: all + '웨이브', me: true }] : [];
+        if (tab === 'me') return cur ? [{ rank: 1, name: '이번 주 최고', wave:cur.best, loadout:cur.loadout, value: cur.best + '웨이브 · ' + cur.runs + '판', me: true }] : [];
       } else {
         const yd = kstDay(Date.now() - 864e5), r = tab === 'prev' ? R.raid[yd] : R.raid[today];
         if (tab === 'now' || tab === 'prev') return r ? [{ rank: 1, name: '나', value: r.dealt.toLocaleString() + ' 피해', me: true }] : [];
@@ -287,7 +297,7 @@
     const close = () => { rankToken++; box.remove(); window.removeEventListener('keydown', key, true); window.dispatchEvent(new Event('rank30')); };
     const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); } };
     window.addEventListener('keydown', key, true);
-    const frame = inner => { card.innerHTML = `<h3>🏆 ${mode === 'wave' ? '웨이브' : '월드 레이드'} 랭킹 · 보상</h3><nav class="tabs30">${tabs.map(([k, n]) => `<button type="button" class="b30 ${k === tab ? 'on30' : ''}" data-tab="${k}">${n}${k === 'reward' && unclaimed(mode) ? ` <i class="dot30">${unclaimed(mode)}</i>` : ''}</button>`).join('')}</nav><div class="rankBody30">${inner}</div><p class="muted30">${window.RankServer30?.CFG.enabled ? '서버 순위 · QA 모드 판은 올라가지 않습니다.' : '서버 연결 전 · 이 기기 기록만 표시합니다.'} 정상 종료한 판만 기록됩니다.</p><footer>${qaOn ? '<button type="button" class="b30 qaOnly30" data-fail>다음 조회 실패 시험</button>' : ''}<button type="button" class="b30 main30" data-close>닫기</button></footer>`; };
+    const frame = inner => { card.innerHTML = `<h3>🏆 ${mode === 'wave' ? '웨이브' : '월드 레이드'} 랭킹 · 보상</h3><nav class="tabs30">${tabs.map(([k, n]) => `<button type="button" class="b30 ${k === tab ? 'on30' : ''}" data-tab="${k}">${n}${k === 'reward' && unclaimed(mode) ? ` <i class="dot30">${unclaimed(mode)}</i>` : ''}</button>`).join('')}</nav><div class="rankBody30">${inner}</div><p class="muted30">${window.RankServer30?.CFG.enabled ? '서버 순위 ·' : '서버 연결 전 · 이 기기 기록만 표시합니다.'} 정상 종료한 판만 기록됩니다.</p><footer>${qaOn ? '<button type="button" class="b30 qaOnly30" data-fail>다음 조회 실패 시험</button>' : ''}<button type="button" class="b30 main30" data-close>닫기</button></footer>`; };
     async function load() {
       const my = ++rankToken; frame('<p class="state30">조회 중…</p>');
       try {
@@ -296,7 +306,7 @@
           frame(list.length ? list.map(v => `<div class="row30"><span>${esc(v.label)}</span>${v.state === 'claimed' ? '<em>수령 완료</em>' : (qaOn || window.RankServer30?.CFG.enabled) ? `<button type="button" class="b30 main30" data-claim="${esc(v.id)}">${v.state === 'reserved' ? '수령 재개' : '받기'}</button>` : '<em>서버 연결 후 지급</em>'}</div>`).join('') : '<p class="state30">정산된 보상이 없습니다. 기간이 끝나면 여기에 표시됩니다.</p>');
         } else {
           const rows = await RankApi.board(mode, tab); if (my !== rankToken) return;
-          frame(rows.length ? rows.map(r => `<div class="row30 ${r.me ? 'me30' : ''}"><b>${r.rank}</b><span>${esc(r.name)}</span><em>${esc(r.value)}</em></div>`).join('') : '<p class="state30">기록 없음 · 정상 종료한 판이 있어야 표시됩니다.</p>');
+          frame(rows.length ? rows.map(r => mode==='wave'?waveRow32(r):`<div class="row30 ${r.me ? 'me30' : ''}"><b>${r.rank}</b><span>${esc(r.name)}</span><em>${esc(r.value)}</em></div>`).join('') : '<p class="state30">기록 없음 · 정상 종료한 판이 있어야 표시됩니다.</p>');
         }
       } catch (e) { if (my !== rankToken) return; frame('<p class="state30">불러오지 못했습니다.</p><button type="button" class="b30 main30" data-retry>다시 시도</button>'); }
     }
@@ -399,7 +409,7 @@
     dailyAllState, claimDailyAll, qaCompleteDaily,
     shop, order, claimRegular, recruited, recruitScene,
     raidToday, raidGate, raidEnter, raidBossOf,
-    recordWave, openRanking, unclaimed, RankApi,
+    waveKit32, recordWave, openRanking, unclaimed, RankApi,
     renderBook, bookQA, found, book,
     _test: { pick, chestGrade, shopRoll, weekOf, settle },
   };

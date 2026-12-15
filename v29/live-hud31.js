@@ -39,3 +39,36 @@ function format(){if(rendering)return;
 const observer=new MutationObserver(format);observer.observe(modal,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});
 window.addEventListener('waveRankStatus31',()=>{const e=choices.querySelector('.rankStatus31');if(e)e.textContent=window.RankServer30?.waveStatus()||''});
 })();
+
+// Wave time uses the same simulation clock as score submission.
+(()=>{
+ const timer=document.createElement('time');
+ timer.id='waveClock32';timer.hidden=true;timer.setAttribute('aria-label','웨이브 경과 시간');
+ stage14.append(timer);
+ const css=document.createElement('style');
+ css.textContent=`
+ .stage #waveClock32{position:absolute;top:2%;left:50%;transform:translateX(-50%);z-index:4;pointer-events:none;background:#17151ed9;color:#fff;font:800 clamp(14px,2vw,20px)/24px system-ui;font-variant-numeric:tabular-nums;border-radius:6px;padding:0 12px;text-shadow:0 1px 2px #000}
+ .stage #boss18{top:calc(2% + 28px);width:38%;max-width:440px;box-sizing:border-box;padding:3px 7px;background:#211b2bc9}
+ .stage #boss18>div:first-child{font-size:clamp(10px,1.35vw,13px);gap:4px}
+ .stage #bossHp18{font-size:inherit;white-space:nowrap}
+ .stage #boss18 .bossTrack18{height:6px;margin:2px 0}
+ .stage #bossRule18{font-size:10px;line-height:12px}
+ .rankBody30 .waveRow32{grid-template-columns:28px minmax(0,1fr) auto;gap:3px 8px;text-align:left;overflow-wrap:anywhere}
+ .waveRow32>div{grid-column:2/-1;font-size:13px;line-height:1.4}
+ .waveRow32 small{display:inline-block;margin-right:8px;font-size:12px;font-weight:800;color:#605348}
+ .waveRow32 em{white-space:nowrap;font-size:14px}
+ `;
+ document.head.append(css);
+ let last=-1;
+ const prev=updateEnemyHUD;
+ updateEnemyHUD=function(){
+   const result=prev.apply(this,arguments);
+   const hide=enemyMode!=='wave'||!!window.StoryRun30?.active?.()||ended14;
+   if(timer.hidden!==hide)timer.hidden=hide;
+   const sec=Math.floor(elapsed14);
+   if(!hide&&last!==sec){
+     last=sec;timer.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+   }
+   return result;
+ };
+})();
