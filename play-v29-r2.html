@@ -73,7 +73,7 @@ const names={"fist": "맨주먹", "scythe": "달의 낫", "pistol": "낡은 권�
 // 계열 → 지금 게임에 있는 무기 id. 기획서에 있지만 아직 그림·공격이 없는 무기는 null (WEAPON_PLAN30.missing 참고). 2026-12-14 새 무기 GLB(models/weapons30*.js) 연결 → 남은 빈칸: 상훈 촉수·물대포
 const weaponFamily30={axe:['earthAxe','axeFire','axeIce'],tentacle:['tentacle'],waterGun:['waterGun'],glove:['glove','gloveFire','gloveGuard'],sword:['sword'],hammer:['hammer','lionhammer'],book:['book'],wand:['staff'],pistol:['pistol','pistolFire','pistolIce'],rifle:['rifle','rifleFire','rifleElec'],sniper:['sniper','sniperIce','sniperGold'],dagger:['dagger','daggerBlood','daggerWind'],shuriken:['shurikenOld','shurikenSmooth','shurikenFire'],scythe:['scythe','starlight'],nunchaku:['nunchaku1','nunchaku2'],skewer:['leek','sirloin','chicken'],ladle:['ladle'],summonRod:['rodOld','rodFire'],lightRod:['rodAngel'],magicRod:['rodStar'],darkRod:['rodDark'],syringe:['syringeOld','syringeFire','syringeRad','syringeNuke'],trident:['tridentOld','tridentFire'],ball:['ballOld','ballElec','ballGold'],bat:['batOld','batWire','batNuke','batElec','batGold'],gauntlet:['gauntletOld','gauntletBlack','gauntletTamis','gauntletEmerald'],claw:['clawIron'],greatsword:['swordGreat'],mic:['micOld','micKaraoke','micStage','micGold'],darkBook:['bookDark'],pan:['panOld','panCoat'],spear:['spearHalberd'],bo:['boOld','boShaolin','boGold','boCrown','boDokkaebi','boFire']};
 const WEAPON_PLAN30={
- donggi:[['권투 글러브','glove'],['장검','sword'],['망치','hammer'],['건틀렛','gauntlet']],
+ donggi:[['권투 글러브','glove'],['장검','sword'],['망치','hammer'],['건틀렛','gauntlet'],['도끼','axe']],
  hyeongon:[['소환 지팡이','summonRod'],['마법서','book'],['완드','wand']],
  eunsuk:[['빛의 지팡이','lightRod'],['주사기','syringe'],['마법서','book']],
  giseop:[['권총','pistol'],['라이플','rifle'],['저격총','sniper'],['도끼','axe']],
@@ -209,7 +209,9 @@ const baseSkills={
  daegeon:[S('전투 각성',16,.7,'power',C.gold,a=>{buff('damage',5,1.6);buff('speed',5,.7);ring(p.x,p.y,55,C.gold,.65);}),S('기도',18,.9,'cast',C.green,a=>{buff('guard',5,.25);buff('regen',5,.03);ring(p.x,p.y,85,C.green,.7);}),S('공중 회전',25,1.1,'flip',C.red,a=>{let q=point(a,220);p.x=q.x;p.y=q.y;area(a,p.x,p.y,140,1500,8,{heavy:true});},{at:.82,jump:true,speed:0,lock:.5})]
 };
 const weaponSkillOverrides={donggi:{sword:[S('회전 베기',6,.75,'spin',C.blue,a=>{skillFx.push({type:'spin',x:p.x,y:p.y,r:145,color:a.s.color,t:.36,life:.36});area(a,p.x,p.y,145,500,8,{heavy:true});},{at:.46}),S('돌진 베기',8,.52,'dash',C.blue,a=>dash(a,190,400,88,6)),S('검기 폭풍',24,3,'spin',C.blue,a=>{for(let i=0;i<12;i++)schedule(i*.23,()=>{for(let j=0;j<8;j++)shot({...a,x:p.x,y:p.y,dx:0,dy:1},i===11?180:68,240,{angle:j*Math.PI/4+i*.17,pierce:3,kind:'crescent',speed:560,heavy:i===11});});},{at:0,speed:.85})]}};
-function resolveSkills(actor,w){return weaponSkillOverrides[actor]?.[weaponTypes[w]]||baseSkills[actor]||[];}
+// Donggi uses boxing skills with bare fists, gloves and gauntlets only. All other held weapons share sword skills.
+function donggiArmedSkill(w){return w!=='fist'&&!weaponFamily30.glove.includes(w)&&!weaponFamily30.gauntlet.includes(w);}
+function resolveSkills(actor,w){if(actor==='donggi')return donggiArmedSkill(w)?weaponSkillOverrides.donggi.sword:baseSkills.donggi;return weaponSkillOverrides[actor]?.[weaponTypes[w]]||baseSkills[actor]||[];}
 let allySerial=0;let cast=null,cooldowns=[0,0,0],charges=[2,2,2],buffs={},skillFx=[],skillShots=[],zones=[],allies=[],jobs=[],skillHits=0,castCount=0,afterLock=0;
 const skSlots=['Q','E','R']; const activeSkills=()=>resolveSkills(QAActor.active,weapon);
 function skillReset(){clearSkillDialogue();allySerial=0;cast=null;cooldowns=[0,0,0];charges=[2,2,2];buffs={};skillFx=[];skillShots=[];zones=[];allies=[];jobs=[];skillHits=castCount=0;afterLock=0;skillHUD();}

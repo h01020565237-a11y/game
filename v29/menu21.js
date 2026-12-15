@@ -257,7 +257,7 @@ function growthPanel35(id){
 }
 function renderChar28(el,id,w,an,q,preview){
  const sk=resolveSkills(id,w),g=WR()?.statsFor(id);
- const rows=sk.map((s,i)=>{let key=(id==='donggi'&&w==='sword'?'donggi_sword':id)+'_'+['q','e','r'][i],m=SKILL_TEXT[key];return `<div class="skill28"><i><img src="${m?.icon||''}" alt=""></i><div><b><kbd>${'QER'[i]}</kbd>${m?.display_name||s.name}</b><small>${m?.description||''}</small></div><em>${s.cd}초</em></div>`;}).join('')
+ const rows=sk.map((s,i)=>{let m=skillPresentation(id,w,i,s);return `<div class="skill28"><i><img src="${m?.icon||''}" alt=""></i><div><b><kbd>${'QER'[i]}</kbd>${m?.display_name||s.name}</b><small>${m?.description||''}</small></div><em>${s.cd}초</em></div>`;}).join('')
   +`<div class="skill28 passive28"><i>P</i><div><b>${passive[id]||'미확정'}</b><small>패시브 · 기획 정보</small></div></div>`;
  const growth=window.Classic35?.progress(id),boost=growth?.mul||1;
  const stats=`<div class="statsGrid22">${window.Classic35?stat('레벨 공격력 증가','+'+((growth.level-1)*Classic35.cfg.perLevel*100).toFixed(1)+'%')+stat('레벨 최대 체력 증가','+'+((growth.level-1)*Classic35.cfg.perLevel*100).toFixed(1)+'%')+Classic35.gear(id).map(v=>stat(v.slot,Classic35.label(v))).join(''):''}${stat('최대 체력',Math.round(2900*boost*(1+(g?.hp||0)/100)).toLocaleString())+stat('이동속도',Math.round(205*(1+(g?.move||0)/100))+' px/s')}${stat('공격 DPS',(q.dps*boost).toFixed(1))}${stat('사거리',q.range+' px')}${stat('최대 대상',q.maxTargets+'명')}${stat('공격 주기',q.dur.toFixed(2)+'초')}${g?stat('치명타',`${W_pct28(g.crit)} · 피해 ${g.critDamage}%`):''}</div>${gearSummary27(id)}`;
