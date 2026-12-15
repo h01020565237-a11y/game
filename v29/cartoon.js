@@ -11,7 +11,7 @@
     inner: 1.6,                   // 안쪽 선 두께
     saturation: 1.16
   };
-  const RENDER = 768, OUTPUT = 384;
+  const RENDER = 768, OUTPUT = 384, MARGIN = 24;
   const BODY_SCALE = 0.986;       // 외곽선 두께까지 합친 크기를 기존 캐릭터와 같게 맞춘다
 
   const mode = new URLSearchParams(location.search).get('cartoon');
@@ -96,15 +96,18 @@ void main(){
     gl.useProgram(inkPass); set(inkPass, 'ink', STYLE.ink.map(v => v / 255));
     for (const k of ['outline', 'inner', 'saturation']) set(inkPass, k, STYLE[k]);
     gl.uniform1i(gl.getUniformLocation(inkPass, 'colorMap'), 0); gl.uniform1i(gl.getUniformLocation(inkPass, 'surfaceMap'), 1);
-    return function render(drawScene) {
+    // box: 캐릭터가 차지하는 칸 [왼쪽, 아래, 오른쪽, 위] (0~1). 빈 곳까지 외곽선을 계산하지 않게 그 안만 그린다
+    return function render(drawScene, box) {
       const canvas = gl.canvas; if (canvas.width !== RENDER) canvas.width = canvas.height = RENDER;
       gl.viewport(0, 0, RENDER, RENDER);
       gl.bindFramebuffer(gl.FRAMEBUFFER, out.buffer); gl.enable(gl.DEPTH_TEST); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.useProgram(surface); drawScene(surface);
+      if (box) { const [l, b, r, t] = box.map((v, i) => Math.max(0, Math.min(RENDER, Math.round(v * RENDER) + (i < 2 ? -MARGIN : MARGIN)))); gl.scissor(l, b, Math.max(0, r - l), Math.max(0, t - b)); }
+      const cut = on => { if (box) gl[on ? 'enable' : 'disable'](gl.SCISSOR_TEST); };
+      cut(true); gl.useProgram(surface); drawScene(surface); cut(false);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.DEPTH_TEST); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.useProgram(inkPass); gl.bindVertexArray(empty);
+      cut(true); gl.useProgram(inkPass); gl.bindVertexArray(empty);
       out.maps.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); });
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.drawArrays(gl.TRIANGLES, 0, 3); cut(false);
       gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.enable(gl.DEPTH_TEST);
       const cv = document.createElement('canvas'); cv.width = cv.height = OUTPUT;
       const cx = cv.getContext('2d'); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.drawImage(canvas, 0, 0, OUTPUT, OUTPUT);

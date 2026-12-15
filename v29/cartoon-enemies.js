@@ -41,7 +41,7 @@
   async function loadAll() {
     if (!S.enabled) return;
     for (const kind of Object.keys(ART)) {
-      try { sheets[kind] = await S.load(ART[kind], () => `assets/hd2d/enemies/${kind}/`); }
+      try { sheets[kind] = await S.load(ART[kind], () => `assets/hd2d/enemies75/${kind}/`); }
       catch (e) { failed.push(kind); console.error('[카툰 적 불러오기 실패]', kind, e); }
     }
   }

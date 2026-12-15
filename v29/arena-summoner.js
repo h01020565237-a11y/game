@@ -238,16 +238,16 @@
     c.save();try{
       c.translate(d.x,d.y);
       if(dead)c.globalAlpha*=Math.min(1,d.dead/.5);
-      if(!dead&&d.flash>0)c.filter='brightness(2.8)';
-      drawMinion(c,d,kind,dead);
+      
+      if(!dead&&d.flash>0)DrawKit37.flash(c,2.8,()=>drawMinion(c,d,kind,dead));else drawMinion(c,d,kind,dead);
     }finally{c.restore();}
     if(dead)return;
     const y=d.y-70,w=38,ratio=Number.isFinite(d.max)&&d.max>0?Math.max(0,Math.min(1,d.hp/d.max)):0;
     c.save();try{
       c.fillStyle='#402d2b';c.fillRect(d.x-w/2,y,w,5);
       c.fillStyle='#c94f43';c.fillRect(d.x-w/2+1,y+1,(w-2)*ratio,3);
-      c.font='bold 11px system-ui';c.textAlign='center';c.strokeStyle='#302b26';c.lineWidth=3;
-      c.strokeText(ECFG[kind].name,d.x,y-3);c.fillStyle='#fff4d9';c.fillText(ECFG[kind].name,d.x,y-3);
+      DrawKit37.label(c,ECFG[kind].name,d.x,y-3,DrawKit37.NAME);
+      
     }finally{c.restore();}
   }
   window.drawArenaMinion36=d=>{if(!isMinion(d))return false;drawArenaMinion36(d);return true;};

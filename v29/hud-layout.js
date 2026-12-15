@@ -19,8 +19,11 @@
     const o = canvas.getBoundingClientRect(), k = 600 / o.height, r = els.filter(e => e?.offsetWidth).map(e => e.getBoundingClientRect());
     return r.length && { left: (Math.min(...r.map(v => v.left)) - o.left) * k, right: (Math.max(...r.map(v => v.right)) - o.left) * k, bottom: (Math.max(...r.map(v => v.bottom)) - o.top) * k };
   }
+  // 크기를 재면 화면 배치 계산이 강제로 돌아서(화살표가 뜬 동안 매 프레임) 렉이 됐다 → 0.3초마다 한 번만 잰다
+  let box = null, boxT = -1e9; window.addEventListener('resize', () => { boxT = -1e9; });
+  function measured() { const now = performance.now(); if (now < boxT || now - boxT > 300) { boxT = now; box = { side: edges(leftColumn), top: edges(topBars) }; } return box; }
   function avoid(x, y) {
-    const side = edges(leftColumn), top = edges(topBars);
+    const { side, top } = measured();
     if (side && x < side.right + GAP && y < side.bottom + GAP) x = side.right + GAP;
     if (top && x > top.left - GAP && x < top.right + GAP && y < top.bottom + GAP) y = top.bottom + GAP;
     return { x, y };

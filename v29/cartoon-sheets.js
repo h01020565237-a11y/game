@@ -35,7 +35,7 @@
     const [page, sx, sy, w, h, bx, by] = frames[Math.max(0, Math.min(frames.length - 1, Math.floor(phase * frames.length)))];
     const smooth = c.imageSmoothingEnabled, quality = c.imageSmoothingQuality;
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-    c.drawImage(sheet.pages[page], sx, sy, w, h, x + (bx - 160) * scale, y + (by - anchor) * scale, w * scale, h * scale);
+    c.drawImage(sheet.pages[page], sx, sy, w, h, x + (bx - 160) * scale, y + (by - anchor) * scale, w * scale / (sheet.px || 1), h * scale / (sheet.px || 1));
     c.imageSmoothingEnabled = smooth; c.imageSmoothingQuality = quality;
   }
   window.CartoonSheets = { enabled, yawOf, turn, fraction, load, draw };
