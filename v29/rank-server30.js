@@ -34,6 +34,7 @@
 
   // ── 요청 ──
   async function call(opts, query = '') {
+    if(window.localQA36 || window.Save26?.transferQA || !CFG.enabled) throw Error('QA: 서버 요청 차단');
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), CFG.timeout);
     try {
       const res = await fetch(CFG.url + query, { ...opts, signal: ctl.signal, redirect: 'follow' });

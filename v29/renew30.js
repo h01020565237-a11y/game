@@ -24,7 +24,7 @@
   const QA_KEY = 'juyeop.renewal.qaMode';
   // 라이브 빌드(build-live.ps1 이 버전 메타를 v29-dev 가 아닌 값으로 바꿈)에서는 QA 모드를 켤 수 없다 (2026-12-15 사용자 결정)
   const LIVE30 = (document.querySelector('meta[name="juyeop-live-version"]')?.content || 'v29-dev') !== 'v29-dev';
-  let qaOn = false; try { qaOn = !LIVE30 && localStorage.getItem(QA_KEY) === '1'; } catch (_) { }
+  let qaOn = !LIVE30 && !!window.localQA36; try { qaOn = !LIVE30 && (window.localQA36 ? localStorage.getItem(QA_KEY) !== '0' : localStorage.getItem(QA_KEY) === '1'); } catch (_) { }
   const QAMode = {
     get on() { return qaOn; },
     live: LIVE30,
