@@ -237,3 +237,25 @@ html:not(.qa30) .qaOnly30 { display: none !important; }
 #menu21 .eoLinks30{align-items:center;gap:5px;justify-content:space-between}
 #menu21 .eoLinks30 small{font-size:11px;word-break:keep-all}
 #menu21 .eoLinks30 button{flex-shrink:0}
+
+/* QA gear readability: pale grade fills on the current white comic UI.
+   Keep existing border/glow rules; selection retains its outline/shadow. */
+#menu21 .g27-0{--gradeFill36:#f2f3f5;--gradeSelected36:#e9ecef}
+#menu21 .g27-1{--gradeFill36:#eaf7ec;--gradeSelected36:#def2e1}
+#menu21 .g27-2{--gradeFill36:#e8f3ff;--gradeSelected36:#dcecff}
+#menu21 .g27-3{--gradeFill36:#f1e9ff;--gradeSelected36:#e9dcfc}
+#menu21 .g27-4{--gradeFill36:#fff4dd;--gradeSelected36:#ffebc2}
+#menu21 .g27-5{--gradeFill36:#ffe8ed;--gradeSelected36:#ffdae3}
+#menu21 :is(.item21,.slot26,.compareArt22>div,.gradePanel36)[class*="g27-"]{
+ background:var(--gradeFill36) !important;
+}
+#menu21 :is(.item21,.slot26,.compareArt22>div)[class*="g27-"]{border-color:var(--gc)}
+#menu21 .item21[class*="g27-"]:is(.active21,.picked26){
+ background:var(--gradeSelected36) !important;
+ outline:2px solid var(--ink29,#252525);outline-offset:1px;
+}
+#menu21 .gradePanel36{padding:8px;border:1px solid var(--gc);border-radius:3px}
+.reveal30 .done30 .loot30{
+ background:#fff;
+ background:color-mix(in srgb, var(--glow,#9aa3ad) 14%, #fff);
+}
