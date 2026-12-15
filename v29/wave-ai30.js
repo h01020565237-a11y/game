@@ -145,6 +145,7 @@
   const prevMove = enemyMove14;
   enemyMove14 = function (d, x, y, s, victim = p) {
     // walk19 을 쓰는 적(팽고팽고 신규·부산항 전부)은 p 대신 좌표만 넘긴다 → 같은 자리면 플레이어 추적으로 본다. (전에는 여기서 빠져 31~40 에 접근 AI 가 없었음)
+    if(nearestVictim20(d)!==p)return prevMove.apply(this,arguments);
     const atPlayer = victim === p || (!!victim && victim.x === p.x && victim.y === p.y);
     if (!CFG.move || !(atPlayer || d.ai30?.surge > 0 && !d.pg && d.phase !== 'attack') || !active() || !normal(d)) return prevMove.apply(this, arguments);
     const A = d.ai30 || (d.ai30 = { role: roleFor(d), side: rnd() < .5 ? -1 : 1, next: 0, g: null, born: performance.now() });
@@ -197,7 +198,7 @@
     const W = waveNo, S = CFG.surge, H = CFG.hitRun;
     if (W >= S.from && (surgeT -= dt) <= 0) surgeT = startSurge() ? by(S.every, W) : 1;
     for (const d of targs) {
-      const A = d.ai30; if (!A || d.dead) continue;
+      const A = d.ai30; if (!A || d.dead || nearestVictim20(d)!==p) continue;
       if (A.surge > 0) { A.surge -= dt; if (d.phase === 'attack') A.surge = 0; }
       if (W < H.from || ranged(d) || d.kind.endsWith('_elite')) continue;
       if (d.phase === 'attack') { A.struck = true; A.back = 0; continue; }
@@ -219,7 +220,7 @@
     const y0 = d.yk, r0 = d.arena20, out = aimPrev.apply(this, arguments);
     if (!CFG.move || waveNo < CFG.aim.from || !active() || !normal(d)) return out;
     const a = d.yk && d.yk !== y0 && d.yk.gun ? d.yk : d.arena20 && d.arena20 !== r0 && ['card', 'cards', 'flask', 'poison'].includes(d.arena20.type) ? d.arena20 : null;
-    if (a) { const q = leadPoint(d, 470); face19(d, q.x, q.y); a.angle = d.angle; if ('x' in a) { a.x = q.x; a.y = q.y; } }
+    if (a&&nearestVictim20(d)===p) { const q = leadPoint(d, 470); face19(d, q.x, q.y); a.angle = d.angle; if ('x' in a) { a.x = q.x; a.y = q.y; } }
     return out;
   };
   const singPrev = shootEnemy18;

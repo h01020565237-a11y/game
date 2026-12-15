@@ -35,7 +35,7 @@
   const on = () => CFG.on && enemyMode === 'wave' && waveNo >= CFG.from && !window.raidWorld && !window.StoryRun30?.active?.();
   const dirTo = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
   const V = () => window.WaveAI30?.P || { vx: 0, vy: 0 };
-  const ahead = t => { const v = V(), x = p.x + v.vx * t, y = p.y + v.vy * t; return valid14(x, y, 18) ? { x, y } : { x: p.x, y: p.y }; };   // 플레이어가 t초 뒤 있을 자리
+  const ahead=(t,d)=>{const q=d?.act34?.target20|| (d?nearestVictim20(d):p);if(q!==p)return {x:q.x,y:q.y};const v=V(),x=p.x+v.vx*t,y=p.y+v.vy*t;return valid14(x,y,18)?{x,y}:{x:p.x,y:p.y};};   // 플레이어가 t초 뒤 있을 자리
   const victims = () => [p, ...allies.filter(a => a.hp > 0 && a.t > 0 && a.role !== 'healer' && !a.o.ghost)];
   const sfx = (n, vol = .7) => window.Sfx33?.play(n, { vol, gap: 120 });
   const shake = (t, a) => { if (enabled('shake')) { shakeLife = shakeT = Math.max(shakeT || 0, t); shakeAmp = Math.max(shakeAmp || 0, a); } };
@@ -59,7 +59,7 @@
     },
     lane(z, dt) {
       z.t += dt;
-      if (z.track && z.t < z.wind - z.lock) { const q = ahead(.12), a = dirTo(z.src, q); z.ang = a; z.x = z.src.x; z.y = z.src.y; z.len = laneLength(z.x, z.y, a, z.max); }
+      if (z.track && z.t < z.wind - z.lock) { const q = ahead(.12,z.src), a = dirTo(z.src, q); z.ang = a; z.x = z.src.x; z.y = z.src.y; z.len = laneLength(z.x, z.y, a, z.max); }
       if (z.t < z.wind) return true;
       if (z.dmg && !z.fired) { z.fired = true; sfx('shot_sniper', .9); shake(.12, 4); for (const v of victims()) if (inLane(z, v)) hurt(v, z.dmg, true); }
       return z.dmg ? z.t < z.wind + .16 : false;
@@ -78,11 +78,11 @@
 
   // ── 패턴: start(적) → { total, pose(보스 그림), at:[[초, 함수]…], move(dt, 진행) } ─────────────
   const barrage = (d, n, every, wind, r, dmg, o = {}) => Array.from({ length: n }, (_, i) => [.35 + i * every, () => {
-    const q = i % 3 === 2 ? { x: p.x + rnd(-120, 120), y: p.y + rnd(-80, 80) } : ahead(wind * .55); circle(d, q.x, q.y, r, wind, dmg, o);
+    const target=d.act34?.target20||nearestVictim20(d),q=i%3===2?{x:target.x+rnd(-120,120),y:target.y+rnd(-80,80)}:ahead(wind*.55,d); circle(d, q.x, q.y, r, wind, dmg, o);
   }]);
   function dash(d, wind, time, speed, w, dmg, again = 0) {   // 줄 예고 → 돌진. again = 이어서 다시 조준하는 횟수
     const one = wind + time + .25, hit = new Set(); let ang = 0;
-    const aim = () => { hit.clear(); const q = ahead(.25); ang = dirTo(d, q); lane(d, ang, speed * time + 30, w, wind, 0); face19(d, q.x, q.y); };
+    const aim = () => { hit.clear(); const q = ahead(.25,d); ang = dirTo(d, q); lane(d, ang, speed * time + 30, w, wind, 0); face19(d, q.x, q.y); };
     return { total: one * (again + 1) + .3, at: Array.from({ length: again + 1 }, (_, i) => [i * one, aim]),
       move(dt, t) { const u = t % one; if (t >= one * (again + 1) || u < wind || u > wind + time) return; d.phase = 'run'; d.runT += dt * 1.6;
         enemyMove14(d, Math.cos(ang), Math.sin(ang), speed * dt, { x: d.x + Math.cos(ang) * 99, y: d.y + Math.sin(ang) * 99 });
@@ -92,13 +92,13 @@
     const one = 1.35, air = [.35, 1.05]; let from, to;
     return { total: one * times + .25, pose: 'jichanHit', fly: t => { const u = (t % one - air[0]) / (air[1] - air[0]); return t < one * times && u > 0 && u < 1 ? Math.sin(u * Math.PI) * 130 : 0; },
       at: Array.from({ length: times }, (_, i) => [i * one, () => {
-        const q = ahead(.6); from = { x: d.x, y: d.y }; to = valid14(q.x, q.y, 22) ? q : from; face19(d, to.x, to.y);
+        const q = ahead(.6,d); from = { x: d.x, y: d.y }; to = valid14(q.x, q.y, 22) ? q : from; face19(d, to.x, to.y);
         circle(d, to.x, to.y, 112, air[1], CFG.dmg.jump, { done: () => wave(d, to.x, to.y, ringMax, CFG.dmg.wave) });
       }]),
       move(dt, t) { const u = clamp01((t % one - air[0]) / (air[1] - air[0])); if (from && t < one * times) { d.x = from.x + (to.x - from.x) * u; d.y = from.y + (to.y - from.y) * u; } } };
   }
-  const fan = (d, n, half, dmg, spd) => { const a = dirTo(d, p); for (let i = 0; i < n; i++) bolt(d, a + (n > 1 ? (i / (n - 1) * 2 - 1) * half : 0), dmg, spd); sfx('shot', .7); };
-  const snipe = (d, n) => ({ total: 1.25 * n + .35, pose: 'burst', at: Array.from({ length: n }, (_, i) => [i * 1.25, () => lane(d, dirTo(d, p), 400, 14, 1.15, CFG.dmg.snipe, { track: true, lock: .35, max: 760 })]) });
+  const fan = (d, n, half, dmg, spd) => { const a = dirTo(d,d.act34?.target20||nearestVictim20(d)); for (let i = 0; i < n; i++) bolt(d, a + (n > 1 ? (i / (n - 1) * 2 - 1) * half : 0), dmg, spd); sfx('shot', .7); };
+  const snipe = (d, n) => ({ total: 1.25 * n + .35, pose: 'burst', at: Array.from({ length: n }, (_, i) => [i * 1.25, () => lane(d, dirTo(d,d.act34?.target20||nearestVictim20(d)), 400, 14, 1.15, CFG.dmg.snipe, { track: true, lock: .35, max: 760 })]) });
   const reinforce = kinds => d => ({ total: 1, pose: d.kind === 'costumeBoss' ? 'snorlax' : 'crane', at: [[.6, () => {
     if (targs.filter(q => eligible(q) && q.owner === d.id).length >= 2) return;
     kinds.forEach((k, i) => { const m = spawnNear19(d, k, i * Math.PI * 2 / kinds.length, 95); if (m) ring(m.x, m.y, 40, '#ffd36a', .4); });
@@ -129,7 +129,7 @@
   const bossWarns = () => boss18 && eligible(boss18) && (boss18.act34 || boss18.action19);
   function phaseOf(d) { const k = d.hp / d.max, [a, b] = CFG.boss.phases; return k > a ? 0 : k > b ? 1 : 2; }
   function start(d, type) {
-    const m = MOVES[type](d); d.act34 = { type, t: 0, n: 0, ...m }; d.phase = 'attack'; d.t = 0; d.hitDone = true; face19(d, p.x, p.y);
+    const m = MOVES[type](d); const q=nearestVictim20(d);d.act34={type,t:0,n:0,...m,target20:q};d.phase='attack';d.t=0;d.hitDone=true;face19(d,q.x,q.y);
     if (!d.boss18) lastStart = clock;
   }
   function tryStart(d, dt) {
@@ -144,7 +144,7 @@
     }
     if (d.cd34 > 0 || busy(d) || buffs.stealth) return false;
     if (acting() >= CFG.elite.together || clock - lastStart < CFG.elite.gap || bossWarns()) return false;
-    const l = Math.hypot(p.x - d.x, p.y - d.y); if (l > CFG.elite.range || !clearLine15(d.x, d.y, p.x, p.y, 4)) return false;
+    const q=nearestVictim20(d),l=Math.hypot(q.x-d.x,q.y-d.y);if(l>CFG.elite.range||!clearLine15(d.x,d.y,q.x,q.y,4)) return false;
     const pool = by(CFG.elite.pool), n = by(CFG.elite.moves); d.n34 = (d.n34 ?? 0);
     const type = pool[(d.id + d.n34 % n) % pool.length]; if (type === 'slam' && l > 150 || type === 'charge' && l < 70) return false;
     d.n34++; start(d, type); d.cd34 = by(CFG.elite.cd) + rnd(0, 1.2); return true;
@@ -204,7 +204,7 @@
       c.restore();
     }
     for (const d of targs) {   // 부채 예고
-      const a = d.act34, w = a?.warn; if (!w || !eligible(d) || a.t >= w.wind) continue; const q = a.t / w.wind, g = dirTo(d, p);
+      const a = d.act34, w = a?.warn; if (!w || !eligible(d) || a.t >= w.wind) continue; const q = a.t / w.wind, g = dirTo(d,d.act34?.target20||nearestVictim20(d));
       c.save(); c.fillStyle = RED; c.strokeStyle = '#ff5a3a'; c.globalAlpha = .12 + .16 * q; c.beginPath(); c.moveTo(d.x, d.y); c.arc(d.x, d.y, w.range, g - w.half, g + w.half); c.closePath(); c.fill(); c.globalAlpha = .6; c.lineWidth = 2; c.stroke(); c.restore();
     }
   };
