@@ -30,7 +30,7 @@
   function drawArmed(c, pose) {
     const actor = window.QAActor; if (!actor?.armDonggi) return false;
     actor.armDonggi();
-    const im = actor.cartoon && actor.sprite(pose.state, pose.dir, pose.frame); if (!im) return false;
+    const im = (actor.cartoon||/^(hammer|lionhammer)_/.test(pose.state)) && actor.sprite(pose.state, pose.dir, pose.frame); if (!im) return false;
     const z = pose.scale * ARMED_FIT, smooth = c.imageSmoothingEnabled;
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.drawImage(im, pose.x - 112 * z, pose.y - 167 * z, 224 * z, 224 * z);
