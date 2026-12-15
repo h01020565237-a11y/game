@@ -180,6 +180,8 @@
     const raw = {}; for (const k in LABEL) raw[k] = 0;
     for (const i of list) if (i) { raw[MAIN[def(i).slot]] += mainPct(i); raw[def(i).effect] += effectPct(i); }
     for (const fn of statSources) { let r = null; try { r = fn(actor); } catch (_) { } if (r) for (const k in r) if (k in raw && Number.isFinite(r[k])) raw[k] += r[k]; }
+    const weaponStats = window.weaponStatsSource36?.(actor)||{};
+    for(const k in weaponStats) if(k in raw && Number.isFinite(weaponStats[k])) raw[k] += weaponStats[k];
     const cap = (k, c) => Math.min(raw[k], c);
     const out = {
       raw,

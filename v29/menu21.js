@@ -92,7 +92,7 @@ function itemProfile26(w,a,it){let q=baseProfile26(w,a);if(!it||it.type!==w)retu
  const M=weaponM30(it),t=window.WeaponRenew36?.tune(it)||{speed:1,range:1};let damage=q.damage.map(x=>Math.max(1,x*M));const dur=q.dur/t.speed;return {...q,damage,dur,range:Math.round(q.range*t.range),dps:damage.reduce((a,b)=>a+b,0)/dur};}
 window.weaponConfig36=(cfg,w,a)=>{const i=itemFor26(a);if(!i||i.type!==w||!window.WeaponRenew36)return cfg;const t=WeaponRenew36.tune(i);return {...cfg,dur:cfg.dur/t.speed,range:Math.round(cfg.range*t.range)}};
 window.weaponStatsKey36=a=>{const i=itemFor26(a);return i?[i.id,i.type,i.grade,i.lv].join(':'):''};
-window.Wear27?.addStatSource(a=>window.WeaponRenew36?.stat(itemFor26(a))||{});
+window.weaponStatsSource36=a=>window.WeaponRenew36?.stat(itemFor26(a))||{};
 basicProfile=function(w=weapon,a=QAActor.active){return itemProfile26(w,a,itemFor26(a));};
 const resultBefore26=result14;result14=function(title){let note='',growthText='';if(!settled26&&enemyMode==='wave'&&!window.StoryRun30?.active()){save26.gold+=Math.max(0,Math.floor(gold14));settled26=true;
  // v27: 클리어한 웨이브만 정산 (마지막 웨이브 완료면 전부, 쓰러지면 진행 중이던 웨이브 제외)
