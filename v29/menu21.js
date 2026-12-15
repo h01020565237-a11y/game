@@ -19,6 +19,22 @@ compactGearStyle31.textContent=`
 #menu21 .settingsPanel31 input[type=range]{min-width:0}
 #menu21 .receiptPanel31 .stat21{gap:8px;flex-wrap:wrap}
 #menu21 .receiptPanel31 .stat21 b{overflow-wrap:anywhere}
+#menu21 .char28{grid-template-rows:minmax(0,1fr)}
+#menu21 .char28 .stage28{flex-direction:column;gap:9px;min-width:0}
+#menu21 .char28 .stage28 .preview21{min-height:0;min-width:0}
+#menu21 .stage28 .growth35{margin:0;position:relative}
+#menu21 .stage28 .growthNote35{justify-content:space-between}
+@media(max-height:500px){
+ #menu21 .char28 .stage28{gap:6px}
+ #menu21 .stage28 .growth35{padding:3px 6px}
+ #menu21 .stage28 .growthTrack35{height:7px}
+ #menu21 .stage28 .growthHead35{margin-bottom:2px}
+ #menu21 .stage28 .growthNote35{margin-top:2px;font-size:10px;gap:2px 4px}
+ #menu21 .stage28 .stageName28{font-size:16px;padding:0 7px;top:4px;left:6px}
+}
+@media(max-width:640px) and (orientation:landscape){
+ #menu21 .content21 .char28{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px}
+}
 #menu21 .growth35{flex:none;border:2px solid var(--ink29);background:#fff;padding:5px 8px;margin:0 0 7px;box-shadow:2px 2px 0 var(--ink29);color:var(--ink29);font-size:12px;line-height:1.25}
 #menu21 .growthHead35{display:flex;justify-content:space-between;gap:6px;align-items:center;font-weight:900;margin-bottom:4px}
 #menu21 .growthTrack35{height:10px;background:#ddd5c8;border:1.5px solid var(--ink29);overflow:hidden}
@@ -262,7 +278,7 @@ function renderChar28(el,id,w,an,q,preview){
   +`<div class="skill28 passive28"><i>P</i><div><b>${passive[id]||'미확정'}</b><small>패시브 · 기획 정보</small></div></div>`;
  const growth=window.Classic35?.progress(id),boost=growth?.mul||1;
  const stats=`<div class="statsGrid22">${window.Classic35?stat('레벨 공격력 증가','+'+((growth.level-1)*Classic35.cfg.perLevel*100).toFixed(1)+'%')+stat('레벨 최대 체력 증가','+'+((growth.level-1)*Classic35.cfg.perLevel*100).toFixed(1)+'%')+Classic35.gear(id).map(v=>stat(v.slot,Classic35.label(v))).join(''):''}${stat('최대 체력',Math.round(2900*boost*(1+(g?.hp||0)/100)).toLocaleString())+stat('이동속도',Math.round(205*(1+(g?.move||0)/100))+' px/s')}${stat('공격 DPS',(q.dps*boost).toFixed(1))}${stat('사거리',q.range+' px')}${stat('최대 대상',q.maxTargets+'명')}${stat('공격 주기',q.dur.toFixed(2)+'초')}${g?stat('치명타',`${W_pct28(g.crit)} · 피해 ${g.critDamage}%`):''}</div>${gearSummary27(id)}`;
- el.innerHTML=`<div class="char28"><div class="stage28">${preview.replace(/<img id="preview21"[^>]*>/,portrait28(id))}<span class="stageName28">${an} Lv.${window.Classic35?.progress(id).level||1}</span></div><div class="card28 charCard28"><div class="cardHead28"><span class="chip28">${roleName28[kind(w)]||'근접'}</span><small>${wName(w,itemFor26(id)?.grade)}${itemFor26(id)?' +'+itemFor26(id).lv:''}</small></div>${growthPanel35(id)}<div class="seg28">${btn('스킬','charTab28:skill',charTab28==='skill'?'active21':'')}${btn('능력치','charTab28:stat',charTab28==='stat'?'active21':'')}</div><div class="cardBody28">${charTab28==='skill'?rows:stats}</div>${screen==='prepare'&&mode==='raid'?`<div class="manageRow28 ${id==='hyeongon'?'manageCompact31':''}">${btn('장비 관리','screen:equipment','manage28 plain28')}${id==='hyeongon'?btn('소환수 관리','pet30:team','manage28 plain28'):''}${raidStartBtn30()}</div>`:id==='hyeongon'?`<div class="manageRow28 manageCompact31">${btn('장비 관리','screen:equipment','gold21 manage28')}${btn('소환수 관리','pet30:team','manage28 plain28')}</div>`:btn('장비 관리','screen:equipment','gold21 manage28')}</div></div>`;
+ el.innerHTML=`<div class="char28"><div class="stage28">${preview.replace(/<img id="preview21"[^>]*>/,portrait28(id))}<span class="stageName28">${an}</span>${growthPanel35(id)}</div><div class="card28 charCard28"><div class="cardHead28"><span class="chip28">${roleName28[kind(w)]||'근접'}</span><small>${wName(w,itemFor26(id)?.grade)}${itemFor26(id)?' +'+itemFor26(id).lv:''}</small></div><div class="seg28">${btn('스킬','charTab28:skill',charTab28==='skill'?'active21':'')}${btn('능력치','charTab28:stat',charTab28==='stat'?'active21':'')}</div><div class="cardBody28">${charTab28==='skill'?rows:stats}</div>${screen==='prepare'&&mode==='raid'?`<div class="manageRow28 ${id==='hyeongon'?'manageCompact31':''}">${btn('장비 관리','screen:equipment','manage28 plain28')}${id==='hyeongon'?btn('소환수 관리','pet30:team','manage28 plain28'):''}${raidStartBtn30()}</div>`:id==='hyeongon'?`<div class="manageRow28 manageCompact31">${btn('장비 관리','screen:equipment','gold21 manage28')}${btn('소환수 관리','pet30:team','manage28 plain28')}</div>`:btn('장비 관리','screen:equipment','gold21 manage28')}</div></div>`;
  el.querySelectorAll('.raidGo28').forEach(b=>b.disabled=busy);
 }
 const W_pct28=v=>(Math.round(v*10)/10)+'%';
