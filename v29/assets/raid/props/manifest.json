@@ -1,0 +1,162 @@
+{
+  "status": "prototype; final art matching and boss animation required",
+  "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+  ],
+  "mirrored": {
+    "SW": "SE",
+    "W": "E",
+    "NW": "NE"
+  },
+  "sheets": {
+    "rat_walk.png": {
+      "cell": [
+        48,
+        40
+      ],
+      "columns": 5,
+      "rows": 4,
+      "anchor": [
+        24,
+        31
+      ],
+      "fps": 8,
+      "layout": "column=direction,row=time",
+      "collision": false,
+      "note": ""
+    },
+    "rat_idle.png": {
+      "cell": [
+        48,
+        40
+      ],
+      "columns": 5,
+      "rows": 4,
+      "anchor": [
+        24,
+        31
+      ],
+      "fps": 3,
+      "layout": "column=direction,row=time",
+      "collision": false,
+      "note": ""
+    },
+    "rat_flee.png": {
+      "cell": [
+        48,
+        40
+      ],
+      "columns": 5,
+      "rows": 4,
+      "anchor": [
+        24,
+        31
+      ],
+      "fps": 14,
+      "layout": "column=direction,row=time",
+      "collision": false,
+      "note": "flee reuses walk poses at faster playback"
+    },
+    "raid_props.png": {
+      "cell": [
+        64,
+        64
+      ],
+      "columns": 4,
+      "rows": 3,
+      "layout": {
+        "columns": [
+          "drum",
+          "crate",
+          "cola",
+          "balloon"
+        ],
+        "rows": [
+          [
+            "intact",
+            "intact",
+            "ground",
+            "purple"
+          ],
+          [
+            "dented",
+            "cracked",
+            "held",
+            "pink"
+          ],
+          [
+            "broken",
+            "broken",
+            "flight",
+            "pop"
+          ]
+        ]
+      },
+      "anchors": {
+        "drum": [
+          32,
+          54
+        ],
+        "crate": [
+          32,
+          57
+        ],
+        "cola_ground": [
+          32,
+          54
+        ],
+        "balloon": [
+          32,
+          58
+        ]
+      },
+      "note": "prototype; flight/held use boss attachment"
+    },
+    "shockwave_ring.png": {
+      "cell": [
+        128,
+        128
+      ],
+      "columns": 6,
+      "rows": 1,
+      "anchor": [
+        64,
+        64
+      ],
+      "fps": 18,
+      "collision": "none; use world geometry"
+    },
+    "balloon_burst.png": {
+      "cell": [
+        96,
+        96
+      ],
+      "columns": 6,
+      "rows": 1,
+      "anchor": [
+        48,
+        48
+      ],
+      "fps": 18,
+      "collision": "none; use world geometry"
+    },
+    "beam_segment.png": {
+      "cell": [
+        128,
+        32
+      ],
+      "columns": 4,
+      "rows": 1,
+      "anchor": [
+        0,
+        16
+      ],
+      "fps": 12,
+      "collision": "none; stretch/rotate along calculated beam"
+    }
+  }
+}

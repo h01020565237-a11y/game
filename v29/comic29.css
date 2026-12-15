@@ -1,0 +1,95 @@
+/* comic29.css — 메뉴 전체 만화책 액션 스타일 (2026-12-13, 사용자 선택 시안 A: tools/ui-mockups/char.html?v=a).
+   menu21.css / wear27.css 위에 덮어쓰는 층. 맨 마지막에 불러온다.
+   규칙: 남색·금색·광택 그라데이션·글로우 금지 (사용자: "너무 AI스럽다"). 굵은 먹선 + 딱딱한 그림자 + 비스듬함 + 망점.
+   --hero29 = 고른 캐릭터 대표 색 (menu21.js HERO29 가 render 때 넣음). 장비 등급 색(g27-*)은 기능 색이라 유지. */
+/* 제목 글꼴: 검은고딕 Black Han Sans (SIL OFL 1.1, assets/fonts/BlackHanSans-OFL.txt). 굵기 하나뿐이라 font-weight:400 (가짜 굵게 방지).
+   큰 글자(제목·이름·큰 버튼·탭)에만. 본문·설명은 맑은 고딕 유지 (작은 글자에선 뭉개짐). */
+@font-face { font-family: 'BlackHan29'; src: url('assets/fonts/BlackHanSans-Regular.ttf') format('truetype'); font-display: swap; }
+/* 15px 이상 글자에만 (작은 글자·겹친 그림자에선 획이 뭉개짐 — 확인함 2026-12-13) */
+#menu21 .top21 h2, #menu21 .stageName28, #menu21 .cardHead28 h2, #menu21 .seg28 .btn21,
+#menu21 .lobbyLead26 h1, #menu21 .scene26 strong, #menu21 .manage28, #menu21 .reward28 .btn21.gold21, #menu21 #prepareAction24 .btn21,
+#menu21 .evTag28, #menu21 .settings28 h3, #menu21 #dialog26 h3, #menu21 .reward28 b {
+  font-family: 'BlackHan29', 'Malgun Gothic', sans-serif; font-weight: 400; letter-spacing: .5px;
+}
+/* 흰 글자 + 오른쪽 아래 먹 그림자 하나. 외곽선(text-stroke)은 검은고딕의 좁은 속공간을 메워서 안 씀 (2배 확대로 확인). */
+#menu21 .gold21, #menu21 .manage28, #menu21 .scene26 strong { text-shadow: 2px 2px 0 var(--ink29) !important; }
+#menu21 .faces21 button.active21 { text-shadow: none !important; }
+#menu21 .manage28 { font-size: 19px !important; letter-spacing: 1px; }
+#menu21 {
+  --ink29: #15120f; --paper29: #fffaf0; --bg29: #ebe6dc; --pop29: #ffd23f; --hit29: #e8382f; --hero29: #e8382f; --sub29: #5a5246;
+  background: var(--bg29); color: var(--ink29); font-family: 'Malgun Gothic', system-ui, sans-serif;
+}
+/* 바탕은 무늬 없는 종이색 한 가지 (사용자: 전체 점무늬 + 흐린 학교 사진은 "눈이 아픈 색" 2026-12-13).
+   점무늬·집중선은 강조 칸(캐릭터 무대, 이벤트 그림) 안에만. */
+#menu21 .shell21 { background: var(--bg29); border: 0; isolation: isolate; }
+
+/* ── 상단 바 ── */
+#menu21 .top21 { background: transparent; border-bottom: 0; }
+/* 제목 뒤 색 그림자 없음 (사용자: 겹쳐 보여 눈 아픔 2026-12-13) */
+#menu21 .top21 h2 { color: var(--ink29); font-size: clamp(22px, 3.2vw, 30px); text-shadow: none; }
+#menu21 #back21 { background: var(--ink29); color: #fff; border: 0; transform: skew(-10deg); box-shadow: 3px 3px 0 var(--hero29); font-weight: 900; }
+#menu21 .wallet26 > span { background: #fff; border: 2.5px solid var(--ink29); border-radius: 0; box-shadow: 3px 3px 0 var(--ink29); transform: rotate(-1.5deg); }
+#menu21 .wallet26 > span:nth-child(even) { transform: rotate(1.5deg); }
+#menu21 .wallet26 small { color: var(--sub29); font-weight: 700; }
+#menu21 .wallet26 b { color: var(--ink29); font-weight: 900; }
+#menu21 .wallet26 svg { color: var(--ink29) !important; }
+#menu21 .icon26 { background: #fff; border: 2.5px solid var(--ink29); border-radius: 0; box-shadow: 3px 3px 0 var(--ink29); color: var(--ink29); }
+#menu21 .icon26 small { color: var(--ink29); font-weight: 900; }
+#menu21 .icon26:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink29); }
+
+/* ── 버튼 ── */
+#menu21 .btn21 { background: #fff; color: var(--ink29); border: 2.5px solid var(--ink29); border-radius: 0; box-shadow: 3px 3px 0 var(--ink29); font-weight: 900; }
+#menu21 .btn21:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink29); }
+#menu21 .gold21 { background: var(--hero29); color: #fff; border-color: var(--ink29); text-shadow: 2px 2px 0 var(--ink29); }
+#menu21 .active21 { background: var(--ink29) !important; color: #fff !important; border-color: var(--ink29) !important; box-shadow: 3px 3px 0 var(--hero29) !important; }
+#menu21 .danger27, #menu21 .btn21.danger27 { background: #fff; color: var(--hit29); border-color: var(--hit29); box-shadow: 3px 3px 0 var(--hit29); }
+#menu21 button:disabled { opacity: .45; }
+#menu21 .btn21:focus-visible, #menu21 .icon26:focus-visible { outline: 3px solid var(--hero29); outline-offset: 2px; }
+
+/* ── 판·글자 ── */
+#menu21 .pane21 { background: var(--paper29); border: 3px solid var(--ink29); border-radius: 0; box-shadow: 4px 4px 0 var(--ink29); color: var(--ink29); }
+#menu21 .preview21 { background: var(--hero29); }
+#menu21 .muted21, #menu21 .item21 small, #menu21 .skill21 small, #menu21 .compareArt22 small, #menu21 .compareHead22 { color: var(--sub29); }
+#menu21 .heading21 h3, #menu21 .preview21 h3 { color: var(--ink29); font-weight: 900; }
+#menu21 .stat21 { border-bottom: 2px dashed #15120f26; }
+#menu21 .note21 { background: #fff; border-left: 4px solid var(--hero29); color: var(--ink29); }
+#menu21 .deltaUp21 { color: #138a3a; font-weight: 900; }
+#menu21 .deltaDown21 { color: #c41f1f; font-weight: 900; }
+#menu21 .notice21 { background: var(--ink29); color: #fff; border: 0; border-radius: 0; box-shadow: 3px 3px 0 var(--hero29); font-weight: 900; transform: translateX(-50%) skew(-8deg); }
+
+/* ── 아래 캐릭터 줄 ── */
+#menu21 .faces21 { background: transparent; border-top: 0; gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+#menu21 .faces21 button { background: #fff; border: 2.5px solid var(--ink29); border-radius: 0; box-shadow: 3px 3px 0 var(--ink29); color: var(--ink29); font-weight: 900; }
+#menu21 .faces21 button.active21 { background: var(--hero29) !important; color: #fff !important; text-shadow: 1px 1px 0 var(--ink29); box-shadow: 3px 3px 0 var(--ink29) !important; transform: translateY(-3px) rotate(-2deg); }
+#menu21 #prepareAction24 { background: transparent; border-top: 0; }
+
+/* ── 아이템 칸 (장비 등급 테두리 색은 wear27 유지, 바탕만 종이로) ── */
+#menu21 .item21 { background: #fff; border-width: 2.5px; border-radius: 0; box-shadow: 3px 3px 0 var(--ink29); color: var(--ink29); }
+#menu21 .item21.active21, #menu21 .item21.picked26 { background: var(--pop29) !important; color: var(--ink29) !important; box-shadow: 3px 3px 0 var(--hero29) !important; }
+#menu21 .slot26 { background: #fff; border: 2.5px solid var(--ink29); border-radius: 0; box-shadow: 2px 2px 0 var(--ink29); color: var(--ink29); }
+#menu21 .slot26 span { color: var(--sub29); }
+#menu21 .currentWeapon22, #menu21 .compareArt22 > div, #menu21 .skill21 { background: #fff; border: 2.5px solid var(--ink29); border-radius: 0; color: var(--ink29); }
+#menu21 .compareArt22 .candidate22 { border-color: var(--hero29); box-shadow: 3px 3px 0 var(--hero29); }
+#menu21 .compare22 .actions21 { background: var(--paper29); }
+#menu21 .bulk26 select { background: #fff; color: var(--ink29); border: 2px solid var(--ink29); border-radius: 0; }
+#menu21 .check26 { background: var(--hero29); color: #fff; border: 2px solid var(--ink29); }
+#menu21 .equipped21, #menu21 .item21.worn22 small { color: var(--hit29) !important; font-weight: 900; }
+
+/* ── 대화창 ── */
+#menu21 #dialog26 { background: #15120fb0; }
+#menu21 #dialog26 article { background: var(--paper29); color: var(--ink29); border: 3px solid var(--ink29); border-radius: 0; box-shadow: 6px 6px 0 var(--ink29); }
+#menu21 #dialog26 h3 { display: inline-block; background: var(--ink29); color: #fff; padding: 2px 12px; transform: skew(-10deg); box-shadow: 3px 3px 0 var(--hero29); }
+
+/* ── 로비 ── */
+/* 로비 배경 = 학교 사진을 흐리게 (사용자 2026-12-13). 점무늬 없음. */
+#menu21 .lobby26 { background: transparent; isolation: isolate; }
+#menu21 .lobby26::before { content: ''; position: absolute; inset: -24px; z-index: -1; background: url('assets/backgrounds/individual/school_qa.webp') center/cover; filter: blur(5px); opacity: .55; pointer-events: none; }
+#menu21 .lobbyLead26 > span { color: var(--ink29); font-weight: 900; }
+#menu21 .lobbyLead26 h1 { color: var(--ink29); text-shadow: none; }
+#menu21 .lobbyLead26 p { color: var(--sub29); font-weight: 700; }
+#menu21 .scene26 { filter: drop-shadow(4px 4px 0 var(--ink29)); }
+#menu21 .scene26 span { color: var(--pop29); text-shadow: 2px 2px 0 var(--ink29); }
+#menu21 .scene26 strong { color: #fff; text-shadow: 3px 3px 0 var(--ink29); }
+
+/* ── 상점 ── */
+#menu21 .shopPrices26 span, #menu21 .shopPrices26 > div { background: #fff; color: var(--ink29); border: 2.5px solid var(--ink29); border-radius: 0; }

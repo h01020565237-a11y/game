@@ -63,8 +63,8 @@ function wavePeriodStatus_(db,playerId){
   }
  }
  if(added.length){const n=sh.getLastRow()+1;sh.getRange(n,2,added.length,1).setNumberFormat('@');sh.getRange(n,1,added.length,WPR_REWARD_HEADERS.length).setValues(added);SpreadsheetApp.flush();}
- const rewards=old.concat(added).filter(r=>String(r[2])===playerId).map(r=>({id:String(r[0]),period:raidRowDay_(r[1]),rank:Number(r[3]),grade:Number(r[4]),slot:Number(r[5]),character:String(r[6]||'')}));
- return {ok:true,version:1,period:key,ranking:wavePeriodRank_(records,key,names).slice(0,100),rewards};
+ const rewards=old.concat(added).filter(r=>String(r[2])===playerId).map(r=>({id:String(r[0]),period:raidRowDay_(r[1]),rank:Number(r[3]),grade:Number(r[4]),slot:Number(r[5]),character:String(r[6]||''),settledAt:r[7] instanceof Date?r[7].getTime():typeof r[7]==='number'?r[7]:Date.parse(String(r[7]||''))}));
+ return {ok:true,version:2,period:key,ranking:wavePeriodRank_(records,key,names).slice(0,100),rewards};
 }
 function refreshWavePeriodRewards(){
  const lock=LockService.getScriptLock();lock.waitLock(10000);try{wavePeriodStatus_(db_(),'');}finally{lock.releaseLock();}
