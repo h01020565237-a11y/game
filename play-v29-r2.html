@@ -1,11 +1,11 @@
-<!doctype html><html lang="ko"><head><base href="./v29/"><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../app-icon-192.png"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>주엽공고</title><meta name="juyeop-live-version" content="20261215-v29-hyeongon-r20"><script>
+<!doctype html><html lang="ko"><head><base href="./v29/"><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../app-icon-192.png"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>주엽공고</title><meta name="juyeop-live-version" content="20261216-v29-character-scroll-r22"><script>
 // Local QA only; deployed pages retain the live version and cannot enable QA.
 window.localQA36 = ["127.0.0.1","localhost","[::1]"].includes(location.hostname);
 if(window.localQA36) document.querySelector('meta[name="juyeop-live-version"]').content="v29-dev";
 
 (()=>{
 "use strict";
-const VERSION="20261215-v29-classic-r19";/* build-live.ps1 이 배포 버전으로 바꿈. v29-dev 면 확인 안 함(로컬 QA) */
+const VERSION="20261216-v29-character-scroll-r22";/* build-live.ps1 이 배포 버전으로 바꿈. v29-dev 면 확인 안 함(로컬 QA) */
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{const m=document.querySelector(".shell21")?.parentElement;return !!m&&!m.hidden&&!document.querySelector(".reveal30");}catch(e){return false;}};/* v29: 메뉴(로비·캐릭터 등)가 떠 있고 획득 연출 중이 아닐 때만 */
@@ -633,7 +633,7 @@ if(config.tentacle)config.tentacle={...config.tentacle,range:150,cone:.3};
 {const prevStrike30=strike;strike=function(i){const r=prevStrike30(i);if(weapon==='tentacle'){try{const [dx,dy]=vec(),a=Math.atan2(dy,dx);window.SkillFX?.api?.swoosh(p.x,p.y-28,a-1.2,a+1.0,62,13,'pink',.28);}catch(e){}}return r;};}
 </script><script src="wave-ui/cards.js?v=20261215-v29-classic-r17"></script><script src="wave-units/passives.js"></script><script src="wave-units/audio.js"></script><script src="wave-units/units.js?v=20261215-v29-classic-r17"></script><script src="wave-units/bind.js"></script><script src="yakuza-wave.js?v=hyeongon-r20"></script>
 <script src="paengo-wave.js?v=hyeongon-r20"></script>
-<script src="arena-summoner.js?v=hyeongon-r20"></script><script src="port-props-art.js"></script><script src="port-props.js"></script><script src="boss-giseop.js?v=hyeongon-r20"></script><script src="menu21.js?v=raid-entry-r21"></script><script src="hud-layout.js?v=lag37"></script><script src="bgm27.js?v=20261215-v29-classic-r17"></script><script src="skill-fx.js?v=r14"></script><script src="skill-rework.js?v=r14"></script><script src="berry.js"></script><script src="raid-maps.js"></script><script src="raid-core.js?v=20261215-v29-classic-r17"></script><script src="raid-jichan.js?v=hyeongon-r20"></script><script src="raid-jiyoung.js?v=hyeongon-r20"></script>
+<script src="arena-summoner.js?v=hyeongon-r20"></script><script src="port-props-art.js"></script><script src="port-props.js"></script><script src="boss-giseop.js?v=hyeongon-r20"></script><script src="menu21.js?v=character-scroll-r22"></script><script src="hud-layout.js?v=lag37"></script><script src="bgm27.js?v=20261215-v29-classic-r17"></script><script src="skill-fx.js?v=r14"></script><script src="skill-rework.js?v=r14"></script><script src="berry.js"></script><script src="raid-maps.js"></script><script src="raid-core.js?v=20261215-v29-classic-r17"></script><script src="raid-jichan.js?v=hyeongon-r20"></script><script src="raid-jiyoung.js?v=hyeongon-r20"></script>
 <script src="wear27.js?v=20261215-v29-classic-r17"></script>
 <script src="gear-mul30.js"></script>
 <script src="mission28.js"></script>
