@@ -31,8 +31,14 @@ let serial=100
 w.nextId=()=>++serial
 w.battle=function(roster,options){
  let m=new w.PvPMatch.Match(roster,options),players=m.players
+ m.crystals=[0,1].map(team=>({team,id:80+team,crystal:true,x:team?2200:400,y:760,hp:12000,max:12000,dead:false}))
+ function logHit(b,name,source,amount){
+  if(amount<=0)return
+  b.recent=b.recent.filter(h=>m.time-h.time<=3)
+  b.recent.push({time:m.time,name,source,amount})
+ }
  function revive(a){
- Object.assign(a,spawn(a),{hp:a.max,dead:false,vx:0,vy:0,stun:0,stop:0,flash:0,fear:0,bleed:0,vulnerable:0,skillSlow:0,skillSlowFactor:1,cd:[0,0,0,0],exposed:0,guard:m.time+1.6,goal:null,think:0,patrol:0,casts:a.casts||[0,0,0]})
+ Object.assign(a,spawn(a),{hp:a.max,recent:[],dead:false,vx:0,vy:0,stun:0,stop:0,flash:0,fear:0,bleed:0,vulnerable:0,skillSlow:0,skillSlowFactor:1,cd:[0,0,0,0],exposed:0,guard:m.time+1.6,goal:null,think:0,patrol:0,casts:a.casts||[0,0,0]})
  }
  for(let a of players){a.tune={...base,...w.balance.heroes[a.hero]};a.max=a.tune.hp;revive(a)}
  m.camps=options.camps?field.camps.map((point,i)=>{
@@ -52,6 +58,8 @@ w.battle=function(roster,options){
  }
  return true
 }
+m.sightRadius=a=>(options.sight||550)+(hill(a)?110:0)
+m.sightWalls=a=>hill(a)?field.walls:field.walls.concat(field.hills)
 m.expose=a=>{a.exposed=m.time+1.6}
 m.cover=a=>{
  if(a.dead)return ''
@@ -63,23 +71,32 @@ m.cover=a=>{
 }
 m.canSee=(a,b)=>a.team===(b.master||b).team||sees(a,b)||(options.share&&players.some(q=>q.team===a.team&&q!==a&&sees(q,b)))
 w.reveal=m.expose
- w.damage=(a,b,n)=>{
+ w.damage=(a,b,n,source='기본 공격')=>{
+ if(m.phase!=='playing'||a.dead||b.dead||a.team===b.team||!(n>0))return
+ if(b.crystal){
+  b.hp=Math.max(0,b.hp-n)
+  if(!b.hp){b.dead=true;m.finish();m.winner=a.team;m.reason='수정 파괴'}
+  return
+ }
  if(b.neutral){
  b.hp=Math.max(0,b.hp-n);b.dead=b.hp<=0
- if(!b.dead&&m.time>=b.ready&&dist(a,b)<=b.def.radius&&a.hp>b.def.damage){a.unit.receive(b.def.damage);b.ready=m.time+b.def.cooldown/30}
+ if(!b.dead&&m.time>=b.ready&&dist(a,b)<=b.def.radius&&a.hp>b.def.damage){const old=a.hp;a.unit.receive(b.def.damage);logHit(a,'중립 몬스터','반격',old-a.hp);b.ready=m.time+b.def.cooldown/30}
  return
  }
  if(b.master){b.hp=Math.max(0,b.hp-n);b.dead=b.hp<=0;return}
- if(b.dead||a.dead||m.phase!=='playing'||m.time<b.guard||b.team===a.team)return
+ if(m.time<b.guard)return
+ // Limit the counter after Wave multipliers, before shields and evasion.
+ if(source==='항복 반격')n=Math.min(n,Math.floor(b.max*.45))
  const before=b.hp;b.unit.receive(n)
+ logHit(b,a.name,source,before-b.hp)
  if(before>b.hp){m.hit(a.id,b.id);a.total=(a.total||0)+before-b.hp}
  if(b.hp<=0&&m.kill(a.id,b.id)){m.feed=a.name+'  ▸  '+b.name;m.until=m.time+3;b.pets=[]}
  }
  function bot(a,targets){
  let t=targets[0],d=t?dist(a,t):Infinity,reach=Math.min(420,a.range*.77)
  if(!t){
- let flank=a.id%3,way=[flank===1?{x:1300,y:760}:{x:a.team?1500:1100,y:flank?917:603},{x:1300,y:760},{x:a.team?480:2120,y:760},{x:1300,y:760},{x:1300,y:a.id%2?215:1305}]
- t=way[a.patrol];if(dist(a,t)<40)a.patrol=(a.patrol+1)%way.length
+ let flank=a.id%3,way=[flank===1?{x:1300,y:760}:{x:a.team?1500:1100,y:flank?917:603},{x:1300,y:760}]
+ t=a.patrol>=2?m.crystals[1-a.team]:way[a.patrol];if(a.patrol<2&&dist(a,t)<40)a.patrol++
  }
  if(m.time>=a.think||!a.goal){a.goal=route(a,t);a.think=m.time+.18}
  let g=clear(a,t)&&d<430?t:a.goal,dx=g.x-a.x,dy=g.y-a.y
@@ -98,6 +115,8 @@ w.reveal=m.expose
  for(let k of ['stun','fear','skillSlow','vulnerable','bleed','stop','flash'])a[k]=Math.max(0,a[k]-dt)
  if(a.bleed>0&&(a.bleedTick-=dt)<=0&&a.bleeder){a.bleedTick=1;a.bleeder.unit.bleed(a);if(a.dead)continue}
  let targets=all.filter(b=>(b.master||b).team!==a.team&&!(m.time<b.guard)&&sees(a,b)).sort((b,c)=>dist(a,b)-dist(a,c))
+ const objective=m.crystals[1-a.team]
+ if(sees(a,objective))targets.push(objective)
  let input=inputs[a.id]||bot(a,targets)
  if(a.fear>0&&targets[0]){let b=targets[0],s=a.charm?-1:1;input={x:(a.x-b.x)*s,y:(a.y-b.y)*s,skill:-1}}
  let dx=a.vx*dt,dy=a.vy*dt

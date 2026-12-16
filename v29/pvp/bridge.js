@@ -20,18 +20,21 @@
  
  const waveStrike=strike
  strike=function(...args){parent.reveal(me);return waveStrike.apply(this,args)}
- let petHit=false
+ let petHit=false,source=''
  const hit=skillHit
  skillHit=function(d,num,a,o={}){
+  const previous=source
+  source=a?.s?.name||'스킬'
   petHit=!!(a?.pet16||a?.summon30)
-  try{return hit(d,num,a,{...o,stun:(o.stun||0)*tune.stun,slow:(o.slow||0)*tune.slow,fear:(o.fear||0)*tune.fear})}finally{petHit=false}
+  if(petHit)source='소환수'
+  try{return hit(d,num,a,{...o,stun:(o.stun||0)*tune.stun,slow:(o.slow||0)*tune.slow,fear:(o.fear||0)*tune.fear})}finally{petHit=false;source=previous}
  }
  const proxies=new WeakMap()
  function target(b){
   if(proxies.has(b))return proxies.get(b)
   const d={id:b.id,kind:'bully',phase:'idle',t:0,runT:0,whiteHP:b.max,holdHP:0,squash:0,squashLife:1,squashAmp:0,dir:0,angle:0}
-  for(const k of ['x','y','vx','vy','stun','stop','flash','fear','charm','skillSlow','skillSlowFactor','bleed','bleedTick','vulnerable','bleedActor','hammerPush36'])Object.defineProperty(d,k,{get:()=>b[k]??0,set:v=>{b[k]=v;if(k==='bleedActor')b.bleeder=me}})
-  Object.defineProperties(d,{max:{get:()=>b.max},dead:{get:()=>+!!b.dead,set:()=>{}},hp:{get:()=>b.hp,set:n=>{if(n<b.hp&&!b.dead&&parent.clear(me,b))parent.damage(me,b,(b.hp-n)*tune.damage*(petHit?tune.petDamage:1))}}})
+  for(const k of ['x','y','vx','vy','stun','stop','flash','fear','charm','skillSlow','skillSlowFactor','bleed','bleedTick','vulnerable','bleedActor','hammerPush36'])Object.defineProperty(d,k,{get:()=>b[k]??0,set:v=>{if(b.crystal)return;b[k]=v;if(k==='bleedActor')b.bleeder=me}})
+  Object.defineProperties(d,{max:{get:()=>b.max},dead:{get:()=>+!!b.dead,set:()=>{}},hp:{get:()=>b.hp,set:n=>{if(n<b.hp&&!b.dead&&parent.clear(me,b))parent.damage(me,b,(b.hp-n)*tune.damage*(petHit?tune.petDamage:1),source||'기본 공격')}}})
   proxies.set(b,d);return d
  }
  window.unit={
@@ -44,7 +47,11 @@
    if(b.hero==='giseop'&&EnemyArt.status().loaded.length!==2)throw Error('지원 사격 원본 누락')
    this.reset()
   },
-  reset(){enemyMode='wave';SkillRework.reset();reset();targs=[];enemyReady=true;enemyPause=enemyFailed=pause14=false;last=1;setWeapon(me.weapon);playerHP=me.hp;Object.assign(p,{x:me.x,y:me.y,dir:me.team?6:2});aimX=me.team?-1:1;aimY=0;me.range=cfgFor().range;me.icons=currentSkillPresentation().map(v=>v?.icon);me.skills=activeSkills().map(s=>s.name);me.shake=me.zoom=0;me.pets=[];me.hidden=false},
+  reset(){enemyMode='wave';SkillRework.reset();reset();targs=[];enemyReady=true;enemyPause=enemyFailed=pause14=false;last=1;setWeapon(me.weapon);playerHP=me.hp;Object.assign(p,{x:me.x,y:me.y,dir:me.team?6:2});aimX=me.team?-1:1;aimY=0;me.range=cfgFor().range;
+  const close=me.range<=130?1:me.range<=180?.5:0
+  tune.defense=me.tune.defense+.12*close
+  me.moveBonus=.08*close
+  me.icons=currentSkillPresentation().map(v=>v?.icon);me.skills=activeSkills().map(s=>s.name);me.shake=me.zoom=0;me.pets=[];me.hidden=false},
   wake:()=>Sfx33.wake(),
   receive(n){const v=skillDamageToPlayer(n*(1-tune.defense));playerHP=me.hp=Math.max(0,me.hp-v);return v},
   bleed:b=>skillHit(target(b),50,b.bleedActor),
@@ -54,7 +61,7 @@
     targs=targets.map(target);if(!targs.includes(targetLock))targetLock=null
     joy14.x=input.x;joy14.y=input.y;auto=input.fire
     playerStun19=Math.max(me.stun,me.stop)
-    tune.speed=me.tune.speed*(me.skillSlow>0?me.skillSlowFactor:1)
+    tune.speed=me.tune.speed*(1+me.moveBonus)*(me.skillSlow>0?me.skillSlowFactor:1)
     if(input.dash)startDash15()
     if(input.skill>=0){
       const [x,y]=input.drag||[0,0],len=Math.hypot(x,y),meta=SkillRework.AIM[me.skills[input.skill]]

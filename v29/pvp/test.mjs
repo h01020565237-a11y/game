@@ -63,3 +63,27 @@ sight(680,1300,760,true)
 sight(680,1350,760,false)
 sight(450,930,760,false)
 console.log('Cover, reveal, share, elevated range and ridge passed')
+
+const duel=world.battle(roster,{})
+duel.start()
+const attacker=duel.players[0],victim=duel.players[3]
+victim.unit={receive(n){victim.hp=Math.max(0,victim.hp-n)}}
+duel.time=2
+world.damage(attacker,victim,100,'기본 공격')
+duel.time=5.1
+world.damage(attacker,victim,2500,'항복 반격')
+assert.equal(victim.recent.length,1)
+assert.equal(victim.recent[0].amount,Math.floor(victim.max*.45))
+world.damage(attacker,victim,3000,'열창')
+assert.equal(victim.dead,true)
+assert.equal(victim.recent.length,2)
+const [home,away]=duel.crystals
+world.damage(attacker,home,20000)
+assert.equal(home.hp,home.max)
+duel.score[1]=3
+world.damage(attacker,away,away.max)
+assert.equal(duel.winner,0)
+assert.equal(duel.phase,'ended')
+assert.equal(duel.reason,'수정 파괴')
+assert.equal(duel.score[0],1)
+console.log('PASS counter cap, 3s history, friendly crystal and comeback victory')
