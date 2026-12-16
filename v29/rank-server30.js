@@ -101,6 +101,17 @@
           raidBadge = { player: p.playerId, count: data.state.rewards.filter(r =>
             r.claimState === 'available' || r.claimState === 'reserved').length };
         }
+        // Server is authoritative, including administrator resets (attempts may decrease).
+        if(body.action==='raid_status' && data.state && p.playerId===profile().playerId && window.Save26 && window.Renew30){
+          const st=data.state, today=Renew30.raidToday();
+          if(st.day===today.day && st.boss===today.boss && Number.isSafeInteger(st.attempts) && st.attempts>=0 && Number.isFinite(st.maxHP) && st.maxHP>0 && Number.isFinite(st.remainingHP)){
+            const r=Save26.get().raid30, dealt=Math.max(0,st.maxHP-st.remainingHP);
+            if(r && (r.attempts!==st.attempts || r.dealt!==dealt || r.maxHP!==st.maxHP)){
+              const saved=Save26.tx(()=>{r.attempts=st.attempts;r.dealt=dealt;r.maxHP=st.maxHP;});
+              if(saved.ok && ['raidIntro','prepare'].includes(window.menuQA21?.screen())) Save26.refresh();
+            }
+          }
+        }
         try{creditGems32(data.state,p.playerId);}catch(e){console.warn('레이드 보석 지급',e.message);}
         if(body.action==='raid_submit'&&!data.state)setTimeout(()=>syncGems(true),500);
       }
