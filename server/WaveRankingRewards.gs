@@ -4,7 +4,7 @@
 // In validated submit branch, after score validation and before returning success:
 // wavePeriodRecord_(db,b); // do this for EVERY valid submit, not only a new lifetime best
 // Both hooks must run under the existing script lock. Do not reset Records.
-const WPR_HEADERS=['period','playerId','character','wave','time','level','kills','updatedAt'];
+const WPR_HEADERS=['period','playerId','character','wave','time','level','kills','updatedAt','loadout'];
 const WPR_REWARD_HEADERS=['id','period','playerId','rank','grade','slot','character','settledAt'];
 const WPR_GEAR_CHARS=['suit','summoner','support','runner','octo','stripe','bear','soccer','fallen_support','gyeongchan','yungon','daegeon','jiyoung'];
 // 2026-12-02 대건·지영 추가: 기간이 WPR_GEAR_CHARS_V2_FROM 이전인 보상 id 는 추가 전 11명 목록 (게임 index.html gearOwnerList 와 같은 규칙)
@@ -35,12 +35,12 @@ function wavePeriodRecord_(db,b){
  const i=rows.findIndex(r=>raidRowDay_(r[0])===key&&String(r[1])===b.playerId);
  const old=i<0?null:{wave:Number(rows[i][3]),kills:Number(rows[i][6])};
  if(old&&cmp_(b,old)>=0)return;
- const row=[key,b.playerId,b.character,b.wave,b.time,b.level,b.kills,new Date()];
+ const row=[key,b.playerId,b.character,b.wave,b.time,b.level,b.kills,new Date(),waveKit32_(sh,9,b.loadout)];
  const n=i<0?sh.getLastRow()+1:i+2;
  sh.getRange(n,1).setNumberFormat('@');sh.getRange(n,1,1,row.length).setValues([row]);
 }
 function wavePeriodRank_(rows,key,names){
- return rows.filter(r=>raidRowDay_(r[0])===key&&names.has(String(r[1]))).map(r=>({playerId:String(r[1]),nickname:names.get(String(r[1])),character:r[2],wave:Number(r[3]),time:Number(r[4]),level:Number(r[5]),kills:Number(r[6])})).sort((a,b)=>cmp_(a,b)||a.playerId.localeCompare(b.playerId)).map((r,i)=>Object.assign({rank:i+1},r));
+ return rows.filter(r=>raidRowDay_(r[0])===key&&names.has(String(r[1]))).map(r=>({playerId:String(r[1]),nickname:names.get(String(r[1])),character:r[2],wave:Number(r[3]),time:Number(r[4]),level:Number(r[5]),kills:Number(r[6]),loadout:readWaveKit32_(r[8])})).sort((a,b)=>cmp_(a,b)||a.playerId.localeCompare(b.playerId)).map((r,i)=>Object.assign({rank:i+1},r));
 }
 function wavePeriodGrade_(rank,u){
  const weights=WPR_WEIGHTS[rank===1?0:rank<=3?1:2];let sum=0;
