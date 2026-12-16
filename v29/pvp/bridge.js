@@ -11,6 +11,8 @@
  basicProfile=(w=weapon,actor=QAActor.active)=>{const a=profile(w,actor);return {...a,range:a.range*(tune.ranges?.[w]||1)}}
  window.waveRange=cfg=>({...cfg,range:cfg.range*(tune.ranges?.[weapon]||1)})
  
+ const waveStrike=strike
+ strike=function(...args){parent.reveal(me);return waveStrike.apply(this,args)}
  let petHit=false
  const hit=skillHit
  skillHit=function(d,num,a,o={}){
@@ -39,7 +41,7 @@
   wake:()=>Sfx33.wake(),
   receive(n){const v=skillDamageToPlayer(n*(1-tune.defense));playerHP=me.hp=Math.max(0,me.hp-v);return v},
   bleed:b=>skillHit(target(b),50,b.bleedActor),
-  paint(){cam=parent.view;c.save();if(me.flash>0)c.filter='brightness(1.45)';draw20();c.restore()},
+  paint(){cam=parent.view;c.save();draw20();c.restore()},
   tick(dt,targets,input,audible){
     sound15=audible;playerHP=me.hp;p.x=me.x;p.y=me.y
     targs=targets.map(target);if(!targs.includes(targetLock))targetLock=null
@@ -53,7 +55,7 @@
        const dx=x/len,dy=y/len,d=meta[1]*Math.max(.15,Math.min(1,len/80))
        SkillRework.aim({dx,dy,pt:meta[0]==='point'?{x:p.x+dx*d,y:p.y+dy*d}:null,auto:false})
       }
-      if(castSkill(input.skill))me.casts[input.skill]++
+      if(castSkill(input.skill)){me.casts[input.skill]++;parent.reveal(me)}
       SkillRework.aim(null)
     }
     step(dt)

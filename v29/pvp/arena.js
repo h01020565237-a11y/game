@@ -5,6 +5,13 @@ for(let [x,y,width,h,kind] of [[430,355,105,250,0],[750,522,260,90,1],[990,210,1
 }
 // Keep the mid lane wide enough for a team to pass.
 field.walls=field.walls.filter(r=>r.y!==680&&r.y!==773)
+// Both sides can walk through cover. Hill crests block sight at ground level.
+field.brush=[]
+field.hills=[]
+for(let x of [1100,1500])for(let y of [603,917])field.brush.push({x:x-92,y:y-54,w:184,h:108})
+for(let x of [680,1920])field.hills.push({x:x-100,y:653,w:200,h:214})
+const inside=(p,r)=>p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h
+const brush=p=>field.brush.find(r=>inside(p,r)),hill=p=>field.hills.find(r=>inside(p,r))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clear=w.clear=(a,b)=>G.visible(a,b,field.walls,Infinity)
 const expanded=field.walls.map(r=>({x:r.x-18,y:r.y-18,w:r.w+36,h:r.h+36}))
 const pass=(a,b)=>G.visible(a,b,expanded,Infinity)
@@ -25,7 +32,7 @@ w.nextId=()=>++serial
 w.battle=function(roster,options){
  let m=new w.PvPMatch.Match(roster,options),players=m.players
  function revive(a){
- Object.assign(a,spawn(a),{hp:a.max,dead:false,vx:0,vy:0,stun:0,stop:0,flash:0,fear:0,bleed:0,vulnerable:0,skillSlow:0,skillSlowFactor:1,cd:[0,0,0,0],guard:m.time+1.6,goal:null,think:0,patrol:0,casts:a.casts||[0,0,0]})
+ Object.assign(a,spawn(a),{hp:a.max,dead:false,vx:0,vy:0,stun:0,stop:0,flash:0,fear:0,bleed:0,vulnerable:0,skillSlow:0,skillSlowFactor:1,cd:[0,0,0,0],exposed:0,guard:m.time+1.6,goal:null,think:0,patrol:0,casts:a.casts||[0,0,0]})
  }
  for(let a of players){a.tune={...base,...w.balance.heroes[a.hero]};a.max=a.tune.hp;revive(a)}
  m.camps=options.camps?field.camps.map((point,i)=>{
@@ -33,7 +40,29 @@ w.battle=function(roster,options){
  const src=def.images[i%def.images.length];image.src=typeof src==='number'?w.campArt[src]:src
  return {...point,id:90+i,team:2,neutral:true,def,image,ready:0,hp:def.hp,max:def.hp}
  }):[]
- m.canSee=(a,b)=>a.team===b.team||(!b.hidden&&G.teamVisible(b,a,players,field.walls,options.sight||550,options.share))
+ function sees(a,b){
+ if(a.dead||b.dead||b.hidden)return false
+ const h=hill(a),d=dist(a,b)
+ if(d>(options.sight||550)+(h?110:0)||!clear(a,b))return false
+ const cover=brush(b),high=hill(b),revealed=b.exposed>m.time
+ if(!revealed&&cover&&d>85&&!inside(a,cover))return false
+ if(!h){
+  if(high&&!revealed&&d>185)return false
+  if(!high&&field.hills.some(r=>G.intersects(a,b,r)))return false
+ }
+ return true
+}
+m.expose=a=>{a.exposed=m.time+1.6}
+m.cover=a=>{
+ if(a.dead)return ''
+ const green=brush(a),high=hill(a)
+ if(!green&&!high)return ''
+ if(a.exposed>m.time)return '노출 '+(a.exposed-m.time).toFixed(1)+'초'
+ if(players.some(b=>a.team!==b.team&&sees(b,a)))return '발각'
+ return green?'수풀 은폐':'고지 시야 +110'
+}
+m.canSee=(a,b)=>a.team===(b.master||b).team||sees(a,b)||(options.share&&players.some(q=>q.team===a.team&&q!==a&&sees(q,b)))
+w.reveal=m.expose
  w.damage=(a,b,n)=>{
  if(b.neutral){
  b.hp=Math.max(0,b.hp-n);b.dead=b.hp<=0
@@ -49,7 +78,7 @@ w.battle=function(roster,options){
  function bot(a,targets){
  let t=targets[0],d=t?dist(a,t):Infinity,reach=Math.min(420,a.range*.77)
  if(!t){
- let way=[{x:1300,y:760+(a.id%3-1)*120},{x:a.team?480:2120,y:760},{x:1300,y:760},{x:1300,y:a.id%2?215:1305}]
+ let flank=a.id%3,way=[flank===1?{x:1300,y:760}:{x:a.team?1500:1100,y:flank?917:603},{x:1300,y:760},{x:a.team?480:2120,y:760},{x:1300,y:760},{x:1300,y:a.id%2?215:1305}]
  t=way[a.patrol];if(dist(a,t)<40)a.patrol=(a.patrol+1)%way.length
  }
  if(m.time>=a.think||!a.goal){a.goal=route(a,t);a.think=m.time+.18}
@@ -68,7 +97,7 @@ w.battle=function(roster,options){
  if(a.dead||m.phase!=='playing')continue
  for(let k of ['stun','fear','skillSlow','vulnerable','bleed','stop','flash'])a[k]=Math.max(0,a[k]-dt)
  if(a.bleed>0&&(a.bleedTick-=dt)<=0&&a.bleeder){a.bleedTick=1;a.bleeder.unit.bleed(a);if(a.dead)continue}
- let targets=all.filter(b=>(b.master||b).team!==a.team&&!b.dead&&!b.hidden&&dist(a,b)<=550&&clear(a,b)&&!(m.time<b.guard)).sort((b,c)=>dist(a,b)-dist(a,c))
+ let targets=all.filter(b=>(b.master||b).team!==a.team&&!(m.time<b.guard)&&sees(a,b)).sort((b,c)=>dist(a,b)-dist(a,c))
  let input=inputs[a.id]||bot(a,targets)
  if(a.fear>0&&targets[0]){let b=targets[0],s=a.charm?-1:1;input={x:(a.x-b.x)*s,y:(a.y-b.y)*s,skill:-1}}
  let dx=a.vx*dt,dy=a.vy*dt

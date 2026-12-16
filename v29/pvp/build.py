@@ -8,7 +8,8 @@ pre=pre.replace('<script src="enemy-art.js">','<script>for(let k in EnemyArtData
 core=s[s.index('const SOURCES='):s.index('</script><script src="wave-ui')]
 # Keep only the equipped weapon in each renderer's GPU cache.
 renderer=Path('renderer.js').read_text()
-renderer=renderer.replace("Object.entries(window.QAWeapons)){try", "Object.entries(window.QAWeapons)){if(k!==window.pvpWeapon&&k!==window.WeaponRenew36?.variants?.[window.pvpWeapon]?.base)continue;try").replace(")),110);",")),42);").replace("cache.size>180","cache.size>44")
+renderer=renderer.replace("Object.entries(window.QAWeapons)){try", "Object.entries(window.QAWeapons)){if(k!==window.pvpWeapon&&k!==window.WeaponRenew36?.variants?.[window.pvpWeapon]?.base)continue;try").replace(")),110);",")),42);").replace("cache.size>180","cache.size>44").replace("remember(key,cv,180)","remember(key,cv,44)")
+renderer=renderer.replace('if(cache.has(key))return cache.get(key);','if(cache.has(key)){const im=cache.get(key);cache.delete(key);cache.set(key,im);return im;}')
 Path("pvp/render.js").write_text(renderer)
 pre=pre.replace('src="renderer.js"','src="pvp/render.js"')
 def patch(a,b):

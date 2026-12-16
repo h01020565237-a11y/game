@@ -53,11 +53,61 @@ function block(r){
  }
  edge(x,t,w,h+H,ink,3)
 }
-let floor
-w.paintFloor=(context)=>{
- if(!floor){floor=document.createElement('canvas');floor.width=3900;floor.height=2280;g=floor.getContext('2d');g.scale(1.5,1.5);ground()}
- g=context;g.fillStyle='#26393e';g.fillRect(-2000,-2000,6600,5500);g.drawImage(floor,0,0,F.w,F.h)
+function hill(r){
+ const {x,y,w,h}=r
+ rect(x-7,y-8,w+14,h+24,'#34494c66')
+ rect(x-3,y-9,w+6,h+18,ink)
+ rect(x,y-6,w,h+12,'#ac6841')
+ rect(x,y-6,w,h-12,'#e4a24f')
+ edge(x+4,y-3,w-8,h-18,'#ffda87',4)
+ for(let i=0;i<6;i++)rect(x+51,y+h-25+6*i,w-102,4,'#e6c396')
+ for(let i=0;i<4;i++)for(let a of [x+5,x+w-25])rect(a+i*5,y+59,3,82,'#ffda87')
+ for(let j=0;j<2;j++)line([[x+65,y+109+j*22],[x+100,y+85+j*22],[x+135,y+109+j*22]],cream,9)
+ for(let u of [x+15,x+w-15])for(let v of [y+9,y+h-34])disc(u,v,4,ink)
 }
-w.paintBlock=(context,r)=>{g=context;seed=r.x+r.y;block(r)}
+function leaves(r,front){
+ const {x,y,w,h}=r
+ seed=x+y
+ if(!front){rect(x,y,w,h,'#245a50');edge(x,y,w,h,ink,3)}
+ for(let j=front?h-14:5;j<h;j+=13)for(let i=6;i<w-4;i+=9){
+ let X=x+i+rand()*6,Y=y+j,L=11+rand()*17
+ const tint=['#87b74c','#a3cb57','#5c9c55','#6fa741'][Math.floor(rand()*4)]
+ line([[X-5,Y+4],[X-8,Y-L],[X+2,Y-7],[X+6,Y-L*.8],[X+1,Y+3]],'#366744',5)
+ line([[X-4,Y],[X-6,Y-L*.8],[X,Y-6],[X+4,Y-L*.68]],tint,4)
+ }
+}
+let floor
+const scale=1.5
+function cache(){
+ floor=document.createElement('canvas');floor.width=3900;floor.height=2280
+ g=floor.getContext('2d');g.scale(scale,scale);ground()
+ for(let r of F.walls){seed=r.x+r.y;block(r)}
+ for(let r of F.hills)hill(r)
+ for(let r of F.brush)leaves(r,false)
+}
+w.moveTerrain=({x,y,z},W,H)=>{
+ if(!document.body?.insertBefore)return false
+ if(!floor)cache()
+ if(!floor.parentNode){
+ Object.assign(floor.style,{width:floor.width+'px',height:floor.height+'px',transformOrigin:'0 0',pointerEvents:'none',willChange:'transform'})
+ document.body.insertBefore(floor,document.getElementById('screen'))
+ }
+ const sx=innerWidth/W,sy=innerHeight/H
+ floor.style.transform='matrix('+[z*sx/scale,0,0,z*sy/scale,x*sx,y*sy].join(',')+')'
+ return true
+}
+w.paintFloor=(context,view,W,H)=>{
+ if(!floor)cache()
+ g=context
+ if(!view){g.drawImage(floor,0,0,F.w,F.h);return}
+ const {x,y,z}=view,l=-x/z,t=-y/z,r=l+W/z,b=t+H/z
+ if(l<0||t<0||r>F.w||b>F.h)rect(l-1,t-1,W/z+2,H/z+2,'#26393e')
+ const X=Math.max(0,l),Y=Math.max(0,t),A=Math.min(F.w,r)-X,B=Math.min(F.h,b)-Y
+ if(A>0&&B>0)g.drawImage(floor,X*scale,Y*scale,A*scale,B*scale,X,Y,A,B)
+}
+w.paintCover=(context,players)=>{
+ g=context
+ for(let r of F.brush)if(players.some(p=>p.x>=r.x&&p.x<=r.x+r.w&&p.y>r.y+r.h-30&&p.y<=r.y+r.h))leaves(r,true)
+}
 w.colors=teams
 })(window)

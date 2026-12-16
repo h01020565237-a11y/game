@@ -33,3 +33,33 @@ try{
  await cmd(h.id,'end',{result:{win:0}});await v.until('"end"')
  console.log('PASS two HTTP clients, teams, picks, input, view routing and result')
 }finally{server.kill()}
+
+import vm from 'node:vm'
+import fs from 'node:fs'
+const world={PvPGeometry:G,PvPMatch:{Match}}
+world.window=world
+vm.runInNewContext(fs.readFileSync(new URL('./arena.js',import.meta.url),'utf8'),world)
+const opts={share:false}, match=world.battle(roster,opts)
+match.start()
+const [eye,friend,,enemy]=match.players
+const sight=(ax,bx,y,expected)=>{
+ Object.assign(eye,{x:ax,y});Object.assign(enemy,{x:bx,y})
+ assert.equal(!!match.canSee(eye,enemy),expected,JSON.stringify({ax,bx,y}))
+}
+sight(1300,1100,603,false)
+sight(1170,1030,603,true)
+sight(1200,1120,603,true)
+match.expose(enemy)
+sight(1300,1100,603,true)
+sight(700,1100,603,false)
+match.time+=1.61
+sight(1300,1100,603,false)
+Object.assign(friend,{x:1150,y:603});opts.share=true
+sight(1300,1100,603,true)
+opts.share=false
+sight(950,680,760,false)
+sight(850,680,760,true)
+sight(680,1300,760,true)
+sight(680,1350,760,false)
+sight(450,930,760,false)
+console.log('Cover, reveal, share, elevated range and ridge passed')

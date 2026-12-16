@@ -16,14 +16,14 @@ const screenEl=$('screen'),menu=$('menu'),hud=$('hud'),g=ctx
 const team=t=>t?'홍팀':'청팀',tag=t=>'<span style="color:'+colors[t]+'">'+team(t)+'</span>'
 const msg=(title,body)=>{menu.hidden=false;menu.innerHTML='<article><b>JUYEOP TECH　 /　 3 VS 3</b><h2>'+title+'</h2>'+body+'</article>'}
 function size(){
- let ratio=Math.min(Math.max(1.5,devicePixelRatio||1),Math.sqrt(4000000/(innerWidth*innerHeight)))
+ let ratio=Math.min(devicePixelRatio||1,Math.sqrt(2400000/(innerWidth*innerHeight)))
  screenEl.width=Math.round(innerWidth*ratio);screenEl.height=Math.round(innerHeight*ratio)
 }
 size();onresize=size
 function lobby(){
  g.setTransform(screenEl.width/1520,0,0,screenEl.height/860,-540*screenEl.width/1520,-330*screenEl.height/860)
- paintFloor(g);for(const r of field.walls)paintBlock(g,r)
- msg('','<h1>옥상 리그 <b>PvP</b></h1><p>주엽공고 옥상 코트 · 3대3 팀 데스매치</p><button class=go onclick="room()">AI 연습방 생성</button><button onclick="lan()">친구와 LAN 대전</button><p style="margin:3vh 0 0">WASD / 방향키 이동　스페이스 공격　Shift 대시　Q E R 스킬</p>')
+ paintFloor(g)
+ msg('','<h1>옥상 리그 <b>PvP</b></h1><p>옥상 코트 · 3대3 팀 데스매치</p><p>수풀에 숨거나 언덕에서 시야를 넓히세요. 공격하면 1.6초 동안 노출됩니다.</p><button class=go onclick="room()">AI 연습방 생성</button><button onclick="lan()">친구와 LAN 대전</button><p style="margin:3vh 0 0">WASD / 방향키 이동　스페이스 공격　Shift 대시　Q E R 스킬</p>')
 }
 first.then(u=>{units=[u];heroes=u.list();lobby()})
 function room(){
@@ -91,7 +91,7 @@ function input(){
  return {x:key('d','arrowright')-key('a','arrowleft')+joy[0],y:key('s','arrowdown')-key('w','arrowup')+joy[1],fire:held||keys.has(' '),drag:t?.drag,skill:['q','e','r'].indexOf(k),dash:k==='shift'}
 }
 function info(a){
- return {score:game.score,left:Math.ceil(game.config.duration-game.time),goal:game.config.scoreLimit,feed:game.time<game.until?game.feed:'',wait:a.dead?Math.ceil(a.respawnAt-game.time):0,skills:a.skills,icons:a.icons,cd:a.cd,kda:[a.kills,a.deaths,a.assists],team:a.team}
+ return {score:game.score,left:Math.ceil(game.config.duration-game.time),goal:game.config.scoreLimit,feed:game.cover(a)||(game.time<game.until?game.feed:''),wait:a.dead?Math.ceil(a.respawnAt-game.time):0,skills:a.skills,icons:a.icons,cd:a.cd,kda:[a.kills,a.deaths,a.assists],team:a.team}
 }
 function escapeText(v){return String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
 function setHUD(s){
@@ -100,22 +100,26 @@ function setHUD(s){
  $('toast').textContent=s.feed||''
  ;['q','e','r','dash'].forEach((k,i)=>{let cd=s.cd[i],icon=s.icons?.[i];if(icon&&/^assets[/]skills[/][a-z_]+[.]png$/.test(icon))$(k).style.backgroundImage='linear-gradient(#1016223d,#131c26b8),url('+icon+')';$(k).innerHTML=(cd>0?cd.toFixed(1):i===3?'대시':k.toUpperCase())+(i===3?'':'<br><span style="font-size:.66em">'+escapeText(s.skills[i])+'</span>');$(k).style.opacity=cd>0?.55:1})
 }
-function render(a,x,y){
+function render(a,x,y,overlay=false){
  const W=screenEl.width,H=screenEl.height,z=Math.max(W/1200,H/550)*(1+Math.min(.055,a.zoom||0)),shake=Math.min(8,a.shake||0)
  const X=Math.round(W/2-x*z+Math.sin(performance.now()*.1)*shake),Y=Math.round(H/2-(y-32)*z)
- window.view={x:X,y:Y,z};g.setTransform(z,0,0,z,X,Y);paintFloor(g)
+ window.view={x:X,y:Y,z};g.setTransform(z,0,0,z,X,Y)
+ if(overlay||moveTerrain(window.view,W,H))g.clearRect(-X/z-2,-Y/z-2,W/z+4,H/z+4)
+ else paintFloor(g,window.view,W,H)
+ const nearby=b=>Math.abs(b.x-x)<W/(2*z)+330&&Math.abs(b.y-y)<H/(2*z)+330
  const list=game.players.filter(b=>!b.dead&&game.canSee(a,b))
  window.inSight=m=>m.master?.team===a.team||game.canSee(a,m)
  for(let b of game.camps)if(!b.dead&&game.canSee(a,b)&&b.image.naturalWidth){
  let size=b.def.size*2;g.drawImage(b.image,b.x-size/2,b.y-size,size,size);g.fillStyle='#26282c';g.fillRect(b.x-27,b.y-size-10,54,6);g.fillStyle='#ffd75c';g.fillRect(b.x-26,b.y-size-9,52*b.hp/b.max,4)}
- let order=[...list,...field.walls].sort((a,b)=>a.y+(a.h||0)-b.y-(b.h||0))
+ let order=list.filter(nearby).sort((a,b)=>a.y-b.y)
  for(let b of order){
- if(b.w){g.save();if(list.some(p=>p.x>b.x-24&&p.x<b.x+b.w+24&&p.y<b.y&&p.y>b.y-60))g.globalAlpha=.5;paintBlock(g,b);g.restore();continue}
+
  g.save();g.beginPath();g.ellipse(b.x,b.y,26,10,0,0,7);g.fillStyle=colors[b.team]+'77';g.fill();g.lineWidth=3;g.strokeStyle=b===a?'white':colors[b.team];g.stroke();g.restore()
  b.unit.paint()
+ if(b.flash>0){g.save();g.strokeStyle='#fff6bc';g.lineWidth=3;g.beginPath();g.arc(b.x,b.y-38,32,0,7);g.stroke();g.restore()}
  }
- let labels=[]
- for(let b of list.slice().sort((p,q)=>p.y-q.y)){
+ paintCover(g,order);let labels=[]
+ for(let b of order){
  let xx=b.x,yy=b.y-101
  while(labels.some(l=>Math.abs(l.x-xx)<85&&Math.abs(l.y-yy)<29))yy+=29
  labels.push({x:xx,y:yy})
@@ -126,21 +130,21 @@ function render(a,x,y){
  g.setTransform(1,0,0,1,0,0)
  let k=Math.min(W*.169,H*.30)/2600
  g.save();g.translate(W*.019,H*.032);g.scale(k,k);g.fillStyle='#0e222cd9';g.fillRect(0,0,2600,1520)
- g.fillStyle='#749290';for(let r of field.walls)g.fillRect(r.x,r.y,r.w,r.h)
+ for(let r of field.brush){g.fillStyle='#8aca5f';g.fillRect(r.x,r.y,r.w,r.h)}for(let r of field.hills){g.fillStyle='#eeb862';g.fillRect(r.x,r.y,r.w,r.h)}g.fillStyle='#749290';for(let r of field.walls)g.fillRect(r.x,r.y,r.w,r.h)
  for(let b of list){g.beginPath();g.arc(b.x,b.y,b===a?95:63,0,7);g.fillStyle=b===a?'white':colors[b.team];g.fill()}
  g.restore()
 }
 function result(s){
- running=false;hud.hidden=true;release()
+ running=false;imageSeq=++seq;hud.hidden=true;release()
  msg((s.win===null?'무승부':team(s.win)+' 승리')+'　'+escapeText(s.score.join(' ∶ ')),'<table><tr><th>팀</th><th>선수</th><th>처치</th><th>사망</th><th>도움</th><th>피해량</th></tr>'+s.rows.map(r=>'<tr><td>'+tag(r[0])+'</td>'+r.slice(1).map(v=>'<td>'+escapeText(v)+'</td>').join('')+'</tr>').join('')+'</table><button onclick="location.reload()">로비 복귀</button>'+(peer?'':'<button class=go onclick="again()">재경기</button>'))
 }
 function again(){msg('재경기 준비','캐릭터 초기화 중');game=battle(roster,settings);for(let a of game.players){a.unit=units[a.id]}me=game.players[me.id];Promise.all(game.players.map(a=>a.unit.init(a))).then(start)}
 function start(){
- release();for(let u of units)u.wake();game.start();running=true;menu.hidden=true;hud.hidden=false;setHUD(info(me));camX=me.x;camY=me.y
+ epoch++;release();for(let u of units)u.wake();game.start();running=true;menu.hidden=true;hud.hidden=false;setHUD(info(me));camX=me.x;camY=me.y
  let t=performance.now(),lastUI=0,acc=0
  function loop(now){
  if(!running)return
- let dt=Math.min(.15,(now-t)/1000);t=now;acc+=dt
+ let dt=Math.max(0,Math.min(.067,(now-t)/1000));t=now;acc+=dt
  while(acc>=1/60&&game.phase==='playing'){let inputs={[me.id]:input()};if(net)networkInputs(inputs);game.advance(1/60,inputs,me);acc-=1/60}
  if(game.phase==='ended'){
  let s={score:game.score,win:game.winner,rows:game.players.map(b=>[b.team,b.name+(b.human?'':' AI'),b.kills,b.deaths,b.assists,Math.round(b.total||0)])};if(net)send({type:'end',result:s});return result(s)}
@@ -182,7 +186,7 @@ async function connectRoom(create){
  if(v.type==='view'){
  if(!running){release();running=true;menu.hidden=true;hud.hidden=false;guestTick=setInterval(()=>{if(!busy){busy=true;send({type:'input',data:input()}).finally(()=>busy=false)}},33)}
  const s=v.data,im=new Image(),stamp=++seq
- im.onload=()=>{if(stamp<=imageSeq||!running)return;imageSeq=stamp;g.setTransform(1,0,0,1,0,0);g.drawImage(im,0,0,screenEl.width,screenEl.height)}
+ im.onload=()=>{if(stamp<=imageSeq||!running)return;imageSeq=stamp;g.setTransform(1,0,0,1,0,0);const {x,y,z}=s.view;g.setTransform(z*screenEl.width/im.width,0,0,z*screenEl.height/im.height,x*screenEl.width/im.width,y*screenEl.height/im.height);if(moveTerrain(s.view,im.width,im.height))g.clearRect(-x/z-2,-y/z-2,im.width/z+4,im.height/z+4);else paintFloor(g,s.view,im.width,im.height);g.setTransform(1,0,0,1,0,0);g.drawImage(im,0,0,screenEl.width,screenEl.height)}
  if(s.png.startsWith("data:image/png;base64,"))im.src=s.png;setHUD(s.info)
  }
  if(v.type==='end'){clearInterval(guestTick);result(v.result)}
@@ -194,11 +198,23 @@ function networkInputs(inputs){
  if(d){d.skill=-1;d.dash=false}
  }
 }
+// Static terrain is local to each guest. Encode only visible actors and effects.
+let nextGuest=0,epoch=0
 function broadcast(now){
- if(now-lastSent<80||busy)return
- const jobs=[]
- for(let a of game.players)if(a.human&&a!==me){
- render(a,a.x,a.y);jobs.push(send({type:'view',slot:a.id,data:{png:screenEl.toDataURL('image/png'),info:info(a)}}))
- }
- lastSent=now;busy=true;Promise.all(jobs).finally(()=>busy=false)
+ const guests=game.players.filter(b=>b.human&&b!==me)
+ if(!guests.length||now-lastSent<80/guests.length||busy)return
+ const a=guests[nextGuest++%guests.length],stamp=epoch
+ lastSent=now;busy=true
+ render(a,a.x,a.y,true)
+ const view=window.view,meta=info(a)
+ screenEl.toBlob(blob=>{
+  if(!blob||!running||epoch!==stamp){busy=false;return}
+  const reader=new FileReader()
+  reader.onerror=()=>{busy=false}
+  reader.onload=()=>{
+   if(!running||epoch!==stamp){busy=false;return}
+   send({type:'view',slot:a.id,data:{png:reader.result,view,info:meta}}).finally(()=>busy=false)
+  }
+  reader.readAsDataURL(blob)
+ },'image/png')
 }
