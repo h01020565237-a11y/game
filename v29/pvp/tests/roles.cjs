@@ -13,10 +13,12 @@ for(const mode of ['wave','raid_jichan','raid_jiyoung']){
  for(const [hero,row] of Object.entries(env.HeroStats.byHero)){
   env.QAActor.active=hero
   assert.equal(run('maxHP14()'),row.hp)
+  const damage=html.match(/const baseDamage=a.damage.*?;/)[0]
+  assert.equal(run('(()=>{const a={damage:[100]},index=0,bv=()=>1;'+damage+'return baseDamage})()'),100*row.attack)
   assert.equal(run('skillDamageToPlayer(1000)'),1000-Math.round(row.defense*1000))
   assert.equal(run('(()=>{'+move+'return speed})()'),205*row.speed)
   assert.equal(run('(()=>{let attackT=0;'+attack+'return attackT})()'),row.attackSpeed)
  }
 }
 env.enemyMode='wave';env.StoryRun30={active:()=>true};assert.equal(run('maxHP14()'),2900)
-console.log('PASS base HP, movement, attack speed and defense on all 13 heroes in wave and both raids')
+console.log('PASS basic attack, base HP, movement, attack speed and defense on all 13 heroes in wave and both raids')

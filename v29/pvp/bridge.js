@@ -18,11 +18,22 @@
  basicProfile=(w=weapon,actor=QAActor.active)=>{const a=profile(w,actor);return {...a,range:a.range*(tune.ranges?.[w]||1)}}
  window.waveRange=cfg=>({...cfg,range:cfg.range*(tune.ranges?.[weapon]||1)})
  
+ const contactSkills=new Set(['돌진권','권폭풍','회전 베기','돌진 베기','태클','돌격','강습','로우킥','공중 회전','초승달','촉수 난무'])
+ const rangedSkills=new Set(['충격권','검기 폭풍','빛의 구체','매혹탄','위압','지원 사격','먹물탄','촉수 포박','숨긴 표창','감아차기','필살 슈팅','열창','암흑탄','암흑 낙인','암흑 폭발','화염 분사','나베 폭발','교차 광선'])
+ let recovery=0,awayX=0,awayY=0
+ const contact=d=>!parent.canContact||parent.canContact(me,d)
  const waveStrike=strike
- strike=function(...args){parent.reveal(me);return waveStrike.apply(this,args)}
+ strike=function(...args){
+  parent.reveal(me)
+  if(!me.melee)return waveStrike.apply(this,args)
+  const all=targs
+  try{targs=all.filter(contact);return waveStrike.apply(this,args)}
+  finally{targs=all}
+ }
  let petHit=false,source=''
  const hit=skillHit
  skillHit=function(d,num,a,o={}){
+  if(contactSkills.has(a?.s?.name)&&!contact(d))return false
   const previous=source
   source=a?.s?.name||'스킬'
   petHit=!!(a?.pet16||a?.summon30)
@@ -50,6 +61,8 @@
    if(b.weapon!=='fist'||b.hero!=='donggi')QAActor.sprite(b.weapon==='fist'?'idle':b.weapon+'_idle',p.dir,0)
   },
   reset(){enemyMode='wave';SkillRework.reset();reset();targs=[];enemyReady=true;enemyPause=enemyFailed=pause14=false;last=1;setWeapon(me.weapon);playerHP=me.hp;Object.assign(p,{x:me.x,y:me.y,dir:me.team?6:2});aimX=me.team?-1:1;aimY=0;me.range=cfgFor().range;
+  me.melee=basicProfile().mode==='melee';recovery=0;me.retreating=false
+  tune.attack=me.tune.attack??1
   me.icons=currentSkillPresentation().map(v=>v?.icon);me.skills=activeSkills().map(s=>s.name);me.shake=me.zoom=0;me.pets=[];me.hidden=false},
   wake:()=>Sfx33.wake(),
   syncHealth(){playerHP=me.hp},
@@ -61,7 +74,7 @@
     targs=targets.map(target);if(!targs.includes(targetLock))targetLock=null
     joy14.x=input.x;joy14.y=input.y;auto=input.fire
     playerStun19=Math.max(me.stun,me.stop)
-    tune.speed=me.tune.speed*(me.speedFactor||1)*(me.skillSlow>0?me.skillSlowFactor:1)
+    recovery=Math.max(0,recovery-dt)
     if(input.dash)startDash15()
     if(input.skill>=0){
       const [x,y]=input.drag||[0,0],len=Math.hypot(x,y),meta=SkillRework.AIM[me.skills[input.skill]]
@@ -69,9 +82,22 @@
        const dx=x/len,dy=y/len,d=meta[1]*Math.max(.15,Math.min(1,len/80))
        SkillRework.aim({dx,dy,pt:meta[0]==='point'?{x:p.x+dx*d,y:p.y+dy*d}:null,auto:false})
       }
-      if(castSkill(input.skill)){me.casts[input.skill]++;parent.reveal(me)}
+      if(castSkill(input.skill)){
+       me.casts[input.skill]++;parent.reveal(me)
+       if(rangedSkills.has(me.skills[input.skill])){
+        const enemy=targets.find(t=>!t.master&&!t.neutral&&!t.crystal&&!t.dead)
+        if(enemy){
+         const dx=enemy.x-me.x,dy=enemy.y-me.y,len=Math.hypot(dx,dy)||1
+         awayX=-dx/len;awayY=-dy/len;recovery=.65
+        }
+       }
+      }
       SkillRework.aim(null)
     }
+    // Scale only the retreat component. A sideways dodge retains its speed.
+    const away=recovery>0?Math.max(0,joy14.x*awayX+joy14.y*awayY)/(Math.hypot(joy14.x,joy14.y)||1):0
+    me.retreating=away>.01
+    tune.speed=me.tune.speed*(me.speedFactor||1)*(me.skillSlow>0?me.skillSlowFactor:1)*(1-.40*away*away)
     step(dt)
     const q=G.move(me,p.x-me.x,p.y-me.y,16,F.solid||F.walls,F);Object.assign(p,q);Object.assign(me,q)
     me.hp=playerHP=me.dead?0:Math.max(0,Math.min(me.max,playerHP));me.hidden=!!buffs.stealth;me.cd=[...cooldowns,dash14];me.shake=shakeT>0?shakeAmp:0;me.zoom=zoomT>0?zoomAmp:0

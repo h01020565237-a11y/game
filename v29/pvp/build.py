@@ -31,8 +31,9 @@ patch("localStorage.","memoryStore.")
 # Proxy targets must receive the full hit before applying defense or shields.
 assert core.count('d.hp=Math.max(0,d.hp-amount)')==3
 patch('d.hp=Math.max(0,d.hp-amount)','d.hp=d.hp-amount')
-# The PvP host already sets the same four values in tune.
+# The PvP host already sets the same base values in tune.
 patch('*currentRole6().attackSpeed','')
+patch('*currentRole6().attack*','*tune.attack*')
 patch('*currentRole6().speed','')
 patch('amount*=1-currentRole6().defense;','')
 patch('currentRole6().hp*(window.Classic35','tune.hp*(window.Classic35')

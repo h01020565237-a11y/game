@@ -28,6 +28,19 @@ for(const x of [680,1920]){
 const inside=(p,r)=>p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h
 const brush=p=>field.brush.find(r=>inside(p,r)),hill=p=>field.hills.find(r=>inside(p,r))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clear=w.clear=(a,b)=>G.visible(a,b,field.walls,Infinity)
+// Surface height is shared by rendering, contact checks and movement.
+w.crest=hill
+w.walkHeight=(x,y)=>{
+ const dx=Math.abs(Math.min(x,2600-x)-680)
+ if(y<680||y>905||dx>=208)return 0
+ const ease=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
+ if(dx>100)return Math.abs(y-760)<=39?88*ease((208-dx)/108):0
+ if(y>824)return dx<=39?88*ease((905-y)/81):0
+ return 88
+}
+const cliffs=field.solid.slice(field.walls.length)
+w.canContact=(a,b)=>hill(a)===hill(b)&&Math.abs(w.walkHeight(a.x,a.y)-w.walkHeight(b.x,b.y))<32&&
+ G.visible(a,b,field.walls,Infinity)&&G.visible(a,b,cliffs,Infinity)
 const expanded=field.solid.map(r=>({x:r.x-18,y:r.y-18,w:r.w+36,h:r.h+36}))
 const pass=(a,b)=>G.visible(a,b,expanded,Infinity)
 const nodes=expanded.flatMap(r=>[r.x-6,r.x+r.w+6].flatMap(x=>[r.y-6,r.y+r.h+6].map(y=>({x,y}))))
@@ -42,7 +55,7 @@ function route(a,b){
  nodes.forEach((n,i)=>{if(dist(a,n)<4||!pass(a,n))return;let end=Infinity;for(let j=0;j<ends.length;j++)end=Math.min(end,cost[i][j]+ends[j]);let len=dist(a,n)+end;if(len<best){best=len;to=n}})
  return to
 }
-const base={hp:2900,defense:0,damage:1,speed:1,attackSpeed:1,cooldown:1,stun:.7,fear:.7,slow:.8,heal:.8,shield:1,petDamage:1,petHP:1,ranges:{}}
+const base={attack:1,hp:2900,defense:0,damage:1,speed:1,attackSpeed:1,cooldown:1,stun:.7,fear:.7,slow:.8,heal:.8,shield:1,petDamage:1,petHP:1,ranges:{}}
 w.balance={base,heroes:{hyeongon:{petDamage:1.32,petHP:1.25,damage:1.08},gyeongsu:{damage:1.12},jiyoung:{damage:.90},daegeon:{damage:.95},eunsuk:{damage:1.08},gyeongchan:{damage:1.06}}}
 const spawn=a=>({x:a.team?2290:310,y:760+((a.id%3)-1)*108})
 let serial=100
@@ -121,8 +134,8 @@ m.cover=a=>{
  if(a.dead)return ''
  const green=brush(a),high=hill(a)
  if(!green&&!high)return ''
- if(a.exposed>m.time)return '노출 '+(a.exposed-m.time).toFixed(1)+'초'
- if(players.some(b=>a.team!==b.team&&sees(b,a)))return '발각'
+ if(a.exposed>m.time)return (high?'고지 · ':'')+'노출 '+(a.exposed-m.time).toFixed(1)+'초'
+ if(players.some(b=>a.team!==b.team&&sees(b,a)))return high?'고지 · 발각':'발각'
  return green?'수풀 은폐':'고지 시야 +110'
 }
 m.canSee=(a,b)=>a.team===(b.master||b).team||sees(a,b)||(options.share&&players.some(q=>q.team===a.team&&q!==a&&sees(q,b)))
@@ -166,8 +179,9 @@ w.reveal=m.expose
  let g=d<430&&pass(a,t)?t:a.goal,dx=g.x-a.x,dy=g.y-a.y
  let skill=-1
  if(d<Math.max(reach,160)&&m.time>a.action){skill=[2,0,1].find(i=>a.cd[i]<=0)??-1;a.action=m.time+.46+Math.random()*.4}
- const move=d>reach?1:d<reach*.5&&reach>140?-.6:0
- return {x:dx*move,y:dy*move,fire:d<=a.range+12,skill,dash:d>reach+115&&d<reach+190&&a.cd[3]<=0}
+ const blocked=a.melee&&Number.isFinite(d)&&!w.canContact(a,t)
+ const move=blocked||d>reach?1:d<reach*.5&&reach>140?-.6:0
+ return {x:dx*move,y:dy*move,fire:!blocked&&d<=a.range+12,skill,dash:d>reach+115&&d<reach+190&&a.cd[3]<=0}
  }
  m.advance=(dt,inputs={},viewer)=>{
  for(let id of m.tick(dt)){let a=players.find(a=>a.id===id);revive(a);a.unit.reset()}

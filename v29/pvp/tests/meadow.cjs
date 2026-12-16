@@ -5,11 +5,12 @@ vm.createContext(parent)
 for(const f of ['arena','art'])vm.runInContext(read('pvp/'+f+'.js'),parent)
 const g=parent.ctx,h=parent.heightAt
 for(let x of [680,1920]){
- assert.equal(h(x,760),54)
+ assert.equal(h(x,760),88)
  for(let j=0;j<225;j++){
  assert(h(x+j,760)>=h(x+j+1,760))
  assert(h(x,760+j)>=h(x,760+j+1))
- assert(Math.abs(h(x,760-j)-h(x,759-j))<1)
+ if(j<145)assert(Math.abs(h(x,760+j)-h(x,761+j))<2)
+ assert(Math.abs(h(x+j,760)-h(x+j+1,760))<1.3)
  }
 }
 parent.view={x:-175,y:-415,z:1}
