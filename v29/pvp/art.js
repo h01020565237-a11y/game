@@ -167,6 +167,23 @@ w.wind=(context,players,t,front)=>{
  const {x,y,z}=w.view
  for(const r of F.brush){
  if((r.x+225)*z+x<0||r.x*z+x>context.canvas.width+35||(r.y+140)*z+y<0||r.y*z+y>context.canvas.height+65)continue
+ const occupied=players.some(a=>a.y>=r.y&&a.y<=r.y+r.h&&a.x>=r.x-36&&a.x<=r.x+r.w+66)
+ if(occupied){paintPatch(context,r,t,players,front);continue}
+ if(front)continue
+ // Each patch keeps just one high-resolution wind frame. Stagger updates.
+ const frame=Math.floor(t*15+F.brush.indexOf(r)*.25)
+ if(!r.tile){
+  r.tile=document.createElement('canvas');r.tile.width=402;r.tile.height=312
+  r.ink=r.tile.getContext('2d');r.ink.setTransform(1.5,0,0,1.5,(42-r.x)*1.5,(64-r.y)*1.5)
+ }
+ if(r.windFrame!==frame){
+  r.ink.clearRect(r.x-42,r.y-64,268,208)
+  paintPatch(r.ink,r,t,[],false);r.windFrame=frame
+ }
+ context.drawImage(r.tile,r.x-42,r.y-64,268,208)
+ }
+}
+function paintPatch(context,r,t,players,front){
  for(let j=0;j<4;j++)for(let i=0;i<2;i++){
  const X=r.x+i*87-13+6*Math.sin(j*4+r.y),Y=r.y+17+j*29+4*Math.cos(i*3+r.x)
  const actor=players.find(a=>a.x>X-12&&a.x<X+128&&a.y>=r.y&&a.y<=r.y+r.h&&Y>=a.y&&Y-a.y<32)
@@ -175,7 +192,6 @@ w.wind=(context,players,t,front)=>{
  context.save();context.translate(X,Y);context.transform(1,0,-b,actor ? .8 : 1,0,0)
  if(actor)context.globalAlpha=.7
  context.drawImage(blades[(j*2+i+(r.x+r.y)%16)%16],0,-70,124,76);context.restore()
- }
  }
 }
 let floor

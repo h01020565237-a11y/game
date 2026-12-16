@@ -10,6 +10,13 @@ core=s[s.index('const SOURCES='):s.index('</script><script src="wave-ui')]
 renderer=Path('renderer.js').read_text()
 renderer=renderer.replace("Object.entries(window.QAWeapons)){try", "Object.entries(window.QAWeapons)){if(k!==window.pvpWeapon&&k!==window.WeaponRenew36?.variants?.[window.pvpWeapon]?.base)continue;try").replace(")),110);",")),42);").replace("cache.size>180","cache.size>44").replace("remember(key,cv,180)","remember(key,cv,44)")
 renderer=renderer.replace('if(cache.has(key))return cache.get(key);','if(cache.has(key)){const im=cache.get(key);cache.delete(key);cache.set(key,im);return im;}')
+renderer=renderer.replace('function cpuSprite(state,dir,frame)', 'function cpuSprite(state,dir,frame,pixels=false)')
+renderer=renderer.replace("const cv=document.createElement('canvas');cv.width=cv.height=size;const cx=cv.getContext('2d'),im=cx.createImageData(size,size),out=im.data,", "const cv=pixels?null:document.createElement('canvas');if(cv)cv.width=cv.height=size;const cx=cv?.getContext('2d'),im=cx?.createImageData(size,size),out=pixels?new Uint8ClampedArray(size*size*4):im.data,")
+renderer=renderer.replace('}}cx.putImageData(im,0,0);return cv;', '}}if(pixels)return out;cx.putImageData(im,0,0);return cv;')
+renderer=renderer.replace('gripHammers36(a.mesh);','gripHammers36(a.mesh);stopPainter();startPainter();')
+renderer=renderer.replace('function sprite(state,dir,frame)', 'function renderPose(state,dir,frame)')
+renderer=renderer.replace('select.onchange=',Path('pvp/sprite-queue.js').read_text()+'\nselect.onchange=')
+assert 'if(pixels)return out' in renderer and 'function renderPose(' in renderer
 Path("pvp/render.js").write_text(renderer)
 pre=pre.replace('src="renderer.js"','src="pvp/render.js"')
 def patch(a,b):

@@ -151,27 +151,46 @@ function render(a,x,y,overlay=false){
  for(let b of list){g.beginPath();g.arc(b.x,b.y,b===a?95:63,0,7);g.fillStyle=b===a?'white':colors[b.team];g.fill()}
  g.restore()
 }
-// Draw a shared visibility mask with the same cover rectangles as targeting.
-function shade(viewer,cx,cy){
- g.save()
- for(const p of game.players){
-  if(p.dead||p!==viewer&&(!game.config.share||p.team!==viewer.team))continue
-  g.beginPath();g.rect(cx-1600,cy-1000,3200,2000)
-  const walls=game.sightWalls(p),radius=game.sightRadius(p)
-  for(let i=0;i<128;i++){
-   const t=-Math.PI*2*i/128,dx=Math.cos(t)||1e-8,dy=Math.sin(t)||1e-8
-   let d=radius
-   for(const r of walls){
-    const x=(r.x-p.x)/dx,y=(r.y-p.y)/dy,u=x+r.w/dx,v=y+r.h/dy
-    const near=Math.max(Math.min(x,u),Math.min(y,v))
-    if(near>=0&&near<d&&near<=Math.min(Math.max(x,u),Math.max(y,v)))d=near
-   }
-   if(i===0)g.moveTo(p.x+dx*d,p.y+dy*d)
-   else g.lineTo(p.x+dx*d,p.y+dy*d)
+// Cache only the visual outline. Logical visibility is checked every simulation step.
+const outlines=new WeakMap()
+const rays=Array.from({length:128},(_,i)=>{
+ const t=-Math.PI*2*i/128
+ return [Math.cos(t)||1e-8,Math.sin(t)||1e-8]
+})
+function outline(p,now){
+ const radius=game.sightRadius(p),old=outlines.get(p)
+ if(old&&old.radius===radius&&((old.x===p.x&&old.y===p.y)||
+    (now-old.time<65&&Math.abs(p.x-old.x)+Math.abs(p.y-old.y)<18)))return old.points
+ const walls=game.sightWalls(p).filter(r=>r.x<=p.x+radius&&r.y<=p.y+radius&&r.x+r.w>=p.x-radius&&r.y+r.h>=p.y-radius)
+ const points=old?.points||new Float32Array(256)
+ let i=0
+ for(const [dx,dy] of rays){
+  let d=radius
+  for(const r of walls){
+   const x=(r.x-p.x)/dx,y=(r.y-p.y)/dy,u=x+r.w/dx,v=y+r.h/dy
+   const near=Math.max(Math.min(x,u),Math.min(y,v))
+   if(near>=0&&near<d&&near<=Math.min(Math.max(x,u),Math.max(y,v)))d=near
   }
-  g.closePath();g.clip("evenodd")
+  points[i++]=dx*d;points[i++]=dy*d
  }
- g.fillStyle='#12273e59';g.fillRect(cx-1600,cy-1000,3200,2000);g.restore()
+ outlines.set(p,{time:now,x:p.x,y:p.y,radius,points})
+ return points
+}
+function shade(viewer,cx,cy){
+ const now=performance.now()
+ g.save();g.fillStyle='#12273e59'
+ const eyes=game.config.share?game.players.filter(p=>!p.dead&&p.team===viewer.team):viewer.dead?[]:[viewer]
+ for(let j=0;j<eyes.length;j++){
+  const p=eyes[j],points=outline(p,now)
+  g.beginPath();g.rect(cx-700,cy-410,1400,820)
+  g.moveTo(p.x+points[0],p.y+points[1])
+  for(let i=2;i<points.length;i+=2)g.lineTo(p.x+points[i],p.y+points[i+1])
+  g.closePath()
+  if(j===eyes.length-1)g.fill('evenodd')
+  else g.clip('evenodd')
+ }
+ if(!eyes.length)g.fillRect(cx-700,cy-410,1400,820)
+ g.restore()
 }
 function gem(b,time){
  g.save();g.translate(b.x,b.y)
@@ -190,11 +209,26 @@ function result(s){
  msg(escapeText(s.reason)+'　'+(s.win===null?'무승부':team(s.win)+' 승리')+'　'+escapeText(s.score.join(' ∶ ')),'<table><tr><th>팀</th><th>선수</th><th>처치</th><th>사망</th><th>도움</th><th>피해량</th></tr>'+s.rows.map(r=>'<tr><td>'+tag(r[0])+'</td>'+r.slice(1).map(v=>'<td>'+escapeText(v)+'</td>').join('')+'</tr>').join('')+'</table><button onclick="location.reload()">로비 복귀</button>'+(peer?'':'<button class=go onclick="again()">재경기</button>'))
 }
 function again(){msg('재경기 준비','캐릭터 초기화 중');game=battle(roster,settings);for(let a of game.players){a.unit=units[a.id]}me=game.players[me.id];Promise.all(game.players.map(a=>a.unit.init(a))).then(start)}
+// At most two new WebGL sprites per display frame, with priority for deferred actors.
+let slots=2,paintFrame=0
+const waiting=new Map()
+window.pvpBudget=owner=>{
+ waiting.set(owner,paintFrame)
+ if(slots<=0)return false
+ for(const [other,last] of waiting){
+  if(last<paintFrame-1){waiting.delete(other);continue}
+  if(other!==owner&&last<paintFrame)return false
+  break
+ }
+ slots--;waiting.delete(owner);return true
+}
 function start(){
  epoch++;release();for(let u of units)u.wake();game.start();running=true;menu.hidden=true;hud.hidden=false;setHUD(info(me));camX=me.x;camY=me.y
  let t=performance.now(),lastUI=0,acc=0
  function loop(now){
  if(!running)return
+ slots=2
+ paintFrame++
  let dt=Math.max(0,Math.min(.067,(now-t)/1000));t=now;acc+=dt
  while(acc>=1/60&&game.phase==='playing'){let inputs={[me.id]:input()};if(net)networkInputs(inputs);game.advance(1/60,inputs,me);acc-=1/60}
  if(game.phase==='ended'){

@@ -10,10 +10,10 @@ let out;if(software){out={...m,tex:cx.getImageData(0,0,w,h).data,tw:w,th:h};}els
 m.looks.set(key,out);if(m.looks.size>10){const first=m.looks.keys().next().value;const old=m.looks.get(first);if(!software)gl.deleteTexture(old.texture);m.looks.delete(first);}return out;}
 // 망치 2종은 두 손으로 자루 위·아래를 쥔 동작을 따로 쓴다 (hammer-grip36.js). 같은 동작을 빌려 쓰는 도끼는 그대로.
 function gripHammers36(d){const clips={},states=['idle','run','attack','move'];for(const st of states)if(frameData['hammer_'+st])clips[st]=frameData['hammer_'+st];try{const held=d.j&&d.w&&window.HammerGrip36?.build(clips,Object.values(frameData).map(x=>x.b),{v:decode(d.v,Float32Array),j:decode(d.j,Uint8Array),w:decode(d.w,Float32Array)});if(held)for(const st of states)if(held[st])frameData['hammer_'+st]=frameData['lionhammer_'+st]=held[st];}catch(e){console.error('[망치 쥐기]',e);}}
-function cpuSprite(state,dir,frame){const a=frameData[state],size=288;const cv=document.createElement('canvas');cv.width=cv.height=size;const cx=cv.getContext('2d'),im=cx.createImageData(size,size),out=im.data,dep=new Float32Array(size*size);dep.fill(-1e10);const ang=dir*Math.PI/4,cs=Math.cos(ang),sn=Math.sin(ang),scale=64*size/224;
+function cpuSprite(state,dir,frame,pixels=false){const a=frameData[state],size=288;const cv=pixels?null:document.createElement('canvas');if(cv)cv.width=cv.height=size;const cx=cv?.getContext('2d'),im=cx?.createImageData(size,size),out=pixels?new Uint8ClampedArray(size*size*4):im.data,dep=new Float32Array(size*size);dep.fill(-1e10);const ang=dir*Math.PI/4,cs=Math.cos(ang),sn=Math.sin(ang),scale=64*size/224;
  function raster(m,mat){const v=m.v,n=m.n,N=v.length/3,p=new Float32Array(v.length),lit=new Float32Array(N);for(let i=0;i<N;i++){let k=i*3,x=v[k],y=v[k+1],z=v[k+2],nx=n[k],ny=n[k+1],nz=n[k+2],xx=0,yy=0,zz=0,nnx=0,nny=0,nnz=0;if(m.j){for(let q=0;q<4;q++){let w=m.w[i*4+q];if(w<1e-7)continue;let o=m.j[i*4+q]*16;xx+=w*(mat[o]*x+mat[o+4]*y+mat[o+8]*z+mat[o+12]);yy+=w*(mat[o+1]*x+mat[o+5]*y+mat[o+9]*z+mat[o+13]);zz+=w*(mat[o+2]*x+mat[o+6]*y+mat[o+10]*z+mat[o+14]);nnx+=w*(mat[o]*nx+mat[o+4]*ny+mat[o+8]*nz);nny+=w*(mat[o+1]*nx+mat[o+5]*ny+mat[o+9]*nz);nnz+=w*(mat[o+2]*nx+mat[o+6]*ny+mat[o+10]*nz);}}else{xx=mat[0]*x+mat[4]*y+mat[8]*z+mat[12];yy=mat[1]*x+mat[5]*y+mat[9]*z+mat[13];zz=mat[2]*x+mat[6]*y+mat[10]*z+mat[14];nnx=mat[0]*nx+mat[4]*ny+mat[8]*nz;nny=mat[1]*nx+mat[5]*ny+mat[9]*nz;nnz=mat[2]*nx+mat[6]*ny+mat[10]*nz;}let rx=cs*xx+sn*zz,rz=-sn*xx+cs*zz,lnx=cs*nnx+sn*nnz,lnz=-sn*nnx+cs*nnz;p[k]=112*size/224+rx*scale;p[k+1]=167*size/224-(yy*.8571673-rz*.5150381)*scale;p[k+2]=yy*.5150381+rz*.8571673;lit[i]=.9+.27*Math.max(0,(-.35*lnx+.8*nny+.48*lnz)/(Math.hypot(lnx,nny,lnz)||1));}
  const f=m.f,uv=m.uv,tex=m.tex,tw=m.tw,th=m.th;for(let fi=0;fi<f.length;fi+=3){let i=f[fi],j=f[fi+1],k=f[fi+2],ai=i*3,bi=j*3,ci=k*3,ax=p[ai],ay=p[ai+1],az=p[ai+2],bx=p[bi],by=p[bi+1],bz=p[bi+2],cx=p[ci],cy=p[ci+1],cz=p[ci+2],det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(det)<1e-7)continue;let xmin=Math.max(0,Math.ceil(Math.min(ax,bx,cx)-.5)),xmax=Math.min(size-1,Math.floor(Math.max(ax,bx,cx)-.5)),ymin=Math.max(0,Math.ceil(Math.min(ay,by,cy)-.5)),ymax=Math.min(size-1,Math.floor(Math.max(ay,by,cy)-.5));if(xmin>xmax||ymin>ymax)continue;let iu=uv[i*2],iv=uv[i*2+1],ju=uv[j*2],jv=uv[j*2+1],ku=uv[k*2],kv=uv[k*2+1];for(let y=ymin;y<=ymax;y++)for(let x=xmin;x<=xmax;x++){let px=x+.5,py=y+.5,u=((by-cy)*(px-cx)+(cx-bx)*(py-cy))/det,w=((cy-ay)*(px-cx)+(ax-cx)*(py-cy))/det,q=1-u-w;if(u<0||w<0||q<0)continue;let z=u*az+w*bz+q*cz,o=y*size+x;if(z<=dep[o])continue;dep[o]=z;let tx=Math.max(0,Math.min(tw-1,Math.floor((u*iu+w*ju+q*ku)*(tw-1)))),ty=Math.max(0,Math.min(th-1,Math.floor((u*iv+w*jv+q*kv)*(th-1)))),src=(ty*tw+tx)*4,l=u*lit[i]+w*lit[j]+q*lit[k];o*=4;out[o]=tex[src]*l+4;out[o+1]=tex[src+1]*l+4;out[o+2]=tex[src+2]*l+4;out[o+3]=255;}}}
- raster(rig,a.b.subarray(frame*384,(frame+1)*384));if(a.w){let ms=weaponMeshes[state.split('_')[0]]||[];for(let i=0;i<ms.length;i++){let o=(frame*ms.length+i)*16;raster(weaponSkin36(ms[i],state),a.w.subarray(o,o+16));}}cx.putImageData(im,0,0);return cv;}
+ raster(rig,a.b.subarray(frame*384,(frame+1)*384));if(a.w){let ms=weaponMeshes[state.split('_')[0]]||[];for(let i=0;i<ms.length;i++){let o=(frame*ms.length+i)*16;raster(weaponSkin36(ms[i],state),a.w.subarray(o,o+16));}}if(pixels)return out;cx.putImageData(im,0,0);return cv;}
 
 const names={donggi:'동기 (v6 원본)',hyeongon:'현곤',jeongyong:'정용',giseop:'기섭',eunsuk:'은숙',fallen:'타락한 은숙',jiyoung:'지영',yungon:'윤곤',sanghun:'상훈',gyeongchan:'경찬',daegeon:'대건',gyeongsu:'경수',jaehan:'재한',jichan:'지찬 (레이드 보스 · 체형 QA)'};
 let active='donggi',loading=false,rig=null,weaponMeshes={},gl,program,loc,renderCanvas,cache=new Map(),frameData={},loadedWeapons=false,cartoon=null,locations=new Map();
@@ -36,7 +36,7 @@ function bounds37(state,dir,frame,size){const a=frameData[state],cs=Math.cos(dir
  const add=(q,mat)=>{for(let i=0;i<q.v.length;i++){const [x,y,z]=q.v[i];let X=0,Y=0,Z=0;for(let k=0;k<(q.j?4:1);k++){const w=q.j?q.w[i][k]:1;if(w<1e-7)continue;const o=q.j?q.j[i][k]*16:0;X+=w*(mat[o]*x+mat[o+4]*y+mat[o+8]*z+mat[o+12]);Y+=w*(mat[o+1]*x+mat[o+5]*y+mat[o+9]*z+mat[o+13]);Z+=w*(mat[o+2]*x+mat[o+6]*y+mat[o+10]*z+mat[o+14]);}const u=((cs*X+sn*Z)*s/112+1)/2,v=(2-(167-(Y*.8571673-(cs*Z-sn*X)*.5150381)*s)/112)/2;box[0]=Math.min(box[0],u);box[1]=Math.min(box[1],v);box[2]=Math.max(box[2],u);box[3]=Math.max(box[3],v);}};
  add(rig.probe,a.b.subarray(frame*384,(frame+1)*384));if(a.w){const ms=weaponMeshes[state.split('_')[0]]||[];for(let i=0;i<ms.length;i++){const o=(frame*ms.length+i)*16;add(ms[i].probe,a.w.subarray(o,o+16));}}return box.every(Number.isFinite)?box:null;}
 function destroy(m){if(!m||software)return;gl.deleteVertexArray(m.vao);m.buf.forEach(b=>gl.deleteBuffer(b));gl.deleteTexture(m.texture)}
-async function loadRig(id){init();if(!loadedWeapons){for(let n=0;n<16;n+=4)await Promise.all([0,1,2,3].map(i=>script('models/wp-part-'+String(n+i).padStart(2,'0')+'.js')));await script('models/weapons29.js');Object.assign(window.QAWeapons,window.QAWeapons29);delete window.QAWeapons29;try{await script('models/weapons30.js');for(const [k,ps] of Object.entries(window.QAWeapons30||{}))window.QAWeapons[k]=ps.map(d=>d.ref?{...(window.QAWeapons[d.ref]||window.QAWeapons30[d.ref])[d.i],tex:d.tex,scale:d.scale}:d);delete window.QAWeapons30;}catch(e){console.error('[무기30]',e)}try{await script('models/axe36.js?v=texture36b');}catch(e){console.error('[도끼 모델]',e);}for(const [k,v] of Object.entries(window.QAWeapons)){if(k!==window.pvpWeapon&&k!==window.WeaponRenew36?.variants?.[window.pvpWeapon]?.base)continue;try{weaponMeshes[k]=await Promise.all(v.map(mesh));}catch(e){console.error('[무기 모델 로드 실패: '+k+']',e);}}for(const [id,v] of Object.entries(window.WeaponRenew36?.variants||{}))if(weaponMeshes[v.base])weaponMeshes[id]=weaponMeshes[v.base];loadedWeapons=true;delete window.QAWeapons;}await script('models/'+id+'.js');let a=window.QAActors[id];if(!a)throw Error('모델 데이터 없음');let next=await mesh(a.mesh);destroy(rig);rig=next;frameData={};for(let [k,v] of Object.entries(a.frames))frameData[k]={b:decode(v.b,Float32Array),w:v.w?decode(v.w,Float32Array):null};for(const [w,alias] of Object.entries({lionhammer:'hammer',shurikenOld:'dagger',shurikenSmooth:'dagger',shurikenFire:'dagger',ladle:'sword',...Object.fromEntries((window.WEAPONS30||[]).map(x=>[x.id,x.anim]))})){for(const st of ['idle','run','attack','move'])if(frameData[alias+'_'+st])frameData[w+'_'+st]=frameData[alias+'_'+st];}gripHammers36(a.mesh);}
+async function loadRig(id){init();if(!loadedWeapons){for(let n=0;n<16;n+=4)await Promise.all([0,1,2,3].map(i=>script('models/wp-part-'+String(n+i).padStart(2,'0')+'.js')));await script('models/weapons29.js');Object.assign(window.QAWeapons,window.QAWeapons29);delete window.QAWeapons29;try{await script('models/weapons30.js');for(const [k,ps] of Object.entries(window.QAWeapons30||{}))window.QAWeapons[k]=ps.map(d=>d.ref?{...(window.QAWeapons[d.ref]||window.QAWeapons30[d.ref])[d.i],tex:d.tex,scale:d.scale}:d);delete window.QAWeapons30;}catch(e){console.error('[무기30]',e)}try{await script('models/axe36.js?v=texture36b');}catch(e){console.error('[도끼 모델]',e);}for(const [k,v] of Object.entries(window.QAWeapons)){if(k!==window.pvpWeapon&&k!==window.WeaponRenew36?.variants?.[window.pvpWeapon]?.base)continue;try{weaponMeshes[k]=await Promise.all(v.map(mesh));}catch(e){console.error('[무기 모델 로드 실패: '+k+']',e);}}for(const [id,v] of Object.entries(window.WeaponRenew36?.variants||{}))if(weaponMeshes[v.base])weaponMeshes[id]=weaponMeshes[v.base];loadedWeapons=true;delete window.QAWeapons;}await script('models/'+id+'.js');let a=window.QAActors[id];if(!a)throw Error('모델 데이터 없음');let next=await mesh(a.mesh);destroy(rig);rig=next;frameData={};for(let [k,v] of Object.entries(a.frames))frameData[k]={b:decode(v.b,Float32Array),w:v.w?decode(v.w,Float32Array):null};for(const [w,alias] of Object.entries({lionhammer:'hammer',shurikenOld:'dagger',shurikenSmooth:'dagger',shurikenFire:'dagger',ladle:'sword',...Object.fromEntries((window.WEAPONS30||[]).map(x=>[x.id,x.anim]))})){for(const st of ['idle','run','attack','move'])if(frameData[alias+'_'+st])frameData[w+'_'+st]=frameData[alias+'_'+st];}gripHammers36(a.mesh);stopPainter();startPainter();}
 // 동기는 맨손·걷기·달리기를 카툰 시트로 그리고, 무기를 들면 다른 캐릭터처럼 3D 모델(models/donggi.js)을 그린다.
 // 무기를 처음 들 때 한 번 불러온다. 불러오는 동안과 실패했을 때는 기존 그림을 쓴다.
 // loading 은 스킬·대시를 막으므로 쓰지 않고, 불러오는 동안 캐릭터 바꾸기만 막는다.
@@ -50,6 +50,62 @@ function locate(p){if(!locations.has(p)){const l={};for(const x of ['bones[0]','
 function drawScene(p,state,dir,frame,size=1){const a=frameData[state],l=locate(p);gl.uniform1i(l.tex,0);gl.uniform1f(l.angle,dir*Math.PI/4);gl.uniform1f(l.scale,64*size);gl.uniformMatrix4fv(l.model,false,identity);gl.uniform1i(l.skinned,1);gl.uniformMatrix4fv(l['bones[0]'],false,a.b.subarray(frame*384,(frame+1)*384));drawMesh(rig);if(a.w){const ms=weaponMeshes[state.split('_')[0]]||[];gl.uniform1i(l.skinned,0);for(let i=0;i<ms.length;i++){let o=(frame*ms.length+i)*16;gl.uniformMatrix4fv(l.model,false,a.w.subarray(o,o+16));drawMesh(weaponSkin36(ms[i],state))}}}
 function remember(key,cv,limit){cache.set(key,cv);if(cache.size>limit)cache.delete(cache.keys().next().value);return cv;}
 const isCartoon=()=>!!(rig&&!software&&cartoon&&window.JuyeopCartoon.enabled(active));
-function sprite(state,dir,frame){if(!rig||!frameData[state])return null;const key=(isCartoon()?'c:':'')+state+':'+dir+':'+frame+':'+weaponLook36(state).g;if(cache.has(key)){const im=cache.get(key);cache.delete(key);cache.set(key,im);return im;}if(software){let cv=cpuSprite(state,dir,frame);cache.set(key,cv);if(cache.size>44)cache.delete(cache.keys().next().value);return cv;}if(isCartoon())return remember(key,cartoon(p=>drawScene(p,state,dir,frame,window.JuyeopCartoon.bodyScale),bounds37(state,dir,frame,window.JuyeopCartoon.bodyScale)),42);if(renderCanvas.width!==576)renderCanvas.width=renderCanvas.height=576;gl.viewport(0,0,576,576);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);drawScene(program,state,dir,frame);const cv=document.createElement('canvas');cv.width=cv.height=288;const cx=cv.getContext('2d');cx.imageSmoothingEnabled=true;cx.drawImage(renderCanvas,0,0,288,288);let pixels=cx.getImageData(0,0,288,288);for(let i=3;i<pixels.data.length;i+=4)pixels.data[i]=pixels.data[i]>=112?255:0;cx.putImageData(pixels,0,0);return remember(key,cv,44);}
+function renderPose(state,dir,frame){if(!rig||!frameData[state])return null;const key=(isCartoon()?'c:':'')+state+':'+dir+':'+frame+':'+weaponLook36(state).g;if(cache.has(key)){const im=cache.get(key);cache.delete(key);cache.set(key,im);return im;}if(software){let cv=cpuSprite(state,dir,frame);cache.set(key,cv);if(cache.size>44)cache.delete(cache.keys().next().value);return cv;}if(isCartoon())return remember(key,cartoon(p=>drawScene(p,state,dir,frame,window.JuyeopCartoon.bodyScale),bounds37(state,dir,frame,window.JuyeopCartoon.bodyScale)),42);if(renderCanvas.width!==576)renderCanvas.width=renderCanvas.height=576;gl.viewport(0,0,576,576);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);drawScene(program,state,dir,frame);const cv=document.createElement('canvas');cv.width=cv.height=288;const cx=cv.getContext('2d');cx.imageSmoothingEnabled=true;cx.drawImage(renderCanvas,0,0,288,288);let pixels=cx.getImageData(0,0,288,288);for(let i=3;i<pixels.data.length;i+=4)pixels.data[i]=pixels.data[i]>=112?255:0;cx.putImageData(pixels,0,0);return remember(key,cv,44);}
+// Loaded inside the PvP renderer closure. Keep one outstanding CPU job per unit.
+let painter, lastImage, pendingKey, queued, failed=false
+function stopPainter(){
+ painter?.terminate()
+ painter=lastImage=pendingKey=queued=null
+}
+function startPainter(){
+ if(!software||failed||typeof Worker!=='function')return
+ const src=`
+ const weaponSkin36=m=>m
+ let rig,frameData,weaponMeshes
+ ${cpuSprite.toString()}
+ onmessage=({data:d})=>{
+  if(d.rig){rig=d.rig;weaponMeshes=d.weapons;return}
+  frameData={[d.state]:d.clip}
+  const rgba=cpuSprite(d.state,d.dir,d.frame,true)
+  postMessage({key:d.key,rgba},[rgba.buffer])
+ }`
+ const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}))
+ try{
+  painter=new Worker(url)
+  const raw=({source,looks,...mesh})=>mesh
+  const weapons={},id=window.pvpWeapon
+  for(const k of new Set([id,window.WeaponRenew36?.variants?.[id]?.base])){
+   if(weaponMeshes[k])weapons[k]=weaponMeshes[k].map(m=>raw(weaponSkin36(m,k+'_idle')))
+  }
+  painter.onerror=()=>{failed=true;stopPainter()}
+  painter.onmessage=({data})=>{
+   if(data.key!==pendingKey)return
+   const cv=document.createElement('canvas');cv.width=cv.height=288
+   const ctx=cv.getContext('2d'),im=ctx.createImageData(288,288)
+   im.data.set(data.rgba);ctx.putImageData(im,0,0)
+   lastImage=remember(data.key,cv,44)
+   pendingKey=null
+   const next=queued;queued=null
+   if(next&&!cache.has(next.key))requestPose(next)
+  }
+  painter.postMessage({rig:raw(rig),weapons})
+ }catch(e){failed=true;stopPainter()}
+ finally{URL.revokeObjectURL(url)}
+}
+function requestPose(job){
+ if(pendingKey){queued=job.key===pendingKey?null:job;return}
+ pendingKey=job.key
+ painter.postMessage({...job,clip:frameData[job.state]})
+}
+// WebGL work is spread over animation frames. Never defer an actor's first image.
+function sprite(state,dir,frame){
+ if(!rig||!frameData[state])return null
+ const key=(isCartoon()?'c:':'')+state+':'+dir+':'+frame+':'+weaponLook36(state).g
+ if(cache.has(key)){queued=null;return lastImage=renderPose(state,dir,frame)}
+ if(lastImage&&painter){requestPose({state,dir,frame,key});return lastImage}
+ if(lastImage&&!software&&parent.pvpBudget&&!parent.pvpBudget(window))return lastImage
+ return lastImage=renderPose(state,dir,frame)
+}
+
 select.onchange=()=>change(select.value);window.QAActor={get active(){return active},get loading(){return loading},get cartoon(){return isCartoon()},change,sprite,names,armDonggi};
 })();

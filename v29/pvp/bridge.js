@@ -46,6 +46,7 @@
    await Promise.all([EnemyArt.ready,summonLoad])
    if(b.hero==='giseop'&&EnemyArt.status().loaded.length!==2)throw Error('지원 사격 원본 누락')
    this.reset()
+   if(b.weapon!=='fist'||b.hero!=='donggi')QAActor.sprite(b.weapon==='fist'?'idle':b.weapon+'_idle',p.dir,0)
   },
   reset(){enemyMode='wave';SkillRework.reset();reset();targs=[];enemyReady=true;enemyPause=enemyFailed=pause14=false;last=1;setWeapon(me.weapon);playerHP=me.hp;Object.assign(p,{x:me.x,y:me.y,dir:me.team?6:2});aimX=me.team?-1:1;aimY=0;me.range=cfgFor().range;
   const close=me.range<=130?1:me.range<=180?.5:0
