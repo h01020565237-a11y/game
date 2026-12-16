@@ -28,7 +28,7 @@ function lobby(){
 }
 first.then(u=>{units=[u];heroes=u.list();lobby()})
 function room(){
- msg('AI 연습방','<p>나 1명 + AI 5명 · 로컬 전용</p>시간 <select id=duration><option value=300>5분</option><option value=180>3분</option><option value=60>1분</option><option value=30>30초</option></select> 목표 <select id=limit><option>20</option><option>10</option><option>5</option><option>1</option></select>킬　<label><input style="width:auto" type=checkbox id=share>아군 시야 공유</label><label><input type=checkbox style="width:auto" id=camps>중립 캠프</label><br><br><button onclick="lobby()">뒤로</button><button class=go onclick="queue()">방 입장</button>')
+ msg('AI 연습방','<p>나 1명 + AI 5명 · 로컬 전용</p>시간 <select id=duration><option value=300>5분</option><option value=180>3분</option><option value=60>1분</option><option value=30>30초</option></select> 목표 <select id=limit><option>20</option><option>10</option><option>5</option><option>1</option></select>킬　<label><input style="width:auto" type=checkbox id=share>전투 화면 시야 공유</label><label><input type=checkbox style="width:auto" id=camps checked>중립 몬스터</label><br><br><button onclick="lobby()">뒤로</button><button class=go onclick="queue()">방 입장</button>')
 }
 function queue(){
  settings={duration:+$('duration').value,scoreLimit:+$('limit').value,share:$('share').checked,camps:$('camps').checked}
@@ -36,11 +36,13 @@ function queue(){
 }
 function selectHero(t){
  side=t
- msg(tag(t)+'　캐릭터 선택','<div id=cards>'+heroes.map((a,i)=>'<button onclick="choose('+i+')"><img src="'+faces[a.name]+'">'+a.name+'</button>').join('')+'</div>무기 <select id=gear></select> <button onclick="location.reload()">나가기</button><button class=go onclick="ready()">준비 완료</button>')
+ msg(tag(t)+'　캐릭터 선택','<div id=cards>'+heroes.map((a,i)=>'<button onclick="choose('+i+')"><img src="'+faces[a.name]+'">'+a.name+'</button>').join('')+'</div><div id=roleStats style="margin-bottom:1vh"></div>무기 <select id=gear></select> <button onclick="location.reload()">나가기</button><button class=go onclick="ready()">준비 완료</button>')
  choose(pick)
 }
 function choose(i){
  pick=i;Array.from($('cards').children).forEach((b,j)=>b.classList.toggle('sel',i===j))
+ const info=HeroStats.get(heroes[i].id)
+ $('roleStats').textContent=info.role+'　HP '+info.hp+' · 공속 '+Math.round(info.attackSpeed*100)+'% · 이속 '+Math.round(info.speed*100)+'% · 피해 감소 '+Math.round(info.defense*100)+'%'
  $('gear').innerHTML=heroes[i].gear.map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')
 }
 function ready(){
@@ -98,7 +100,7 @@ function info(a){
   sums.set(key,(sums.get(key)||0)+h.amount)
  }
  const recap=[...sums].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>k+'  '+Math.round(v))
- return {recap,cores:game.crystals.map(c=>Math.ceil(100*c.hp/c.max)),score:game.score,left:Math.ceil(game.config.duration-game.time),goal:game.config.scoreLimit,feed:game.cover(a)||(game.time<game.until?game.feed:''),wait:a.dead?Math.ceil(a.respawnAt-game.time):0,skills:a.skills,icons:a.icons,cd:a.cd,kda:[a.kills,a.deaths,a.assists],team:a.team}
+ return {recap,cores:game.crystals.map(c=>Math.ceil(100*c.hp/c.max)),score:game.score,left:Math.ceil(game.config.duration-game.time),goal:game.config.scoreLimit,feed:[game.status(a),game.cover(a)||(game.time<game.until?game.feed:'')].filter(Boolean).join('  /  '),wait:a.dead?Math.ceil(a.respawnAt-game.time):0,skills:a.skills,icons:a.icons,cd:a.cd,kda:[a.kills,a.deaths,a.assists],team:a.team}
 }
 function escapeText(v){return String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
 function setHUD(s){
@@ -112,7 +114,7 @@ function setHUD(s){
 }
 function render(a,x,y,overlay=false){
  const W=screenEl.width,H=screenEl.height,z=Math.max(W/1200,H/550)*(1+Math.min(.055,a.zoom||0)),shake=Math.min(8,a.shake||0)
- const cx=Math.max(W/(2*z),Math.min(field.w-W/(2*z),x)),cy=Math.max(H/(2*z),Math.min(field.h-H/(2*z),y-32-heightAt(x,y)*.84))
+ const cx=Math.max(W/(2*z),Math.min(field.w-W/(2*z),x)),cy=Math.max(H/(2*z),Math.min(field.h-H/(2*z),y-32-walkHeight(x,y)*.84))
  const X=Math.round(W/2-cx*z+Math.sin(performance.now()*.1)*shake),Y=Math.round(H/2-cy*z)
  window.view={x:X,y:Y,z};g.setTransform(z,0,0,z,X,Y)
  if(overlay||moveTerrain(window.view,W,H))g.clearRect(-X/z-2,-Y/z-2,W/z+4,H/z+4)
@@ -128,7 +130,7 @@ function render(a,x,y,overlay=false){
  for(const b of game.crystals)if(nearby(b))gem(b,time)
  wind(g,order,time,false)
  for(let b of order){
- g.save();g.translate(0,-heightAt(b.x,b.y))
+ g.save();g.translate(0,-walkHeight(b.x,b.y))
  g.save();g.beginPath();g.ellipse(b.x,b.y,26,10,0,0,7);g.fillStyle=colors[b.team]+'77';g.fill();g.lineWidth=3;g.strokeStyle=b===a?'white':colors[b.team];g.stroke();g.restore()
  b.unit.paint()
  if(b.flash>0){g.save();g.strokeStyle='#fff6bc';g.lineWidth=3;g.beginPath();g.arc(b.x,b.y-38,32,0,7);g.stroke();g.restore()}
@@ -136,11 +138,12 @@ function render(a,x,y,overlay=false){
  }
  wind(g,order,time,true);let labels=[]
  for(let b of order){
- let xx=b.x,yy=b.y-heightAt(b.x,b.y)-101
+ let xx=b.x,yy=b.y-walkHeight(b.x,b.y)-101
  while(labels.some(l=>Math.abs(l.x-xx)<85&&Math.abs(l.y-yy)<29))yy+=29
  labels.push({x:xx,y:yy})
- g.fillStyle='#15212d';g.fillRect(xx-40,yy,80,10);g.fillStyle=colors[b.team];g.fillRect(xx-38,yy+2,76*b.hp/b.max,6)
+ g.fillStyle='#15212d';g.fillRect(xx-40,yy,80,10);g.fillStyle=colors[b.team];g.fillRect(xx-38,yy+2,Math.max(2,76*b.hp/b.max),6)
  g.textAlign='center';g.lineWidth=3;g.font='bold 14px "Noto Sans CJK KR", sans-serif';g.strokeStyle='#162931';g.fillStyle='#fff';let label=(b===a?'▼ ':'')+b.name+(b.human?'':' AI')
+ if(b.hp<=b.max*.2)label+=' · '+Math.max(1,Math.round(b.hp))+' HP'
  g.strokeText(label,xx,yy-5);g.fillText(label,xx,yy-5)
  }
  g.setTransform(1,0,0,1,0,0)
@@ -148,7 +151,8 @@ function render(a,x,y,overlay=false){
  g.save();g.translate(W*.019,H*.032);g.scale(k,k);g.fillStyle='#0e222cd9';g.fillRect(0,0,2600,1520)
  for(let r of field.brush){g.fillStyle='#8aca5f';g.fillRect(r.x,r.y,r.w,r.h)}for(let r of field.hills){g.fillStyle='#eeb862';g.fillRect(r.x,r.y,r.w,r.h)}g.fillStyle='#749290';for(let r of field.walls)g.fillRect(r.x,r.y,r.w,r.h)
  for(const b of game.crystals){g.fillStyle=colors[b.team];g.save();g.translate(b.x,b.y);g.rotate(Math.PI/4);g.fillRect(-73,-73,146,146);g.restore()}
- for(let b of list){g.beginPath();g.arc(b.x,b.y,b===a?95:63,0,7);g.fillStyle=b===a?'white':colors[b.team];g.fill()}
+ for(const b of game.camps)if(!b.dead){g.fillStyle='#ffe27b';g.fillRect(b.x-39,b.y-39,78,78)}
+ for(const b of game.players)if(game.onMap(a,b)){g.beginPath();g.arc(b.x,b.y,b===a?95:63,0,7);g.fillStyle=b===a?'white':colors[b.team];g.fill()}
  g.restore()
 }
 // Cache only the visual outline. Logical visibility is checked every simulation step.

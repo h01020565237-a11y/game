@@ -4,13 +4,13 @@
  let me;
  const paintAlly=drawAlly15
  drawAlly15=function(m){
- const height=parent.heightAt
+ const height=parent.walkHeight
  if(!height)return paintAlly(m)
  c.save();c.translate(0,height(me.x,me.y)-height(m.x,m.y))
  try{return paintAlly(m)}finally{c.restore()}
  }
- valid14=(x,y,r=16)=>Number.isFinite(x+y)&&!G.collides({x,y},r,F.walls,F)
- move14=(o,x,y)=>Object.assign(o,G.move(o,x,y,16,F.walls,F))
+ valid14=(x,y,r=16)=>Number.isFinite(x+y)&&!G.collides({x,y},r,F.solid||F.walls,F)
+ move14=(o,x,y)=>Object.assign(o,G.move(o,x,y,16,F.solid||F.walls,F))
  clearLine15=(x,y,u,v)=>parent.clear({x,y},{x:u,y:v})
  enemyStep=enemyDeath=updateEnemyHUD=skillHUD=()=>{}
  tick14=dt=>{tickThrows15(dt);dash14=Math.max(0,dash14-dt);evade14=Math.max(0,evade14-dt)}
@@ -33,7 +33,8 @@
  function target(b){
   if(proxies.has(b))return proxies.get(b)
   const d={id:b.id,kind:'bully',phase:'idle',t:0,runT:0,whiteHP:b.max,holdHP:0,squash:0,squashLife:1,squashAmp:0,dir:0,angle:0}
-  for(const k of ['x','y','vx','vy','stun','stop','flash','fear','charm','skillSlow','skillSlowFactor','bleed','bleedTick','vulnerable','bleedActor','hammerPush36'])Object.defineProperty(d,k,{get:()=>b[k]??0,set:v=>{if(b.crystal)return;b[k]=v;if(k==='bleedActor')b.bleeder=me}})
+  for(const k of ['x','y','vx','vy','stun','stop','flash','fear','charm','skillSlow','skillSlowFactor','bleed','bleedTick','vulnerable','bleedActor','hammerPush36'])Object.defineProperty(d,k,{get:()=>b[k]??0,set:v=>{if(b.crystal||b.neutral)return;
+  if(k==='x'||k==='y'){Object.assign(b,G.move(b,k==='x'?v-b.x:0,k==='y'?v-b.y:0,16,F.solid||F.walls,F));return}b[k]=v;if(k==='bleedActor')b.bleeder=me}})
   Object.defineProperties(d,{max:{get:()=>b.max},dead:{get:()=>+!!b.dead,set:()=>{}},hp:{get:()=>b.hp,set:n=>{if(n<b.hp&&!b.dead&&parent.clear(me,b))parent.damage(me,b,(b.hp-n)*tune.damage*(petHit?tune.petDamage:1),source||'기본 공격')}}})
   proxies.set(b,d);return d
  }
@@ -49,12 +50,10 @@
    if(b.weapon!=='fist'||b.hero!=='donggi')QAActor.sprite(b.weapon==='fist'?'idle':b.weapon+'_idle',p.dir,0)
   },
   reset(){enemyMode='wave';SkillRework.reset();reset();targs=[];enemyReady=true;enemyPause=enemyFailed=pause14=false;last=1;setWeapon(me.weapon);playerHP=me.hp;Object.assign(p,{x:me.x,y:me.y,dir:me.team?6:2});aimX=me.team?-1:1;aimY=0;me.range=cfgFor().range;
-  const close=me.range<=130?1:me.range<=180?.5:0
-  tune.defense=me.tune.defense+.12*close
-  me.moveBonus=.08*close
   me.icons=currentSkillPresentation().map(v=>v?.icon);me.skills=activeSkills().map(s=>s.name);me.shake=me.zoom=0;me.pets=[];me.hidden=false},
   wake:()=>Sfx33.wake(),
-  receive(n){const v=skillDamageToPlayer(n*(1-tune.defense));playerHP=me.hp=Math.max(0,me.hp-v);return v},
+  syncHealth(){playerHP=me.hp},
+  receive(n,bonus=0){const v=skillDamageToPlayer(n*(1-tune.defense-bonus));playerHP=me.hp=Math.max(0,me.hp-v);return v},
   bleed:b=>skillHit(target(b),50,b.bleedActor),
   paint(){cam=parent.view;c.save();draw20();c.restore()},
   tick(dt,targets,input,audible){
@@ -62,7 +61,7 @@
     targs=targets.map(target);if(!targs.includes(targetLock))targetLock=null
     joy14.x=input.x;joy14.y=input.y;auto=input.fire
     playerStun19=Math.max(me.stun,me.stop)
-    tune.speed=me.tune.speed*(1+me.moveBonus)*(me.skillSlow>0?me.skillSlowFactor:1)
+    tune.speed=me.tune.speed*(me.speedFactor||1)*(me.skillSlow>0?me.skillSlowFactor:1)
     if(input.dash)startDash15()
     if(input.skill>=0){
       const [x,y]=input.drag||[0,0],len=Math.hypot(x,y),meta=SkillRework.AIM[me.skills[input.skill]]
@@ -74,8 +73,8 @@
       SkillRework.aim(null)
     }
     step(dt)
-    const q=G.move(me,p.x-me.x,p.y-me.y,16,F.walls,F);Object.assign(p,q);Object.assign(me,q)
-    me.hp=playerHP;me.hidden=!!buffs.stealth;me.cd=[...cooldowns,dash14];me.shake=shakeT>0?shakeAmp:0;me.zoom=zoomT>0?zoomAmp:0
+    const q=G.move(me,p.x-me.x,p.y-me.y,16,F.solid||F.walls,F);Object.assign(p,q);Object.assign(me,q)
+    me.hp=playerHP=me.dead?0:Math.max(0,Math.min(me.max,playerHP));me.hidden=!!buffs.stealth;me.cd=[...cooldowns,dash14];me.shake=shakeT>0?shakeAmp:0;me.zoom=zoomT>0?zoomAmp:0
     me.pets=allies.filter(m=>m.hp>0&&m.t>0&&!m.o.ghost&&m.role!=='healer')
     for(const m of me.pets)if(!m.master){m.side=1;if(!valid14(m.x,m.y)){m.x=p.x;m.y=p.y}Object.defineProperty(m,"master",{value:me});m.hp*=tune.petHP;m.max=m.hp;m.id=parent.nextId();m.vx=m.vy=0}
     me.bros=allies.filter(m=>m.o.bro).map(m=>m.bro.kind)

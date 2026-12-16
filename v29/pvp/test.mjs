@@ -38,6 +38,7 @@ import vm from 'node:vm'
 import fs from 'node:fs'
 const world={PvPGeometry:G,PvPMatch:{Match}}
 world.window=world
+vm.runInNewContext(fs.readFileSync(new URL('../hero-stats.js',import.meta.url),'utf8'),world)
 vm.runInNewContext(fs.readFileSync(new URL('./arena.js',import.meta.url),'utf8'),world)
 const opts={share:false}, match=world.battle(roster,opts)
 match.start()

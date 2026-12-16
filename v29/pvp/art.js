@@ -12,6 +12,12 @@ const height=w.heightAt=(x,y)=>{
  if(dx>=222||dy>=147)return 0
  return 54*smooth(clamp((222-dx)/151))*smooth(clamp((147-dy)/108))
 }
+// Do not lift actors standing on the ground beside the stairs.
+w.walkHeight=(x,y)=>{
+ const dx=Math.abs(Math.min(x,2600-x)-680)
+ if(y<680||dx>110&&Math.abs(y-760)>39||y>832&&dx>39)return 0
+ return height(x,y)
+}
 function shape(points,c){
  g.beginPath();for(const p of points)g.lineTo(...p);g.closePath();g.fillStyle=c;g.fill()
 }

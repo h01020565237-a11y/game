@@ -3,9 +3,9 @@ window.campArt=["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAACQCAYAAADnR
 // 0 자수정 용, 1 푸른 용, 2 얼음 산양, 3 검은 늑대, 4 망령, 5 흰 지팡이 캐릭터
 // 예시: images: ["assets/forest.webp", "assets/forest-alt.webp"]
 // hp 체력, damage 반격 피해, radius 반격 거리, cooldown 30틱 = 1초, size 표시 크기
-// 양쪽 진영은 같은 설정을 공유합니다. PvP에서는 아이템과 처치 점수를 주지 않습니다.
+// 양쪽 진영은 같은 설정을 공유합니다. 효과는 arena.js에서 추첨하며 팀 점수에는 포함되지 않습니다.
 window.PVP_MONSTERS = [
- {images:[2,3],hp:69,damage:6,radius:87,cooldown:24,size:38},
- {images:[4,0],hp:96,damage:8,radius:87,cooldown:24,size:46},
- {images:[1,5],hp:96,damage:8,radius:87,cooldown:24,size:46}
+ {images:[2,3],hp:950,damage:70,radius:175,cooldown:36,size:38},
+ {images:[4,0],hp:1200,damage:85,radius:185,cooldown:36,size:46},
+ {images:[1,5],hp:1200,damage:85,radius:185,cooldown:36,size:46}
 ];

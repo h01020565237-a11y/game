@@ -2,6 +2,7 @@ const vm=require('vm'),fs=require('fs'),{createCanvas,Image}=require('@napi-rs/c
 process.chdir(require('node:path').resolve(__dirname,'../..'))
 const read=p=>fs.readFileSync(p,'utf8'),template=JSON.parse(read('../pvp-qa.html').split('window.template=')[1].split('</script>')[0])
 const canv=createCanvas(1200,650),parent={ctx:canv.getContext('2d'),field:{w:2600,h:1520,walls:[]},PvPGeometry:require('../geometry.js'),PvPMatch:require('../match.js'),fault:console.error,clear:()=>true,inSight:()=>true,nextId:()=>Math.random(),view:{x:0,y:0,z:1}}
+vm.runInNewContext(read('hero-stats.js'),parent)
 function frame(){
  let els={},noop=()=>{}
  function make(tag){
