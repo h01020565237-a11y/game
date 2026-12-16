@@ -25,6 +25,8 @@ def patch(a,b):
  assert a in core,a
  core=core.replace(a,b)
 patch("c=canvas.getContext('2d')","c=parent.ctx")
+patch("function drawPose(pose){","function drawPose(pose,c=parent.ctx){")
+patch("drawPose(currentPose());","window.paintPvPBody(currentPose());")
 patch("let loaded=0;Promise.all", "let loaded=0;false&&Promise.all")
 patch("const enemyLoad=Promise.all(enemyKinds.flatMap","const enemyLoad=Promise.all([].flatMap")
 patch("localStorage.","memoryStore.")

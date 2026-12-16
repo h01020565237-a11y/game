@@ -63,13 +63,26 @@ w.nextId=()=>++serial
 w.battle=function(roster,options){
  let m=new w.PvPMatch.Match(roster,options),players=m.players
  m.crystals=[0,1].map(team=>({team,id:80+team,crystal:true,x:team?2200:400,y:760,hp:12000,max:12000,dead:false}))
+ // Absolute match time keeps host and guest renders from advancing the trail twice.
+ m.whiteHP=b=>b.impact?Math.max(b.hp,b.impact.white-850*Math.max(0,m.time-b.impact.time-.10)):b.hp
+ m.flash=b=>b.impact?Math.max(0,1-(m.time-b.impact.time)/.115):0
+ function impact(b,before){
+  if(!(before>b.hp))return
+  const white=Math.max(before,m.whiteHP(b))
+  const hit=b.impact={time:m.time,white,x:b.x,y:b.y}
+  if(b.hp<=0&&!b.crystal){
+   // Only observers who saw the target when it fell can see the final burst.
+   hit.viewers=players.filter(p=>p.team===b.team||m.canSee(p,b)).map(p=>p.id)
+  }
+ }
  function logHit(b,name,source,amount){
   if(amount<=0)return
+  impact(b,b.hp+amount)
   b.recent=b.recent.filter(h=>m.time-h.time<=3)
   b.recent.push({time:m.time,name,source,amount})
  }
  function revive(a){
- Object.assign(a,spawn(a),{hp:a.max,recent:[],effects:{},charge:null,notice:null,dead:false,hidden:false,bleeder:null,charm:false,vx:0,vy:0,stun:0,stop:0,flash:0,fear:0,bleed:0,vulnerable:0,skillSlow:0,skillSlowFactor:1,cd:[0,0,0,0],exposed:0,guard:m.time+1.6,goal:null,think:0,patrol:0,casts:a.casts||[0,0,0]})
+ Object.assign(a,spawn(a),{hp:a.max,impact:null,recent:[],effects:{},charge:null,notice:null,dead:false,hidden:false,bleeder:null,charm:false,vx:0,vy:0,stun:0,stop:0,flash:0,fear:0,bleed:0,vulnerable:0,skillSlow:0,skillSlowFactor:1,cd:[0,0,0,0],exposed:0,guard:m.time+1.6,goal:null,think:0,patrol:0,casts:a.casts||[0,0,0]})
  }
  for(let a of players){a.tune={...base,...w.balance.heroes[a.hero],...w.HeroStats.get(a.hero)};a.max=a.tune.hp;revive(a)}
  const rolls=options.random||Math.random
@@ -145,12 +158,12 @@ w.reveal=m.expose
  if(m.phase!=='playing'||a.dead||b.dead||a.team===b.team||!(n>0))return
  n*=1+active(a,'power')
  if(b.crystal){
-  b.hp=Math.max(0,b.hp-n)
+  const old=b.hp;b.hp=Math.max(0,b.hp-n);impact(b,old)
   if(!b.hp){b.dead=true;m.finish();m.winner=a.team;m.reason='수정 파괴'}
   return
  }
  if(b.neutral){
- b.hp=Math.max(0,b.hp-n);b.dead=b.hp<=0
+ const oldHP=b.hp;b.hp=Math.max(0,b.hp-n);impact(b,oldHP);b.dead=b.hp<=0
  if(b.dead){b.respawnAt=m.time+25;reward(a);return}
  if(m.time>=b.ready&&dist(a,b)<=b.def.radius&&a.hp>b.def.damage){const old=a.hp;a.unit.receive(b.def.damage,active(a,"armor"));logHit(a,'중립 몬스터','반격',old-a.hp);b.ready=m.time+b.def.cooldown/30}
  return

@@ -124,7 +124,8 @@ function render(a,x,y,overlay=false){
  const list=game.players.filter(b=>!b.dead&&game.canSee(a,b))
  window.inSight=m=>m.master?.team===a.team||game.canSee(a,m)
  for(let b of game.camps)if(!b.dead&&game.canSee(a,b)&&b.image.naturalWidth){
- let size=b.def.size*2;g.drawImage(b.image,b.x-size/2,b.y-size,size,size);g.fillStyle='#26282c';g.fillRect(b.x-27,b.y-size-10,54,6);g.fillStyle='#ffd75c';g.fillRect(b.x-26,b.y-size-9,52*b.hp/b.max,4)}
+ let size=b.def.size*2;g.drawImage(b.image,b.x-size/2,b.y-size,size,size)
+ burst(b,b.x,b.y-size*.5);health(b,b.x,b.y-size-10,52,4,'#ffd75c')}
  let order=list.filter(nearby).sort((a,b)=>a.y-b.y)
  const time=performance.now()/1000
  shade(a,cx,cy)
@@ -133,16 +134,25 @@ function render(a,x,y,overlay=false){
  for(let b of order){
  g.save();g.translate(0,-walkHeight(b.x,b.y))
  g.save();g.beginPath();g.ellipse(b.x,b.y,26,10,0,0,7);g.fillStyle=colors[b.team]+'77';g.fill();g.lineWidth=3;g.strokeStyle=b===a?'white':colors[b.team];g.stroke();g.restore()
- b.unit.paint()
- if(b.flash>0){g.save();g.strokeStyle='#fff6bc';g.lineWidth=3;g.beginPath();g.arc(b.x,b.y-38,32,0,7);g.stroke();g.restore()}
+ b.unit.paint(game.flash(b))
+ burst(b,b.x,b.y-42)
  g.restore()
  }
+ for(const b of game.players)if(b.dead)finishHit(a,b)
+ for(const b of game.camps)if(b.dead)finishHit(a,b)
  wind(g,order,time,true);let labels=[]
  for(let b of order){
  let xx=b.x,yy=b.y-walkHeight(b.x,b.y)-101
- while(labels.some(l=>Math.abs(l.x-xx)<85&&Math.abs(l.y-yy)<29))yy+=29
+ // Nudge a nearby bar sideways first. Stack upwards so the sprite stays visible.
+ for(;;){
+  const clash=labels.find(l=>Math.abs(l.x-xx)<86&&Math.abs(l.y-yy)<29)
+  if(!clash)break
+  const side=clash.x+(xx>=clash.x?86:-86)
+  if(Math.abs(side-b.x)<=24&&!labels.some(l=>Math.abs(l.x-side)<86&&Math.abs(l.y-yy)<29)){xx=side;break}
+  xx=b.x;yy-=29
+ }
  labels.push({x:xx,y:yy})
- g.fillStyle='#15212d';g.fillRect(xx-40,yy,80,10);g.fillStyle=colors[b.team];g.fillRect(xx-38,yy+2,Math.max(2,76*b.hp/b.max),6)
+ health(b,xx,yy,76,6,colors[b.team])
  g.textAlign='center';g.lineWidth=3;g.font='bold 14px "Noto Sans CJK KR", sans-serif';g.strokeStyle='#162931';g.fillStyle='#fff';let label=(b===a?(crest(b)?'▲ 고지 · ':'▼ '):'')+b.name+(b.human?'':' AI')
  if(b.hp<=b.max*.2)label+=' · '+Math.max(1,Math.round(b.hp))+' HP'
  g.strokeText(label,xx,yy-5);g.fillText(label,xx,yy-5)
@@ -197,6 +207,45 @@ function shade(viewer,cx,cy){
  if(!eyes.length)g.fillRect(cx-700,cy-410,1400,820)
  g.restore()
 }
+function health(b,x,y,width,h,color){
+ const left=x-width/2
+ g.fillStyle='#15212d';g.fillRect(left-2,y,width+4,h+4)
+ const current=b.hp>0?Math.max(2,width*b.hp/b.max):0
+ const white=Math.min(width,width*game.whiteHP(b)/b.max)
+ if(white>current){g.fillStyle='#fffdf5';g.fillRect(left,y+2,white,h)}
+ g.fillStyle=color;g.fillRect(left,y+2,current,h)
+}
+function burst(b,x,y){
+ if(!b.impact)return
+ const t=(game.time-b.impact.time)/.16
+ if(t>=1)return
+ g.save();g.translate(x,y);g.rotate((b.id%5)*.43)
+ g.globalAlpha*=1-t*t
+ for(let i=0;i<6;i++){
+  g.rotate(Math.PI/3)
+  const r=10+26*t,len=(i%2?12:21)*(1-t)
+  g.fillStyle=i%2?'#ffca59':'#fffbe3'
+  g.beginPath();g.moveTo(r-3,0);g.lineTo(r+3,-2.6);g.lineTo(r+len,0);g.lineTo(r+3,2.6);g.fill()
+ }
+ g.restore()
+}
+function finishHit(viewer,b){
+ const hit=b.impact
+ if(!hit?.viewers?.includes(viewer.id))return
+ const t=game.time-hit.time
+ if(t>=.30)return
+ g.save();g.translate(0,-walkHeight(hit.x,hit.y))
+ if(t<.115&&!b.neutral){
+  g.save();g.globalAlpha=game.flash(b);b.unit.lastPose(game.flash(b));g.restore()
+ }
+ burst(b,hit.x,hit.y-42)
+ const w=b.neutral?52:76
+ g.globalAlpha=Math.min(1,(.30-t)/.1)
+ const y=hit.y-(b.neutral?b.def.size*2+10:101)
+ g.fillStyle='#15212d';g.fillRect(hit.x-w/2-2,y,w+4,10)
+ g.fillStyle='#fffdf5';g.fillRect(hit.x-w/2,y+2,w*hit.white/b.max*Math.min(1,(.30-t)/.2),6)
+ g.restore()
+}
 function gem(b,time){
  g.save();g.translate(b.x,b.y)
  g.fillStyle='#182737aa';g.beginPath();g.ellipse(0,0,49,19,0,0,7);g.fill()
@@ -206,7 +255,7 @@ function gem(b,time){
  const top=[0,-47],l=[-29,-5],r=[29,-5],mid=[0,4],bottom=[0,42]
  face('#efffff',l,top,mid);face(colors[b.team],top,r,mid)
  face(colors[b.team],l,mid,bottom);face(b.team?'#bd3545':'#127ab4',mid,r,bottom)
- g.fillStyle='#12273e';g.fillRect(-45,-66,90,11);g.fillStyle=colors[b.team];g.fillRect(-43,-64,86*b.hp/b.max,7)
+ burst(b,0,0);health(b,0,-66,86,7,colors[b.team])
  g.restore()
 }
 function result(s){

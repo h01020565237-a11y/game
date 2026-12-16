@@ -2,6 +2,25 @@
 (()=>{
  const G=parent.PvPGeometry,F=parent.field;
  let me;
+ // Reuse one local sprite-sized buffer. Never tint the scene or the HUD.
+ let mask,ctx,light=0
+ window.paintPvPBody=pose=>{
+  if(light<=0)return drawPose(pose)
+  if(!mask){
+   mask=document.createElement('canvas');mask.width=mask.height=384
+   ctx=mask.getContext('2d')
+  }
+  ctx.clearRect(0,0,384,384)
+  const scale=384/224
+  ctx.save();ctx.scale(scale,scale)
+  drawPose({...pose,x:112,y:167,scale:1},ctx)
+  ctx.restore()
+  ctx.save();ctx.globalCompositeOperation='source-atop'
+  ctx.globalAlpha=Math.min(.93,light*1.65);ctx.fillStyle='#fffdf3';ctx.fillRect(0,0,384,384);ctx.restore()
+  const z=pose.scale
+  c.save();c.imageSmoothingEnabled=true
+  c.drawImage(mask,pose.x-112*z,pose.y-167*z,224*z,224*z);c.restore()
+ }
  const paintAlly=drawAlly15
  drawAlly15=function(m){
  const height=parent.walkHeight
@@ -40,13 +59,25 @@
   if(petHit)source='소환수'
   try{return hit(d,num,a,{...o,stun:(o.stun||0)*tune.stun,slow:(o.slow||0)*tune.slow,fear:(o.fear||0)*tune.fear})}finally{petHit=false;source=previous}
  }
+ // Wave damage labels originate in the attacker's frame. Use actual HP lost.
+ const pop=ClassicFX35.pop
+ ClassicFX35.pop=function(d,value,aux){
+  if(d?.pvpLoss!==undefined){
+   value=d.pvpLoss;d.pvpLoss=0
+   if(value<=0)return
+   value=Math.max(1,Math.round(value))
+  }
+  return pop(d,value,aux)
+ }
  const proxies=new WeakMap()
  function target(b){
   if(proxies.has(b))return proxies.get(b)
   const d={id:b.id,kind:'bully',phase:'idle',t:0,runT:0,whiteHP:b.max,holdHP:0,squash:0,squashLife:1,squashAmp:0,dir:0,angle:0}
   for(const k of ['x','y','vx','vy','stun','stop','flash','fear','charm','skillSlow','skillSlowFactor','bleed','bleedTick','vulnerable','bleedActor','hammerPush36'])Object.defineProperty(d,k,{get:()=>b[k]??0,set:v=>{if(b.crystal||b.neutral)return;
   if(k==='x'||k==='y'){Object.assign(b,G.move(b,k==='x'?v-b.x:0,k==='y'?v-b.y:0,16,F.solid||F.walls,F));return}b[k]=v;if(k==='bleedActor')b.bleeder=me}})
-  Object.defineProperties(d,{max:{get:()=>b.max},dead:{get:()=>+!!b.dead,set:()=>{}},hp:{get:()=>b.hp,set:n=>{if(n<b.hp&&!b.dead&&parent.clear(me,b))parent.damage(me,b,(b.hp-n)*tune.damage*(petHit?tune.petDamage:1),source||'기본 공격')}}})
+  Object.defineProperties(d,{max:{get:()=>b.max},dead:{get:()=>+!!b.dead,set:()=>{}},hp:{get:()=>b.hp,set:n=>{const old=b.hp;if(n<b.hp&&!b.dead&&parent.clear(me,b))parent.damage(me,b,(b.hp-n)*tune.damage*(petHit?tune.petDamage:1),source||'기본 공격');d.pvpLoss=Math.max(0,old-b.hp)}}})
+  d.pvpLoss=0
+  Object.defineProperty(d,'headOff',{get:()=> (b.neutral?b.def.size*2+32:151)+(parent.walkHeight?.(b.x,b.y)||0)-(parent.walkHeight?.(me.x,me.y)||0)})
   proxies.set(b,d);return d
  }
  window.unit={
@@ -68,7 +99,8 @@
   syncHealth(){playerHP=me.hp},
   receive(n,bonus=0){const v=skillDamageToPlayer(n*(1-tune.defense-bonus));playerHP=me.hp=Math.max(0,me.hp-v);return v},
   bleed:b=>skillHit(target(b),50,b.bleedActor),
-  paint(){cam=parent.view;c.save();draw20();c.restore()},
+  paint(flash=0){cam=parent.view;light=flash;c.save();try{draw20()}finally{light=0;c.restore()}},
+  lastPose(flash){light=flash;try{window.paintPvPBody(currentPose())}finally{light=0}},
   tick(dt,targets,input,audible){
     sound15=audible;playerHP=me.hp;p.x=me.x;p.y=me.y
     targs=targets.map(target);if(!targs.includes(targetLock))targetLock=null
