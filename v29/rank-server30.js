@@ -88,11 +88,19 @@
     try{await post({action:'raid_status'});}catch(e){console.warn('레이드 보석 동기화',e.message);}
     finally{syncing32=false;}
   }
+  let raidBadge;
+  function raidRewardCount() {
+    return raidBadge?.player === profile().playerId ? raidBadge.count : 0;
+  }
   const post = body => {
     const p = profile(); body = { playerId: p.playerId, token: p.token, ...body };
     if (['wave_period_status', 'reward_claim', 'reward_ack', 'raid_status', 'raid_start', 'raid_submit'].includes(body.action)) body = { ...body, rewardVersion: 2, deviceId: deviceId(), legacyReceipts: legacyIds() };
     return call({ method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(body) }).then(data=>{
       if(['raid_status','raid_start','raid_submit'].includes(body.action)){
+        if (Array.isArray(data.state?.rewards)) {
+          raidBadge = { player: p.playerId, count: data.state.rewards.filter(r =>
+            r.claimState === 'available' || r.claimState === 'reserved').length };
+        }
         try{creditGems32(data.state,p.playerId);}catch(e){console.warn('레이드 보석 지급',e.message);}
         if(body.action==='raid_submit'&&!data.state)setTimeout(()=>syncGems(true),500);
       }
@@ -179,7 +187,7 @@
       await ensureRegistered();
       const list = mode === 'wave' ? (await post({ action: 'wave_period_status' })).rewards : (await post({ action: 'raid_status' })).state.rewards;
       const ST = { available: 'available', reserved: 'reserved', claimed: 'claimed', other_device: 'claimed', legacy_hold: 'claimed' };
-      return (list || []).map(r => ({ id: r.id, mode, state: ST[r.claimState] || 'available', label: mode === 'wave' ? `${r.period} 주간 ${r.rank}위` : `${r.day} 레이드 ${r.rank}위 · 피해 ${nf(r.damage)}` }));
+      return (list || []).map(r => ({ id: r.id, mode, key: String(r.day || ''), state: ST[r.claimState] || (mode === 'raid' ? 'claimed' : 'available'), label: mode === 'wave' ? `${r.period} 주간 ${r.rank}위` : `${r.day} 레이드 ${r.rank}위 · 피해 ${nf(r.damage)}` }));
     },
     // 서버 보상 = 순위 → v29 상자 (사용자 결정 2026-12-13: 1~3위 각자 상자, 4위부터 기본 상자). 서버가 준 live 형식 장비 내용은 쓰지 않는다.
     async claim(id) {
@@ -207,7 +215,7 @@
     },120000);
   }
   window.RankServer30 = {
-    CFG, CHAR, profile, register, flush, queue, syncGems, waveStatus:()=>waveStatus31, health: () => get({ action: 'health' }),
+    CFG, CHAR, raidRewardCount, profile, register, flush, queue, syncGems, waveStatus:()=>waveStatus31, health: () => get({ action: 'health' }),
     // QA: 켜고 끄기 (새로고침 후 적용)
     enable(url) { localStorage.setItem('juyeop.renewal.rankServer', 'on'); if (url) localStorage.setItem('juyeop.renewal.rankServerUrl', url); return '새로고침하면 서버 연결'; },
     disable() { localStorage.removeItem('juyeop.renewal.rankServer'); return '새로고침하면 로컬 대역'; },

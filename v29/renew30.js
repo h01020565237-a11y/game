@@ -310,7 +310,9 @@
     async claim(id) { await wait(200); const v = rk().rewards[id]; if (!v || !['available', 'reserved'].includes(v.state)) throw Error('state'); v.state = 'reserved'; window.Save26.persist(); return { id, box: v.box }; },
     async ack(id) { await wait(120); const v = rk().rewards[id]; if (v) { v.state = 'claimed'; window.Save26.persist(); } return true; },
   };
-  const unclaimed = mode => { try { settle(); return Object.values(rk().rewards).filter(v => v.mode === mode && v.state !== 'claimed').length; } catch (_) { return 0; } };
+  const unclaimed = mode => {
+    if (mode === 'raid' && window.RankServer30?.CFG.enabled) return window.RankServer30.raidRewardCount();
+    try { settle(); return Object.values(rk().rewards).filter(v => v.mode === mode && v.state !== 'claimed').length; } catch (_) { return 0; } };
   let rankToken = 0;
   function openRanking(mode) {
     const token = ++rankToken, tabs = mode === 'wave' ? [['now', '현재 기간'], ['all', '종합'], ['me', '내 순위'], ['reward', '보상']] : [['now', '오늘'], ['prev', '전날'], ['me', '내 피해'], ['reward', '보상']];
@@ -320,12 +322,22 @@
     const close = () => { rankToken++; box.remove(); window.removeEventListener('keydown', key, true); window.dispatchEvent(new Event('rank30')); };
     const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); } };
     window.addEventListener('keydown', key, true);
-    const frame = inner => { card.innerHTML = `<h3>🏆 ${mode === 'wave' ? '웨이브' : '월드 레이드'} 랭킹 · 보상</h3><nav class="tabs30">${tabs.map(([k, n]) => `<button type="button" class="b30 ${k === tab ? 'on30' : ''}" data-tab="${k}">${n}${k === 'reward' && unclaimed(mode) ? ` <i class="dot30">${unclaimed(mode)}</i>` : ''}</button>`).join('')}</nav><div class="rankBody30">${inner}</div><p class="muted30">${window.RankServer30?.CFG.enabled ? '서버 순위 ·' : '서버 연결 전 · 이 기기 기록만 표시합니다.'} 정상 종료한 판만 기록됩니다.</p><footer>${qaOn ? '<button type="button" class="b30 qaOnly30" data-fail>다음 조회 실패 시험</button>' : ''}<button type="button" class="b30 main30" data-close>닫기</button></footer>`; };
+    let raidCount;
+    const frame = inner => {
+      const count = mode === 'raid' && raidCount !== undefined ? raidCount : unclaimed(mode);
+      card.innerHTML = `<h3>🏆 ${mode === 'wave' ? '웨이브' : '월드 레이드'} 랭킹 · 보상</h3><nav class="tabs30">${tabs.map(([k, n]) => `<button type="button" class="b30 ${k === tab ? 'on30' : ''}" data-tab="${k}">${n}${k === 'reward' && count ? ` <i class="dot30">${count}</i>` : ''}</button>`).join('')}</nav><div class="rankBody30">${inner}</div><p class="muted30">${window.RankServer30?.CFG.enabled ? '서버 순위 ·' : '서버 연결 전 · 이 기기 기록만 표시합니다.'} 정상 종료한 판만 기록됩니다.</p><footer>${qaOn ? '<button type="button" class="b30 qaOnly30" data-fail>다음 조회 실패 시험</button>' : ''}<button type="button" class="b30 main30" data-close>닫기</button></footer>`; };
     async function load() {
-      const my = ++rankToken; frame('<p class="state30">조회 중…</p>');
+      const my = ++rankToken;
+      if (mode === 'raid' && tab === 'reward') raidCount = 0;
+      frame('<p class="state30">조회 중…</p>');
       try {
         if (tab === 'reward') {
           const list = await RankApi.rewards(mode); if (my !== rankToken) return;   // 닫았거나 다른 탭: 늦은 응답 버림
+          if (mode === 'raid') {
+            list.sort((a, b) => b.key.localeCompare(a.key));
+            raidCount = (qaOn || window.RankServer30?.CFG.enabled)
+              ? list.filter(v => v.state === 'available' || v.state === 'reserved').length : 0;
+          }
           frame(list.length ? list.map(v => `<div class="row30"><span>${esc(v.label)}</span>${v.state === 'claimed' ? '<em>수령 완료</em>' : (qaOn || window.RankServer30?.CFG.enabled) ? `<button type="button" class="b30 main30" data-claim="${esc(v.id)}">${v.state === 'reserved' ? '수령 재개' : '받기'}</button>` : '<em>서버 연결 후 지급</em>'}</div>`).join('') : '<p class="state30">정산된 보상이 없습니다. 기간이 끝나면 여기에 표시됩니다.</p>');
         } else {
           const rows = await RankApi.board(mode, tab); if (my !== rankToken) return;
@@ -355,6 +367,7 @@
           await RankApi.ack(id).catch(() => { });          // ack 실패는 다음 조회 때 'reserved' 로 남아 '수령 재개'
           toast(res?Wear27.boxText(res):'이미 지급된 보상을 확인했습니다.');
         } catch (err) { toast(err.message === 'save' ? '저장 실패 · 보상은 그대로 남아 있습니다.' : '수령하지 못했습니다. 다시 시도하세요.'); }
+        if (mode === 'raid') raidCount = undefined;
         claiming = false; if (box.isConnected) load();
       }
     });
