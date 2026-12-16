@@ -2,6 +2,13 @@
 (()=>{
  const G=parent.PvPGeometry,F=parent.field;
  let me;
+ const paintAlly=drawAlly15
+ drawAlly15=function(m){
+ const height=parent.heightAt
+ if(!height)return paintAlly(m)
+ c.save();c.translate(0,height(me.x,me.y)-height(m.x,m.y))
+ try{return paintAlly(m)}finally{c.restore()}
+ }
  valid14=(x,y,r=16)=>Number.isFinite(x+y)&&!G.collides({x,y},r,F.walls,F)
  move14=(o,x,y)=>Object.assign(o,G.move(o,x,y,16,F.walls,F))
  clearLine15=(x,y,u,v)=>parent.clear({x,y},{x:u,y:v})

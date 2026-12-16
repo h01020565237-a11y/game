@@ -23,7 +23,8 @@ size();onresize=size
 function lobby(){
  g.setTransform(screenEl.width/1520,0,0,screenEl.height/860,-540*screenEl.width/1520,-330*screenEl.height/860)
  paintFloor(g)
- msg('','<h1>옥상 리그 <b>PvP</b></h1><p>옥상 코트 · 3대3 팀 데스매치</p><p>수풀에 숨거나 언덕에서 시야를 넓히세요. 공격하면 1.6초 동안 노출됩니다.</p><button class=go onclick="room()">AI 연습방 생성</button><button onclick="lan()">친구와 LAN 대전</button><p style="margin:3vh 0 0">WASD / 방향키 이동　스페이스 공격　Shift 대시　Q E R 스킬</p>')
+ window.view={x:0,y:0,z:.25};wind(g,[],0,false)
+ msg('','<h1>바람숲 <b>PvP</b></h1><p>숲속 구릉지 · 3대3 팀 데스매치</p><p>수풀에 숨거나 언덕에서 시야를 넓히세요. 공격하면 1.6초 동안 노출됩니다.</p><button class=go onclick="room()">AI 연습방 생성</button><button onclick="lan()">친구와 LAN 대전</button><p style="margin:3vh 0 0">WASD / 방향키 이동　스페이스 공격　Shift 대시　Q E R 스킬</p>')
 }
 first.then(u=>{units=[u];heroes=u.list();lobby()})
 function room(){
@@ -102,25 +103,29 @@ function setHUD(s){
 }
 function render(a,x,y,overlay=false){
  const W=screenEl.width,H=screenEl.height,z=Math.max(W/1200,H/550)*(1+Math.min(.055,a.zoom||0)),shake=Math.min(8,a.shake||0)
- const X=Math.round(W/2-x*z+Math.sin(performance.now()*.1)*shake),Y=Math.round(H/2-(y-32)*z)
+ const cx=Math.max(W/(2*z),Math.min(field.w-W/(2*z),x)),cy=Math.max(H/(2*z),Math.min(field.h-H/(2*z),y-32-heightAt(x,y)*.84))
+ const X=Math.round(W/2-cx*z+Math.sin(performance.now()*.1)*shake),Y=Math.round(H/2-cy*z)
  window.view={x:X,y:Y,z};g.setTransform(z,0,0,z,X,Y)
  if(overlay||moveTerrain(window.view,W,H))g.clearRect(-X/z-2,-Y/z-2,W/z+4,H/z+4)
  else paintFloor(g,window.view,W,H)
- const nearby=b=>Math.abs(b.x-x)<W/(2*z)+330&&Math.abs(b.y-y)<H/(2*z)+330
+ const nearby=b=>Math.abs(b.x-cx)<W/(2*z)+330&&Math.abs(b.y-cy)<H/(2*z)+330
  const list=game.players.filter(b=>!b.dead&&game.canSee(a,b))
  window.inSight=m=>m.master?.team===a.team||game.canSee(a,m)
  for(let b of game.camps)if(!b.dead&&game.canSee(a,b)&&b.image.naturalWidth){
  let size=b.def.size*2;g.drawImage(b.image,b.x-size/2,b.y-size,size,size);g.fillStyle='#26282c';g.fillRect(b.x-27,b.y-size-10,54,6);g.fillStyle='#ffd75c';g.fillRect(b.x-26,b.y-size-9,52*b.hp/b.max,4)}
  let order=list.filter(nearby).sort((a,b)=>a.y-b.y)
+ const time=performance.now()/1000
+ wind(g,order,time,false)
  for(let b of order){
-
+ g.save();g.translate(0,-heightAt(b.x,b.y))
  g.save();g.beginPath();g.ellipse(b.x,b.y,26,10,0,0,7);g.fillStyle=colors[b.team]+'77';g.fill();g.lineWidth=3;g.strokeStyle=b===a?'white':colors[b.team];g.stroke();g.restore()
  b.unit.paint()
  if(b.flash>0){g.save();g.strokeStyle='#fff6bc';g.lineWidth=3;g.beginPath();g.arc(b.x,b.y-38,32,0,7);g.stroke();g.restore()}
+ g.restore()
  }
- paintCover(g,order);let labels=[]
+ wind(g,order,time,true);let labels=[]
  for(let b of order){
- let xx=b.x,yy=b.y-101
+ let xx=b.x,yy=b.y-heightAt(b.x,b.y)-101
  while(labels.some(l=>Math.abs(l.x-xx)<85&&Math.abs(l.y-yy)<29))yy+=29
  labels.push({x:xx,y:yy})
  g.fillStyle='#15212d';g.fillRect(xx-40,yy,80,10);g.fillStyle=colors[b.team];g.fillRect(xx-38,yy+2,76*b.hp/b.max,6)

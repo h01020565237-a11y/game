@@ -1,89 +1,188 @@
-// Rooftop sports deck. All geometry uses the same units as combat.
 (function(w){
 const F=w.field,ink='#263539',cream='#fff3d4',teams=['#27caff','#ff6050']
 let g,seed=25,rand=()=>((seed=seed*16807%2147483647)/2147483647)
 function rect(x,y,a,b,c){g.fillStyle=c;g.fillRect(x,y,a,b)}
-function edge(x,y,a,b,c,l=2){g.strokeStyle=c;g.lineWidth=l;g.strokeRect(x,y,a,b)}
 function disc(x,y,r,c,sy=1,l=0){g.beginPath();g.ellipse(x,y,r,r*sy,0,0,7);if(l){g.lineWidth=l;g.strokeStyle=c;g.stroke()}else{g.fillStyle=c;g.fill()}}
-function word(s,x,y,size,c){g.fillStyle=c;g.textAlign='center';g.font='italic bold '+size+'px Arial';g.fillText(s,x,y)}
 function line(p,c,l){g.beginPath();p.forEach(([x,y])=>g.lineTo(x,y));g.strokeStyle=c;g.lineWidth=l;g.stroke()}
-function ground(){
- let grad=g.createLinearGradient(0,0,420,1500);grad.addColorStop(0,'#f0d4a0');grad.addColorStop(1,'#b88a74')
- rect(0,0,F.w,F.h,grad)
- for(let y=0;y<1520;y+=76)for(let x=0;x<2600;x+=130){
- rect(x,y,129,75,['#fff2cf10','#93705710','#ffe8ae1a'][Math.floor(rand()*3)])
- rect(x,y,130,1,'#714c421e');rect(x,y,1,76,'#714c421e')
+// Meadow terrain. The projected surface and actors use the same height function.
+const pick=a=>a[Math.floor(rand()*a.length)],clamp=x=>Math.min(1,Math.max(0,x))
+const smooth=t=>t*t*(3-2*t)
+const height=w.heightAt=(x,y)=>{
+ let dx=Math.abs(Math.min(x,2600-x)-680),dy=Math.abs(y-760)
+ if(dx>=222||dy>=147)return 0
+ return 54*smooth(clamp((222-dx)/151))*smooth(clamp((147-dy)/108))
+}
+function shape(points,c){
+ g.beginPath();for(const p of points)g.lineTo(...p);g.closePath();g.fillStyle=c;g.fill()
+}
+function stone(x,y,s,moss=false){
+ const d=s*(.26+rand()*.61),a=s*(.52+rand()*.35),b=s*(.3+rand()*.25)
+ disc(x+3,y+4,s*1.06,'#172f3859',.49)
+ shape([[x-s,y-d],[x+s,y-d],[x+a,y+b*.65],[x-.45*s,y+b],[x-s,y]],'#424e51')
+ shape([[x-s,y-d],[x-.4*s,y-d],[x-.48*s,y+b-2],[x-s,y]],'#737c70')
+ shape([[x-.42*s,y-d],[x+a,y-d],[x+s*.45,y+b*.56],[x-.42*s,y+b-3]],'#596264')
+ const top=[[x-s,y-d],[x-a,y-d-b*.69],[x+s*.3,y-d-b],[x+s,y-d],[x+s*.48,y-d+b*.58],[x-.48*s,y-d+b*.6]]
+ shape(top,moss?pick(['#91a955','#728e49','#809850']):pick(['#a8a999','#929b91','#abb09d']))
+ line(top.slice(0,3),moss?'#c3cd69':'#d2cdb0',s*.067)
+ if(s>15)line([[x-a,y-d],[x-.2*s,y-d-1],[x-.03*s,y-d+b*.56],[x-.1*s,y-d+b*.9]],'#2336384d',1.6)
+}
+function tuft(x,y,s,c){
+ shape([[x-s*.66,y-s*.6],[x-s*.21,y],[x+s*.24,y],[x+s*.66,y-s*.8],[x+.08*s,y-s*.3],[x-.21*s,y-s],[x-.18*s,y-s*.24]],c)
+}
+function crown(x,y,s){
+ disc(x+12,y+24,s*1.09,'#142f4266',.74)
+ for(let i=0;i<26;i++){
+ let a=i*2.4,r=Math.sqrt(1-i/26)*s*.8,X=x+Math.cos(a)*r,Y=y+Math.sin(a)*r*.86-i*.4,d=s*(.21+rand()*.19)
+ disc(X,Y+4,d,'#244e42',.84);disc(X-d*.85,Y,d*.53,'#447e3b',.87)
+ disc(X,Y,d,i<10?'#27604a':'#347846',.86)
+ disc(X-d*.12,Y-d*.25,d*.86,i<10?'#40844a':'#639c43',.71)
+ for(let j=0;j<8;j++){
+ let u=X+rand()*d*1.64-d*.96,v=Y-rand()*d*.86
+ disc(u,v,d*.22,j<5?'#80ae47':'#acce59',.6)
  }
- for(let i=0;i<2;i++){
- g.save();if(i){g.translate(2600,1520);g.rotate(Math.PI)}
- rect(0,108,2600,177,'#b35647');for(let j=0;j<5;j++)rect(0,108+j*44,2600,2,'#ffe8c7aa')
- for(let x=60;x<2600;x+=206)for(let j=0;j<4;j++)line([[x,116+j*44],[x+15,129+j*44],[x,142+j*44]],'#f9ce8b',4)
- rect(0,325,380,870,i?'#c96048':'#398aa1');edge(25,346,335,826,cream,4)
- disc(310,760,174,i?'#a94736':'#286882',.85);disc(310,760,174,cream,.85,5)
- word('0'+(1+i),250,786,103,'#fff6d863')
- for(let j=0;j<3;j++)line([[390+j*34,730],[411+j*34,760],[390+j*34,790]],i?'#b3503e':'#297f87',12)
- rect(0,0,2600,64,'#41535b');rect(0,12,2600,26,'#98acaa')
- for(let x=0;x<2600;x+=65){rect(x,0,5,62,ink);rect(x+5,0,3,60,'#fff5d7');rect(x,51,65,4,ink);line([[x,65],[x+20,88]],'#33253e38',5)}
- for(let x of [250,860,1740,2350]){rect(x-57,8,114,44,ink);word('JY  /  03',x,39,25,cream)}
- g.restore()
  }
- rect(561,330,1478,860,'#578d82');rect(583,352,1434,816,'#6fa69a');edge(583,352,1434,816,cream,5)
- rect(1298,352,4,816,cream);disc(1300,760,247,'#39797a',.84);disc(1300,760,245,cream,.84,5);disc(1300,760,180,'#316967',.84);disc(1300,760,175,'#7bb8a8',.84,2)
- word('JY',1300,788,131,'#cce4c6');word('TECH   •   03',1300,832,22,cream)
- for(let x of [583,1787]){rect(x,642,230,236,'#cf7953');edge(x,642,230,236,cream,4);disc(x===583?813:1787,760,98,cream,.86,4)}
- for(let i=0;i<36000;i++){rect(rand()*2600,rand()*1520,rand()*4+1,rand()*2,rand()<.5?'#37283611':'#fffbd51c')}
- for(let r of F.walls){let {x,y,w,h}=r;rect(x+14,y+15,w,h,'#27244140');rect(x+5,y+6,w,h,'#27244145');edge(x-7,y-7,w+14,h+14,'#ffe588',3)}
 }
 function block(r){
- let {x,y,w,h,kind:k}=r,Y=y+h,H=k===2?33:56,t=y-H
- rect(x,t,w,h+H,ink);rect(x+3,t+3,w-6,h-5,k===1?'#f49b4b':k?'#becdba':'#d0dad1')
- rect(x+3,Y-H,w-6,H-3,k===1?'#b14c30':k?'#617578':'#687781')
- rect(x+4,t+3,w-8,5,'#fff4d4');rect(x+4,Y-H,w-8,5,ink)
- if(k===1){
- for(let i=14;i<w-9;i+=17){rect(x+i,t+13,8,h-22,'#bc5b32');rect(x+i+2,t+14,6,h-24,'#de7538');rect(x+i+8,t+13,2,h-22,'#ffe3a3');rect(x+i,Y-H+8,5,H-14,'#813a31')}
- rect(x+12,Y-42,89,31,ink);word('JY • 03',x+56,Y-19,21,cream)
- for(let a of [x+6,x+w-12])rect(a,Y-H+6,6,H-12,'#ffe1a0')
- }else if(!k){
- for(let i=t+55;i<Y-H-20;i+=93){disc(x+w/2,i,42,ink,.88);disc(x+w/2,i,37,'#49666b',.88);for(let j=0;j<8;j++){let a=j*Math.PI/4;line([[x+w/2,i],[x+w/2+28*Math.cos(a),i+24*Math.sin(a)]],'#95aaa5',9)}disc(x+w/2,i,11,ink);for(let j=15;j<37;j+=7)disc(x+w/2,i,j,ink,.88,1.4)}
- for(let j=10;j<50;j+=6)rect(x+12,Y-j,w-24,3,'#293b44')
- }else{
- rect(x+7,t+10,w-14,h-20,'#344f46')
- for(let i=20;i<w-12;i+=14)for(let j=21;j<h-14;j+=14){let X=x+i+rand()*8-4,B=t+j;disc(X,B,14,'#285648');disc(X-2,B-4,12,rand()<.5?'#5b9451':'#7ca84f');disc(X-5,B-9,6,'#aed061');if(rand()<.15)disc(X,B-6,4,'#ffbf62')}
- for(let i=10;i<w-20;i+=44)line([[x+i,Y-6],[x+i+16,Y-24]],'#ffcf54',11)
+ const {x,y,w,h,kind}=r
+ disc(x+w*.53,y+h*.65,w*.65,'#25453952',h*.78/w)
+ const n=Math.ceil(w/63),m=Math.ceil(h/63)
+ for(let j=0;j<m;j++)for(let i=0;i<n;i++){
+ const X=x+w*(i+.5)/n+rand()*17-8,Y=y+h*(j+.65)/m+rand()*18-9,s=w/n*(.53+rand()*.32)
+ stone(X,Y,s,rand()>.4)
+ if(kind===0&&j%2===0&&i===1)crown(x+w*.45,Y-13,68)
+ else if(j===0&&rand()<.45)crown(X,Y-23,37+rand()*25)
+ else for(let k=0;k<6;k++)tuft(X+rand()*s-s/2,Y-s*.47,5+rand()*11,pick(['#566e39','#89a744','#b9ce65']))
  }
- edge(x,t,w,h+H,ink,3)
 }
-function hill(r){
- const {x,y,w,h}=r
- rect(x-7,y-8,w+14,h+24,'#34494c66')
- rect(x-3,y-9,w+6,h+18,ink)
- rect(x,y-6,w,h+12,'#ac6841')
- rect(x,y-6,w,h-12,'#e4a24f')
- edge(x+4,y-3,w-8,h-18,'#ffda87',4)
- for(let i=0;i<6;i++)rect(x+51,y+h-25+6*i,w-102,4,'#e6c396')
- for(let i=0;i<4;i++)for(let a of [x+5,x+w-25])rect(a+i*5,y+59,3,82,'#ffda87')
- for(let j=0;j<2;j++)line([[x+65,y+109+j*22],[x+100,y+85+j*22],[x+135,y+109+j*22]],cream,9)
- for(let u of [x+15,x+w-15])for(let v of [y+9,y+h-34])disc(u,v,4,ink)
+function ground(){
+ const data=Float32Array.from({length:65536},()=>rand()-.5)
+ function noise(x,y,s){
+ x=x/s+34;y=y/s+12
+ let ix=x|0,iy=y|0,u=smooth(x-ix),v=smooth(y-iy),a=(ix+iy*257)&65535
+ return (data[a]*(1-u)+data[(a+1)&65535]*u)*(1-v)+(data[(a+257)&65535]*(1-u)+data[(a+258)&65535]*u)*v
+ }
+ const tex=document.createElement('canvas');tex.width=1300;tex.height=760
+ const c=tex.getContext('2d'),im=c.createImageData(1300,760),p=im.data
+ const lane=(x,y)=>{
+ let a=Math.min(x,2600-x),b=Math.abs(y-760)
+ return Math.min(Math.abs(y-760-24*Math.sin(x*.008))-47,Math.abs(b-484-34*Math.cos(x*.009))-33,Math.abs(a-273-61*Math.cos(y*.011))-43,Math.abs(a-613-64*Math.sin(b*.012))-29,Math.abs(a-1300)-37,Math.hypot(a-1300,b*.88)-151,Math.hypot(a-290,b)-123)
+ }
+ for(let x=0;x<2600;x+=2)for(let v=0,y=0;v<1520;v+=2){
+ while(y<1519&&y-height(x,y)<v)y++
+ const i=2*(v*1300+x),h=height(x,y),a=noise(x,y,160),b=noise(x,y,41),d=noise(x,y,9),f=noise(x,y,4),t=clamp(.5-lane(x,y)*.019+b*.65+d*.34+f*.25)
+ const l=42*a+24*b+14*d+11*f+rand()*6+5*(height(x+4,y)+height(x,y+6)-2*h)+h*.43-52*clamp(1-Math.min(x,y,2600-x,1520-y)/126)
+ p[i]=107+95*t+l+15*b;p[i+1]=158+13*t+l;p[i+2]=73+39*t+l*.62+8*a;p[i+3]=255
+ }
+ c.putImageData(im,0,0);g.drawImage(tex,0,0,2600,1520)
+ for(let i=0;i<13700;i++){
+ const x=rand()*2600,y=rand()*1520,Y=y-height(x,y),path=lane(x,y)<0
+ if(path){disc(x,Y,1+rand()*6,pick(['#86563836','#ffe7af5c','#88593724']),.4);continue}
+ if(i%3)disc(x,Y,rand()*8,pick(['#254e3b2c','#e0e94a38','#b0d84b42']),.38)
+ else tuft(x,Y,rand()*8+3,pick(['#396a3e85','#e5ef7599','#719839aa','#efff9355']))
+ if(i%29===0){
+ const col=pick(['#fff6bd','#ffcc49','#ffab85','#e3d1ff'])
+ for(let k=0;k<6;k++){let u=x+rand()*29,v=Y+rand()*17;disc(u,v+2,3,'#415b3f66',.7);disc(u,v,2.4,col,.88)}
+ }
+ }
+ for(let x of [680,1920]){
+ // Eroded bluff, with a grass lip and broad stairs on the two approaches.
+ const rim=[]
+ for(let i=-16;i<=16;i++)rim.push([x+10*i,764+Math.cos(i*.22)*22+rand()*8])
+ const foot=rim.map(([u,v])=>[u+7,v+76*(1-((u-x)/165)**2)])
+ const grad=g.createLinearGradient(x,759,x,870)
+ grad.addColorStop(0,'#a88151');grad.addColorStop(.6,'#825a41');grad.addColorStop(1,'#4b4d38')
+ shape([...rim,...foot.slice().reverse()],grad)
+ for(let i=0;i<32;i++){
+ let a=rim[i],b=rim[i+1],c=foot[i+1],d=foot[i]
+ shape([a,b,c,d],pick(['#3a30353b','#735b4322','#ffd67739','#221d3738']))
+ if(i%4===0)line([a,[a[0]-4,a[1]+13],[a[0]+4,a[1]+19],d],'#412f2f70',2)
+ }
+ for(let i=0;i<30;i++){
+ let [u,v]=pick(foot)
+ stone(u,v+rand()*9,rand()*14+6,rand()>.6)
+ tuft(u+5,v-4,10+rand()*7,'#a0b835')
+ }
+ for(let j of [18,12,3,-3])line(rim.map(([u,v])=>[u,v+j]),j===18?'#46362f8c':j===12?'#526834':j===3?'#80a539':'#b6c852',j<0?5:11)
+ for(let i=0;i<135;i++){
+ let [u,v]=pick(rim)
+ tuft(u+rand()*12,v+rand()*11,6+rand()*14,pick(['#c2d954','#87aa36','#d3dc6a']))
+ if(i%5===0)disc(u,v-9,2.8,'#fff0a4')
+ }
+ for(let sign of [-1,1])for(let i=8;i>=0;i--){
+ let u=x+sign*(69+i*14),v=760-height(u,760)
+ for(let j=0;j<2;j++){
+ const V=v+(j-.5)*25+rand()*3
+ const q=[[u-7,V-13],[u+5,V-14],[u+8,V+10],[u-6,V+12]]
+ shape(q.map(([X,Y])=>[X,Y+5]),'#756649')
+ shape(q,pick(['#d3bf89','#b3a47d','#c9ae7e']))
+ line(q.slice(0,2),'#f6dea4',1.7)
+ }
+ }
+ for(let i=0;i<8;i++){
+ const u=x+Math.sin(i*.6)*6,v=780+i*12
+ const q=[[u-21-i,v-4],[u+21+i,v-5],[u+24+i,v+4],[u-23-i,v+5]]
+ shape(q.map(([X,Y])=>[X,Y+6]),'#604a38')
+ shape(q,pick(['#b8a477','#ceae7e','#a99b74']))
+ line(q.slice(0,2),'#ebd393',1.5)
+ tuft(u+(i%2?-24:24),v+6,9,'#9fb742')
+ }
+ for(let i=0;i<60;i++){
+ const u=x+rand()*137-70,v=740+rand()*35
+ tuft(u,v,rand()*11+5,'#89ab41')
+ if(i%3===0)disc(u,v-6,2.8,'#ffcb4b')
+ }
+ }
+ for(let [x,col] of [[290,teams[0]],[2310,teams[1]]]){
+ disc(x,760,97,'#ffefb577',.66,4)
+ for(let i=0;i<22;i++){let a=i*Math.PI/11;stone(x+Math.cos(a)*96,766+Math.sin(a)*64,10)}
+ for(let y of [644,876]){
+ stone(x,y,22);line([[x,y-9],[x,y-102]],'#5d4936',5)
+ shape([[x,y-99],[x+53,y-91],[x+41,y-75],[x+47,y-59],[x,y-67]],col)
+ line([[x+8,y-88],[x+31,y-84],[x+9,y-77]],'#fff9db',3)
+ }
+ }
+ for(let r of F.walls)block(r)
+ for(let i=0;i<2600;i+=57){crown(i,4,44+rand()*26);crown(i,1540,48+rand()*28)}
+ for(let i=55;i<1490;i+=56){crown(-16,i,45+rand()*29);crown(2616,i,45+rand()*29)}
+ for(let r of F.brush)disc(r.x+92,r.y+66,109,'#1e513b77',.53)
 }
-function leaves(r,front){
- const {x,y,w,h}=r
- seed=x+y
- if(!front){rect(x,y,w,h,'#245a50');edge(x,y,w,h,ink,3)}
- for(let j=front?h-14:5;j<h;j+=13)for(let i=6;i<w-4;i+=9){
- let X=x+i+rand()*6,Y=y+j,L=11+rand()*17
- const tint=['#87b74c','#a3cb57','#5c9c55','#6fa741'][Math.floor(rand()*4)]
- line([[X-5,Y+4],[X-8,Y-L],[X+2,Y-7],[X+6,Y-L*.8],[X+1,Y+3]],'#366744',5)
- line([[X-4,Y],[X-6,Y-L*.8],[X,Y-6],[X+4,Y-L*.68]],tint,4)
+const blades=[]
+function makeGrass(){
+ const old=g
+ for(let i=0;i<16;i++){
+ let tile=document.createElement('canvas');tile.width=186;tile.height=114
+ g=tile.getContext('2d');g.scale(1.5,1.5)
+ for(let j=0;j<164;j++){
+ let x=14+rand()*95,y=48+rand()*25,h=(17+rand()*34)*(1-.26*Math.abs(x-61)/50),u=x+rand()*40-20
+ const c=pick(['#236443','#21704a','#307849','#488b3a','#539940'])
+ shape([[x-6,y],[x-4,y-h*.49],[u,y-h],[x+3,y-h*.42],[x+6,y-4]],c)
+ shape([[x,y-6],[u,y-h],[x+3,y-h*.42],[x+4,y-6]],pick(['#83b945','#b9d754','#93c657','#58aa57']))
+ if(j%18===0)disc(u,y-h,2,'#f3df87',1.9)
+ }
+ blades.push(tile)
+ }
+ g=old
+}
+w.wind=(context,players,t,front)=>{
+ const {x,y,z}=w.view
+ for(const r of F.brush){
+ if((r.x+225)*z+x<0||r.x*z+x>context.canvas.width+35||(r.y+140)*z+y<0||r.y*z+y>context.canvas.height+65)continue
+ for(let j=0;j<4;j++)for(let i=0;i<2;i++){
+ const X=r.x+i*87-13+6*Math.sin(j*4+r.y),Y=r.y+17+j*29+4*Math.cos(i*3+r.x)
+ const actor=players.find(a=>a.x>X-12&&a.x<X+128&&a.y>=r.y&&a.y<=r.y+r.h&&Y>=a.y&&Y-a.y<32)
+ if(front!==!!actor)continue
+ const a=t*2.5-X*.014-Y*.01,b=.075+.083*Math.sin(a)+.043*Math.sin(1.9*a+t)+(actor ? .11 : 0)
+ context.save();context.translate(X,Y);context.transform(1,0,-b,actor ? .8 : 1,0,0)
+ if(actor)context.globalAlpha=.7
+ context.drawImage(blades[(j*2+i+(r.x+r.y)%16)%16],0,-70,124,76);context.restore()
+ }
  }
 }
 let floor
 const scale=1.5
 function cache(){
  floor=document.createElement('canvas');floor.width=3900;floor.height=2280
- g=floor.getContext('2d');g.scale(scale,scale);ground()
- for(let r of F.walls){seed=r.x+r.y;block(r)}
- for(let r of F.hills)hill(r)
- for(let r of F.brush)leaves(r,false)
+ g=floor.getContext('2d');g.scale(scale,scale);ground();makeGrass()
 }
 w.moveTerrain=({x,y,z},W,H)=>{
  if(!document.body?.insertBefore)return false
@@ -104,10 +203,6 @@ w.paintFloor=(context,view,W,H)=>{
  if(l<0||t<0||r>F.w||b>F.h)rect(l-1,t-1,W/z+2,H/z+2,'#26393e')
  const X=Math.max(0,l),Y=Math.max(0,t),A=Math.min(F.w,r)-X,B=Math.min(F.h,b)-Y
  if(A>0&&B>0)g.drawImage(floor,X*scale,Y*scale,A*scale,B*scale,X,Y,A,B)
-}
-w.paintCover=(context,players)=>{
- g=context
- for(let r of F.brush)if(players.some(p=>p.x>=r.x&&p.x<=r.x+r.w&&p.y>r.y+r.h-30&&p.y<=r.y+r.h))leaves(r,true)
 }
 w.colors=teams
 })(window)
