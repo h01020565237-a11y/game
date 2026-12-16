@@ -1,7 +1,7 @@
 // Juyeop ranking + world raid API v3 - daily KST raid
 const CHARACTERS = ['suit','summoner','support','runner','octo','stripe','soccer','bear','fallen_support','gyeongchan','yungon','jiyoung','daegeon']; // 2026-11-29 윤곤 추가 (웨이브 기록·레이드 입장) · 2026-12-01 지영 추가 · 2026-12-02 대건 추가
 const USER_HEADERS = ['playerId','tokenHash','nickname','nicknameKey','createdAt'];
-const SCORE_HEADERS = ['playerId','character','wave','time','level','kills','updatedAt'];
+const SCORE_HEADERS = ['playerId','character','wave','time','level','kills','updatedAt','loadout'];
 const RANKING_EPOCH = 'season2-1127';
 const RAID_ID = 'jichan-1', RAID_MAX_HP = 2000000, RAID_DAILY_LIMIT = 3; // 2026-11-30 지찬 체력 100만 → 300만 → 200만
 // 2026-12-01 요일 교대: 월·수·금·일 지찬, 화·목·토 지영 (KST 날짜 기준). 날짜마다 보스 하나 → 체력·기여도·정산은 날짜별로 독립
@@ -46,7 +46,7 @@ function identity_(b){return typeof b.playerId==='string'&&/^[a-f0-9-]{36}$/i.te
 function nick_(value){if(typeof value!=='string')return null;const n=value.normalize('NFKC').trim();return /^[A-Za-z0-9\uAC00-\uD7A3][A-Za-z0-9\uAC00-\uD7A3 _-]{1,11}$/.test(n)?n:null;}
 function int_(n,min,max){return typeof n==='number'&&Number.isInteger(n)&&n>=min&&n<=max;}
 function cmp_(a,b){return b.wave-a.wave||b.kills-a.kills;}
-function record_(r){return {character:r[1],wave:Number(r[2]),time:Number(r[3]),level:Number(r[4]),kills:Number(r[5])};}
+function record_(r){return {character:r[1],wave:Number(r[2]),time:Number(r[3]),level:Number(r[4]),kills:Number(r[5]),loadout:readWaveKit32_(r[7])};}
 function raidDay_(){return Utilities.formatDate(new Date(),'Asia/Seoul','yyyy-MM-dd');}
 function raidRowDay_(v){return v instanceof Date?Utilities.formatDate(v,'Asia/Seoul','yyyy-MM-dd'):String(v);}
 function raidYesterday_(day){const d=new Date(day+'T12:00:00+09:00');return Utilities.formatDate(new Date(d.getTime()-86400000),'Asia/Seoul','yyyy-MM-dd');}
@@ -140,7 +140,7 @@ function raidAction_(db,b,userRows=null){
   sh.getRange(i+2,8,1,5).setValues([[new Date(),b.damage,credited,shards,killed]]);SpreadsheetApp.flush();
   return {ok:true,attemptId:r[0],credited,shards,killed,state:raidPublish_(db,raidSnapshot_(db,b.playerId))};
 }
-function doGet(e){try{const p=(e&&e.parameter)||{};if(!p.action||p.action==='health'){db_();return json_({ok:true,service:'juyeop-ranking',version:3,gearMigration:2});}const db=db_();if(p.action==='raid_board'){const lock=LockService.getScriptLock();if(!lock.tryLock(10000))return json_(fail_('SERVER_BUSY'));try{return json_({ok:true,state:raidSnapshot_(db,'')});}finally{lock.releaseLock();}}
+function doGet(e){try{const p=(e&&e.parameter)||{};if(!p.action||p.action==='health'){db_();return json_({ok:true,service:'juyeop-ranking',version:3,gearMigration:2,waveHistory:36});}const db=db_();if(p.action==='raid_board'){const lock=LockService.getScriptLock();if(!lock.tryLock(10000))return json_(fail_('SERVER_BUSY'));try{return json_({ok:true,state:raidSnapshot_(db,'')});}finally{lock.releaseLock();}}
   if(p.action!=='ranking')return json_(fail_('UNKNOWN_ACTION'));const ch=p.character||'all';if(ch!=='all'&&!CHARACTERS.includes(ch))return json_(fail_('INVALID_CHARACTER'));
   const users=rows_(db.getSheetByName('Users')),records=rows_(db.getSheetByName('Records')),names=new Map(users.map(r=>[String(r[0]),String(r[2])])),best=new Map();
   records.forEach(r=>{if(!names.has(String(r[0]))||(ch!=='all'&&r[1]!==ch))return;const item=Object.assign({playerId:String(r[0]),nickname:names.get(String(r[0]))},record_(r));const old=best.get(r[0]);if(!old||cmp_(item,old)<0)best.set(r[0],item);});
@@ -174,7 +174,7 @@ function doPost(e){let b;try{b=JSON.parse(e.postData.contents);}catch(err){retur
   }
   if(b.action!=='submit')return json_(fail_('UNKNOWN_ACTION'));if(!user)return json_(fail_('NOT_REGISTERED'));const epoch=PropertiesService.getScriptProperties().getProperty('RANKING_EPOCH');if(epoch&&b.rankingEpoch!==epoch)return json_(fail_('RANKING_VERSION_EXPIRED'));if(!CHARACTERS.includes(b.character)||!int_(b.wave,1,10000)||!int_(b.time,0,864000)||!int_(b.level,1,100000)||!int_(b.kills,0,10000000))return json_(fail_('INVALID_SCORE'));
   wavePeriodRecord_(db,b);
-  const scores=rows_(rs),ri=scores.findIndex(r=>r[0]===b.playerId&&r[1]===b.character),prev=ri<0?null:record_(scores[ri]),better=!prev||cmp_(b,prev)<0;if(better){const row=[b.playerId,b.character,b.wave,b.time,b.level,b.kills,new Date()];if(ri<0)rs.appendRow(row);else rs.getRange(ri+2,1,1,row.length).setValues([row]);}return json_({ok:true,newBest:better});
+  const scores=rows_(rs),ri=scores.findIndex(r=>r[0]===b.playerId&&r[1]===b.character),prev=ri<0?null:record_(scores[ri]),better=!prev||cmp_(b,prev)<0;waveRunHistory36_(db,b,user[2],better);if(better){const row=[b.playerId,b.character,b.wave,b.time,b.level,b.kills,new Date(),waveKit32_(rs,8,b.loadout)];if(ri<0)rs.appendRow(row);else rs.getRange(ri+2,1,1,row.length).setValues([row]);}return json_({ok:true,newBest:better});
 }catch(err){console.error(err);return json_(fail_('SERVER_ERROR'));}finally{if(lock.hasLock()){try{SpreadsheetApp.flush();}finally{lock.releaseLock();}}}}
 
 // Restore ONLY the three reported failed entry attempts, if still unfinished.
@@ -328,4 +328,41 @@ function resetRenewalWaveRanking20261215(){
   props.setProperty('RANKING_EPOCH','season3-1201');props.setProperty(marker,new Date().toISOString());SpreadsheetApp.flush();
   console.log(JSON.stringify({ok:true,recordsRemoved:n,currentPeriodRecordsRemoved:removed,period:current,epoch:'season3-1201',usersRaidAndRewardHistoryPreserved:true}));
  }finally{lock.releaseLock();}
+}
+
+// Store the exact best score kit, and keep all accepted normal runs in a separate private sheet.
+function cleanWaveKit36_(kit){
+ const clean=v=>typeof v==='string'?v.replace(/[^가-힣ㄱ-ㅎa-zA-Z0-9 +·()._-]/g,'').trim().slice(0,80):'';
+ const list=(v,n)=>Array.isArray(v)?v.slice(0,n).map(clean).filter(Boolean):[];
+ if(!kit||typeof kit!=='object')return null;
+ const weapon=clean(kit.weapon);
+ if(!weapon||!Array.isArray(kit.aux))return null;
+ const out={weapon,aux:list(kit.aux,24)};
+ if(kit.v===35&&int_(kit.level,1,100000)&&int_(kit.stage,1,10000)&&int_(kit.ms,0,864000000)&&Array.isArray(kit.gear)&&kit.gear.length===4){
+  const slots=['무기','방어구','신발','장신구'];
+  const gear=kit.gear.map((g,i)=>({slot:slots[i],name:clean(g&&g.name),grade:clean(g&&g.grade),plus:g&&int_(g.plus,0,1000)?g.plus:null}));
+  if(gear.every(g=>g.name))Object.assign(out,{v:35,actor:clean(kit.actor),level:kit.level,stage:kit.stage,ms:kit.ms,gear,cards:list(kit.cards,120)});
+ }
+ return out;
+}
+function waveKit32_(sheet,col,kit){
+ const cell=sheet.getRange(1,col);
+ if(cell.isBlank())cell.setValue('loadout');
+ else if(cell.getValue()!=='loadout')throw Error('Unexpected wave header');
+ const out=cleanWaveKit36_(kit);
+ return out?JSON.stringify(out):'';
+}
+function readWaveKit32_(v){try{return v?JSON.parse(v):null;}catch(e){return null;}}
+// NOT returned by either public ranking endpoint. Called under the existing script lock.
+function waveRunHistory36_(db,b,nickname,newBest){
+ const headers=['runId','receivedAt','playedAt','epoch','playerId','nickname','character','wave','timeSeconds','level','kills','newBest','weapon','armor','shoes','accessory','aux','loadout'];
+ const name='WaveRunHistory';
+ ensureSheet_(db,name,headers);
+ const sh=db.getSheetByName(name), at=int_(b.at,1000000000000,4102444800000)?b.at:null;
+ const id=b.playerId+':'+b.character+':'+(at===null?Utilities.getUuid():at);
+ const count=sh.getLastRow()-1;
+ if(count>0&&sh.getRange(2,1,count,1).createTextFinder(id).matchEntireCell(true).findNext())return;
+ const kit=cleanWaveKit36_(b.kit35)||cleanWaveKit36_(b.loadout);
+ const label=i=>{const g=kit&&kit.gear&&kit.gear[i];return g?g.name+(g.plus===null?'':' · '+g.grade+' +'+g.plus):i===0&&kit?kit.weapon:'';};
+ sh.appendRow([id,new Date(),at===null?'':new Date(at),String(b.rankingEpoch||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64),b.playerId,nickname,b.character,b.wave,b.time,b.level,b.kills,!!newBest,label(0),label(1),label(2),label(3),kit?kit.aux.join(' / '):'',kit?JSON.stringify(kit):'']);
 }
