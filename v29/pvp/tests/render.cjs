@@ -1,0 +1,16 @@
+require('./sim.cjs')
+const {createCanvas}=require('@napi-rs/canvas')
+Object.assign(parent,{window:parent,document:{createElement:()=>createCanvas(2,2)},performance,console,screenEl:canv,g:parent.ctx})
+vm.createContext(parent)
+for(let file of ['arena','art'])vm.runInContext(read('pvp/'+file+'.js'),parent)
+vm.runInContext('let game;function render('+read('pvp/app.js').split('function render(')[1].split('function result(')[0],parent)
+;(async()=>{
+let units=Array.from({length:6},()=>frame().unit),heroes=units[0].list()
+let m=parent.battle(units.map((unit,id)=>{const h=heroes[[0,1,2,3,4,5][id]];return {unit,id,team:+(id>2),name:h.name,hero:h.id,weapon:['glove','staff','hammer','pistol','book','scythe'][id]}}),{duration:65})
+parent.m=m;vm.runInContext('game=m',parent)
+for(let a of m.players){await a.unit.init(a);a.x=1100+400*a.team;a.y=610+(a.id%3)*150}
+m.start()
+for(let i=0;i<50;i++)m.advance(1/60,{3:{skill:2,x:0,y:0}})
+parent.render(m.players[3],1300,760)
+fs.writeFileSync('../arena.png',canv.toBuffer('image/png'))
+})()

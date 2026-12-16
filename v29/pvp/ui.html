@@ -1,0 +1,28 @@
+<!doctype html><html lang="ko"><meta charset=utf-8><base href="./v29/"><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>주엽공고 | 옥상 리그</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;background:#19282b;color:#fff8e9;font:800 clamp(13px,2.1vh,21px) system-ui,sans-serif}
+canvas,section,aside{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+section{display:grid;place-items:center;overflow:auto;background:linear-gradient(100deg,#10282be8,#10252770),repeating-linear-gradient(-55deg,transparent 0 6px,#15252411 6px 9px);padding:3vh;touch-action:pan-y}
+[hidden]{display:none!important}
+article{width:min(880px,94vw);padding:clamp(12px,3vh,35px);background:#18292eea;border:3px solid #162027;border-top:6px solid #ffb144;box-shadow:0 9px #0e1a1f80}
+h1,h2,p{margin:0 0 2vh;letter-spacing:-.04em}h1{font-size:clamp(38px,10vh,98px);font-style:italic;line-height:1.1;text-shadow:4px 5px #102026}h2{font-size:clamp(20px,4.8vh,42px)}p,small{color:#c1d7d4}b{color:#ffbc55}
+button,input,select{font:inherit;border:2px solid #0d1c22;border-radius:7px;background:#355055;color:white;cursor:pointer;padding:.55em .9em;margin:3px;touch-action:manipulation}input{user-select:text;width:8em}
+button:hover,button.sel{background:#477678;border-color:#fff1bb}button:active{transform:translateY(2px)}button:disabled{opacity:.55}
+.go{color:#182227;background:#ffb544;box-shadow:0 4px #a55428}.go:hover{background:#ffcf6d}
+#cards{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:1vh}
+#cards button{padding:.15em;font-size:.85em;white-space:nowrap}#cards .sel{background:#985629;border-color:#ffbf56}img{width:min(100%,12vh);height:12vh;object-fit:contain;display:block;margin:auto}
+#score,#toast,#wait{position:absolute;top:2%;left:50%;transform:translateX(-50%);background:#14212be6;padding:.48em 1.3em;border-radius:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#toast{top:12%;font-size:.85em}#wait{top:42%;font-size:1.5em}#wait:empty,#toast:empty,output:empty{display:none}
+aside button,#stick{position:absolute;border:2px solid #fffc;border-radius:50%;background:#14283399;box-shadow:0 3px 0 #19202e88,inset 0 0 12px #efffff44;touch-action:none;margin:0;padding:0;width:clamp(46px,13vh,90px);aspect-ratio:1;line-height:1.15}
+#stick{width:clamp(100px,28vh,184px);left:6%;bottom:9%;background:#14283345}
+#nub{border-radius:100%;background:#fffc;position:absolute;inset:32%}
+#q,#e,#r{background-size:cover;text-shadow:0 1px 3px black,0 1px 5px black;font-weight:1000}#fire{right:5%;bottom:9%;width:clamp(66px,20vh,132px);background:#a73e1eb0}
+#dash{right:calc(6% + min(21vh,140px));bottom:5%}
+#q{right:calc(6% + min(30vh,205px));bottom:21%}#e{right:calc(6% + min(18vh,130px));bottom:33%}#r{right:5%;bottom:34%;border-color:#ffce57;background:#794700a6}
+#leave{right:2%;top:3%;width:36px}table{width:100%;text-align:center;border-collapse:collapse;margin-bottom:2vh}td,th{padding:.35em;border-bottom:1px solid #ffffff21}output{position:absolute;top:0;left:0;background:#912b28;color:white;z-index:5}
+@media(orientation:portrait){body:after{content:'휴대폰을 가로로 돌려 주세요';position:fixed;inset:0;background:#1a3135;display:grid;place-items:center}}
+</style>
+<canvas id="screen"></canvas><section id="menu"><h2>주엽공고 · 전투 준비 중</h2></section><aside id="hud" hidden><div id="score"></div><div id="toast"></div><div id="wait"></div><div id="stick"><div id="nub"></div></div><button id="fire">공격</button><button id="dash">대시</button><button id="q">Q</button><button id="e">E</button><button id="r">R</button><button id="leave">×</button></aside><output id="error"></output>
+<script>window.template=/*ENGINE*/</script>
+<script src="pvp/geometry.js"></script><script src="pvp/match.js"></script><script src="pvp/monsters.js"></script><script src="pvp/arena.js"></script><script src="pvp/art.js"></script><script src="pvp/faces.js"></script><script src="pvp/app.js"></script>
