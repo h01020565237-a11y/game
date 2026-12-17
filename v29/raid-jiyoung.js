@@ -1,5 +1,5 @@
 // 월드 레이드 지영 (라이브 D:\game\index.html 15977~16143행 JY_BOSS·jyTick·jyDrawDanger 를 옮김).
-// 수치·순서는 라이브 그대로. 거리·속도만 RaidCore.K(1.5)로 환산, 시간·피해는 그대로.
+// 기존 수치 유지. 2026-12-18: 준비된 스킬을 대기 시간 가중치 랜덤으로 선택.
 // 2026-12-13 사용자 결정: 맵이 넓어 전체 화면 X빔은 피할 수 없으므로 삭제. 대신 순간이동(플레이어 주변 무작위) → 연쇄 충격파(인계서 jy_ring), 30초 뒤 첫 사용, 이후 20초마다.
 // 엄폐물 2곳은 이제 그냥 장애물. 2026-12-14: 터져라!(풍선)·다 귀찮아!!(회전 광선)도 체력 조건 없이 일반 패턴으로, 피해는 체력 단계별로 증가.
 // 그림: 아군 지영 모델을 카툰 8방향으로 구운 것(tools/boss-bake/jiyoung-bake.js → assets/bosses/jiyoung_raid) + 보라 오라 (2026-12-14).
@@ -155,6 +155,57 @@
   }
   function cancelBerry(S) { S.berryCall = null; if (S.berry) Berry.cancelAttack(S.berry); }
 
+  // 모든 사용 가능 패턴을 같은 후보군에서 추첨. 준비 완료 후 기다린 시간이 길수록 가중치가 커진다.
+  // cooldown/주기/사거리 조건은 유지하며, 다른 후보가 있으면 직전 성공 패턴을 뒤로 미룬다.
+  function startPattern(R, b, kind) {
+    const S = b.jy;
+    if (kind === 'sleep') {
+      S.sleep = J.sleep.dur; raid16.shield = J.sleep.shield; S.lastShield = raid16.shield;
+      S.nextSleep = S.t + J.sleep.every;
+      RC.say(`${J.sleep.dur}초 안에 보호막 ${J.sleep.shield.toLocaleString()}을 깨세요!`, 2.2);
+    } else if (kind === 'warp') {
+      S.nextWarp = S.t + J.warp.every; startWarp(R, b);
+    } else if (kind === 'rotate') {
+      if (!startRotate(R, b)) return false;
+    } else if (kind === 'balloon') {
+      if (!startBalloon(R, b)) return false;
+    } else if (kind === 'berry') {
+      if (!berryCall(R, b)) return false;
+    } else {
+      startTele(R, b, kind);
+    }
+    S.lastPattern = kind;
+    return true;
+  }
+  function choosePattern(R, b, d, hidden) {
+    const S = b.jy, ready = [];
+    const add = (kind, wait, allowed = true) => {
+      if (allowed && wait >= 0) {
+        const age = Math.min(60, wait);
+        ready.push({ kind, age, weight: 1 + (age / 3) ** 3 });
+      }
+    };
+    add('sleep', S.t - S.nextSleep);
+    add('warp', S.t - S.nextWarp);
+    add('rotate', -S.rotCD, !hidden);
+    add('balloon', -S.balloonCD, !hidden);
+    add('berry', -S.berryCD, !!window.Berry && !S.berry && !hidden);
+    add('dashi', -S.dashiCD, d <= v(S, J.dashi, 'range') + 40 && !hidden);
+    add('basic', -S.basicCD, d <= v(S, J.basic, 'range') - 10 && !hidden);
+    // 풍선/베리의 유효 위치 선정 실패 시 같은 프레임에 남은 후보를 재추첨한다.
+    while (ready.length) {
+      const other = ready.filter(q => q.kind !== S.lastPattern);
+      const eligible = other.length ? other : ready;
+      const pool = eligible;
+      let roll = Math.random() * pool.reduce((sum, q) => sum + q.weight, 0);
+      let chosen = pool[pool.length - 1];
+      for (const q of pool) { if ((roll -= q.weight) < 0) { chosen = q; break; } }
+      ready.splice(ready.indexOf(chosen), 1);
+      if (startPattern(R, b, chosen.kind)) return true;
+    }
+    return false;
+  }
+
   function tick(R, dt) {
     const b = R.boss, S = b.jy;
     // 베리: 유지 시간은 전투 시계로 계속 줄어든다 (보스가 무슨 상태든)
@@ -202,17 +253,14 @@
     if (S.lag > 0) { S.lag -= dt / cdMul; return; }
     // 베리 예고~물기 중에는 다른 위험 패턴 시작을 보류하고 따라가기만
     if (window.Berry?.busy(S.berry)) { const d = dist(b, p); if (d > J.chase && !buffs.stealth) RC.walkTo(b, p.x, p.y, dt, spd); else RC.face(b, Math.atan2(p.y - b.y, p.x - b.x)); return; }
-    // 4) 다음 행동: 수면 → 순간이동 충격파 → 회전 광선 → 풍선 → 베리 소환 → 따쉬 → 손날 → 추적
-    if (S.forced) { const k = S.forced; S.forced = null; if (k === 'sleep') S.nextSleep = S.t; else if (k === 'warp') S.nextWarp = S.t; else if (k === 'rotate') { startRotate(R, b); return; } else if (k === 'balloon') { if (startBalloon(R, b)) return; } else if (k === 'berry') { if (S.berry) { Berry.remove(S.berry); S.berry = null; } if (berryCall(R, b)) return; } else { startTele(R, b, k); return; } }
-    if (S.t >= S.nextSleep) { S.sleep = J.sleep.dur; raid16.shield = J.sleep.shield; S.lastShield = raid16.shield; S.nextSleep = S.t + J.sleep.every; RC.say(`${J.sleep.dur}초 안에 보호막 ${J.sleep.shield.toLocaleString()}을 깨세요!`, 2.2); return; }
-    if (S.t >= S.nextWarp) {   // 강화 중에도 사용 (옛 X빔의 '강화 중 금지'는 20초 주기와 겹쳐 뺌)
-      S.nextWarp = S.t + J.warp.every; startWarp(R, b); return; }
+    // 4) 다음 행동: 준비된 패턴 중 미사용 대기 시간 가중치로 추첨.
+    if (S.forced) {
+      const k = S.forced; S.forced = null;
+      if (k === 'berry' && S.berry) { Berry.remove(S.berry); S.berry = null; }
+      if (startPattern(R, b, k)) return;
+    }
     const target20=nearestVictim20(b),d=dist(b,target20),hidden=!!buffs.stealth&&target20===p;
-    if (S.rotCD <= 0 && !hidden) { startRotate(R, b); return; }
-    if (S.balloonCD <= 0 && !hidden && startBalloon(R, b)) return;
-    if (window.Berry && S.berryCD <= 0 && !S.berry && !hidden && berryCall(R, b)) return;
-    if (S.dashiCD <= 0 && d <= v(S, J.dashi, 'range') + 40 && !hidden) { startTele(R, b, 'dashi'); return; }
-    if (S.basicCD <= 0 && d <= v(S, J.basic, 'range') - 10 && !hidden) { startTele(R, b, 'basic'); return; }
+    if (choosePattern(R, b, d, hidden)) return;
     if(d>J.chase&&!hidden)RC.walkTo(b,target20.x,target20.y,dt,spd);else RC.face(b,Math.atan2(target20.y-b.y,target20.x-b.x));
   }
 
@@ -369,7 +417,7 @@
     ],
     patterns: ['basic', 'dashi', 'sleep', 'warp', 'balloon', 'rotate', 'berry'], patternNames: { basic: '손날', dashi: '따쉬!', sleep: '좀 잘게…', warp: '순간이동 충격파', balloon: '터져라!', rotate: '다 귀찮아!!', berry: '베리 소환' },
     setup(R) {
-      R.boss.jy = { t: 0, basicCD: 1.5, dashiCD: J.dashi.first, nextSleep: J.sleep.first, nextWarp: J.warp.first, failUntil: 0, rage: false, tele: null, sleep: 0, expose: 0, warp: null, lag: 0, panStun: 0, lastShield: 0,
+      R.boss.jy = { t: 0, lastPattern: null, basicCD: 1.5, dashiCD: J.dashi.first, nextSleep: J.sleep.first, nextWarp: J.warp.first, failUntil: 0, rage: false, tele: null, sleep: 0, expose: 0, warp: null, lag: 0, panStun: 0, lastShield: 0,
         berry: null, berryCall: null, berryCD: BerryCfg()?.first ?? Infinity, balloon: null, balloonCD: J.balloon.first, rot: null, rotCD: J.rotate.first };
       BossSprites.load('jiyoung_raid');
       R.jyPan = null; R.jyEnergy = 0; R.berryDealt = 0; window.Berry?.clear('boss');   // 재도전: 이전 판 베리를 남기지 않는다
@@ -387,3 +435,4 @@
       berry: { cd: +S.berryCD.toFixed(2), call: !!S.berryCall, state: S.berry?.state || null, life: S.berry ? +S.berry.life.toFixed(2) : 0, tries: S.berry?.tries || 0, hits: S.berry?.hits || 0, dealt: R.berryDealt } }; },
   });
 })();
+
