@@ -41,7 +41,7 @@
     const d = spawnEnemy(k + (elite ? '_elite' : '')); if (d) { normalSpawns18++; if (elite) eliteWave18 = waveNo; } return d;
   };
 
-  const victims = () => [p, ...allies.filter(a => a.hp > 0 && a.t > 0 && a.role !== 'healer' && !a.o.ghost)];
+  const victims = () => [p, ...allies.filter(a => a.hp > 0 && a.t > 0  && !a.o.ghost)];
   const isBoss = o => o === boss18 || /teacher|costumeBoss|jichanWave|giseop/.test(o.kind) || o.boss;
   function begin(d, type) { const q=nearestVictim20(d);face19(d,q.x,q.y); d.phase = 'attack'; d.t = 0; d.hitDone = false; d.pg = { type, t: 0, angle: d.angle, hit: new Set() }; }
   function finish(d) { d.pg = null; d.phase = 'idle'; d.t = 0; }
