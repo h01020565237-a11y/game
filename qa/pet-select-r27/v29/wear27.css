@@ -1,0 +1,79 @@
+/* wear27.css — 비무기 장비 UI (menu21 위에 덧붙임). 등급 색: 일반 회색, 고급 녹색, 희귀 파랑, 영웅 보라, 전설 금색, 레이드 붉은 보라 */
+#menu21 { --g0:#9aa3ad; --g1:#6fcf7f; --g2:#5fb4ff; --g3:#b77cff; --g4:#ffc857; --g5:#ff6fb0; }
+#menu21 .slots27{display:flex;gap:4px;margin:4px 0}
+#menu21 .slots27 .btn21{flex:1;padding:4px 2px;font-size:12px}
+#menu21 [class*="g27-"]{--gc:var(--g0)}
+#menu21 .g27-1{--gc:var(--g1)} #menu21 .g27-2{--gc:var(--g2)} #menu21 .g27-3{--gc:var(--g3)} #menu21 .g27-4{--gc:var(--g4)} #menu21 .g27-5{--gc:var(--g5)}
+#menu21 .item21.wearItem27{border-color:var(--gc)}
+#menu21 .item21.wearItem27.ex27::after{content:'전용';position:absolute;top:3px;right:3px;font-size:9px;line-height:1;padding:2px 4px;border-radius:4px;background:#ffc857;color:#1b2430;font-weight:700}
+#menu21 .slot26[class*="g27-"]{border-color:var(--gc);box-shadow:0 0 6px -1px var(--gc)}
+#menu21 .gt27-0{color:var(--g0)} #menu21 .gt27-1{color:var(--g1)} #menu21 .gt27-2{color:var(--g2)} #menu21 .gt27-3{color:var(--g3)} #menu21 .gt27-4{color:var(--g4)} #menu21 .gt27-5{color:var(--g5)}
+#menu21 .wearInfo27{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0 2px;font-size:12px;font-weight:700}
+#menu21 .own27,#menu21 .pub27{font-style:normal;font-size:11px;padding:1px 6px;border-radius:10px;border:1px solid #ffc857;color:#ffd98a}
+#menu21 .pub27{border-color:#6d8396;color:#c9d6e2}
+#menu21 .short27,#menu21 .short27 b,#menu21 .short27 span{color:#d8261a;font-weight:800}
+#menu21 .empty27{display:grid;place-items:center;width:43px;height:43px;color:#8392a0;font-size:20px}
+#menu21 .gearSum27{font-size:11px;line-height:1.35}
+#menu21 .wear27 .gearActions26 .btn21{font-size:13px;padding:6px 4px;white-space:nowrap}
+#menu21 .item21.wearItem27.new27::before{content:'NEW';position:absolute;top:3px;left:3px;font-size:9px;line-height:1;padding:2px 4px;border-radius:4px;background:#ff6f61;color:#fff;font-weight:700}
+#menu21 .mats27{font-size:11px;color:#c9d6e2;white-space:nowrap;margin-left:auto;margin-right:6px}
+#menu21 .mats27 b{color:#ffd98a}
+#menu21 #dialog26 article:has(.craft27){width:min(780px,96vw);max-width:none}
+#menu21 .craft27{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px;max-height:62vh;overflow:auto}
+#menu21 .craftGrid27 .item21 b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#menu21 .craftSide27 .stat21 span{white-space:nowrap}
+#menu21 .craftGrid27{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;align-content:start}
+#menu21 .craftGrid27 .item21{min-height:58px;padding:3px}
+#menu21 .craftGrid27 .item21 img{width:34px;height:34px}
+#menu21 .craftGrid27 .item21 b{font-size:10px;line-height:1.15}
+#menu21 .craftSide27 p{margin:4px 0}
+#menu21 .craftSide27 .grant27{margin:0 0 4px}
+#menu21 .craftSide27 .grant27 .btn21{padding:4px 8px;font-size:12px}
+#menu21 .grant27 .btn21.active21{outline:1px solid #ffc857}
+#menu21 .grant27{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+/* 강화 연출: 등급이 색, 강화 단계(--lv)가 세기. 선택 장비·상세창에서만 움직임 */
+#menu21 .fx27{--k:calc(var(--lv,0) / 10);filter:drop-shadow(0 0 calc(2px + var(--k) * 10px) var(--gc)) drop-shadow(0 0 calc(var(--k) * 4px) var(--gc));animation:pulse27 2.2s ease-in-out infinite}
+#menu21 .fx27[style*="--lv:0"]{animation:none}
+@keyframes pulse27{50%{filter:drop-shadow(0 0 calc(4px + var(--k) * 14px) var(--gc)) drop-shadow(0 0 calc(var(--k) * 6px) var(--gc));transform:scale(1.03)}}
+@media (prefers-reduced-motion:reduce){#menu21 .fx27{animation:none}}
+#menu21 .up27{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:240px}
+#menu21 .up27 .stat21{align-self:stretch}
+#menu21 .up27 img{width:72px;height:72px;object-fit:contain}
+#menu21 .upArt27{display:flex;align-items:center;gap:14px}
+#menu21 .upArt27 figure{margin:0;display:flex;flex-direction:column;align-items:center}
+#menu21 .upArt27 figcaption{font-weight:700;color:#bfe9ff}
+#menu21 .upArt27>span{color:#ffc857;font-size:22px}
+@media (max-height:430px){#menu21 .up27 img{width:56px;height:56px}#menu21 .slots27 .btn21{font-size:11px;padding:3px 2px}}
+
+/* 분해 버튼 (2026-12-13) */
+.danger27 { color: #ffb4a8 !important; border-color: rgba(255, 120, 100, .55) !important; }
+.dis27 { display: grid; grid-template-columns: 72px 1fr; column-gap: 12px; align-items: center; text-align: left; }
+.dis27 > img:first-child { grid-row: span 4; width: 72px; height: 72px; }
+.dis27 p { margin: 3px 0; font-size: 14px; }
+
+/* 공통 장비 헤더와 강화 비용 */
+#menu21 .inventory22 {container-type:inline-size}
+#menu21 .inventory22 .gearHead30 {display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:5px;align-items:center}
+#menu21 .gearHead30 .btn21 {white-space:nowrap;padding:5px 7px;font-size:12px}
+#menu21 .gearHead30 h3 {white-space:nowrap;font-size:14px}
+#menu21 .gearHead30 .mats27 {margin:0;text-align:right;white-space:normal;color:#415267;font-weight:700}
+#menu21 .gearHead30 .mats27 b {color:#764309;font-variant-numeric:tabular-nums}
+@container (max-width:470px) {
+ #menu21 .inventory22 .gearHead30 {grid-template-columns:1fr auto auto}
+ #menu21 .gearHead30 .mats27 {grid-row:2;grid-column:1/-1;text-align:left}
+}
+#menu21 .compare22 .upCost30 {display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;font-size:11px;font-weight:800;line-height:1.4;font-variant-numeric:tabular-nums}
+#menu21 .compare22 .upCost30 .short27,#menu21 #dialog26 .short27,#menu21 #dialog26 .short27 :is(span,b) {color:#c51e18!important;font-weight:900}
+#menu21 .gearActions26 button:disabled,#menu21 #dialog26 footer button:disabled {opacity:.46;filter:grayscale(1);cursor:not-allowed}
+
+/* 연속 강화 시 결과와 비용만 갱신하고 하단 버튼을 유지한다. */
+#menu21 #dialog26 article.upgrade31 {display:flex;flex-direction:column;max-height:min(96%,calc(100dvh - 32px));overflow:hidden}
+#menu21 #dialog26 .upgrade31 .dialogBody26 {min-height:0;overflow:auto;overscroll-behavior:contain}
+#menu21 #dialog26 .upgrade31 footer {flex:none}
+#menu21 #dialog26 .upgrade31 footer button {touch-action:manipulation}
+#menu21 #dialog26 .upgrade31 button[hidden] {display:none}
+#menu21 #dialog26 .upgrade31 .upResult31 {font-weight:800;color:#146649;font-size:13px;line-height:1.5}
+@media(max-height:440px){
+ #menu21 #dialog26 article.upgrade31 {padding:10px 14px}
+ #menu21 #dialog26 .upgrade31 :is(h3,p,footer) {margin-block:4px}
+}

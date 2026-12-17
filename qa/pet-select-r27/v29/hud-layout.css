@@ -1,0 +1,9 @@
+/* 전투 화면 배치. 왼쪽: 체력 → 웨이브 → 로비·카드 / 맨 위 가운데: 보스 체력 / 오른쪽: 일시정지
+   모양(색·글자)은 기존 스타일 그대로 두고 자리만 정한다. --hud-left-end 는 hud-layout.js 가 잰 값. */
+.stage #hud14{display:grid;grid-template-columns:25% 1fr auto;grid-template-areas:"hp . pause" "wave . pause";gap:5px 0;align-items:start}
+.stage #hud14>div:nth-child(1){grid-area:hp;min-width:0}
+.stage #hud14>div:nth-child(2){grid-area:wave;min-width:0;text-align:left}
+.stage #hud14>button{grid-area:pause}
+.stage #boss18,.stage #raid16{top:2%;width:44%}
+.stage #openMenu21{top:calc(var(--hud-left-end,100px) + 5px);transform:none}
+.stage #inventory14{top:calc(var(--hud-left-end,100px) + 5px);left:calc(2% + var(--lobby-width,44px) + 6px);max-width:calc(24% - var(--lobby-width,44px) - 6px);gap:3px}
