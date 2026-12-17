@@ -29,6 +29,11 @@ window.result=(async()=>{
    arenaStep20(d,total);check(d.phase==='idle','recovery');
    if(dir!==2||elite)c.clearRect(x-50,y-120,170,140);
   }
+  const sample=mob(kind);beginArena20(sample,type,wind,total,range,Math.PI);const x=60+j*175,y=160;
+  c.clearRect(x-50,y-120,170,140);
+  drawAt(sample,x,y,()=>EnemyArt.draw(c,sample,kind,1.3));
+  arenaStep20(sample,wind+.001);
+  drawAt(sample,x+72,y,()=>EnemyArt.draw(c,sample,kind,1.3));
   c.fillStyle='#fff';c.fillText(type,60+j*175,180);
  }
  // Actual summon AI, plus source crop for each cast/descent.
