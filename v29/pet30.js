@@ -18,7 +18,7 @@
     shopChance: [0.02, 0.05, 0.10, 0.15],  // 어달밤 메뉴별 소환수 확률
   };
   const BASE = defaultTeam16.slice();
-  const FAMILY = ['전기', '화염', '물', '식물', '회복', '고스트', '냉기 지원', '초능력', '방어'];   // familyKeys16 순서
+  const FAMILY = ['전기', '화염', '물', '식물', '회복 탱커', '고스트', '냉기 공격', '초능력', '방어'];   // familyKeys16 순서
   const famName = f => FAMILY[familyKeys16.indexOf(f)] || f;
   const roll = ([a, b]) => a + Math.floor(Math.random() * (b - a + 1));
   const iconOf = name => { const k = Object.keys(summonNames15).find(k => summonNames15[k] === name); return k ? `assets/summon_icons/summon_${k}.png` : ''; };
@@ -127,8 +127,18 @@
   }
 
   // ── 캐릭터 화면: 소환수 편성 ────────────────────────────────
-  const SLOT = ['Q · 번개 소환', 'E · 지원 (회복·냉기만)', 'R · 원소 1', 'R · 원소 2', 'R · 원소 3'];
-  const fits = (i, f) => (i === 1) === ['heal', 'ice'].includes(f);
+  const SLOT = ['Q · 동행 소환', 'E · 선택 소환', 'R · 소환 1', 'R · 소환 2', 'R · 소환 3'];
+  const fits = (i, f) => i >= 0 && i < 5 && owns(f) && !!families16[f];
+  const DESC = {electric:'연쇄 전기탄',fire:'화염 폭발·화상',water:'관통 물줄기',leaf:'잎사귀 범위 공격',heal:'5초마다 아군 회복',ghost:'암흑탄·공포',ice:'5초마다 1.3초 빙결',psychic:'최대 3명 초능력 공격',tank:'최고 체력·도발'};
+  function presentation(actor,i,s) {
+    if(actor!=='hyeongon'||i>1||!s)return null;
+    const f=team16[i], preview=window.menuQA21?.petPreview?.();
+    const st=preview?(preview==='raid'?unlocked(f):0):stage16(f);
+    const name=families16[f].names[st]||families16[f].names[0];
+    const desc=f==='ghost'?`공포 ${[10,15,20][st]}% · 2초 도주`:DESC[f];
+    return {id:'skill_hyeongon_'+i+'_'+f+'_'+st,display_name:name+' 소환',description:desc,icon:iconOf(name),cooldown:s.cd,charges:s.charges||1,detail:desc+' · 기본 쿨타임 '+s.cd+'초',cast_dialogue:''};
+  }
+  for(const i of [0,1]) Object.defineProperty(baseSkills.hyeongon[i],'name',{configurable:true,get(){return form16(team16[i])+' 소환';}});
   function teamHtml() {
     return `<div class="pet30box" role="dialog" aria-label="현곤 소환수 편성"><h3>현곤 소환수 편성 <small>웨이브·레이드 공용</small></h3>${SLOT.map((s, i) => `<div class="pet30slot"><b>${s}</b><div>${familyKeys16.filter(f => owns(f) && fits(i, f)).map(f => {
       const u = unlocked(f), name = families16[f].names[u];
@@ -138,17 +148,17 @@
   let box = null;
   function openTeam() { sync(); box?.remove(); box = document.createElement('div'); box.className = 'pet30layer'; box.innerHTML = teamHtml(); document.body.append(box); }
   function setSlot(i, f) {
-    const next = team16.slice(), j = next.indexOf(f); if (j === i) return;
+    if (!fits(i, f)) return; const next = team16.slice(), j = next.indexOf(f); if (j === i) return;
     if (j >= 0) { if (!fits(j, next[i])) return; next[j] = next[i]; }
     next[i] = f; if (!validTeam16(next)) return;
     team16 = next; saveTeam16(); try { refreshPets16(); } catch (_) { }
-    box.innerHTML = teamHtml();
+    if(box) box.innerHTML = teamHtml(); try { skillHUD(); } catch (_) {} window.menuQA21?.refresh?.();
   }
 
   document.addEventListener('click', e => {
     if (e.target.closest('[data-act21="pet30:team"]')) { openTeam(); return; }
     const b = e.target.closest('[data-pet30]'); if (!b) return; const [k, a, c] = b.dataset.pet30.split(':');
-    if (k === 'close') { box?.remove(); box = null; }
+    if (k === 'close') { box?.remove(); box = null; window.menuQA21?.refresh?.(); }
     else if (k === 't') setSlot(+a, c);
     else if (k === 'u' || k === 'qa') {
       if (k === 'u') unlock(a); else if (window.QAMode?.on) { st().shards += 100; Save26.persist(); }
@@ -170,5 +180,5 @@
   document.head.append(css);
 
   try { sync(); } catch (e) { console.warn('[pet30] sync', e); }
-  window.Pet30 = { _bossCheck: bossCheck, _run: () => run.slice(), CFG, st, sync, unlock, unlockHtml, shopRoll, shopPoolSize, discoveredForms, openTeam, setSlot, unlocked, owns };
+  window.Pet30 = { _bossCheck: bossCheck, _run: () => run.slice(), CFG, st, sync, unlock, unlockHtml, shopRoll, shopPoolSize, discoveredForms, openTeam, setSlot, unlocked, owns, presentation };
 })();

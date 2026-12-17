@@ -36,7 +36,7 @@
   const dirTo = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
   const V = () => window.WaveAI30?.P || { vx: 0, vy: 0 };
   const ahead=(t,d)=>{const q=d?.act34?.target20|| (d?nearestVictim20(d):p);if(q!==p)return {x:q.x,y:q.y};const v=V(),x=p.x+v.vx*t,y=p.y+v.vy*t;return valid14(x,y,18)?{x,y}:{x:p.x,y:p.y};};   // 플레이어가 t초 뒤 있을 자리
-  const victims = () => [p, ...allies.filter(a => a.hp > 0 && a.t > 0 && a.role !== 'healer' && !a.o.ghost)];
+  const victims = () => [p, ...allies.filter(a => a.hp > 0 && a.t > 0  && !a.o.ghost)];
   const sfx = (n, vol = .7) => window.Sfx33?.play(n, { vol, gap: 120 });
   const shake = (t, a) => { if (enabled('shake')) { shakeLife = shakeT = Math.max(shakeT || 0, t); shakeAmp = Math.max(shakeAmp || 0, a); } };
 
