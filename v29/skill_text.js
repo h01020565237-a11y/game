@@ -507,6 +507,7 @@ const SKILL_TEXT = {
 };
 
 function skillPresentation(actor,w,i,s){
+ const pet=window.Pet30?.presentation?.(actor,i,s);if(pet)return pet;
  const key=actor+(actor==='donggi'&&donggiArmedSkill(w)?'_sword':'')+'_'+['q','e','r'][i];
  const m=SKILL_TEXT[key];if(!m||!s)return null;
  return {...m, cooldown:s.cd, charges:s.charges||1, detail:m.description+' · 기본 쿨타임 '+s.cd+'초'+(s.charges?' · 최대 '+s.charges+'회 충전':'')};

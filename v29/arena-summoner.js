@@ -43,7 +43,7 @@
   enemyDeath = function (d) { if (isMinion(d) && !d.counted) { d.counted = true; deathFragments15(d); return; } return deathPrev(d); };
 
   let orbs = [], clouds = [], poisonT = 0, poisonShow = 0, bleedT = 0, bleedTick = 0;
-  const victims = () => [p, ...allies.filter(a => a.hp > 0 && a.t > 0 && a.role !== 'healer' && !a.o.ghost)];
+  const victims = () => [p, ...allies.filter(a => a.hp > 0 && a.t > 0  && !a.o.ghost)];
   function summonSpot(d) {
     const q=nearestVictim20(d),dx=q.x-d.x,dy=q.y-d.y,len=Math.hypot(dx,dy)||1,base=Math.atan2(dx,dy);
     for (const [k, off] of [[.55, 0], [.45, .5], [.45, -.5], [.35, 1], [.35, -1], [.25, 1.6], [.25, -1.6]]) {

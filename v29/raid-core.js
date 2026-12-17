@@ -118,7 +118,7 @@
   function push(q, dx, dy, d) { const n = Math.hypot(dx, dy); if (n < .001) return; const steps = Math.max(1, Math.ceil(d / 6)), r = 16; for (let i = 0; i < steps; i++) { const x = q.x + dx / n * d / steps, y = q.y + dy / n * d / steps; if (!valid(x, y, r)) break; q.x = x; q.y = y; } }
 
   // ---------- 피해 ----------
-  const pets = () => (typeof allies !== 'undefined' ? allies : []).filter(a => a.hp > 0 && a.t > 0 && a.role !== 'healer' && !a.o?.ghost);
+  const pets = () => (typeof allies !== 'undefined' ? allies : []).filter(a => a.hp > 0 && a.t > 0  && !a.o?.ghost);
   // 플레이어에게 피해. 실제로 깎였으면 true. 회피·무적·방어는 v29 규칙 그대로 (damageEnemyVictim18)
   function hurt(amount, o = {}) {
     if (!R || R.ended || playerHP <= 0) return false; const before = playerHP; damageEnemyVictim18(p, amount);

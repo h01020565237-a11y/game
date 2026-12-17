@@ -47,7 +47,7 @@
   };
 
   let shots = [];
-  const victims = () => [p, ...allies.filter(a => a.hp > 0 && a.t > 0 && a.role !== 'healer' && !a.o.ghost)];
+  const victims = () => [p, ...allies.filter(a => a.hp > 0 && a.t > 0  && !a.o.ghost)];
   function begin(d, type) { const q=nearestVictim20(d);face19(d,q.x,q.y); const m = MOVES[type]; d.phase = 'attack'; d.t = 0; d.hitDone = false; d.yk = { type, t: 0, n: 0, angle: d.angle, ...m }; }
   function strike(d, a, factor) {
     if (a.gun) { shots.push({ x: d.x + Math.sin(a.angle) * 28, y: d.y + Math.cos(a.angle) * 28, dx: Math.sin(a.angle), dy: Math.cos(a.angle), left: a.range + 40, damage: a.damage * factor, owner: d.id }); return; }
