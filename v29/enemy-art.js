@@ -23,6 +23,15 @@
   }
   // 때리는 그림은 실제 판정(hitDone)이 난 순간에 바뀐다.
   function poseOf(d, v) {
+    // 경기장 일반 적은 hitDone 대신 arena20.n 으로 실제 발사/타격을 관리한다.
+    // 세 장 연속 투척은 각 발사 사이에 준비 그림으로 돌아가게 한다.
+    if (d.phase === 'attack' && d.arena20) {
+      const a = d.arena20;
+      if (!a.n) return 'attack1';
+      const elapsed = a.t - (a.wind + (a.n - 1) * .16);
+      if (a.type === 'cards' && a.n < 3) return elapsed < .09 ? 'attack2' : 'attack1';
+      return elapsed < STRIKE_HOLD ? 'attack2' : 'idle';
+    }
     if (d.phase === 'attack') return !d.hitDone ? 'attack1' : v.strike < STRIKE_HOLD ? 'attack2' : 'idle';
     if (v.hit > 0) return 'hit';
     if (d.phase === 'run') return RUN[Math.floor(S.fraction(d.runT / STRIDE) * 4)];
