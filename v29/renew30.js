@@ -81,6 +81,49 @@
     gold: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#f4c84b" stroke="#15120f" stroke-width="4"/><text x="32" y="42" text-anchor="middle" font-size="28" font-weight="900" fill="#15120f" font-family="sans-serif">G</text></svg>'),
     stone: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M32 6 52 24 40 58H24L12 24z" fill="#8fd0ff" stroke="#15120f" stroke-width="4" stroke-linejoin="round"/><path d="M12 24h40M32 6l8 18-8 34-8-34z" fill="none" stroke="#15120f" stroke-width="3"/></svg>'),
   };
+  // Display only awarded instances. Never roll or grant from the UI.
+  function gear25(i) {
+    const d=Wear27.def(i);
+    return {name:d.name,grade:i.grade,icon:d.icon,sub:Wear27.SLOT_NAMES[d.slot]+' · '+(i.owner?Wear27.actorName(i.owner)+' 전용':'공용')};
+  }
+  function showBoxes25(origin,boxes){
+    const items=[],amounts={};
+    for(const b of boxes){
+      if(b.weapon)items.push(b.weapon);
+      if(b.item)items.push(gear25(b.item));
+      for(const [k,n] of Object.entries({'골드':b.gold,'제련 조각':b.stones,...b.mats}))
+        if(n>0)amounts[k]=(amounts[k]||0)+n;
+    }
+    return receipt25(origin,items,Object.entries(amounts).map(([k,n])=>k+' +'+n.toLocaleString()).join(' · '));
+  }
+  function receipt25(origin,items,summary=''){
+    const box=el('div','modal30 receipt25'), card=el('article','card30');
+    box.style.zIndex='100';
+    card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-label',origin);
+    card.style.cssText='box-sizing:border-box;width:min(450px,94vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden';
+    const title=el('h3');title.textContent=origin;
+    const list=el('div');list.style.cssText='overflow:auto;overscroll-behavior:contain;min-height:0;touch-action:pan-y';
+    for(const it of items){
+      const color=COLORS[it.grade]||'#e7bc55';
+      const row=el('div'), img=el('img'), desc=el('div');
+      row.style.cssText='display:flex;align-items:center;gap:14px;padding:8px 0;text-align:left';
+      img.style.cssText='width:clamp(60px,22vh,96px);aspect-ratio:1;object-fit:contain;box-sizing:border-box;border:3px solid '+color+';background:'+color+'33;padding:5px';
+      img.alt=it.name;img.src=it.icon;
+      if(GRADES[it.grade]){
+        const tag=el('b');tag.style.cssText='display:inline-block;background:'+color+';color:#211e19;padding:2px 9px;border-radius:4px;font-size:13px';
+        tag.textContent=GRADES[it.grade];desc.append(tag);
+      }
+      const label=el('strong');label.style.cssText='display:block;font-size:18px;line-height:1.3;margin:5px 0;word-break:keep-all';
+      label.textContent=it.name;desc.append(label);
+      if(it.sub){const sub=el('small');sub.textContent=it.sub;desc.append(sub)}
+      row.append(img,desc);list.append(row);
+    }
+    if(summary){const p=el('p');p.style.cssText='border-top:1px solid #988867;padding-top:9px;font-size:14px;word-break:keep-all';p.textContent=summary;list.append(p)}
+    const footer=el('footer'),ok=el('button','b30 main30','확인');ok.type='button';
+    footer.append(ok);card.append(title,list,footer);box.append(card);layer.append(box);
+    const prev=document.activeElement;ok.focus({preventScroll:true});
+    return new Promise(resolve=>{ok.onclick=()=>{box.remove();if(prev?.isConnected)prev.focus({preventScroll:true});resolve()}});
+  }
   let revealBusy = false;
   // item: { grade (-1 = 재화), name, icon, sub }
   function reveal(item, origin) {
@@ -104,13 +147,11 @@
       const anim = track.animate([{ transform: `translateX(${start}px)` }, { transform: `translateX(${end}px)` }], { duration: dur, easing: 'cubic-bezier(.14,.66,.18,1)', fill: 'forwards' });
       const finish = () => {
         cancelAnimationFrame(tk); if (rare) fanfare();
-        card.classList.add('done30');
-        card.innerHTML = `<div class="tag30">아이템 획득</div><img class="loot30" src="${item.icon}" alt="">${item.grade >= 0 ? `<span class="grade30" style="background:${glow}">${GRADES[item.grade]}</span>` : ''}<h3>${esc(item.name)}</h3>${item.sub ? `<p>${esc(item.sub)}</p>` : ''}<p class="muted30">${esc(origin)}</p><footer><button type="button" class="b30 main30">확인</button></footer>`;
-        const ok = card.querySelector('button'); ok.focus();
-        ok.onclick = () => { box.remove(); revealBusy = false; res(); };
+        box.remove();
+        receipt25(origin+' · 획득',[item]).then(()=>{revealBusy=false;res()});
       };
       anim.finished.then(finish, finish);
-     } catch (e) { console.error('[renew30] reveal', e); layer.querySelector('.reveal30')?.remove(); revealBusy = false; toast(`획득: ${item.name}`); res(); }   // 연출이 실패해도 지급은 이미 저장됨
+     } catch (e) { console.error('[renew30] reveal', e); layer.querySelector('.reveal30')?.remove(); receipt25(origin+' · 획득',[item]).then(()=>{revealBusy=false;res()}); }   // 연출이 실패해도 지급은 이미 저장됨
     });
   }
 
@@ -365,7 +406,8 @@
           });
           if (!r.ok) { if(rk().rewards[id])rk().rewards[id].state = 'available'; window.Save26.persist(); throw Error('save'); }
           await RankApi.ack(id).catch(() => { });          // ack 실패는 다음 조회 때 'reserved' 로 남아 '수령 재개'
-          toast(res?Wear27.boxText(res):'이미 지급된 보상을 확인했습니다.');
+          if(res)await showBoxes25((mode==='raid'?'레이드':'웨이브')+' 랭킹 · '+res.name,[res]);
+          else toast('이미 지급된 보상을 확인했습니다.');
         } catch (err) { toast(err.message === 'save' ? '저장 실패 · 보상은 그대로 남아 있습니다.' : '수령하지 못했습니다. 다시 시도하세요.'); }
         if (mode === 'raid') raidCount = undefined;
         claiming = false; if (box.isConnected) load();
@@ -441,7 +483,7 @@
   }
   window.Renew30 = {
     GRADES, COLORS, ICON, SHOP, STAMPS, CHEST, GEAR_MIX, grantGear, RAID, kstDay, kstHM,
-    toast, confirm: confirm30, reveal, unlockAudio, fanfare, get revealBusy() { return revealBusy; },
+    showBoxes25, toast, confirm: confirm30, reveal, unlockAudio, fanfare, get revealBusy() { return revealBusy; },
     dailyAllState, claimDailyAll, qaCompleteDaily,
     shop, order, claimRegular, recruited, recruitScene,
     raidToday, raidGate, raidEnter, raidBossOf,
