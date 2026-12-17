@@ -21,16 +21,35 @@
       if (d.hp < v.hp) v.hit = HIT_TIME; v.hp = d.hp;
     }
   }
+  // Use actual action clock, not generic phase/hit flags (which may remain stale).
+  function arenaAction29(d){
+    if(d.dead>0||d.stun>0||d.phase!=='attack')return null;
+    const a=d.arena20;
+    if(a)return {t:a.t,wind:a.wind,n:a.n,every:.16,total:a.type==='cards'?3:1,angle:a.angle};
+    if(d.basic29)return {t:d.basic29.t,wind:.45,n:+d.hitDone,every:0,total:1,angle:d.basic29.angle};
+    if(d.sm)return {t:d.sm.t,wind:.8,n:+d.hitDone,every:0,total:1,angle:d.angle};
+    return null;
+  }
+  const HAND29={
+    arena_scientist:[[-34,-115],[35,-117],[58,-123],[67,-126],[58,-126]],
+    arena_card_fan:[[-26,-114],[36,-116],[52,-117],[53,-119],[55,-123]],
+    arena_gas_trainer:[[-28,-90],[-16,-91],[39,-91],[46,-93],[45,-95]],
+    arena_snake_trainer:[[35,-95],[38,-95],[48,-96],[48,-93],[45,-94]]
+  };
+  function hand29(d,angle,scale){
+    const hand=HAND29[artOf(d.kind?.replace('_elite',''))];if(!hand)return {x:0,y:-29};
+    const [dir,flip]=facing(yawOf({angle})),[x,y]=hand[dir],z=BASE_SCALE*scale;
+    return {x:x*flip*z,y:y*z};
+  }
   // 때리는 그림은 실제 판정(hitDone)이 난 순간에 바뀐다.
   function poseOf(d, v) {
-    // 경기장 일반 적은 hitDone 대신 arena20.n 으로 실제 발사/타격을 관리한다.
-    // 세 장 연속 투척은 각 발사 사이에 준비 그림으로 돌아가게 한다.
-    if (d.phase === 'attack' && d.arena20) {
-      const a = d.arena20;
-      if (!a.n) return 'attack1';
-      const elapsed = a.t - (a.wind + (a.n - 1) * .16);
-      if (a.type === 'cards' && a.n < 3) return elapsed < .09 ? 'attack2' : 'attack1';
-      return elapsed < STRIKE_HOLD ? 'attack2' : 'idle';
+    const action = arenaAction29(d);
+    if (action) {
+      const {t,wind,n,every,total}=action;
+      if (!n) return t < Math.min(.10,wind*.22) ? 'idle' : 'attack1';
+      const elapsed=t-wind-(n-1)*every;
+      if (n<total) return elapsed<.10?'attack2':'attack1';
+      return elapsed<.30?'attack2':'idle';
     }
     if (d.phase === 'attack') return !d.hitDone ? 'attack1' : v.strike < STRIKE_HOLD ? 'attack2' : 'idle';
     if (v.hit > 0) return 'hit';
@@ -42,17 +61,24 @@
     const dir = (Math.round(Math.atan2(Math.sin(yaw) / CAMERA, Math.cos(yaw)) / (Math.PI / 4)) + 8) % 8;
     return dir > 4 ? [8 - dir, -1] : [dir, 1];
   }
-  function paint(c, kind, pose, yaw, x, y, scale, stretch = 1) {
+  function paint(c, kind, pose, yaw, x, y, scale, stretch = 1, lean = 0) {
     const [dir, flip] = facing(yaw), [sx, sy, w, h, ax, ay] = DATA[kind][pose][dir], z = BASE_SCALE * scale;
     c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-    c.translate(x, y); c.scale(flip * z, z * stretch); c.drawImage(images[kind], sx, sy, w, h, -ax, -ay, w, h); c.restore();
+    c.translate(x, y); c.scale(flip * z, z * stretch); if(lean)c.transform(1,0,lean,1,0,0); c.drawImage(images[kind], sx, sy, w, h, -ax, -ay, w, h); c.restore();
   }
   // 적 위치로 옮겨진 좌표에서 그린다. 그림이 없으면 false 를 돌려 다음 그림을 쓰게 한다.
   function draw(c, d, kind, scale) {
     kind = artOf(kind); if (!images[kind]) return false;
     // artPose: 적 모듈이 기본 규칙 대신 보여 줄 동작을 정할 때 (예: 팽고팽고 돌진·회전 내내 attack2)
-    const v = viewOf(d), pose = d.artPose && DATA[kind][d.artPose] ? d.artPose : poseOf(d, v), lift = pose === 'run2' ? 2.5 * scale : 0;
-    paint(c, kind, pose, v.yaw, 0, -lift, scale, pose === 'idle' ? 1 + 0.012 * Math.sin(v.idle * Math.PI) : 1); return true;
+    const v = viewOf(d), a=arenaAction29(d), pose = !a && d.artPose && DATA[kind][d.artPose] ? d.artPose : poseOf(d, v);
+    let lift=pose==='run2'?2.5*scale:0,lean=0,stretch=pose==='idle'?1+.012*Math.sin(v.idle*Math.PI):1,yaw=v.yaw;
+    if(a){yaw=yawOf({angle:a.angle??d.angle});const [dir]=facing(yaw),side=dir===0||dir===4?0:1;
+      // Original art poses + planted-foot anticipation / release follow-through.
+      const elapsed=a.t-a.wind-(Math.max(0,a.n-1))*a.every;
+      if(pose==='attack1'){const q=a.n?1:Math.max(0,Math.min(1,a.t/a.wind));lean=.075*side*q;stretch=1-.025*q;}
+      if(pose==='attack2'){const q=Math.max(0,1-elapsed/(a.n<a.total?.10:.30));lean=-.08*side*q;stretch=1+.025*q;}
+    }
+    paint(c,kind,pose,yaw,0,-lift,scale,stretch,lean);return true;
   }
   function drawDead(c, d, kind, scale) {
     kind = artOf(kind); if (!images[kind]) return false;
@@ -66,5 +92,5 @@
       catch (e) { failed.push(kind); console.error('[적 그림 불러오기 실패]', kind, e); }
     }
   }
-  window.EnemyArt = { update, draw, drawDead, poseOf: d => poseOf(d, viewOf(d)), ready: loadAll(), status: () => ({ loaded: Object.keys(images), failed: [...failed] }) };
+  window.EnemyArt = { update, draw, drawDead, hand29, poseOf: d => poseOf(d, viewOf(d)), ready: loadAll(), status: () => ({ loaded: Object.keys(images), failed: [...failed] }) };
 })();

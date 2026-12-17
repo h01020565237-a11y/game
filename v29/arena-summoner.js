@@ -19,12 +19,13 @@
     arena_gas_trainer: { name: '로이', minion: GAS, from: 17, color: '#8f6cc9' },
   };
   for (const [k, t] of Object.entries(TRAINERS)) {
-    ECFG[k] = { name: t.name, hp: 170, spd: 96, range: 70, dur: 1, hit: .5, damage: 0, def: .04, color: t.color };
+    ECFG[k] = { name: t.name, hp: 170, spd: 96, range: 300, dur: .9, hit: .5, damage: .45 * D, def: .04, color: t.color };
     ECFG[k + '_elite'] = { ...ECFG[k], name: '정예 ' + t.name, spd: 96 * 1.15 };
   }
   ECFG[GAS] = { name: '독가스', hp: 110, spd: .75 * V, range: 70, dur: 1, hit: .5, damage: 0, def: 0, color: '#86b04a' };
   ECFG[SNAKE] = { name: '뱀', hp: 110, spd: 1.1 * V, range: 70, dur: 1, hit: .5, damage: 0, def: 0, color: '#3f8a7a' };
   const SUMMON = { first: 3, every: 8, wind: .8, hold: .3, fly: .45, perOwner: 1, total: 4, keep: [200, 320], noFeet: 60 };
+  const BASIC29 = { first: 1.6, every: 2.8, wind: .45, total: .9, range: 300, damage: .45 * D };
   const CLOUD = { first: 1.5, every: 4, wind: .7, life: 2.5, tick: .5, damage: .15 * D, r: 72, reach: 260, keep: [140, 220] };
   const BITE = { first: 1, every: 2.2, wind: .45, total: .8, reach: 46, range: 60, half: .9, damage: .65 * D, bleed: 3, bleedTick: 1, bleedDamage: .12 * D };
   const SHARE = 0.2, LIMIT = 2;   // 일반 등장 중 소환사 비율, 종류마다 동시에 최대 2명
@@ -57,8 +58,9 @@
 
   function stepTrainer(d, dt, e, tempo) {
     d.cool = d.cool ?? SUMMON.first;
+    d.basicCD29 ??= BASIC29.first;
     if (d.sm) {
-      const a = d.sm; a.t += dt * tempo;
+      const a = d.sm; a.t += dt * tempo; d.t=a.t;
       if (a.t >= SUMMON.wind && !d.hitDone) {   // 투척 순간 (그림도 이때 던지는 자세로 바뀜)
         d.hitDone = true; const spot = summonSpot(d);
         if (spot && minionCount(d.id) < SUMMON.perOwner && minionCount() < SUMMON.total) orbs.push({ sx: d.x + Math.sin(d.angle) * 20, sy: d.y + Math.cos(d.angle) * 20, x: spot.x, y: spot.y, t: 0, owner: d.id, kind: TRAINERS[kindOf(d)].minion });
@@ -66,10 +68,25 @@
       if (a.t >= SUMMON.wind + SUMMON.hold) { d.sm = null; d.phase = 'idle'; d.t = 0; }
       return;
     }
+    if(d.basic29){
+      const a=d.basic29; a.t+=dt*tempo; d.t=a.t;
+      if(a.t>=BASIC29.wind&&!d.hitDone){
+        d.hitDone=true;
+        const hand=EnemyArt.hand29(d,a.angle,enemyScale19(d));
+        arenaShots20.push({x:d.x,y:d.y,dx:Math.sin(a.angle),dy:Math.cos(a.angle),left:BASIC29.range,range29:BASIC29.range,damage:BASIC29.damage*(d.kind.endsWith('_elite')?1.2:1),owner:d.id,trainer29:true,hand29:hand});
+      }
+      if(a.t>=BASIC29.total){d.basic29=null;d.phase='idle';d.t=0;}
+      return;
+    }
     const target20=nearestVictim20(d);
     const dist = Math.hypot(target20.x - d.x, target20.y - d.y), clear = clearLine15(d.x, d.y, target20.x, target20.y, 4), spd = e.spd * tempo * (d.skillSlow > 0 ? (d.skillSlowFactor || 1) : 1);
     if (!d.cool && dist <= SUMMON.keep[1] + 40 && clear && minionCount(d.id) < SUMMON.perOwner && minionCount() < SUMMON.total && summonSpot(d)) {
       face19(d, target20.x, target20.y); d.phase = 'attack'; d.t = 0; d.hitDone = false; d.sm = { t: 0 }; d.cool = SUMMON.every; return;
+    }
+    // Summon takes precedence; don't start a basic attack inside imminent summon window.
+    const summonRoom=minionCount(d.id)<SUMMON.perOwner&&minionCount()<SUMMON.total;
+    if(!d.basicCD29&&dist<=BASIC29.range&&clear&&(!summonRoom||d.cool>BASIC29.total/tempo)){
+      face19(d,target20.x,target20.y);d.phase='attack';d.t=0;d.hitDone=false;d.basic29={t:0,angle:d.angle};d.basicCD29=BASIC29.every;return;
     }
     if (dist < SUMMON.keep[0]) { away(d, dist, spd, dt); face19(d, target20.x, target20.y); return; }
     if (dist <= SUMMON.keep[1] && clear) { face19(d, target20.x, target20.y); d.phase = 'idle'; return; }
@@ -116,10 +133,10 @@
     if (!(dt > 0)) return true;
     if (enemyMode === 'showcase') { d.phase = 'idle'; return true; }
     if (d.stop > 0) return true;
-    if (d.stun > 0) { d.sm = d.puff = d.bite = null; d.phase = 'idle'; d.t = 0; return true; }
+    if (d.stun > 0) { d.sm = d.puff = d.bite = d.basic29 = null; d.phase = 'idle'; d.t = 0; return true; }
     const e = ECFG[d.kind], tempo = (d.rhythm18 > 0 ? 1.18 : 1) * (d.kind.endsWith('_elite') ? 1.15 : 1);
-    d.rhythm18 = Math.max(0, (d.rhythm18 || 0) - dt); if (d.cool != null) d.cool = Math.max(0, d.cool - dt);
-    if (buffs.stealth && nearestVictim20(d)===p && !d.sm && !d.puff && !d.bite) { d.phase = 'idle'; return true; }
+    d.rhythm18 = Math.max(0, (d.rhythm18 || 0) - dt); if (d.cool != null) d.cool = Math.max(0, d.cool - dt); if(d.basicCD29!=null)d.basicCD29=Math.max(0,d.basicCD29-dt);
+    if (buffs.stealth && nearestVictim20(d)===p && !d.sm && !d.puff && !d.bite && !d.basic29) { d.phase = 'idle'; return true; }
     (kindOf(d) === GAS ? stepGas : kindOf(d) === SNAKE ? stepSnake : stepTrainer)(d, dt, e, tempo); return true;
   }
   const specialPrev = specialEnemy19; specialEnemy19 = (d, dt) => step(d, dt) || specialPrev(d, dt);
@@ -265,5 +282,5 @@
     if(!isTrainer(d)||d.action19)return drawEnemyPrev(d);
     d.action19=true;try{return drawEnemyPrev(d);}finally{delete d.action19;}
   };
-  window.qaSummoner = { summon: SUMMON, cloud: CLOUD, bite: BITE, trainers: TRAINERS, state: () => ({ orbs: orbs.length, clouds: clouds.length, minions: minionCount(), bleed: bleedT, version:'glb37',art:{...minionArtState36},errors:{...minionErrors36} }) };
+  window.qaSummoner = { summon: SUMMON, basic: BASIC29, cloud: CLOUD, bite: BITE, trainers: TRAINERS, state: () => ({ orbs: orbs.length, clouds: clouds.length, minions: minionCount(), bleed: bleedT, version:'glb37',art:{...minionArtState36},errors:{...minionErrors36} }) };
 })();
