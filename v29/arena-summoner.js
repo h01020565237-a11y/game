@@ -207,6 +207,10 @@
     const time=d.runT||0;
     let row=Math.floor(time*(gas?5:8))%6;
     let width=gas?55:61, lift=gas?12+3*Math.sin(time*3):0, reach=0;
+    // 독가스 장판이 생성되자마자 puff 가 지워져 발사 자세가 생략됐다.
+    // 기존 쿨다운의 첫 .24초를 발사/복귀 그림에만 사용 (AI/판정 변경 없음).
+    const release=gas&&!d.puff&&!d.stun&&d.cool<=CLOUD.every&&d.cool>CLOUD.every-.24;
+
     if(dead){
       row=13+Math.min(2,Math.floor(Math.max(0,1-d.dead/1.25)*3));
       lift=0;
@@ -214,6 +218,10 @@
       const q=Math.min(1,d.puff.t/CLOUD.wind);
       row=6+Math.floor(q*4);
       width+=10*q;
+    }else if(release){
+      const q=(CLOUD.every-d.cool)/.24;
+      row=10+Math.min(2,Math.floor(q*3));
+      width+=10*(1-q);
     }else if(d.bite){
       const q=d.bite.t;
       row=q<BITE.wind?6+Math.floor(4*q/BITE.wind):10+Math.min(2,Math.floor(3*(q-BITE.wind)/(BITE.total-BITE.wind)));
@@ -221,7 +229,7 @@
       width+=reach;
     }
     if(cell===48){
-      row=dead?3:(d.puff||d.bite)?2:row%2;
+      row=dead?3:(d.puff||d.bite||release)?2:row%2;
       width*=1.4;
     }
     const x=Math.sin(d.bite?.angle||0)*reach;
