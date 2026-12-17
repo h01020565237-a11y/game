@@ -129,13 +129,13 @@
   // ── 캐릭터 화면: 소환수 편성 ────────────────────────────────
   const SLOT = ['Q · 동행 소환', 'E · 선택 소환', 'R · 소환 1', 'R · 소환 2', 'R · 소환 3'];
   const fits = (i, f) => i >= 0 && i < 5 && owns(f) && !!families16[f];
-  const DESC = {electric:'전기탄 · 3회마다 연쇄 전기 피해',fire:'화염탄 · 폭발과 화상',water:'물탄 · 관통 물줄기',leaf:'잎사귀탄 · 범위 제어',heal:'두 번째 탱커 · 최저 공격력 · 5초마다 주변 아군 회복',ghost:'암흑탄 · 추가 피해와 약화',ice:'냉기탄 · 5초마다 추가 냉기 피해 및 일반 적 1.3초 빙결 (보스 면역)',psychic:'균형형 · 초능력탄과 최대 3명 범위 공격',tank:'최고 체력 · 도발 및 근거리 공격'};
+  const DESC = {electric:'연쇄 전기탄',fire:'화염 폭발·화상',water:'관통 물줄기',leaf:'잎사귀 범위 공격',heal:'5초마다 아군 회복',ghost:'암흑탄·공포',ice:'5초마다 1.3초 빙결',psychic:'최대 3명 초능력 공격',tank:'최고 체력·도발'};
   function presentation(actor,i,s) {
     if(actor!=='hyeongon'||i>1||!s)return null;
     const f=team16[i], preview=window.menuQA21?.petPreview?.();
     const st=preview?(preview==='raid'?unlocked(f):0):stage16(f);
     const name=families16[f].names[st]||families16[f].names[0];
-    const desc=(i===0?'상시 동행':'20초간 소환')+' · '+DESC[f];
+    const desc=f==='ghost'?`공포 ${[10,15,20][st]}% · 2초 도주`:DESC[f];
     return {id:'skill_hyeongon_'+i+'_'+f+'_'+st,display_name:name+' 소환',description:desc,icon:iconOf(name),cooldown:s.cd,charges:s.charges||1,detail:desc+' · 기본 쿨타임 '+s.cd+'초',cast_dialogue:''};
   }
   for(const i of [0,1]) Object.defineProperty(baseSkills.hyeongon[i],'name',{configurable:true,get(){return form16(team16[i])+' 소환';}});

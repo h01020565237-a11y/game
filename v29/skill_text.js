@@ -523,14 +523,14 @@ function drawSkillDialogue(){
  c.fillStyle='#17231fee';c.strokeStyle='#e2d0a1';c.lineWidth=1.5;c.beginPath();c.roundRect(x-bw/2,y-15,bw,30,7);c.fill();c.stroke();c.fillStyle='#fff4dc';c.fillText(skillDialogueText,x,y);c.restore();
 }
 function renderSkillTextUI(){
- const items=currentSkillPresentation();
+ const items=currentSkillPresentation(),sig=items.map(m=>m.id+':'+m.detail).join('|');if(skillTextUI&&sig===skillTextUI.sig)return;
  for(let i=0;i<3;i++){
   const el=ui('skill'+i),m=items[i];
   if(m){if(el.dataset.skillId!==m.id)el.style.backgroundImage=`url('${m.icon}')`;el.dataset.skillId=m.id;el.title=m.display_name+'\n'+m.detail;el.setAttribute('aria-label',m.display_name+' · '+m.detail);}
   else{el.style.backgroundImage='none';delete el.dataset.skillId;el.title='보스 별도';el.setAttribute('aria-label','미지원');}
  }
  if(!skillTextUI)return;
- const sig=items.map(m=>m.id+':'+m.detail).join('|');if(sig===skillTextUI.sig)return;skillTextUI.sig=sig;
+ skillTextUI.sig=sig;
  for(const root of [skillTextUI.info,skillTextUI.tooltip]){
   root.replaceChildren();
   if(!items.length){root.textContent='플레이어 스킬 없음';continue;}
