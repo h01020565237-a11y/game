@@ -68,16 +68,17 @@ class PvPRoom extends Room {
  }
  maybeStart(){
   if(this.phase!=='loading'||!this.engineReady||![...this.players.values()].every(p=>p.loaded))return;
-  this.phase='playing';this.clock.setInterval(()=>this.tick(),1000/30);
+  this.phase='playing';this.lastSim=performance.now();this.carry=0;this.clock.setInterval(()=>this.tick(),1000/15);
  }
  async tick(){
   if(this.phase!=='playing'||this.busy)return;
   this.busy=true;
   try{
+   const now=performance.now();this.carry+=Math.min(250,now-this.lastSim)*.06;this.lastSim=now;const steps=Math.min(12,Math.floor(this.carry));if(steps<1)return;this.carry-=steps;
    const inputs={};for(const p of this.players.values()){const cmd=this.commands.get(p.id);inputs[p.id]=cmd&&Date.now()-cmd.at<450?{...cmd}:neutral();if(cmd){cmd.skill=-1;cmd.dash=false;}}
-   const states=await this.page.evaluate(i=>window.onlineAuthority.advance(i,2),inputs);
+   const states=await this.page.evaluate((i,n)=>window.onlineAuthority.advance(i,n),inputs,steps);
    this.ticks=(this.ticks||0)+1;
-   for(const {id,state} of states){const p=[...this.players.values()].find(p=>p.id===id);if(!p)continue;p.snapshot=state;if(this.ticks%2===0||state.result)this.clients.find(c=>c.sessionId===p.sessionId)?.send('snapshot',state);}
+   for(const {id,state} of states){const p=[...this.players.values()].find(p=>p.id===id);if(!p)continue;p.snapshot=state;this.clients.find(c=>c.sessionId===p.sessionId)?.send('snapshot',state);}
    if(states[0]?.state.result){this.phase='ended';await this.releaseEngine();this.clock.setTimeout(()=>this.disconnect(),60000);}
   }catch(e){await this.fail(e)}finally{this.busy=false}
  }

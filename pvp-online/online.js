@@ -280,7 +280,7 @@ window.onlineAuthority={
 function safeText(s){return escapeText(s)}
 function lobbyOnline(){
  release();running=false;hud.hidden=true;draftHero=draftWeapon=null;
- msg('바람숲 온라인 QA','<p>실제 유저 대전 · 초대 코드로 친구와 함께 플레이</p><label>닉네임 <input id="nick" maxlength="12" placeholder="닉네임"></label><label>인원 <select id="size"><option value="1">1:1</option><option value="2">2:2</option><option value="3" selected>3:3</option></select></label><button class="go" id="create">방 생성</button><p><input id="code" maxlength="6" placeholder="초대 코드" style="text-transform:uppercase"><button id="join">입장</button></p><p id="status">QA · 기존 계정/재화 저장 없음</p>');
+ msg('바람숲 온라인 PvP','<p>실제 유저 대전 · 초대 코드로 친구와 함께 플레이</p><label>닉네임 <input id="nick" maxlength="12" placeholder="닉네임"></label><label>인원 <select id="size"><option value="1">1:1</option><option value="2">2:2</option><option value="3" selected>3:3</option></select></label><button class="go" id="create">방 생성</button><p><input id="code" maxlength="6" placeholder="초대 코드" style="text-transform:uppercase"><button id="join">입장</button></p><p id="status">기존 계정·재화와 별도 대전</p>');
  $('create').onclick=()=>connect(true);$('join').onclick=()=>connect(false);
 }
 async function connect(create){
