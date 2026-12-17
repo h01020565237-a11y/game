@@ -1,0 +1,48 @@
+<!doctype html><meta charset="utf-8"><title>Arena motion regression QA</title>
+<style>body{background:#212721;color:#eee;font:16px system-ui;margin:20px}canvas{background:#687763;border:1px solid #9aab90}pre{white-space:pre-wrap}</style>
+<h1>11–20 Arena Motion QA</h1><canvas width="1100" height="630"></canvas><pre id="out">Loading original assets…</pre>
+<script src="cartoon-sheets.js"></script><script src="enemy-art-data.js"></script>
+<script>for(const k of Object.keys(EnemyArtData))if(!k.startsWith('arena_'))delete EnemyArtData[k]</script>
+<script src="enemy-art.js"></script><script src="boss-data.js"></script><script src="boss-temp-motions.js"></script><script src="boss-sprites.js"></script>
+<script src="arena-motion-harness.js"></script><script src="arena-summoner.js"></script>
+<script>
+window.result=(async()=>{
+ await Promise.all([EnemyArt.ready,arenaMinionArtReady36,BossSprites.load('costume_boy')]);
+ const results=[], check=(ok,m)=>{if(!ok)throw Error(m);results.push(m)};
+ check(EnemyArt.status().loaded.length===5 && !EnemyArt.status().failed.length,'5 humanoid original sprite sheets loaded');
+ check(Object.values(qaSummoner.state().art).every(x=>x==='glb37'),'Both original 8-direction minion sheets loaded');
+ check(BossSprites.has('costumeBoss'),'W20 original boss manifest + six animation sheets loaded');
+ let last;const original=c.drawImage.bind(c);c.drawImage=(...args)=>{last=args;return original(...args)};
+ function drawAt(d,x,y,fn){c.save();c.translate(x,y);fn();c.restore()}
+ const cases=[['arena_bug_catcher','net',.45,1.25,90],['arena_bug_catcher','wideNet',.65,1.30,115],['arena_card_fan','card',.4,1.45,300],['arena_card_fan','cards',.65,1.52,300],['arena_scientist','flask',.6,2,55],['arena_scientist','poison',.8,1.4,85]];
+ function mob(kind,dir=2){return {kind,id:Math.random(),x:0,y:0,hp:100,max:100,angle:dir*Math.PI/4,dir,phase:'idle',cool:0,runT:0,dead:0,hitDone:false}}
+ for(let j=0;j<cases.length;j++){
+  const [kind,type,wind,total,range]=cases[j];for(const elite of ['', '_elite'])for(let dir=0;dir<8;dir++){
+   const d=mob(kind+elite,dir);beginArena20(d,type,wind,total,range,Math.PI);d.angle=dir*Math.PI/4;d.dir=dir;
+   const x=60+j*175,y=160;
+   check(EnemyArt.poseOf(d)==='attack1',kind+elite+' '+type+' prep '+dir);
+   EnemyArt.update([d],0);drawAt(d,x,y,()=>EnemyArt.draw(c,d,kind,1.3));const prep=last.slice(1,5).join(',');
+   arenaStep20(d,wind+.001);
+   check(d.arena20.n===1&&EnemyArt.poseOf(d)==='attack2',kind+elite+' '+type+' actual release '+dir);
+   drawAt(d,x+72,y,()=>EnemyArt.draw(c,d,kind,1.3));check(last.slice(1,5).join(',')!==prep,'distinct source crop');
+   if(type==='cards'){arenaStep20(d,.1);check(EnemyArt.poseOf(d)==='attack1','card rearm');arenaStep20(d,.06);check(d.arena20.n===2&&EnemyArt.poseOf(d)==='attack2','card 2 release');arenaStep20(d,.16);check(d.arena20.n===3&&EnemyArt.poseOf(d)==='attack2','card 3 release')}
+   arenaStep20(d,total);check(d.phase==='idle','recovery');
+   if(dir!==2||elite)c.clearRect(x-50,y-120,170,140);
+  }
+  c.fillStyle='#fff';c.fillText(type,60+j*175,180);
+ }
+ // Actual summon AI, plus source crop for each cast/descent.
+ for(const [i,k] of ['arena_snake_trainer','arena_gas_trainer'].entries()){
+  const d=mob(k);specialEnemy19(d,.01);check(!!d.sm,'trainer cast began');check(EnemyArt.poseOf(d)==='attack1','trainer pre-throw');drawAt(d,130+i*180,350,()=>EnemyArt.draw(c,d,k,1.3));specialEnemy19(d,.8);check(d.hitDone&&EnemyArt.poseOf(d)==='attack2','trainer release');drawAt(d,205+i*180,350,()=>EnemyArt.draw(c,d,k,1.3));specialEnemy19(d,.31);check(d.phase==='idle','trainer recovery');
+ }
+ const gas=mob('arena_gas');specialEnemy19(gas,.01);check(!!gas.puff,'gas prep');drawAt(gas,540,350,()=>window.drawArenaMinion36(gas));const gasPrep=last[2];specialEnemy19(gas,.7);check(!gas.puff&&gas.cool===qaSummoner.cloud.every,'gas releases at original time');drawAt(gas,615,350,()=>window.drawArenaMinion36(gas));check(last[2]===960&&last[2]!==gasPrep,'gas release frame row 10');specialEnemy19(gas,.12);drawAt(gas,690,350,()=>window.drawArenaMinion36(gas));check(last[2]===1056,'gas release recovery row 11');
+ p.x=30;const snake=mob('arena_snake');specialEnemy19(snake,.01);check(!!snake.bite,'snake prep');drawAt(snake,795,350,()=>window.drawArenaMinion36(snake));check(last[2]===576,'snake prep row');specialEnemy19(snake,.45);drawAt(snake,880,350,()=>window.drawArenaMinion36(snake));check(last[2]===960&&snake.hitDone,'snake bite actual frame');
+ for(const [i,type] of ['ball','snorlax'].entries())for(let dir=0;dir<8;dir++){
+  const d=mob('costumeBoss',dir);d.phase='attack';d.action19={type,t:0,dur:1.2,range:240,angle:d.angle};
+  const before=BossSprites.pose(d);d.action19.t=.756;const strike=BossSprites.pose(d);check(before[0]===(type==='ball'?'attack_ball':'attack_summon')&&strike[1]===5,'boss '+type+' direction '+dir+' frame 5 at strike');
+  if(dir===2){d.action19.t=0;drawAt(d,160+i*300,570,()=>BossSprites.draw(c,d,d.kind,1.68));d.action19.t=.756;drawAt(d,260+i*300,570,()=>BossSprites.draw(c,d,d.kind,1.68));}
+ }
+ document.getElementById('out').textContent='PASS '+results.length+' checks — original sprites, actual attack transitions, regular/elite/8 directions, summoners, minions, W20 boss. Isolated renderer & state-machine test.';
+ return {count:results.length,assets:EnemyArt.status(),minions:qaSummoner.state(),boss:BossSprites.status()};
+})().catch(e=>{document.getElementById('out').textContent='FAIL '+e.stack;throw e});
+</script>
