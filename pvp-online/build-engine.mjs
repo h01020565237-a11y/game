@@ -1,0 +1,16 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+const dir=path.dirname(fileURLToPath(import.meta.url));
+export function buildEngine(){
+ let s=readFileSync(path.join(dir,'engine-base.html'),'utf8');
+ const m=s.match(/<script>window\.template=([\s\S]*?)<\/script>/);
+ if(!m)throw Error('PvP engine template not found');
+ let t=JSON.parse(m[1]);
+ const patches=[["try{if(id!=='donggi')await loadRig(id);else{destroy(rig);rig=null;frameData={}}", "try{if(parent.authority){}else if(id!=='donggi')await loadRig(id);else{destroy(rig);rig=null;frameData={}}"], ["function armDonggi(){", "function armDonggi(){if(parent.authority)return Promise.resolve(true);"], ["if(b.hero==='donggi'){await CartoonDonggi.ready;", "if(!parent.authority&&b.hero==='donggi'){await CartoonDonggi.ready;"], ["await Promise.all([EnemyArt.ready,summonLoad])", "if(!parent.authority)await Promise.all([EnemyArt.ready,summonLoad])"], ["if(b.hero==='giseop'&&EnemyArt.status().loaded.length!==2)", "if(!parent.authority&&b.hero==='giseop'&&EnemyArt.status().loaded.length!==2)"], ["if(b.weapon!=='fist'||b.hero!=='donggi')QAActor.sprite", "if(!parent.authority&&(b.weapon!=='fist'||b.hero!=='donggi'))QAActor.sprite"], ["has_ = st => !!QAActors[QAActor.active]?.frames?.[st]", "has_ = st => parent.authority ? (QAActor.active==='jaehan'&&st==='skill_slide') : !!window.QAActors?.[QAActor.active]?.frames?.[st]"]];
+ for(const [a,b] of patches){if(!t.includes(a))throw Error('Engine patch mismatch: '+a);t=t.replace(a,b);}
+ t+="<script>\n(()=>{\n const originalPose=currentPose;\n let remotePose=null;\n currentPose=function(){return remotePose||originalPose()};\n const safe=(v,depth=0,seen=new WeakSet())=>{\n  if(v==null||typeof v==='string'||typeof v==='boolean')return v;\n  if(typeof v==='number')return Number.isFinite(v)?v:null;\n  if(typeof v!=='object'||depth>5||seen.has(v)||v instanceof Element)return undefined;\n  seen.add(v);\n  if(Array.isArray(v))return v.slice(0,100).map(x=>safe(x,depth+1,seen));\n  let result={};for(const [k,x] of Object.entries(v)){if(['master','event','owner','target','unit','contributors','bleeder','a'].includes(k))continue;const q=safe(x,depth+1,seen);if(q!==undefined)result[k]=q;}return result;\n };\n unit.exportFrame=()=>({pose:safe(originalPose()),allies:safe(allies),fx:safe(skillFx),shots:safe(skillShots),zones:safe(zones),bolts:safe(bolts),trails:safe(trails)});\n unit.importFrame=(f,b)=>{\n  if(!f?.pose)return;\n  remotePose={...f.pose,x:b.x,y:b.y};\n  Object.assign(p,{x:b.x,y:b.y,dir:remotePose.dir});\n  playerHP=b.hp;\n  allies=(f.allies||[]).filter(Boolean).map(m=>({...m,o:m.o||{},master:b}));\n  skillFx=(f.fx||[]).filter(Boolean);skillShots=(f.shots||[]).filter(Boolean);zones=(f.zones||[]).filter(Boolean);bolts=(f.bolts||[]).filter(Boolean);trails=(f.trails||[]).filter(Boolean);\n };\n})();\n</script>";
+ s=s.replace(m[0],()=>'<script>window.template='+JSON.stringify(t).replaceAll('</','<\\/')+'</script>');
+ s=s.replace('<base href="./v29/">','<base href="../v29/">').replace('<script src="pvp/app.js?v=20261217-v29-pvp-r24"></script>','<script src="../pvp-online/colyseus.js"></script><script src="../pvp-online/online.js"></script>');
+ writeFileSync(path.join(dir,'engine.html'),s);
+}

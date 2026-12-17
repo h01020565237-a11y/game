@@ -1,0 +1,1 @@
+{"name":"juyeop-pvp-online-qa","private":true,"version":"0.1.0","type":"module","scripts":{"start":"node server.mjs","test":"node --test test/*.test.mjs"},"dependencies":{"@colyseus/core":"0.16.26","@colyseus/ws-transport":"0.16.5","colyseus.js":"0.16.22","express":"4.21.2","puppeteer-core":"24.31.0"}}
