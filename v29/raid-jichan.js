@@ -20,7 +20,7 @@
     rest: 5, cc: 15, combo: [.1, .2, .35, .5],
   };
   // 휴식(나 좀 쉴게…) 중 받는 피해 2배 = 방어 -1. 평타·스킬 피해 계산이 ECFG[kind].def 를 읽는다.
-  Object.assign(ECFG, { [KIND]: { name: '지찬', hp: 4000000, spd: J.spd, range: 0, dur: 1, hit: .6, damage: 0, color: '#a586ce' } });
+  Object.assign(ECFG, { [KIND]: { name: '지찬', hp: RC.CFG.hp, spd: J.spd, range: 0, dur: 1, hit: .6, damage: 0, color: '#a586ce' } });
   Object.defineProperty(ECFG[KIND], 'def', { enumerable: true, get: () => { const b = RC.R?.boss; return b?.kind === KIND && b.rest > 0 && b.restWhy === 'sleep' ? -1 : 0; } });
 
   function dailyPool(day) {   // 라이브 jcDailyPool: 날짜로 6개 중 3개

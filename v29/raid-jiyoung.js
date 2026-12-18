@@ -22,9 +22,10 @@
       dmg: [400, 450, 500], hp: 300, safeR: 200 * K },   // 풍선 HP: 인계서 '평타 2회분' 제안. 동기 평타 ≈130 기준 임시 300
     rotate: { first: 40, cd: 24, walk: 4, tele: 2, dur: 5, sweep: Math.PI, tick: .5, half: 22 * K, len: 4000, lag: 1, dmg: [220, 250, 280] },   // 인계서는 폭주 280만 있어 아래 단계는 임의
     minGap: 1.5, chase: 110 * K, rage: .3,
+    meleeWait: 18, meleeApproach: 5,
     pan: { window: 1.5, stun: 3 }, energy: { dur: 3, mul: 1.3 },
   };
-  Object.assign(ECFG, { [KIND]: { name: '지영', hp: 4000000, spd: J.spd, range: 0, dur: 1, hit: .6, damage: 0, def: 0, color: '#c58de8' },
+  Object.assign(ECFG, { [KIND]: { name: '지영', hp: RC.CFG.hp, spd: J.spd, range: 0, dur: 1, hit: .6, damage: 0, def: 0, color: '#c58de8' },
     raidBalloon: { name: '풍선', hp: J.balloon.hp, spd: 0, range: 0, dur: 1, hit: 0, damage: 0, def: 0, color: '#e6b3ff' } });
   const v = (S, o, k) => S.rage && o[k + 'Rage'] != null ? o[k + 'Rage'] : o[k];
   const tierDmg = arr => arr[Math.min(2, RC.phase() - 1)];   // 체력 단계별 피해 (1: >70%, 2: 70~30%, 3·4: ≤30%)
@@ -175,6 +176,7 @@
       startTele(R, b, kind);
     }
     S.lastPattern = kind;
+    if (kind === 'basic' || kind === 'dashi') { S.meleeLast[kind] = S.t; S.meleePlan = null; }
     return true;
   }
   function choosePattern(R, b, d, hidden) {
@@ -206,6 +208,12 @@
     return false;
   }
 
+  // 오래 미사용한 근접 패턴은 실제 사거리로 접근해 사용. 도망/장애물로 접근 실패 시 다른 패턴에도 기회를 준다.
+  function overdueMelee(S, hidden) {
+    if (hidden || S.t < S.meleeRetry) return null;
+    return ['basic','dashi'].filter(k => S[k+'CD'] <= 0 && S.t-S.meleeLast[k]>=J.meleeWait)
+      .sort((a,b)=>S.meleeLast[a]-S.meleeLast[b])[0] || null;
+  }
   function tick(R, dt) {
     const b = R.boss, S = b.jy;
     // 베리: 유지 시간은 전투 시계로 계속 줄어든다 (보스가 무슨 상태든)
@@ -260,6 +268,14 @@
       if (startPattern(R, b, k)) return;
     }
     const target20=nearestVictim20(b),d=dist(b,target20),hidden=!!buffs.stealth&&target20===p;
+    const overdue = overdueMelee(S, hidden);
+    if (overdue) {
+      const range = v(S, J[overdue], 'range') - 10;
+      if (d <= range) { startPattern(R, b, overdue); return; }
+      if (!S.meleePlan || S.meleePlan.kind !== overdue) S.meleePlan = {kind:overdue, until:S.t+J.meleeApproach};
+      if (S.t < S.meleePlan.until) { RC.walkTo(b,target20.x,target20.y,dt,spd); return; }
+      S.meleePlan = null; S.meleeRetry = S.t + 3;
+    } else S.meleePlan = null;
     if (choosePattern(R, b, d, hidden)) return;
     if(d>J.chase&&!hidden)RC.walkTo(b,target20.x,target20.y,dt,spd);else RC.face(b,Math.atan2(target20.y-b.y,target20.x-b.x));
   }
@@ -417,12 +433,12 @@
     ],
     patterns: ['basic', 'dashi', 'sleep', 'warp', 'balloon', 'rotate', 'berry'], patternNames: { basic: '손날', dashi: '따쉬!', sleep: '좀 잘게…', warp: '순간이동 충격파', balloon: '터져라!', rotate: '다 귀찮아!!', berry: '베리 소환' },
     setup(R) {
-      R.boss.jy = { t: 0, lastPattern: null, basicCD: 1.5, dashiCD: J.dashi.first, nextSleep: J.sleep.first, nextWarp: J.warp.first, failUntil: 0, rage: false, tele: null, sleep: 0, expose: 0, warp: null, lag: 0, panStun: 0, lastShield: 0,
+      R.boss.jy = { t: 0, lastPattern: null, meleeLast: {basic:0,dashi:0}, meleePlan: null, meleeRetry: 0, basicCD: 1.5, dashiCD: J.dashi.first, nextSleep: J.sleep.first, nextWarp: J.warp.first, failUntil: 0, rage: false, tele: null, sleep: 0, expose: 0, warp: null, lag: 0, panStun: 0, lastShield: 0,
         berry: null, berryCall: null, berryCD: BerryCfg()?.first ?? Infinity, balloon: null, balloonCD: J.balloon.first, rot: null, rotCD: J.rotate.first };
       BossSprites.load('jiyoung_raid');
       R.jyPan = null; R.jyEnergy = 0; R.berryDealt = 0; window.Berry?.clear('boss');   // 재도전: 이전 판 베리를 남기지 않는다
       // 수면·보호막·그로기·예고·순간이동 충격파 동안 베리 공격은 대기
-      R.berryCanAttack = () => { const S = R.boss.jy; return !R.ended && !S.warp && !(S.sleep > 0) && !S.tele && !(S.expose > 0) && !(S.panStun > 0) && !S.berryCall && !S.balloon && !S.rot; };
+      R.berryCanAttack = () => { const S = R.boss.jy; return !R.ended && !S.meleePlan && !overdueMelee(S, !!buffs.stealth && nearestVictim20(R.boss)===p) && !S.warp && !(S.sleep > 0) && !S.tele && !(S.expose > 0) && !(S.panStun > 0) && !S.berryCall && !S.balloon && !S.rot; };
     },
     tick, drawBoss, drawFloor, useItem,
     danger: q => { const w = RC.R?.boss?.jy?.balloon; return !!w && w.list.some(o => !o.done && dist(o, q) < J.balloon.r + 40); },   // 보급이 터질 자리에 떨어지지 않게

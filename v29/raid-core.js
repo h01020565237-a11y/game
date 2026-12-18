@@ -1,14 +1,14 @@
 // 월드 레이드 공통 (v29 QA, 2026-12-13). 라이브 D:\game\index.html 레이드(지찬·지영)를 v29 엔진 위에 옮긴 것.
 // 보스별 패턴은 raid-jichan.js / raid-jiyoung.js 가 RaidCore.register 로 붙인다. 이 파일은 그 밖의 공통 부분만 맡는다:
 //   맵 그림·충돌(raid-maps.js), 보스 길찾기(A*), 180초 타이머, 아이템 2칸, 피해량 보급 게이지, 보라 오라, QA 조작.
-// 서버·라이브 저장 없음. 보스 HP 는 QA 독립 값.
+// 라이브 입장 시 서버의 최대/잔여 HP 스냅샷을 1회 적용한다. 로컬 QA 기본값 100만.
 (() => {
   'use strict';
   const MAPS = window.RAID_MAPS;
   // 라이브 → v29 거리 환산. 라이브 기본 이동 ≈136px/s, v29 달리기 205px/s → 1.5. 거리·속도에만 곱하고 시간·피해는 그대로 (인계서 9.2).
   const K = 1.5;
   const CFG = {
-    duration: 180, hp: 4000000,
+    duration: 180, hp: 1000000,
     bossScale: 1.82 * 2,          // 웨이브 지찬(1.82)의 2배 (사용자 결정 2026-12-13)
     pushR: 46,                    // 플레이어가 보스 발밑에 들어가지 못하는 거리
     // 피해량 보급 (인계서 4장). threshold = 18초 × 대표 DPS. 동기 평타만 약 130, 스킬 포함 약 250 으로 보고 임시 4500 (실측 후 확정).
@@ -27,6 +27,7 @@
 
   const bosses = {};       // key → 보스 모듈
   const mapImgs = {}; const mapImg = k => mapImgs[k] ??= Object.assign(new Image(), { src: MAPS[k].src });
+  let entryHP = null;
   let R = null;            // 진행 중 레이드 상태 (없으면 null)
 
   // ---------- 기하 ----------
@@ -249,13 +250,14 @@
 
   // ---------- v29 흐름에 끼우기 ----------
   function start(key) {
+    const hp = entryHP?.key === key ? entryHP : null; entryHP = null;
     const def = bosses[key], m = MAPS[key]; if (!def || !m) return;
     targs = [];
     R = { key, def: null, geo: null, obstacles: [], t: 0, timer: CFG.duration, items: [null, null], loot: [], banner: '', bannerT: 0, ended: false,
       supply: { dmg: 0, pending: 0, nextAt: 0 }, dealt: 0, creditSkip: 0, energy: 0, fx: [] };
     R.geo = buildGeo(m); window.raidWorld = { w: R.geo.w, h: R.geo.h, key };
     const sp = R.geo.pt.boss, pp = R.geo.pt.player;
-    const d = spawnEnemy(def.kind, sp.x, sp.y); d.hp = d.max = d.whiteHP = CFG.hp; d.r = def.radius; d.raid17 = true; R.def = def; R.boss = d; R.lastHP = d.hp; R.lastShield = 0;
+    const d = spawnEnemy(def.kind, sp.x, sp.y); d.max = hp?.maxHP ?? CFG.hp; d.hp = d.whiteHP = hp?.startedHP ?? d.max; d.r = def.radius; d.raid17 = true; R.def = def; R.boss = d; R.lastHP = d.hp; R.lastShield = 0;
     p.x = pp.x; p.y = pp.y; p.dir = 4;
     R.nav = buildNav(d.r);
     raid16 = { d, time: CFG.duration, white: d.max, shield: 0, name: def.name };
@@ -430,7 +432,12 @@ body.raidIntro17 :is(#raid16,#raidSupply17,#raidItems17,.skillbar,.mobile,#hud14
   };
 
   window.RaidCore = {
-    K, CFG, ITEMS, register(key, def) { bosses[key] = def; },
+    K, CFG, ITEMS,
+    setEntryHP(key, maxHP, startedHP) {
+      entryHP = null;
+      if (['jichan','jiyoung'].includes(key) && Number.isSafeInteger(maxHP) && maxHP > 0 && Number.isSafeInteger(startedHP) && startedHP > 0 && startedHP <= maxHP) entryHP = { key, maxHP, startedHP };
+    },
+    register(key, def) { bosses[key] = def; },
     // 레이드 입장 화면용 안내: 보스 스킬(def.guide) + 떨어지는 아이템(def.drops). day = 'YYYY-MM-DD' (지찬은 날짜별 3패턴)
     guide(key, day) { const d = bosses[key]; if (!d) return null; return { skills: d.guide?.(day) || [], items: (d.drops || []).map(id => ITEMS[id]).filter(Boolean) }; },
     get R() { return R; },

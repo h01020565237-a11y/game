@@ -160,9 +160,10 @@
       const a={attemptId:uuid(),boss,character:CHAR[window.menuQA21.get().actor]};
       const d=await post({action:'raid_start',attemptId:a.attemptId,character:a.character});
       if(!d.state||d.state.day!==day||d.state.boss!==boss)return {ok:false,changed:true,msg:'오늘 보스를 다시 확인하세요.'};
+      if(!Number.isSafeInteger(d.state.maxHP)||d.state.maxHP<=0||!Number.isSafeInteger(d.startedHP)||d.startedHP<=0||d.startedHP>d.state.maxHP)throw Error('서버 보스 체력 정보 오류');
       a.startedHP=d.startedHP;attempt=a;
       Save26.tx(()=>{const r=Save26.get().raid30;r.attempts=d.state.attempts;r.dealt=Math.max(0,d.state.maxHP-d.startedHP);r.maxHP=d.state.maxHP;});
-      return {ok:true};
+      return {ok:true,maxHP:d.state.maxHP,startedHP:d.startedHP};
     };
   }
   if (window.Wear27?.settleRaid) {

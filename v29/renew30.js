@@ -278,7 +278,7 @@
   // ── 격일 레이드 (로컬 일정) ──────────────────────────────────────────
   // 2026-12-13 = 지찬 기준, 하루씩 교대. 한국 시간 00시 교대, 1일 3회, 23:57 이후 새 도전 막음.
   // 서버가 생기면 today() 만 서버 응답(day, boss, raidId, remainingHP, attempts)으로 바꾸면 된다.
-  const RAID = { anchor: '2026-12-13', attempts: 3, hp: 4000000, cutoff: '23:57', names: { jichan: '지찬', jiyoung: '지영' } };
+  const RAID = { anchor: '2026-12-13', attempts: 3, hp: 1000000, cutoff: '23:57', names: { jichan: '지찬', jiyoung: '지영' } };
   const raidBossOf = day => [2,4,6].includes(new Date(day+'T00:00:00Z').getUTCDay())?'jiyoung':'jichan';
   function raidRec(day = kstDay()) { const s = S(); let r = s.raid30; if (!r || r.day !== day) { r = s.raid30 = { day, boss: raidBossOf(day), dealt: 0, attempts: 0 }; } return r; }
   function raidToday() { const day = kstDay(), r = raidRec(day); return { day, boss: r.boss, raidId: r.boss + '-1', name: RAID.names[r.boss], remainingHP: Math.max(0, (r.maxHP||RAID.hp) - r.dealt), maxHP: r.maxHP||RAID.hp, attempts: r.attempts, max: RAID.attempts }; }
