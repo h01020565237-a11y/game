@@ -377,9 +377,9 @@
           if (mode === 'raid') {
             list.sort((a, b) => b.key.localeCompare(a.key));
             raidCount = (qaOn || window.RankServer30?.CFG.enabled)
-              ? list.filter(v => v.state === 'available' || v.state === 'reserved').length : 0;
+              ? list.filter(v => v.state === 'available' || v.state === 'reserved' || v.state === 'notice').length : 0;
           }
-          frame(list.length ? list.map(v => `<div class="row30"><span>${esc(v.label)}</span>${v.state === 'claimed' ? '<em>수령 완료</em>' : (qaOn || window.RankServer30?.CFG.enabled) ? `<button type="button" class="b30 main30" data-claim="${esc(v.id)}">${v.state === 'reserved' ? '수령 재개' : '받기'}</button>` : '<em>서버 연결 후 지급</em>'}</div>`).join('') : '<p class="state30">정산된 보상이 없습니다. 기간이 끝나면 여기에 표시됩니다.</p>');
+          frame(list.length ? list.map(v => v.kind==='clear' ? `<div class="row30"><span>${esc(v.label)}</span>${v.state==='notice'? `<button type="button" class="b30 main30" data-clear-seen="${esc(v.id)}">자동 지급 완료 · 확인</button>`:'<em>자동 지급 완료</em>'}</div>` : `<div class="row30"><span>${esc(v.label)}</span>${v.state === 'claimed' ? '<em>수령 완료</em>' : (qaOn || window.RankServer30?.CFG.enabled) ? `<button type="button" class="b30 main30" data-claim="${esc(v.id)}">${v.state === 'reserved' ? '수령 재개' : '받기'}</button>` : '<em>서버 연결 후 지급</em>'}</div>`).join('') : '<p class="state30">정산된 보상이 없습니다. 기간이 끝나면 여기에 표시됩니다.</p>');
         } else {
           const rows = await RankApi.board(mode, tab); if (my !== rankToken) return;
           frame(rows.length ? rows.map(r => mode==='wave'?waveRow32(r):`<div class="row30 ${r.me ? 'me30' : ''}"><b>${r.rank}</b><span>${esc(r.name)}</span><em>${esc(r.value)}</em></div>`).join('') : '<p class="state30">기록 없음 · 정상 종료한 판이 있어야 표시됩니다.</p>');
@@ -392,6 +392,12 @@
       if (t.dataset.tab) { tab = t.dataset.tab; load(); return; }
       if (t.dataset.retry != null) { load(); return; }
       if (t.dataset.fail != null) { failNext = true; toast('다음 조회를 실패로 시험합니다.'); return; }
+      if(t.dataset.clearSeen && mode==='raid' && !claiming) {
+        if(!window.RankServer30?.ackRaidClear(t.dataset.clearSeen))toast('확인 상태 저장 실패 · 다시 시도해 주세요.');
+        raidCount=undefined;
+        if(box.isConnected)load();
+        return;
+      }
       if (t.dataset.claim && !claiming) {
         claiming = true; t.disabled = true; const id = t.dataset.claim;
         try {
