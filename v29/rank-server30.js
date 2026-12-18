@@ -59,7 +59,7 @@
       const old=paid[day]||{}, count=Math.max(n,old.count||0);
       if(!count)return;
       const clear=!!(old.clear||dead), amount=count-(old.count||0)+(clear&&!old.clear?10:0);
-      if(amount)grants.push({day,count,clear,amount});
+      if(amount)grants.push({day,count,clear,amount,newClear:clear&&!old.clear});
     }
     check(state.day,state.attempts,state.remainingHP===0);
     const list=state.previousContributors;
@@ -73,10 +73,14 @@
     const result=Save26.tx(()=>{
       s.gems=(s.gems||0)+amount;
       const log=s.raidGem32||={};
-      for(const {day,count,clear} of grants)log[day]={count,clear};
+      for(const {day,count,clear} of grants)log[day]={...log[day],count,clear};
     });
     if(result.ok){
-      window.Renew30?.toast('월드 레이드 · 보석 +'+amount);
+      const cleared=grants.filter(g=>g.newClear).length, participation=amount-cleared*10;
+      const messages=[];
+      if(participation)messages.push('레이드 참여 보상 · 보석 +'+participation);
+      if(cleared)messages.push('레이드 클리어 보상 · 보석 +'+cleared*10);
+      window.Renew30?.toast(messages.join(' / '));
       if(['shop','raidIntro','character','equipment'].includes(window.menuQA21?.screen()))Save26.refresh();
     }else window.Renew30?.toast('보석 저장 실패 · 다시 접속해 주세요.');
   }
@@ -89,8 +93,24 @@
     finally{syncing32=false;}
   }
   let raidBadge;
+  // Clear rewards are auto-credited; their separate notification is a receipt, never a second grant.
+  function raidClearRows() {
+    if(!CFG.enabled || !window.Save26 || !window.Renew30 || !profile().registered) return [];
+    const today=Renew30.kstDay(), yesterday=Renew30.kstDay(Date.now()-86400000);
+    return Object.entries(Save26.get().raidGem32||{})
+      .filter(([day,r])=>/^\d{4}-\d{2}-\d{2}$/.test(day)&&r?.clear===true)
+      .map(([day,r])=>({id:'clear:'+day,mode:'raid',key:day,kind:'clear',
+        state:!r.clearSeen&&(day===today||day===yesterday)?'notice':'claimed',
+        label:day+' 레이드 클리어 보상 · 보석 10개'}));
+  }
+  function ackRaidClear(id) {
+    const row=raidClearRows().find(r=>r.id===id);
+    if(!row)return false;
+    return Save26.tx(()=>{Save26.get().raidGem32[row.key].clearSeen=true;}).ok;
+  }
   function raidRewardCount() {
-    return raidBadge?.player === profile().playerId ? raidBadge.count : 0;
+    const rankCount=raidBadge?.player === profile().playerId ? raidBadge.count : 0;
+    return rankCount+raidClearRows().filter(r=>r.state==='notice').length;
   }
   const post = body => {
     const p = profile(); body = { playerId: p.playerId, token: p.token, ...body };
@@ -198,7 +218,8 @@
       await ensureRegistered();
       const list = mode === 'wave' ? (await post({ action: 'wave_period_status' })).rewards : (await post({ action: 'raid_status' })).state.rewards;
       const ST = { available: 'available', reserved: 'reserved', claimed: 'claimed', other_device: 'claimed', legacy_hold: 'claimed' };
-      return (list || []).map(r => ({ id: r.id, mode, key: String(r.day || ''), state: ST[r.claimState] || (mode === 'raid' ? 'claimed' : 'available'), label: mode === 'wave' ? `${r.period} 주간 ${r.rank}위` : `${r.day} 레이드 ${r.rank}위 · 피해 ${nf(r.damage)}` }));
+      const rows=(list || []).map(r => ({ id: r.id, mode, key: String(r.day || ''), state: ST[r.claimState] || (mode === 'raid' ? 'claimed' : 'available'), label: mode === 'wave' ? `${r.period} 주간 ${r.rank}위` : `${r.day} 레이드 ${r.rank}위 보상 · 피해 ${nf(r.damage)}` }));
+      return mode==='raid'?rows.concat(raidClearRows()):rows;
     },
     // 서버 보상 = 순위 → v29 상자 (사용자 결정 2026-12-13: 1~3위 각자 상자, 4위부터 기본 상자). 서버가 준 live 형식 장비 내용은 쓰지 않는다.
     async claim(id) {
@@ -226,7 +247,7 @@
     },120000);
   }
   window.RankServer30 = {
-    CFG, CHAR, raidRewardCount, profile, register, flush, queue, syncGems, waveStatus:()=>waveStatus31, health: () => get({ action: 'health' }),
+    CFG, CHAR, raidRewardCount, ackRaidClear, profile, register, flush, queue, syncGems, waveStatus:()=>waveStatus31, health: () => get({ action: 'health' }),
     // QA: 켜고 끄기 (새로고침 후 적용)
     enable(url) { localStorage.setItem('juyeop.renewal.rankServer', 'on'); if (url) localStorage.setItem('juyeop.renewal.rankServerUrl', url); return '새로고침하면 서버 연결'; },
     disable() { localStorage.removeItem('juyeop.renewal.rankServer'); return '새로고침하면 로컬 대역'; },
