@@ -227,7 +227,7 @@
     // 2) 수면 (보호막). 깨지 못하면 5초 강화
     if (S.sleep > 0) {
       if (raid16.shield <= 0) { shieldBreak(R, b); return; }
-      S.sleep -= dt; if (S.sleep <= 0) { S.sleep = 0; raid16.shield = 0; S.failUntil = S.t + J.sleep.failDur; S.basicCD = S.dashiCD = S.lag = 0; RC.say('보호막 파괴 실패! · 5초간 강화', 2); }
+      S.sleep -= dt; if (S.sleep <= 0) { S.sleep = 0; const expiredShield = Math.max(0, raid16.shield); R.lastShield = Math.max(0, R.lastShield - expiredShield); raid16.shield = 0; S.lastShield = 0; S.failUntil = S.t + J.sleep.failDur; S.basicCD = S.dashiCD = S.lag = 0; RC.say('보호막 파괴 실패! · 5초간 강화', 2); }
       return;
     }
     if (S.expose > 0) { S.expose = Math.max(0, S.expose - dt); return; }
