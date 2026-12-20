@@ -106,7 +106,7 @@ export class ChaseView{
  drawActors(actors,person,hidden){this.tick++;const shown=actors.filter(a=>!a.hidden).slice(0,8);for(let i=0;i<this.actors.length;i++){const node=this.actors[i],a=shown[i];if(!a||a.id===person?.id&&(hidden||this.camRatio<.22)){node.mesh.visible=node.label.visible=node.shadow.visible=false;continue}
    const az=Math.atan2(this.camera.position.z-a.z,this.camera.position.x-a.x),dir=((Math.round(((a.visualFacing??a.facing??0)-az)/(Math.PI/4))%8)+8)%8;
    if(node.hero!==a.hero){node.hero=a.hero;node.hdKey=null;node.frame=-1}
-   const hd=this.hdTexture(a.hero,dir),previous=node.hdKey&&this.hdTextures.get(node.hdKey),use=hd.ready?hd:previous?.ready?previous:null;
+   const hd=this.hdTexture(a.hero,(8-dir)%8),previous=node.hdKey&&this.hdTextures.get(node.hdKey),use=hd.ready?hd:previous?.ready?previous:null;
    if(use){use.used=this.tick;node.hdKey=use.key;if(node.mesh.material.map!==use.tex){node.mesh.material.map=use.tex;node.mesh.material.needsUpdate=true}this.setFrame(node,a.hdFrame||0,true);node.mesh.scale.set((2.05*256/320)/(2.95*112/144),2.05/2.95,1);node.mesh.position.set(a.x,.77,a.z)}
    else{node.hdKey=null;node.mesh.material.map=this.texture(a.hero);node.mesh.material.needsUpdate=true;this.setFrame(node,dir*20+(a.frame||0)%20);node.mesh.scale.set(1,1,1);node.mesh.position.set(a.x,.905,a.z)}
    node.mesh.rotation.y=Math.atan2(this.camera.position.x-a.x,this.camera.position.z-a.z);node.shadow.position.set(a.x,.029,a.z);node.mesh.visible=node.shadow.visible=true;
