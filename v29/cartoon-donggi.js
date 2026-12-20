@@ -12,7 +12,7 @@
   const ARMED_FIT = 1;                         // 무기 든 3D 그림을 기존 무기 그림과 같은 키로 (측정해서 정함)
   const STATE = { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', moving_attack: 'attack' };
   const FOLDER = { idle: 'cartoon_c/', run: 'cartoon_c/', walk: 'motion16/', attack: 'motion16/' };
-  let sheets = null, yaw = 0; const outlined = new Map();
+  let sheets = {}, yaw = 0; const gaitReady = {}; const outlined = new Map();
 
   // 조준이 실제 몸 방향(8방향)과 맞을 때만 세밀한 각도를 쓴다. 자동 이동 중에는 몸 방향을 따른다
   function update(dir, aimX, aimY, dt) {
@@ -22,21 +22,36 @@
 
   function draw(c, pose, frameCount) {
     if (pose.armed) return drawArmed(c, pose);
-    const name = STATE[pose.state]; if (!sheets || !name) return false;
+    if(pose.state==='moving_attack' && drawRigMotion(c,pose)) return true;
+    const name = STATE[pose.state]; if (!name || !sheets[name]) return false;
     // 플레이어 본인은 부드러운 16방향, 잔상·분신·스킬은 정해진 8방향을 쓴다
     const facing = pose.live ? yaw : pose.dir * Math.PI / 4;
     const phase = pose.live ? S.fraction(name === 'idle' ? pose.time / sheets.idle.duration : pose.phase) : (pose.frame + 0.5) / frameCount;
-    S.draw(c, sheets[name], facing, phase, pose.x, pose.y, SCALE * pose.scale, ANCHOR); return true;
+    S.draw(c, sheets[name], facing, phase, pose.x, pose.y, SCALE * pose.scale, ANCHOR);
+    if(pose.live&&(name==='walk'||name==='run')) document.documentElement.dataset.donggiGait = gaitReady[name]?'r38-'+name:'legacy-'+name;
+    return true;
   }
   // 무기를 든 동기: 다른 캐릭터와 같은 3D 카툰 그림(models/donggi.js). 준비 전에는 false → 기존 그림.
   function drawArmed(c, pose) {
     const actor = window.QAActor; if (!actor?.armDonggi) return false;
-    actor.armDonggi();
-    const im = (actor.cartoon||/^(hammer|lionhammer)_/.test(pose.state)) && actor.sprite(pose.state, pose.dir, pose.frame); if (!im) return false;
+    const motion=/(?:_run|_move)$/.test(pose.state);
+    actor.armDonggi(motion);
+    const im = (motion?actor.hasState?.(pose.state):actor.cartoon||/^(hammer|lionhammer)_/.test(pose.state)) && actor.sprite(pose.state, pose.dir, pose.frame); if (!im) return false;
     const z = pose.scale * ARMED_FIT, smooth = c.imageSmoothingEnabled;
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.drawImage(im, pose.x - 112 * z, pose.y - 167 * z, 224 * z, 224 * z);
-    c.imageSmoothingEnabled = smooth; return true;
+    c.imageSmoothingEnabled = smooth;
+    if(motion&&pose.live)document.documentElement.dataset.donggiGait='r38-'+pose.state;
+    return true;
+  }
+  // Moving and attacking without a weapon: use the original moving_attack upper-body clip with the retargeted legs.
+  function drawRigMotion(c,pose){
+    const actor=window.QAActor;if(!actor?.armDonggi)return false;
+    actor.armDonggi(true);if(!actor.hasState?.(pose.state))return false;
+    const im=actor.sprite(pose.state,pose.dir,pose.frame);if(!im)return false;
+    const z=pose.scale,smooth=c.imageSmoothingEnabled;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+    c.drawImage(im,pose.x-112*z,pose.y-167*z,224*z,224*z);c.imageSmoothingEnabled=smooth;
+    if(pose.live)document.documentElement.dataset.donggiGait='r38-moving_attack';return true;
   }
   // 기존 시트 한 칸에 외곽선을 둘러 돌려준다
   function outline(im, frame, dir, size) {
@@ -56,6 +71,14 @@
     c.drawImage(outline(im, pose.frame, pose.dir, size), pose.x - (size / 2 + MARGIN) * z, pose.y - (anchor + MARGIN) * z, n, n);
     c.imageSmoothingEnabled = smooth; return true;
   }
-  const ready = S.enabled ? S.load({...ART,...GAIT_R12}, name => 'assets/hd2d/' + (GAIT_R12[name]?'donggi-gait-r12/':FOLDER[name])).catch(e => { console.warn('[동기 이동 시트 이전 버전 사용]',e); return S.load(ART, name => 'assets/hd2d/' + FOLDER[name]); }).then(s => { sheets = s; }, e => console.error('[카툰 동기 불러오기 실패]', e)) : Promise.resolve();
-  window.CartoonDonggi = { update, draw, drawOld, ready, loaded: () => !!sheets };
+  const locomotion = Promise.all(Object.entries(GAIT_R12).map(async ([name,meta]) => {
+    try {
+      const pages=[];
+      for(const f of meta.files){const im=new Image();im.src='assets/hd2d/donggi-gait-r12/'+f;await im.decode();pages.push(im);}
+      sheets[name]={...meta,pages};gaitReady[name]=true;document.documentElement.dataset['donggi'+name[0].toUpperCase()+name.slice(1)]='r38-ready';
+    } catch(e){console.warn('[동기 이동 시트 로딩 실패]',name,e);if(S.enabled){const old=await S.load({[name]:ART[name]},n=>'assets/hd2d/'+FOLDER[n]);sheets[name]=old[name];}}
+  }));
+  const other = S.enabled ? S.load({idle:ART.idle,attack:ART.attack},name=>'assets/hd2d/'+FOLDER[name]).then(s=>Object.assign(sheets,s),e=>console.error('[카툰 동기 불러오기 실패]',e)) : Promise.resolve();
+  const ready=Promise.all([locomotion,other]);
+  window.CartoonDonggi = { update, draw, drawOld, ready, loaded: () => !!sheets.run && !!sheets.walk && (!S.enabled || !!sheets.idle && !!sheets.attack) };
 })();
