@@ -1,4 +1,4 @@
-import {W,H,walls,gates,furniture,zones,spots,rayHit,obstacleRects,VISION} from './world.mjs';
+import {W,H,walls,gates,furniture,zones,spots,rayHit,obstacleRects,VISION,exitPoint} from './world.mjs';
 const S=32,K=.69,HEIGHT=1.02;
 const make=(w,h)=>{const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);return c};
 const shade=(hex,n)=>{const v=parseInt(hex.slice(1),16);return '#'+[v>>16,(v>>8)&255,v&255].map(x=>Math.max(0,Math.min(255,x+n)).toString(16).padStart(2,'0')).join('')};
@@ -117,5 +117,7 @@ export function renderWorld(ctx,view,scale,sw,sh,time,actors,st,sprites,focus){
  ctx.restore();
 }
 export function drawMap(c,st,at,selection=null){const x=c.getContext('2d'),sw=c.width,sh=c.height,k=Math.min(sw/W,sh/H),ox=(sw-W*k)/2,oy=(sh-H*k)/2;x.fillStyle='#23434e';x.fillRect(0,0,sw,sh);x.save();x.translate(ox,oy);x.scale(k,k);x.fillStyle='#879f9a';x.fillRect(0,0,W,H);for(const z of zones){x.fillStyle=z.color;x.fillRect(z.x,z.z,z.w,z.h);if(selection){x.fillStyle='#253e49';x.font='bold 1.35px sans-serif';x.textAlign='center';x.fillText(z.name,z.x+z.w/2,z.z+z.h/2)}}x.fillStyle='#344d55';for(const w of walls)x.fillRect(w.x,w.z,w.w,w.h);for(const f of furniture){x.fillStyle='#59716f';x.fillRect(f.x,f.z,f.w,f.h)}for(const g of gates){const active=st?.gates?.includes(g.id),sel=selection?.has(g.id);x.fillStyle=active?'#e16e54':sel?'#ffce6c':'#84c6d8';if(selection||active)x.fillRect(g.x-.65,g.z-.65,g.w+1.3,g.h+1.3)}
+ for(const m of st?.missions||[]){if(m.done)continue;x.fillStyle='#ffcc57';x.fillRect(m.x-.7,m.z-.7,1.4,1.4)}if(st?.self){x.fillStyle=st.exitOpen?'#70f4a0':'#f07877';x.fillRect(exitPoint.x-1,exitPoint.z-1,2,2)}for(const m of st?.berry||[]){x.fillStyle='#c7a1ff';x.fillRect(m.x-.35,m.z-.35,.7,.7)}
  if(at){x.fillStyle='#fff1ab';x.beginPath();x.arc(at.x,at.z,selection?.9:1.2,0,7);x.fill();x.strokeStyle='#3c6c7a';x.lineWidth=.3;x.stroke()}
  x.restore();return {k,ox,oy}}
+

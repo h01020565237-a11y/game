@@ -26,11 +26,13 @@ boundary(26,43,5,true,[[33,36.2]],'매점');boundary(26,43,37,true);boundary(26,
 export const furniture=[],spots=[];
 function add(kind,x,z,w,h,height,hide=false,opts={}){
  const id='F'+furniture.length,f=rect(x-w/2,z-h/2,w,h,{id,kind,height,...opts});furniture.push(f);
- if(hide){const s={id:'S'+spots.length,fid:id,kind,name:({locker:'캐비닛',desk:'책상 아래',teacher:'교탁 아래',shelf:'진열대 뒤',crate:'상자 뒤'})[kind],x,z,door:kind==='locker',front:{x,z:z+h/2+.75},peek:{x,z:z+h/2+.09}};spots.push(s)}
+ if(hide){const s={id:'S'+spots.length,fid:id,kind,name:({locker:'캐비닛',desk:'책상 아래',teacher:'교탁 아래',shelf:'진열대 뒤',crate:'상자 뒤',cabinet:'사물함',tv:'TV 서랍장'})[kind],x,z,door:['locker','cabinet','tv'].includes(kind),front:{x,z:z+h/2+.75},peek:{x,z:z+h/2+.09}};spots.push(s)}
  return f;
 }
 for(const x0 of [5,33]){
  add('teacher',x0+13,5.2,3.5,1.45,1.12,true);
+ add('tv',x0+21,4.4,2,1.1,1.36,true);
+ add('cabinet',x0+24,4.4,1.2,1.1,1.65,true);
  for(let i=0;i<3;i++)for(let j=0;j<3;j++)add('desk',x0+6+i*6,9.2+j*3.35,1.9,1.7,.94,true);
  for(let i=0;i<4;i++)add('locker',x0+3+i*1.05,4.35,.96,1.18,2.3,true);
 }
@@ -55,3 +57,17 @@ export function nearSpot(p,blocked=[]){return spots.filter(s=>dist(p,s.front)<1.
 export const spotById=id=>spots.find(s=>s.id===id);
 export function safeGates(ids,active=[]){const all=new Set([...ids,...active]);if(all.size>2)return false;return [...new Set(gates.map(g=>g.group))].every(group=>gates.some(g=>g.group===group&&!all.has(g.id)))}
 export const itemPoints=[];for(let z=2;z<H-1;z+=2.2)for(let x=2;x<W-1;x+=2.2)if(canMove(x,z)&&!spots.some(s=>dist({x,z},s.front)<.9))itemPoints.push({x,z});
+
+
+export const exitPoint={id:'exit',x:38,z:44.25,name:'정문'};
+export const missionPoints=[
+ {x:18,z:7.1,kind:'power',name:'교실 전원 복구'},
+ {x:46,z:7.1,kind:'code',name:'칠판 암호'},
+ {x:14,z:34,kind:'stock',name:'매점 물품 정리'},
+ {x:30,z:23,kind:'key',name:'분실 열쇠 찾기'},
+ {x:46,z:33,kind:'radio',name:'방송 장치 조정'},
+ {x:56,z:23.5,kind:'power',name:'복도 전원 복구'},
+ {x:24,z:34,kind:'stock',name:'매점 물품 확인'},
+ {x:38,z:22.5,kind:'code',name:'교실 안내 암호'}
+];
+export function nearMission(p,missions,blocked=[]){return missions?.filter(m=>!m.done&&dist(p,m)<1.65&&clear(p,m,blocked)).sort((a,b)=>dist(p,a)-dist(p,b))[0]}

@@ -1,7 +1,7 @@
 // Lightweight 3D school with the ORIGINAL 8-way character texture atlases.
 // No GLB, no skeletons, no real-time shadows, no postprocessing.
 import * as T from '/vendor/three.module.min.js';
-import {W,H,walls,gates,furniture,zones,spots,ITEM,spotById,dist} from './world.mjs';
+import {W,H,walls,gates,furniture,zones,spots,ITEM,spotById,dist,exitPoint} from './world.mjs';
 import {chasePose,clamp} from './chase-camera.mjs';
 const WALL=3.22,CEIL=3.46,TAU=Math.PI*2;
 const COL={plaster:0xeae4cf,lower:0x91b7b3,trim:0x507c80,wood:0xd6a46a,edge:0xac794e,steel:0x748989,locker:0x88b4a7,school:0x567d75,cream:0xf6e9cb};
@@ -19,7 +19,7 @@ export class ChaseView{
   this.scene=new T.Scene();this.scene.background=new T.Color(0xc4d5ce);this.scene.fog=new T.Fog(0xb8c9c2,13.5,31);
   this.camera=new T.PerspectiveCamera(60,1,.055,45);
   this.scene.add(new T.HemisphereLight(0xfff7e8,0x70888a,1.55));const l=new T.DirectionalLight(0xffe9c6,1.15);l.position.set(-5,10,4);this.scene.add(l);
-  this.static=[];this.signs=[];this.doorEntries=[];this.doorFrames=new Map();this.gateMeshes=new Map();this.actors=Array.from({length:8},()=>this.makeActor());this.pickups=Array.from({length:24},()=>this.makePickup());this.textures=new Map();this.hdTextures=new Map();this.hdLimit=12;this.tick=0;this.labelCache=new Map();this.itemTex=new Map(Object.keys(ITEM).map(k=>[k,itemMap(k)]));this.contact=shadowMap();this.chunks=[];this.dist=3.9;this.camRatio=1;this.curFov=63;this.bob=0;this.prevHidden=false;this.quality=1;this.samples=0;this.lastQualityAt=0;
+  this.static=[];this.signs=[];this.doorEntries=[];this.doorFrames=new Map();this.gateMeshes=new Map();this.actors=Array.from({length:8},()=>this.makeActor());this.pickups=Array.from({length:24},()=>this.makePickup());this.textures=new Map();this.hdTextures=new Map();this.hdLimit=12;this.tick=0;this.labelCache=new Map();this.itemTex=new Map(Object.keys(ITEM).map(k=>[k,itemMap(k)]));this.contact=shadowMap();this.objectives=Array.from({length:6},()=>{const x=this.makePickup();x.scale.set(.85,.85,1);return x});this.objectiveTex=new Map([['mission',canvasLabel('미션','name')],['exit',canvasLabel('출구','name')],['berry',canvasLabel('🐾','name')]]);this.tracks=Array.from({length:8},()=>this.makePickup());this.chunks=[];this.dist=3.9;this.camRatio=1;this.curFov=63;this.bob=0;this.prevHidden=false;this.quality=1;this.samples=0;this.lastQualityAt=0;
   this.cameraWalls=walls.map(r=>({...r,height:WALL}));this.build();this.resize(innerWidth,innerHeight);
  }
  box(x,y,z,w,h,d,c){this.static.push({x,y,z,w,h,d,c})}
@@ -77,13 +77,13 @@ export class ChaseView{
     B(0,.45,d*.27,.66,.09,.43,0x8aafa3);B(0,.70,d*.40,.66,.40,.09,0x80a69a)
    }
    if(f.kind!=='table'){B(-w*.25,h+.035,-d*.18,w*.24,.07,d*.34,0x719b9d);B(-w*.25,h+.078,-d*.18,w*.18,.024,d*.28,0xf6ebce);B(w*.23,h+.02,d*.14,.32,.035,.05,0xb76d49)}
-  }else if(f.kind==='locker'){
+  }else if(['locker','cabinet','tv'].includes(f.kind)){
    const shell=.075;B(-w/2+shell/2,h/2,0,shell,h,d,COL.locker);B(w/2-shell/2,h/2,0,shell,h,d,COL.locker);B(0,h/2,-d/2+shell/2,w-.1,h,shell,COL.locker);B(0,h-shell/2,0,w,shell,d,COL.locker);B(0,shell/2,0,w,shell,d,COL.locker);B(0,.99,-d/2+.10,w-.18,1.9,.08,0x335b59);B(0,1.78,0,w-.15,.06,d-.10,0x58867f);
    const s=spots.find(s=>s.fid===f.id);const hx=X-w/2+.065,hz=Z+d/2+.025,doorW=w-.12;
    const D=(x,y,z,a,b,c,col)=>this.doorEntries.push({spot:s.id,hx,hz,x,y,z,w:a,h:b,d:c,c:col});
    D(doorW/2,h/2,0,doorW,h-.13,.075,COL.locker);D(doorW/2,h-.26,.045,doorW-.14,.20,.018,0x95c4b4);
    for(let i=0;i<4;i++)D(doorW/2,h-.48-i*.079,.047,doorW-.22,.031,.022,0x486f70);
-   D(doorW-.12,1.15,.076,.095,.32,.065,0xe6d8a6);D(.16,h-.17,.051,.20,.10,.025,0xece8cf)
+   D(doorW-.12,h*.5,.076,.095,.32,.065,0xe6d8a6);D(.16,h-.17,.051,.20,.10,.025,0xece8cf)
   }else if(f.kind==='shelf'){
    B(0,.86,-d/2+.06,w,h,.12,0xa58966);for(const side of [-1,1])B(side*(w/2-.065),h/2,0,.13,h,d,0xb69b76);B(0,h-.055,0,w,.11,d,0xc7ad82);
    for(let row=0;row<3;row++){const y=.11+row*.52;B(0,y,0,w,.10,d,0xb29a77);for(let i=0;i<7;i++){const a=(w-.23)/7,px=-w/2+.12+a*(i+.5),c=[0xd7b862,0xd18a7a,0x96b8a4,0xe1d5a9,0x84a7bc][(i+row*2)%5];B(px,y+.245,d*.18,a*.78,.36,d*.38,c);B(px,y+.27,d*.38,a*.61,.076,.021,0xf7eccc)}}
@@ -109,10 +109,10 @@ export class ChaseView{
    const hd=this.hdTexture(a.hero,(8-dir)%8),previous=node.hdKey&&this.hdTextures.get(node.hdKey),use=hd.ready?hd:previous?.ready?previous:null;
    if(use){use.used=this.tick;node.hdKey=use.key;if(node.mesh.material.map!==use.tex){node.mesh.material.map=use.tex;node.mesh.material.needsUpdate=true}this.setFrame(node,a.hdFrame||0,true);node.mesh.scale.set((2.05*256/320)/(2.95*112/144),2.05/2.95,1);node.mesh.position.set(a.x,.77,a.z)}
    else{node.hdKey=null;node.mesh.material.map=this.texture(a.hero);node.mesh.material.needsUpdate=true;this.setFrame(node,dir*20+(a.frame||0)%20);node.mesh.scale.set(1,1,1);node.mesh.position.set(a.x,.905,a.z)}
-   node.mesh.rotation.y=Math.atan2(this.camera.position.x-a.x,this.camera.position.z-a.z);node.shadow.position.set(a.x,.029,a.z);node.mesh.visible=node.shadow.visible=true;
+   node.mesh.material.depthTest=!a.revealed;node.mesh.material.opacity=a.revealed?.48:1;node.mesh.material.color.setHex(a.revealed?0xc89aff:0xffffff);node.mesh.renderOrder=a.revealed?5:0;node.mesh.rotation.y=Math.atan2(this.camera.position.x-a.x,this.camera.position.z-a.z);node.shadow.position.set(a.x,.029,a.z);node.mesh.visible=node.shadow.visible=true;
    const labelKey=a.role==='seeker'?'seeker':a.name;
    if(node.labelKey!==labelKey){node.labelKey=labelKey;if(!this.labelCache.has(labelKey)){if(this.labelCache.size>=32){const k=this.labelCache.keys().next().value;this.labelCache.get(k)?.dispose();this.labelCache.delete(k)}this.labelCache.set(labelKey,canvasLabel(a.role==='seeker'?'술래':a.name,a.role==='seeker'?'seeker':'name'))}node.label.material.map=this.labelCache.get(labelKey);node.label.material.needsUpdate=true}
-   node.label.position.set(a.x,1.74,a.z);node.label.scale.set(a.role==='seeker'?.58:.91,.21,1);node.label.visible=!a.self;
+   node.label.position.set(a.x,1.74,a.z);node.label.scale.set(a.role==='seeker'?.58:.91,.21,1);node.label.visible=!a.self&&!a.revealed;node.shadow.visible=!a.revealed;
   }this.trimHD()}
  makePickup(){const m=new T.Sprite(new T.SpriteMaterial({transparent:true,depthTest:true,depthWrite:false}));m.visible=false;m.scale.set(.60,.60,1);this.scene.add(m);return m}
  resize(w,h){this.w=w;this.h=h;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25)*this.quality);this.renderer.setSize(w,h,false)}
@@ -120,7 +120,7 @@ export class ChaseView{
   const block=gates.filter(g=>state?.gates?.includes(g.id));for(const [id,m] of this.gateMeshes)m.visible=state?.gates?.includes(id)||false;this.updateDoors(state?.doors||[],time);
   const hidden=person?.hidden&&spotById(person.hidden);
   if(hidden){
-   const look=Math.PI+hiddenOffset;const y=hidden.kind==='locker'?1.42:hidden.kind==='desk'||hidden.kind==='teacher'?.46:.85;this.camera.position.set(hidden.peek.x,y,hidden.peek.z);this.camera.lookAt(hidden.peek.x+Math.sin(look)*5,y-.07,hidden.peek.z-Math.cos(look)*5);this.camRatio=0;this.curFov=61;this.prevHidden=true;
+   const look=Math.PI+hiddenOffset;const y=hidden.door?Math.min(1.42,furniture.find(f=>f.id===hidden.fid).height*.70):hidden.kind==='desk'||hidden.kind==='teacher'?.46:.85;this.camera.position.set(hidden.peek.x,y,hidden.peek.z);this.camera.lookAt(hidden.peek.x+Math.sin(look)*5,y-.07,hidden.peek.z-Math.cos(look)*5);this.camRatio=0;this.curFov=61;this.prevHidden=true;
   }else if(person){
    this.bob+=dt*(moving?boost?13:10:3);const targetDist=boost?4.0:3.55;this.dist+=(targetDist-this.dist)*Math.min(1,dt*5);
    const obs=[...this.cameraWalls,...furniture,...block.map(r=>({...r,height:3.05}))];
@@ -137,7 +137,8 @@ export class ChaseView{
   this.scene.fog.near=state?.visRange===3.5?2.6:14;this.scene.fog.far=state?.visRange===3.5?6:30;
   this.drawActors(actors,person,hidden);
   const items=state?.pickups||[];for(let i=0;i<this.pickups.length;i++){const m=this.pickups[i],e=items[i];if(!e){m.visible=false;continue}m.visible=true;m.material.map=this.itemTex.get(e.kind);m.position.set(e.x,.48+Math.sin(time*.005+i)*.09,e.z)}
-  this.renderer.render(this.scene,this.camera);
+  const objectives=[...(state?.missions||[]).filter(m=>!m.done),{...exitPoint,exit:true}];for(let i=0;i<this.objectives.length;i++){const m=this.objectives[i],e=objectives[i];m.visible=!!(e&&state?.self);if(!m.visible)continue;m.material.map=this.objectiveTex.get(e.exit?'exit':'mission');m.material.color.setHex(e.exit?(state.exitOpen?0x75ff9c:0xe78c77):0xffdf8c);m.scale.set(1.65,.38,1);m.position.set(e.x,1.65,e.z)}for(let i=0;i<this.tracks.length;i++){const m=this.tracks[i],e=state?.berry?.[i];m.visible=!!e;if(e){m.material.map=this.objectiveTex.get('berry');m.position.set(e.x,.3,e.z);m.scale.set(.75,.25,1)}}this.renderer.render(this.scene,this.camera);
  }
  get stats(){return {drawCalls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,textureCount:this.renderer.info.memory.textures,hdPages:this.hdTextures.size,hdReady:[...this.hdTextures.values()].filter(e=>e.ready).length,resolution:[this.canvas.width,this.canvas.height],cameraDistance:this.camRatio*this.dist,fov:this.camera.fov}}
 }
+

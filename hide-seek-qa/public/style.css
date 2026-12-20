@@ -18,3 +18,10 @@
 .topbar>div,.mapbox{background:#142e3cd9;border-color:#d5e9e550;box-shadow:0 2px 7px #10283a44}
 #joystick{opacity:.83}.control-right button{background-color:#1b3849b8}.skill{background:linear-gradient(#315c6bbf,#173645c9)}
 .hero-portrait canvas{filter:drop-shadow(0 5px 3px #081f2e)}
+
+
+.practice-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:5px}.practice-row button{font-size:12px;min-height:35px}
+.mission-modal{width:min(390px,90vw);gap:10px;text-align:center}#missionSequence,#missionKeys{display:flex;justify-content:center;gap:9px}#missionSequence span{display:grid;place-items:center;width:46px;height:46px;border:1px solid #abc9c7;border-radius:9px;font-size:23px}#missionSequence .done{background:#39755b;color:#d0ffe0}#missionSequence .current{border:2px solid #ffce74}#missionKeys button{flex:1;height:50px;font-size:24px}
+@media(max-height:430px){.topbar{left:45%}.topbar .survivors{padding:3px 8px;min-width:48px}.mission-modal{gap:4px}}
+
+#missionAction{position:absolute;right:0;bottom:100%;margin-bottom:8px;width:58px;height:58px;background:linear-gradient(#c3f0d1,#72b998);border-color:#d7f6d9;color:#183e36;box-shadow:0 3px 0 #3f7969}#missionAction span{font-size:20px}#hud:has(#missionAction:not(.hidden)) #lookback{right:90px}
