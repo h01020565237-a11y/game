@@ -655,7 +655,11 @@ const itemLabels={scan:'탐지기',smoke:'연막',decoy:'소음 미끼',light:'�
 let ws,state,serverOffset=0,gateSelecting=false,hold=false,lastSend=0,lastNotice='',lastInventory='',activeGates=[],selfModel=null,lastSound=0;
 const selectedGates=new Set();
 const models=new Map(),remoteModels=new Map(),boxObjects=new Map(),gateObjects=new Map(),lockerObjects=new Map();
-const loader=new GLTFLoader();const smokeGroup=new THREE.Group();
+const loader=new GLTFLoader();
+let renderMode='sprite';const sprites=new Map(),textureLoader=new THREE.TextureLoader();let atlasMeta;
+try{const mode=localStorage.getItem('hide-seek-character-mode');if(mode==='model'||mode==='sprite')$('render-mode').value=mode}catch{}
+$('render-mode').addEventListener('change',()=>{try{localStorage.setItem('hide-seek-character-mode',$('render-mode').value)}catch{}});
+const smokeGroup=new THREE.Group();
 const serverNow=()=>Date.now()+serverOffset;
 const seconds=t=>Math.max(0,Math.ceil((t-serverNow())/1000));
 const maskMat=new THREE.MeshBasicMaterial({color:0xffffff,fog:false});
@@ -673,7 +677,7 @@ function renderScene(){
  renderer.render(scene,camera);
  if(gameState!=='playing'||!state?.scan?.length||!seconds(state.self.scanUntil))return;
  // Render only authorized target meshes into a separate silhouette mask, never the walls.
- const oldBg=scene.background;scene.background=new THREE.Color(0x000000);scene.overrideMaterial=maskMat;camera.layers.set(1);
+ const oldBg=scene.background;scene.background=new THREE.Color(0x000000);scene.overrideMaterial=renderMode==='model'?maskMat:null;camera.layers.set(1);
  renderer.setRenderTarget(maskTarget);renderer.render(scene,camera);renderer.setRenderTarget(null);
  camera.layers.set(0);scene.overrideMaterial=null;scene.background=oldBg;
  renderer.autoClear=false;renderer.render(edgeScene,edgeCamera);renderer.autoClear=true;
@@ -692,13 +696,58 @@ const smokeGeo=new THREE.SphereGeometry(3.5,12,8),smokeMat=new THREE.MeshBasicMa
 const send=v=>{if(ws?.readyState===1)ws.send(JSON.stringify(v))},act=(action,item)=>send({type:'action',action,item});
 for(const [id,n] of Object.entries(HEROES))$('hero').add(new Option(n,id));
 function getModel(hero){if(!models.has(hero))models.set(hero,loader.loadAsync('/models/'+hero+'.glb').catch(e=>{models.delete(hero);throw e}));return models.get(hero)}
+const ATLAS_COLS=16,ATLAS_ROWS=10,ATLAS_W=112,ATLAS_H=144,ATLAS_WORLD_H=2.35,ATLAS_CENTER=.72;
+const SPRITE_CLIPS=[{start:0,n:2},{start:2,n:4},{start:6,n:6},{start:12,n:4},{start:16,n:4}];
+function getSprite(hero){
+ if(!sprites.has(hero)){
+  if(!atlasMeta)atlasMeta=fetch('/sprites/meta.json').then(r=>{if(!r.ok)throw Error('sprite metadata');return r.json()}).catch(e=>{atlasMeta=null;throw e});
+  sprites.set(hero,Promise.all([textureLoader.loadAsync('/sprites/'+hero+'.webp'),atlasMeta]).then(([map,meta])=>{
+   map.colorSpace=THREE.SRGBColorSpace;map.generateMipmaps=false;map.minFilter=map.magFilter=THREE.LinearFilter;return {map,meta:meta[hero]};
+  }).catch(e=>{sprites.delete(hero);throw e}));
+ }return sprites.get(hero)
+}
+const preloadCharacter=hero=>renderMode==='sprite'?getSprite(hero):getModel(hero);
+function setSpriteFrame(a,d,frame){
+ const idx=d*20+frame;if(a.spriteFrame===idx)return;a.spriteFrame=idx;
+ const col=idx%ATLAS_COLS,row=Math.floor(idx/ATLAS_COLS),u0=(col+.5/ATLAS_W)/ATLAS_COLS,u1=(col+1-.5/ATLAS_W)/ATLAS_COLS,v0=1-(row+1-.5/ATLAS_H)/ATLAS_ROWS,v1=1-(row+.5/ATLAS_H)/ATLAS_ROWS;
+ const uv=a.spriteGeo.attributes.uv;uv.setXY(0,u0,v1);uv.setXY(1,u1,v1);uv.setXY(2,u0,v0);uv.setXY(3,u1,v0);uv.needsUpdate=true;
+}
+function attachSprite(a,hero,role){
+ getSprite(hero).then(({map,meta})=>{
+  const scale=role==='seeker'?meta.scale:1;
+  // Static textured planes: no individual skinned meshes, bones or animation mixers in mobile mode.
+  const geo=new THREE.PlaneGeometry(ATLAS_WORLD_H*ATLAS_W/ATLAS_H*scale,ATLAS_WORLD_H*scale);
+  const group=new THREE.Group();group.position.y=ATLAS_CENTER*scale;a.g.add(group);
+  const normal=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map,transparent:true,alphaTest:.24,depthWrite:true,side:THREE.DoubleSide}));
+  const mask=new THREE.Mesh(geo,new THREE.ShaderMaterial({uniforms:{atlas:{value:map}},side:THREE.DoubleSide,
+   vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+   fragmentShader:'uniform sampler2D atlas;varying vec2 vUv;void main(){if(texture2D(atlas,vUv).a<0.24)discard;gl_FragColor=vec4(1.0);}' }));
+  mask.layers.set(1);group.add(normal,mask);
+  Object.assign(a,{spriteGroup:group,spriteGeo:geo,spriteNormal:normal,spriteMask:mask,spriteMeta:meta,facing:a.g.rotation.y,phase:0,clipIndex:0,loaded:true,stride:(STRIDE[hero]||[.9,2.1,3.1]).map(v=>v*scale*meta.strideScale)});
+  if(a.g===playerGroup)for(const o of a.placeholder)o.visible=false;
+  setSpriteFrame(a,4,0);setModelLayers(a);
+ }).catch(e=>{console.error('Sprite load',hero,e);showLine('notice-line','캐릭터 리소스 로드 실패')});
+}
+function spriteMotion(a,dt,speed,running,fx,heading){
+ if(Number.isFinite(heading)){const delta=Math.atan2(Math.sin(heading-a.facing),Math.cos(heading-a.facing));a.facing+=delta*Math.min(1,dt*18)}
+ const bearing=Math.atan2(camera.position.x-a.g.position.x,camera.position.z-a.g.position.z);
+ a.spriteGroup.rotation.y=bearing-a.g.rotation.y;
+ const dir=(Math.round((bearing-a.facing-Math.PI)/(Math.PI/4))%8+8)%8;
+ const attack=fx?.kind==='attack'&&fx.until>serverNow(),[walk,run,sprint]=a.stride;
+ const index=attack?4:speed<.12?0:speed<Math.max(.65,walk*1.6)?1:running&&speed>run*1.15&&sprint>=run*.93?3:2;
+ if(index!==a.clipIndex){if(!index||index===4||!a.clipIndex||a.clipIndex===4)a.phase=0;a.clipIndex=index}
+ const clip=SPRITE_CLIPS[index],duration=a.spriteMeta.durations[index];
+ if(attack)a.phase=Math.max(0,Math.min(.999,(serverNow()-fx.start)/Math.max(1,fx.until-fx.start)));
+ else{const cadence=index===0?1:Math.max(.22,Math.min(3.35,speed/([0,walk,run,sprint][index])));a.phase=(a.phase+dt*cadence/duration)%1}
+ setSpriteFrame(a,dir,clip.start+Math.min(clip.n-1,Math.floor(a.phase*clip.n)));
+}
 // Median grounded-foot rearward travel speed measured against the original GLB clips at runner display scale.
 const STRIDE={"donggi":[0.901,2.311,3.205],"hyeongon":[0.606,1.572,2.318],"eunsuk":[0.888,2.268,2.518],"giseop":[1.064,2.72,4.062],"sanghun":[0.418,1.117,1.487],"gyeongsu":[0.541,1.377,1.49],"jaehan":[0.711,1.837,2.68],"jeongyong":[0.928,2.415,1.438],"gyeongchan":[0.627,1.605,2.285],"fallen_eunsuk":[0.886,2.266,2.641],"yungon":[0.809,2.384,2.235],"jiyoung":[0.896,2.278,3.274],"daegun":[0.663,1.682,1.977]};
 function attachModel(g,hero,role){
  const placeholder=g===playerGroup?g.children.filter(o=>o.isMesh):[];
  const a={g,placeholder,loaded:false,lastX:g.position.x,lastZ:g.position.z,normal:true,scanned:false,fx:makeFX(g)};
- if(role==='seeker'){a.label=seekerMarker();a.label.position.y=g===playerGroup?2.17:1.91;g.add(a.label)}
-
+ if(role==='seeker'){a.label=seekerMarker();a.label.position.y=renderMode==='sprite'?1.65:g===playerGroup?2.17:1.91;g.add(a.label)}
+ if(renderMode==='sprite'){attachSprite(a,hero,role);return a}
  getModel(hero).then(m=>{
   const obj=clone(m.scene),b=new THREE.Box3().setFromObject(obj),size=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());
   // Match the reference screen-space footprint; chibi heads need a smaller world scale.
@@ -717,9 +766,16 @@ function attachModel(g,hero,role){
 
  }).catch(e=>{console.error('GLB load',hero,e);$('notice-line').textContent='캐릭터 리소스 로드 실패';$('notice-line').classList.remove('hidden')});return a
 }
-function setModelLayers(a){if(a.obj)a.obj.traverse(o=>{if(o.isMesh){o.layers.disableAll();if(a.normal)o.layers.enable(0);if(a.scanned)o.layers.enable(1)}});if(a.label)a.label.visible=a.normal}
+function updateSeekerMarker(a){
+ if(!a?.label)return;
+ const d=Math.hypot(camera.position.x-a.g.position.x,camera.position.y-a.label.position.y,camera.position.z-a.g.position.z);
+ const limit=Math.min(1,Math.max(.1,30*2*d*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))/(Math.max(1,innerHeight)*.34)));
+ a.label.scale.set(.54*limit,.34*limit,1);
+}
+function setModelLayers(a){if(a.spriteGroup){a.spriteNormal.visible=a.normal;a.spriteMask.visible=a.scanned}if(a.obj)a.obj.traverse(o=>{if(o.isMesh){o.layers.disableAll();if(a.normal)o.layers.enable(0);if(a.scanned)o.layers.enable(1)}});if(a.label)a.label.visible=a.normal}
 function modelMotion(a,dt,speed,running,fx,heading){
  if(!a?.loaded)return;
+ if(a.spriteGroup){spriteMotion(a,dt,speed,running,fx,heading);return}
  // Facing reflects real travel, while the camera and flashlight remain independently steerable.
  if(Number.isFinite(heading)){const want=heading-a.g.rotation.y-Math.PI;let delta=Math.atan2(Math.sin(want-a.orient.rotation.y),Math.cos(want-a.orient.rotation.y));a.orient.rotation.y+=delta*Math.min(1,dt*18)}
  const attack=fx?.kind==='attack'&&fx.until>serverNow();
@@ -784,7 +840,7 @@ function updateDoors(dt){for(const a of lockerObjects.values()){const t=serverNo
 
 function startGame(){
  if(ws?.readyState===1)return;initAudio();$('lobby-error').textContent='접속 중…';$('btn-start').disabled=true;
- getModel($('hero').value).catch(()=>{});
+ renderMode=$('render-mode').value;preloadCharacter($('hero').value).catch(()=>{});
  ws=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host);
  ws.onopen=()=>send({type:'join',name:$('name').value,hero:$('hero').value,code:$('code').value});
  ws.onmessage=e=>{const v=JSON.parse(e.data);if(v.type==='error'){$('lobby-error').textContent=v.message;showLine('notice-line',v.message);if(!state)ws.close();return}const previous=state;state=v;if(v.serverTime)serverOffset=v.serverTime-Date.now();
@@ -796,7 +852,7 @@ function startGame(){
  };
  ws.onclose=()=>{if(gameState==='playing')endGame({winner:'cancelled',self:state?.self});else{$('lobby-error').textContent='연결 종료 · 다시 시도해 주세요';$('btn-start').disabled=false}}
 }
-function renderLobby(v){for(const q of v.roster)getModel(q.hero).catch(()=>{});$('joinform').classList.add('hidden');$('room').classList.remove('hidden');$('lobby-error').textContent='';$('roomcode').textContent='초대 코드 '+v.code;$('room-roster').replaceChildren(...v.roster.map(p=>{const e=document.createElement('div');e.textContent=p.name+' · '+HEROES[p.hero]+' · '+(p.ready?'준비 완료':'대기');return e}));const p=v.roster.find(q=>q.id===v.id);$('ready').textContent=p.ready?'준비 취소':'준비 완료';$('room-start').classList.toggle('hidden',v.host!==v.id);$('room-start').disabled=v.roster.length<2||!v.roster.every(q=>q.ready)}
+function renderLobby(v){for(const q of v.roster)preloadCharacter(q.hero).catch(()=>{});$('joinform').classList.add('hidden');$('room').classList.remove('hidden');$('lobby-error').textContent='';$('roomcode').textContent='초대 코드 '+v.code;$('room-roster').replaceChildren(...v.roster.map(p=>{const e=document.createElement('div');e.textContent=p.name+' · '+HEROES[p.hero]+' · '+(p.ready?'준비 완료':'대기');return e}));const p=v.roster.find(q=>q.id===v.id);$('ready').textContent=p.ready?'준비 취소':'준비 완료';$('room-start').classList.toggle('hidden',v.host!==v.id);$('room-start').disabled=v.roster.length<2||!v.roster.every(q=>q.ready)}
 $('ready').onclick=()=>{let p=state.roster.find(q=>q.id===state.id);send({type:'ready',hero:p.hero,ready:!p.ready})};$('room-start').onclick=()=>send({type:'start'});
 function showLine(id,v){const e=$(id);e.textContent=v||'';e.classList.toggle('hidden',!v)}
 function renderSnapshot(v){
@@ -876,6 +932,7 @@ function updatePlayer(dt){
  if(p.hidden){const l=lockers.find(x=>x.id===p.hidden),angle=l?.yaw||0;const fx=-Math.sin(angle),fz=-Math.cos(angle),peek=l?lockerPeek(l):p;camera.position.set(peek.x,1.46,peek.z);camera.lookAt(p.x+fx*5,.89,p.z+fz*5);peekLight.visible=true;peekLight.position.set(peek.x,1.46,peek.z);peekTarget.position.set(peek.x+fx*7,.95,peek.z+fz*7)}
  else{peekLight.visible=false;const safePos=getSafeCameraPosition(player.x,1.5,player.z,player.x+Math.sin(viewYaw)*camDist,camHeight,player.z+Math.cos(viewYaw)*camDist);camera.position.lerp(new THREE.Vector3(safePos.x,safePos.y,safePos.z),Math.min(1,dt*16));camera.lookAt(player.x-Math.sin(viewYaw)*4,1.35,player.z-Math.cos(viewYaw)*4);if(Math.hypot(camera.position.x-player.x,camera.position.z-player.z)<.8)playerGroup.visible=false}
  for(const a of remoteModels.values())if(a.g.visible){const tx=a.tx+(a.vx||0)*age,tz=a.tz+(a.vz||0)*age;const beforeX=a.g.position.x,beforeZ=a.g.position.z;const nx=beforeX+(tx-beforeX)*Math.min(1,dt*16),nz=beforeZ+(tz-beforeZ)*Math.min(1,dt*16);if(a.normal){if(canMove(nx,beforeZ,activeGates))a.g.position.x=nx;if(canMove(a.g.position.x,nz,activeGates))a.g.position.z=nz;if(!canMove(beforeX,beforeZ,activeGates)||Math.hypot(a.g.position.x-a.tx,a.g.position.z-a.tz)>2)a.g.position.set(a.tx,0,a.tz)}else a.g.position.set(a.tx,0,a.tz);const speed=Math.hypot(a.vx||0,a.vz||0);a.g.rotation.y=a.yaw;modelMotion(a,dt,speed,a.boostUntil>serverNow(),a.action,a.action?.kind==='attack'?a.yaw:a.moveYaw);animateFX(a,a.action,a.boostUntil,a.normal)}
+ updateSeekerMarker(selfModel);for(const a of remoteModels.values())if(a.g.visible)updateSeekerMarker(a);
  updateDoors(dt);
 
  const seeker=state.visible.find(q=>q.role==='seeker');if(seeker&&p.role==='runner'){const d=dist(p,seeker);if(d<14){heartbeatTimer-=dt;if(heartbeatTimer<=0){const intensity=1-d/14;playHeartbeat(intensity);heartbeatTimer=1.2-intensity*.8}}}

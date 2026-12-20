@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const W=112,H=144,COLS=16,ROWS=10,HEIGHT=2.35;
+const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(W,H,false);r.setClearColor(0,0);r.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene(),cam=new THREE.OrthographicCamera(-HEIGHT*W/H/2,HEIGHT*W/H/2,HEIGHT/2,-HEIGHT/2,.1,20);
+scene.add(new THREE.HemisphereLight(0xe5f0ff,0x89807a,2.0));
+const key=new THREE.DirectionalLight(0xfff8ea,2.5);scene.add(key);
+const fill=new THREE.DirectionalLight(0xc4dfff,1.0);scene.add(fill);
+const loader=new GLTFLoader();
+window.generate=async hero=>{
+ const m=await loader.loadAsync('/models/'+hero+'.glb');
+ const obj=m.scene;const bind=new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3()),oldScale=Math.min(1.3/bind.y,.84/Math.max(bind.x,bind.z));const mix=new THREE.AnimationMixer(obj);mix.clipAction(m.animations.find(x=>x.name==="Idle")||m.animations[0]).play();mix.update(.001);obj.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(obj,true),size=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());mix.stopAllAction();
+ const s=Math.min(1.3/size.y,1.00/Math.max(size.x,size.z)),ss=Math.min(1.45/size.y,1.10/Math.max(size.x,size.z));obj.scale.setScalar(s);obj.position.set(-center.x*s,-b.min.y*s,-center.z*s);scene.add(obj);
+ if(window.metadataOnly){scene.remove(obj);return {strideScale:+(s/oldScale).toFixed(4)}};
+ const mixer=new THREE.AnimationMixer(obj),canvas=document.createElement('canvas');canvas.width=W*COLS;canvas.height=H*ROWS;const ctx=canvas.getContext('2d');
+ const specs=[['Idle',2],['Walking',4],['Running',6],['RunFast',4],['Punch_Combo',4]];
+ const clips=specs.map(([n,count])=>{let clip=m.animations.find(c=>c.name===n)||m.animations.find(c=>c.name==='Running')||m.animations[0];if(n==='Punch_Combo')clip=THREE.AnimationUtils.subclip(clip,'Attack',0,22,30);return {clip,count}});
+ let idx=0;
+ for(let d=0;d<8;d++){
+  const angle=d*Math.PI/4;cam.position.set(Math.sin(angle)*5,.72+1.4,Math.cos(angle)*5);cam.lookAt(0,.72,0);key.position.set(Math.sin(angle+.66)*3,4,Math.cos(angle+.66)*3);fill.position.set(Math.sin(angle-1.5)*3,2,Math.cos(angle-1.5)*3);
+  for(const {clip,count} of clips){mixer.stopAllAction();const a=mixer.clipAction(clip);a.reset().play();
+   for(let i=0;i<count;i++){mixer.setTime(clip.duration*i/count);r.render(scene,cam);ctx.drawImage(r.domElement,(idx%COLS)*W,Math.floor(idx/COLS)*H);idx++}
+  }
+ }
+ mixer.stopAllAction();scene.remove(obj);obj.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const mat of Array.isArray(o.material)?o.material:[o.material]){for(const v of Object.values(mat))if(v?.isTexture)v.dispose();mat.dispose()}}});
+ return {url:canvas.toDataURL('image/webp',.84),durations:clips.map(a=>+a.clip.duration.toFixed(4)),scale:+(ss/s).toFixed(4),height:+(size.y*s).toFixed(4),strideScale:+(s/oldScale).toFixed(4)};
+};
+</script>
