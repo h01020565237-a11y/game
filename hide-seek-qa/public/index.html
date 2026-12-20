@@ -136,6 +136,25 @@
     #lobby-error{color:#fca5a5;font-size:12px;min-height:16px}
     @media(max-height:430px){#title-overlay>div{padding:12px 20px}#title-overlay h1{font-size:25px;line-height:1.1}#title-overlay p{margin-bottom:8px}#title-overlay input,#title-overlay select{padding:5px}#title-overlay #btn-start{padding:8px}#title-overlay .mb-4{margin-bottom:5px}#joystick-zone{width:120px;height:120px}#extra-controls{right:120px;bottom:18px}#inventory-bar{bottom:48px}#pc-hints{display:none!important}}
     @media(max-width:650px) and (orientation:portrait){#game-info{top:85px;max-width:48%}#extra-controls{right:110px}#inventory-bar{bottom:170px;max-width:90%}}
+
+    #status-line.seeker-status{background:#991b1be8;border:1px solid #f87171;color:#fff;font-weight:800}
+    #item-status{color:#fef08a;border:1px solid #eab30866}
+    #extra-controls .extra-btn{min-width:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5px 8px;line-height:1.2}
+    #extra-controls .extra-btn.hidden{display:none!important}
+    .skill-time{font-size:10px;white-space:nowrap;font-weight:600;color:#cbd5e1}
+    #btn-boost .skill-time{color:#111827}
+    .extra-btn[data-state=active],#btn-boost[data-state=active]{border-color:#fde047;box-shadow:0 0 14px #eab30888;background:#66500ddd;color:#fff4ba;opacity:1}
+    #btn-boost[data-state=active] .skill-time{color:#fff4ba}
+    .extra-btn[data-state=cooldown],#btn-boost[data-state=cooldown]{opacity:.65;background:#1e293bbb;color:white}
+    #btn-boost[data-state=cooldown] .skill-time{color:#cbd5e1}
+    #btn-boost:disabled:not([data-state=active]){opacity:.65}
+    #extra-controls button:disabled:not([data-state=active]){opacity:.55}
+    .material-count{background:#0f172ae8;border:1px solid #64748b;border-radius:9px;color:#fde68a;padding:6px 8px;font-size:11px;font-weight:bold}
+    #craft-panel{width:min(320px,55vw);bottom:60px;max-height:calc(100dvh - 100px);overflow:auto;touch-action:pan-y;gap:4px}
+    #craft-panel button{text-align:left;display:flex;flex-direction:column;gap:3px;min-height:33px;touch-action:pan-y}
+    #craft-panel small{color:#cbd5e1;font-size:10px;line-height:1.25}
+    #craft-panel>strong{font-size:14px}
+    @media(max-height:430px){#extra-controls{right:121px;bottom:14px;gap:5px}#extra-controls .extra-btn{min-height:37px}#craft-panel{bottom:42px;max-height:calc(100dvh - 70px)}#inventory-bar{bottom:9px;max-width:calc(100% - 370px)}#minimap-canvas{width:104px;height:104px}}
     </style>
 </head>
 <body>
@@ -184,7 +203,7 @@
     <span><kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-white font-bold">WASD</kbd> 이동</span>
     <span><kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-white font-bold">드래그/Q·E</kbd> 시점</span>
     <span><kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-white font-bold">Space/Shift</kbd> 뒤돌아보기</span>
-    <span><kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-white font-bold">F</kbd> 질주</span><span>R 상호작용 · C 제작 · T 스캔 · G 봉쇄</span>
+    <span><kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-white font-bold">F</kbd> 질주</span><span>R 공격/상호작용 · C 제작 · T 투시 · G 봉쇄 · B 숨 참기</span>
   </div>
 
   <!-- 모바일 & 터치 컨트롤 -->
@@ -198,7 +217,7 @@
     <div class="fixed right-5 bottom-6 z-30 flex flex-col gap-3 items-end">
       <button id="btn-boost" class="action-btn w-20 h-20 rounded-full bg-amber-500/80 border-2 border-amber-200/70 text-slate-950 font-black text-sm flex flex-col items-center justify-center relative overflow-hidden">
         <span>질주</span>
-        <span id="boost-cd-text" class="text-[11px] font-bold mt-0.5">준비됨</span>
+        <span id="boost-cd-text" class="skill-time text-[11px] font-bold mt-0.5">준비됨</span>
       </button>
       <button id="btn-lookback" class="action-btn w-24 h-14 rounded-2xl bg-slate-800/85 border-2 border-slate-400/60 text-white font-bold text-xs flex flex-col items-center justify-center">
         <span>180° 뒤돌아보기</span>
@@ -208,8 +227,8 @@
   </div>
 
   <div id="online-controls" class="hidden">
-    <div id="game-info"><div id="status-line">준비 중</div><div id="notice-line" class="hidden"></div><div id="sound-line" class="hidden"></div><div id="breath-line" class="hidden">호흡 <progress id="breath-meter" max="100"></progress></div></div>
-    <div id="extra-controls"><button id="interact" class="extra-btn">상호작용</button><button id="craft" class="extra-btn">제작</button><button id="radar" class="extra-btn hidden">스캔</button><button id="gate" class="extra-btn hidden">봉쇄</button><button id="hold" class="extra-btn hidden">숨 참기</button></div>
+    <div id="game-info"><div id="status-line">준비 중</div><div id="notice-line" class="hidden"></div><div id="sound-line" class="hidden"></div><div id="item-status" class="hidden"></div><div id="breath-line" class="hidden">호흡 <progress id="breath-meter" max="100"></progress></div></div>
+    <div id="extra-controls"><button id="interact" class="extra-btn">상호작용</button><button id="craft" class="extra-btn">제작</button><button id="radar" class="extra-btn hidden"><span>투시</span><span class="skill-time">사용 가능</span></button><button id="gate" class="extra-btn hidden"><span>봉쇄</span><span class="skill-time">사용 가능</span></button><button id="hold" class="extra-btn hidden">숨 참기</button></div>
     <div id="inventory-bar"></div><div id="craft-panel" class="hidden"></div>
   </div>
   <!-- 시작 / 타이틀 오버레이 -->
@@ -217,7 +236,7 @@
     <div class="w-full max-w-md bg-slate-900/95 border border-slate-700 rounded-3xl p-6 sm:p-8 shadow-2xl text-center">
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-950/70 border border-red-500/40 text-red-300 text-xs font-bold mb-4">
         <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
-        실시간 숨바꼭질 QA · R2
+        실시간 숨바꼭질 QA · R3
       </div>
       <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white mb-2">
         주엽공고<br /><span class="text-emerald-400">미로 술래잡기</span>
@@ -261,3 +280,4 @@
   <script type="module" src="/client.mjs"></script>
 </body>
 </html>
+
