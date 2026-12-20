@@ -29,7 +29,7 @@
     return a.slice(0, 3);
   }
   const kstDay = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
-  const mult = () => 1 + (RC.phase() - 1) * .12;
+  const mult = () => 1;   // 월드 레이드: 남은 보스 체력에 관계없이 동일한 공격 피해
 
   function nextPattern(R, b) {
     if (b.forced) { const k = b.forced; b.forced = null; return k; }

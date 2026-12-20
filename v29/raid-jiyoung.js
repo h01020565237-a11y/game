@@ -11,16 +11,16 @@
   const KIND = 'raidJiyoung';
   const J = {
     spd: .65 * 136 * K, spdRage: .85 * 136 * K, r: 52,
-    basic: { dmg: 350, dmgRage: 450, range: 240 * K, rangeRage: 280 * K, cd: 1.5, cdRage: 1.2, wind: 1.4, arc: Math.PI / 3 },
-    dashi: { cd: 8, cdRage: 7, tele: 1.4, lag: 1.2, lagRage: 1, range: 280 * K, rangeRage: 320 * K, arc: Math.PI / 4, dmg: 900, dmgRage: 1200, push: 90 * K, slow: .20, slowRage: .30, slowDur: 2, first: 4 },
+    basic: { dmg: 350, range: 240 * K, rangeRage: 280 * K, cd: 1.5, cdRage: 1.2, wind: 1.4, arc: Math.PI / 3 },
+    dashi: { cd: 8, cdRage: 7, tele: 1.4, lag: 1.2, lagRage: 1, range: 280 * K, rangeRage: 320 * K, arc: Math.PI / 4, dmg: 900, push: 90 * K, slow: .20, slowRage: .30, slowDur: 2, first: 4 },
     sleep: { first: 25, every: 30, dur: 8, shield: 5000, bonus: 10000, expose: 5, failDur: 5, failSpeed: 1.5, failDmg: 1.3, failCD: .7 },
     // 순간이동 → 연쇄 충격파. 띠 반경은 인계서 [0,120,240,360](논리) × K, 시간·피해는 인계서 그대로
-    warp: { first: 30, every: 20, out: 1, near: [260, 380], tries: 40, warn: 1.2, bands: [0, 120 * K, 240 * K, 360 * K], offs: [0, .45, .9], dmg: 450, dmgRage: 550, cap: 2, lag: .65, flash: .3 },
+    warp: { first: 30, every: 20, out: 1, near: [260, 380], tries: 40, warn: 1.2, bands: [0, 120 * K, 240 * K, 360 * K], offs: [0, .45, .9], dmg: 450, cap: 2, lag: .65, flash: .3 },
     // 2026-12-14 사용자 결정: 인계서 9.2의 '터져라!'(HP≤70%)·'다 귀찮아!!'(HP≤30%)를 체력 조건 없이 일반 패턴으로. 대신 체력이 낮을수록 피해가 세짐
-    // dmg = [HP 70% 초과, 70~30%, 30% 이하]. 시간·개수·간격은 인계서 그대로, 거리는 ×K.
+    // 피해량은 보스 체력과 무관하게 고정. 시간·개수·간격은 인계서 그대로, 거리는 ×K.
     balloon: { first: 12, cd: 15, retry: 3, tele: 1.5, n: 6, nearP: 2, nearR: [70 * K, 150 * K], centerR: 330 * K, gap: 170 * K, r: 80 * K, step: .45, lag: .7, cap: 2,
-      dmg: [400, 450, 500], hp: 300, safeR: 200 * K },   // 풍선 HP: 인계서 '평타 2회분' 제안. 동기 평타 ≈130 기준 임시 300
-    rotate: { first: 40, cd: 24, walk: 4, tele: 2, dur: 5, sweep: Math.PI, tick: .5, half: 22 * K, len: 4000, lag: 1, dmg: [220, 250, 280] },   // 인계서는 폭주 280만 있어 아래 단계는 임의
+      dmg: 400, hp: 300, safeR: 200 * K },   // 풍선 HP: 인계서 '평타 2회분' 제안. 동기 평타 ≈130 기준 임시 300
+    rotate: { first: 40, cd: 24, walk: 4, tele: 2, dur: 5, sweep: Math.PI, tick: .5, half: 22 * K, len: 4000, lag: 1, dmg: 220 },
     minGap: 1.5, chase: 110 * K, rage: .3,
     meleeWait: 18, meleeApproach: 5,
     pan: { window: 1.5, stun: 3 }, energy: { dur: 3, mul: 1.3 },
@@ -28,7 +28,6 @@
   Object.assign(ECFG, { [KIND]: { name: '지영', hp: RC.CFG.hp, spd: J.spd, range: 0, dur: 1, hit: .6, damage: 0, def: 0, color: '#c58de8' },
     raidBalloon: { name: '풍선', hp: J.balloon.hp, spd: 0, range: 0, dur: 1, hit: 0, damage: 0, def: 0, color: '#e6b3ff' } });
   const v = (S, o, k) => S.rage && o[k + 'Rage'] != null ? o[k + 'Rage'] : o[k];
-  const tierDmg = arr => arr[Math.min(2, RC.phase() - 1)];   // 체력 단계별 피해 (1: >70%, 2: 70~30%, 3·4: ≤30%)
 
   // ---------- 터져라! (풍선 폭탄) ----------
   // 풍선은 targs 에 넣는 진짜 표적이라 평타·스킬로 터뜨릴 수 있다 (보스 피해·보급 게이지에는 안 들어감: 보급은 보스 HP 만 잰다).
@@ -58,7 +57,7 @@
     if (w.phase === 'tele') { if (w.t >= B.tele) { w.phase = 'boom'; w.t = 0; } return; }
     for (const o of w.list) {
       if (o.done || w.t < o.at) continue; o.done = true; dropBalloon(o.d); o.flash = .35;
-      const dmg = tierDmg(B.dmg) * dmgMul, inside = q => dist(q, o) <= B.r;
+      const dmg = B.dmg * dmgMul, inside = q => dist(q, o) <= B.r;
       if (w.hits < B.cap && inside(p) && RC.hurt(dmg)) w.hits++;
       RC.hurtPets(dmg * .5, inside); RC.shake(3);
     }
@@ -85,7 +84,7 @@
     if (w.phase === 'fire') {
       const angs = armAngles(w, w.t); RC.face(b, angs[0]);
       while (w.ticks < T.dur / T.tick && w.t >= (w.ticks + 1) * T.tick) {
-        w.ticks++; const dmg = tierDmg(T.dmg) * dmgMul;
+        w.ticks++; const dmg = T.dmg * dmgMul;
         if (onBeam(b, p, angs, 14)) RC.hurt(dmg);
         RC.hurtPets(dmg * .5, q => onBeam(b, q, angs, 14));
       }
@@ -422,14 +421,14 @@
     introScene: { from: 'boss', to: [.50, .45], gate: null, lines: ['으으… 시끄러워.', '방해하지 마. 귀찮으니까.', '금방 끝낼게.'] },
     // 입장 화면 안내 (수치는 위 J 그대로)
     guide: () => [
-      { icon: '✋', name: '손날', desc: `앞쪽 부채꼴 ${J.basic.dmg} 피해 (폭주 ${J.basic.dmgRage})` },
-      { icon: '💥', name: '따쉬!', desc: `${J.dashi.tele}초 예고 뒤 두 방향 강타 ${J.dashi.dmg} (폭주 ${J.dashi.dmgRage}) + 밀쳐냄·둔화. 프라이팬으로 막을 수 있음`, hot: true },
+      { icon: '✋', name: '손날', desc: `앞쪽 부채꼴 ${J.basic.dmg} 피해` },
+      { icon: '💥', name: '따쉬!', desc: `${J.dashi.tele}초 예고 뒤 두 방향 강타 ${J.dashi.dmg} + 밀쳐냄·둔화. 프라이팬으로 막을 수 있음`, hot: true },
       { icon: '💤', name: '좀 잘게…', desc: `${J.sleep.every}초마다 ${J.sleep.dur}초 동안 잠들며 보호막 ${J.sleep.shield.toLocaleString()}. 깨면 ${J.sleep.expose}초 무방비, 못 깨면 ${J.sleep.failDur}초간 강화` },
-      { icon: '⭕', name: '가까이 오지 마!', desc: `내 주변으로 순간이동해 3겹 충격파 ${J.warp.dmg} (폭주 ${J.warp.dmgRage})` },
-      { icon: '🎈', name: '터져라!', desc: `풍선 ${J.balloon.n}개가 ${J.balloon.tele}초 뒤 터진다. ${J.balloon.dmg.join('/')} 피해 (체력 낮을수록 셈). 때려서 미리 터뜨릴 수 있음` },
-      { icon: '✴', name: '다 귀찮아!!', desc: `${J.rotate.tele}초 예고 뒤 ${J.rotate.dur}초 동안 회전 광선. 0.5초마다 ${J.rotate.dmg.join('/')} 피해`, hot: true },
+      { icon: '⭕', name: '가까이 오지 마!', desc: `내 주변으로 순간이동해 3겹 충격파 ${J.warp.dmg}` },
+      { icon: '🎈', name: '터져라!', desc: `풍선 ${J.balloon.n}개가 ${J.balloon.tele}초 뒤 터진다. ${J.balloon.dmg} 피해. 때려서 미리 터뜨릴 수 있음` },
+      { icon: '✴', name: '다 귀찮아!!', desc: `${J.rotate.tele}초 예고 뒤 ${J.rotate.dur}초 동안 회전 광선. 0.5초마다 ${J.rotate.dmg} 피해`, hot: true },
       { icon: '🐕', name: '베리 소환', desc: '베리를 불러 플레이어를 쫓아 물게 한다' },
-      { icon: '🔥', name: '폭주', desc: `체력 ${J.rage * 100}% 이하부터 더 빠르고 세진다` },
+      { icon: '🔥', name: '폭주', desc: `체력 ${J.rage * 100}% 이하부터 움직임과 공격 주기가 빨라진다 (공격 피해는 동일)` },
     ],
     patterns: ['basic', 'dashi', 'sleep', 'warp', 'balloon', 'rotate', 'berry'], patternNames: { basic: '손날', dashi: '따쉬!', sleep: '좀 잘게…', warp: '순간이동 충격파', balloon: '터져라!', rotate: '다 귀찮아!!', berry: '베리 소환' },
     setup(R) {
