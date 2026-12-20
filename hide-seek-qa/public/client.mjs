@@ -3,8 +3,8 @@ import {renderWorld,drawMap} from './art.mjs';
 import {relativeVector,normalizeYaw,clamp} from './chase-camera.mjs';
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d',{alpha:false}),show=(id,on)=>$(id).classList.toggle('hidden',!on),label=(id,v)=>{if($(id).textContent!==String(v))$(id).textContent=v};
 const chaseCanvas=$('game3d');let chase=null,cameraYaw=0,hiddenOffset=0,backHeld=false,lastHidden=null,lookId=null,lookX=0,lastBreath=0,qualityLow=0,lastLocalStep=0;const quarterOnly=new URLSearchParams(location.search).get('view')==='quarter';
-function fallback(){chase=null;show('game',true);show('game3d',false);show('lockerMask',false);show('speedFX',false);show('lookback',false)}
-async function initChase(){if(!quarterOnly){try{const {ChaseView}=await import('./chase-view.mjs');chase=new ChaseView(chaseCanvas);chaseCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()});show('game3d',true);show('game',false);show('lookback',true)}catch(e){console.warn('Chase rendering unavailable:',e);fallback()}}}
+function fallback(){chase=null;document.querySelector('.pc-hint').textContent='호환 모드 · WASD 이동 · E 상호작용 · 1~4 아이템';show('game',true);show('game3d',false);show('lockerMask',false);show('speedFX',false);show('lookback',false)}
+async function initChase(){if(quarterOnly){fallback();return}if(!quarterOnly){try{const {ChaseView}=await import('./chase-view.mjs');chase=new ChaseView(chaseCanvas);chaseCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()});show('game3d',true);show('game',false);show('lookback',true)}catch(e){console.warn('Chase rendering unavailable:',e);fallback()}}}
 const sprites=new Map(),meta=await fetch('/sprites/meta.json').then(r=>r.json()).catch(()=>({}));
 const sprite=h=>{if(!sprites.has(h)){const i=new Image;i.src='/sprites/'+h+'.webp';sprites.set(h,i)}return sprites.get(h)};
 for(const [id,n] of Object.entries(HEROES)){for(const select of [$('hero'),$('roomHero')]){const opt=document.createElement('option');opt.value=id;opt.textContent=n;select.append(opt)}}

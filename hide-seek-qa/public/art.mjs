@@ -89,6 +89,11 @@ const cached=[...walls.map(o=>objectImage(o,true)),...furniture.map(o=>objectIma
 const spotByF=new Map(spots.map(s=>[s.fid,s]));
 let lastFog=null,lastFogTime=0,lastFogKey='';
 function visibility(a,blocked,range){const rects=obstacleRects(blocked).filter(r=>r.x< a.x+range&&r.x+r.w>a.x-range&&r.z<a.z+range&&r.z+r.h>a.z-range),angles=Array.from({length:88},(_,i)=>i*Math.PI*2/88);for(const r of rects)for(const x of [r.x,r.x+r.w])for(const z of [r.z,r.z+r.h]){const t=Math.atan2(z-a.z,x-a.x);angles.push(t-.001,t,t+.001)}return angles.map(t=>({t:(t+Math.PI*2)%(Math.PI*2),dx:Math.cos(t),dz:Math.sin(t)})).sort((a,b)=>a.t-b.t).map(v=>{let d=range;for(const r of rects)d=Math.min(d,rayHit(a,v.dx,v.dz,r,d));return {x:a.x+v.dx*d,z:a.z+v.dz*d}})}
+// HD sprites also in the Canvas2D compatibility mode; retain a small image LRU.
+const hd2d=new Map(),hdLast=new Map();
+function hdImage(hero,dir){const key=hero+'-'+dir;let image=hd2d.get(key);if(image){hd2d.delete(key);hd2d.set(key,image)}else{image=new Image;image.src='/sprites-hd/'+key+'.webp';hd2d.set(key,image)}
+ while(hd2d.size>10){const stale=hd2d.keys().next().value,old=hd2d.get(stale);hd2d.delete(stale);for(const [h,i] of hdLast)if(i===old)hdLast.delete(h)}
+ if(image.complete&&image.naturalWidth){hdLast.set(hero,image);return image}return hdLast.get(hero)}
 export function renderWorld(ctx,view,scale,sw,sh,time,actors,st,sprites,focus){
  ctx.fillStyle='#829c9c';ctx.fillRect(0,0,sw,sh);ctx.save();ctx.translate(sw/2-view.x*scale,sh/2-view.z*K*scale);ctx.scale(scale,scale);
  const l=view.x-sw/2/scale-3,r=view.x+sw/2/scale+3,t=view.z-sh/2/scale/K-3,bottom=view.z+sh/2/scale/K+4;
@@ -100,7 +105,7 @@ export function renderWorld(ctx,view,scale,sw,sh,time,actors,st,sprites,focus){
  for(const it of st?.pickups||[])if(it.x>l&&it.x<r&&it.z>t&&it.z<bottom)list.push({depth:it.z,draw:()=>{const y=it.z*K-.44+Math.sin(time/250+it.x)*.075;ctx.fillStyle='#74492d49';ctx.beginPath();ctx.ellipse(it.x,it.z*K,.38,.15,0,0,7);ctx.fill();ctx.fillStyle='#ffd977';ctx.beginPath();ctx.arc(it.x,y,.33,0,7);ctx.fill();ctx.strokeStyle='#fff2cc';ctx.lineWidth=.04;ctx.stroke();ctx.fillStyle='#443c35';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold .36px sans-serif';ctx.fillText({shoes:'↟',chalk:'✦',decoy:'♪',breath:'◌'}[it.kind],it.x,y+.01)}});
  for(const a of actors)if(a.x>l&&a.x<r&&a.z>t&&a.z<bottom&&!a.hidden)list.push({depth:a.z,draw:()=>{
   const y=a.z*K,me=a.self;ctx.fillStyle='#233b4654';ctx.beginPath();ctx.ellipse(a.x,y,.43,.20,0,0,7);ctx.fill();if(me){ctx.strokeStyle='#fef0bb';ctx.lineWidth=.065;ctx.beginPath();ctx.ellipse(a.x,y,.52,.26,0,0,7);ctx.stroke()}
-  const img=sprites.get(a.hero);if(img?.complete&&img.naturalWidth){const idx=a.frame||0,col=idx%16,row=Math.floor(idx/16);const h=3.72,w=h*112/144;ctx.drawImage(img,col*112,row*144,112,144,a.x-w/2,y-h*116/144,w,h)}
+  const hd=hdImage(a.hero,Math.floor((a.frame||0)/20)%8),img=sprites.get(a.hero);if(hd?.complete&&hd.naturalWidth){const idx=a.hdFrame||0,col=idx%5,row=Math.floor(idx/5),h=2.65,w=h*256/320;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(hd,col*256,row*320,256,320,a.x-w/2,y-h*280/320,w,h)}else if(img?.complete&&img.naturalWidth){const idx=a.frame||0,col=idx%16,row=Math.floor(idx/16);const h=3.72,w=h*112/144;ctx.drawImage(img,col*112,row*144,112,144,a.x-w/2,y-h*116/144,w,h)}
   if(a.role==='seeker'){ctx.fillStyle='#ef6d57';poly(ctx,[[a.x-.15,y-2.55],[a.x+.15,y-2.55],[a.x,y-2.31]],'#ef6d57','#fff4dc');ctx.fillStyle='#fff4df';ctx.strokeStyle='#713e3c';ctx.lineWidth=.07;ctx.font='bold .34px sans-serif';ctx.textAlign='center';ctx.strokeText('술래',a.x,y-2.60);ctx.fillText('술래',a.x,y-2.60)}
   else if(!me){ctx.fillStyle='#fff6dc';ctx.strokeStyle='#294450';ctx.lineWidth=.075;ctx.font='bold .32px sans-serif';ctx.textAlign='center';ctx.strokeText(a.name,a.x,y-2.38);ctx.fillText(a.name,a.x,y-2.38)}
  }});
