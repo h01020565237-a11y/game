@@ -1,12 +1,12 @@
 import {HEROES,ITEM,SPEED,W,H,VISION,canMove,clear,nearSpot,spotById,gates,zones,dist,nearMission,exitPoint} from './world.mjs';
 import {renderWorld,drawMap} from './art.mjs';
-import {relativeVector,normalizeYaw,clamp} from './chase-camera.mjs';
+import {relativeVector,normalizeYaw,clamp,dragYaw} from './chase-camera.mjs';
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d',{alpha:false}),show=(id,on)=>$(id).classList.toggle('hidden',!on),label=(id,v)=>{if($(id).textContent!==String(v))$(id).textContent=v};
 const chaseCanvas=$('game3d');let chase=null,cameraYaw=0,hiddenOffset=0,backHeld=false,lastHidden=null,lookId=null,lookX=0,lastBreath=0,qualityLow=0,lastLocalStep=0;const quarterOnly=new URLSearchParams(location.search).get('view')==='quarter';
 function fallback(){chase=null;document.querySelector('.pc-hint').textContent='호환 모드 · WASD 이동 · E 은신/수색 · F 미션 · 1~4 아이템';show('game',true);show('game3d',false);show('lockerMask',false);show('speedFX',false);show('lookback',false)}
 async function initChase(){if(quarterOnly){fallback();return}if(!quarterOnly){try{const {ChaseView}=await import('./chase-view.mjs');chase=new ChaseView(chaseCanvas);chaseCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()});show('game3d',true);show('game',false);show('lookback',true)}catch(e){console.warn('Chase rendering unavailable:',e);fallback()}}}
 const sprites=new Map(),meta=await fetch('/sprites/meta.json').then(r=>r.json()).catch(()=>({}));
-const sprite=h=>{if(!sprites.has(h)){const i=new Image;i.src='/sprites/'+h+'.webp';sprites.set(h,i)}return sprites.get(h)};
+const sprite=h=>{if(!sprites.has(h)){const i=new Image;i.src='/sprites/'+h+'.webp'+(h==='donggi'?'?v=10':'');sprites.set(h,i)}return sprites.get(h)};
 for(const [id,n] of Object.entries(HEROES)){for(const select of [$('hero'),$('roomHero')]){const opt=document.createElement('option');opt.value=id;opt.textContent=n;select.append(opt)}}
 function getSaved(){try{return JSON.parse(sessionStorage.getItem('juyeop-hs-r6')||'null')}catch{return null}}
 function save(v){try{if(v)sessionStorage.setItem('juyeop-hs-r6',JSON.stringify(v));else sessionStorage.removeItem('juyeop-hs-r6')}catch{}}
@@ -18,7 +18,7 @@ const action=(a,item)=>send({type:'action',action:a,item});
 // pointer. Act on its own pointerdown and suppress the synthetic duplicate click.
 function press(el,fn){let lastTouch=-Infinity;el.onpointerdown=e=>{if(e.pointerType!=='touch'||el.disabled)return;e.preventDefault();lastTouch=performance.now();fn()};el.onclick=e=>{if(performance.now()-lastTouch<450&&e.detail>0)return;if(!el.disabled)fn()}}
 
-function portrait(){const h=$('hero').value,p=$('portrait'),x=p.getContext('2d');label('heroName',HEROES[h]);const i=new Image;i.onload=()=>{if($('hero').value!==h)return;x.clearRect(0,0,p.width,p.height);x.drawImage(i,0,0,256,320,0,0,p.width,p.height)};i.onerror=()=>{const old=sprite(h);const draw=()=>{if($('hero').value===h&&old.naturalWidth)x.drawImage(old,0,0,112,144,0,0,p.width,p.height)};draw();old.addEventListener('load',draw,{once:true})};i.src='/sprites-hd/'+h+'-0.webp'}portrait();$('hero').onchange=portrait;
+function portrait(){const h=$('hero').value,p=$('portrait'),x=p.getContext('2d');label('heroName',HEROES[h]);const i=new Image;i.onload=()=>{if($('hero').value!==h)return;x.clearRect(0,0,p.width,p.height);x.drawImage(i,0,0,256,320,0,0,p.width,p.height)};i.onerror=()=>{const old=sprite(h);const draw=()=>{if($('hero').value===h&&old.naturalWidth)x.drawImage(old,0,0,112,144,0,0,p.width,p.height)};draw();old.addEventListener('load',draw,{once:true})};i.src='/sprites-hd/'+h+'-0.webp'+(h==='donggi'?'?v=10':'')}portrait();$('hero').onchange=portrait;
 try{$('nickname').value=localStorage.getItem('hs-nickname')||''}catch{}
 show('resume',!!saved);
 function practice(role){if(ws)ws.close();connect({type:'practice',name:$('nickname').value.trim()||'연습생',hero:$('hero').value,role})}
@@ -61,7 +61,7 @@ press($('map'),openSeal);press($('cancelSeal'),()=>show('seal',false));press($('
 function vector(){if(!$('seal').classList.contains('hidden')||!$('mission').classList.contains('hidden'))return {x:0,z:0};let x=joy.x+(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0),z=joy.z+(keys.s||keys.ArrowDown?1:0)-(keys.w||keys.ArrowUp?1:0),n=Math.max(1,Math.hypot(x,z));return chase?relativeVector(x/n,z/n,cameraYaw):{x:x/n,z:z/n}}
 function lookActive(){return !!(state?.self&&['hide','playing'].includes(state.phase))}
 chaseCanvas.onpointerdown=e=>{if(!chase||!lookActive()||lookId!==null)return;if(e.pointerType==='touch'&&e.clientX<innerWidth*.32)return;lookId=e.pointerId;lookX=e.clientX;chaseCanvas.setPointerCapture(e.pointerId)};
-chaseCanvas.onpointermove=e=>{if(e.pointerId!==lookId)return;const dx=e.clientX-lookX;lookX=e.clientX;if(state?.self?.hidden)hiddenOffset=clamp(hiddenOffset-dx*.006,-.38,.38);else cameraYaw=normalizeYaw(cameraYaw-dx*.008)};
+chaseCanvas.onpointermove=e=>{if(e.pointerId!==lookId)return;const dx=e.clientX-lookX;lookX=e.clientX;if(state?.self?.hidden)hiddenOffset=dragYaw(hiddenOffset,dx,true);else cameraYaw=dragYaw(cameraYaw,dx)};
 function endLook(e){if(e.pointerId===lookId)lookId=null}
 chaseCanvas.onpointerup=chaseCanvas.onpointercancel=chaseCanvas.onlostpointercapture=endLook;
 const lookButton=$('lookback');let backId=null;lookButton.onpointerdown=e=>{if(!lookActive()||backId!==null)return;e.preventDefault();backId=e.pointerId;backHeld=true;lookButton.setPointerCapture(e.pointerId);lookButton.classList.add('held')};
@@ -77,7 +77,8 @@ function anim(a,dt,speed){
  a.motionSpeed=(a.motionSpeed??speed)+(speed-(a.motionSpeed??speed))*Math.min(1,dt*13);
  const v=a.motionSpeed,clip=speed<.09&&v<.25?0:v<1.8?1:a.boost?3:2,frames=[[0,2],[2,4],[6,6],[12,4]][clip],dur=meta[a.hero]?.durations?.[clip]||.7,ref=STRIDE[a.hero]?.[clip-1]||1,cal=meta[a.hero]?.strideScale||.7;
  const cad=clip?Math.max(.25,Math.min(2.1,v/(ref*cal*1.35))):0;
- a.anim=((a.anim||0)+dt*cad/dur)%1;
+ const cycle=a.hero==='donggi'&&clip?Math.max(.25,Math.min(2.8,v/(clip===1?.90:1.72))):cad/dur;
+ a.anim=((a.anim||0)+dt*cycle)%1;
  a.hdFrame=clip===0?0:clip===1?1+Math.min(13,Math.floor(a.anim*14)):15+Math.min(9,Math.floor(a.anim*10));
  const dir=((Math.round((a.visualFacing-Math.PI/2)/(Math.PI/4))%8)+8)%8;
  a.frame=dir*20+frames[0]+Math.min(frames[1]-1,Math.floor(a.anim*frames[1]));

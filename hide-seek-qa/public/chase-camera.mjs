@@ -2,6 +2,7 @@
 // Cam yaw 0 points toward -Z; look-back only changes view, never movement.
 export const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 export const normalizeYaw=a=>Math.atan2(Math.sin(a),Math.cos(a));
+export function dragYaw(yaw,dx,hidden=false){return hidden?clamp(yaw+dx*.006,-.38,.38):normalizeYaw(yaw+dx*.008)}
 export function relativeVector(x,z,yaw){const n=Math.max(1,Math.hypot(x,z)),c=Math.cos(yaw),s=Math.sin(yaw);x/=n;z/=n;return {x:x*c-z*s,z:x*s+z*c}}
 export function segmentBox(a,b,box,pad=.13){
  let near=0,far=1;
@@ -17,3 +18,4 @@ export function chasePose(actor,yaw,distance,obstacles,bob=0){
  const t=clamp(hit-.015,.015,1);
  return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t,ratio:t,look:{x:a.x+fx*4.5,y:1.25+bob*.5,z:a.z+fz*4.5}};
 }
+

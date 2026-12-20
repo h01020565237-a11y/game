@@ -1,6 +1,6 @@
 """Bake original skinned game models into directional 2D atlases offline.
 Requires Python, numpy, Pillow, C compiler. No rig is shipped to the QA client."""
-import base64, pathlib, re, json, ctypes as C, subprocess, io, sys, tempfile
+import base64, pathlib, re, json, ctypes as C, subprocess, io, sys, tempfile, importlib.util
 import numpy as np
 from PIL import Image
 root=pathlib.Path(__file__).resolve().parents[1]
@@ -19,8 +19,12 @@ for hero in (sys.argv[1:] or heroes):
  j=arr(d['j'],np.uint8).reshape(-1,4);w=arr(d['w'],np.float32).reshape(-1,4)
  tex=np.array(Image.open(io.BytesIO(base64.b64decode(d['tex'].split(',')[1]))).convert('RGB'))
  poses=[];vh=np.column_stack([v,np.ones(len(v),np.float32)])
- for k in ['idle','walk','run']:
-  for b in arr(a['frames'][k]['b'],np.float32).reshape(-1,24,4,4).transpose(0,1,3,2):
+ clips={k:arr(a['frames'][k]['b'],np.float32).reshape(-1,24,4,4).transpose(0,1,3,2) for k in ['idle','walk','run']}
+ if hero=='donggi':
+  spec=importlib.util.spec_from_file_location('donggi_gait',root/'tools/donggi-gait.py'); gait=importlib.util.module_from_spec(spec);spec.loader.exec_module(gait)
+  frames=gait.corrected_gait(clips)
+ else: frames=np.concatenate(list(clips.values()))
+ for b in frames:
    mat=(b[j]*w[:,:,None,None]).sum(axis=1)
    p=np.einsum('nij,nj->ni',mat[:,:3],vh);nn=np.einsum('nij,nj->ni',mat[:,:3,:3],n)
    poses.append((p,nn))
@@ -42,3 +46,4 @@ for hero in (sys.argv[1:] or heroes):
    sheet.paste(im,((i%5)*256,(i//5)*320))
   sheet.save(root/'public/sprites-hd'/f'{hero}-{direction}.webp',quality=86,method=4)
  print(hero,len(poses),'frames x 8',flush=True)
+

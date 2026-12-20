@@ -91,7 +91,7 @@ let lastFog=null,lastFogTime=0,lastFogKey='';
 function visibility(a,blocked,range){const rects=obstacleRects(blocked).filter(r=>r.x< a.x+range&&r.x+r.w>a.x-range&&r.z<a.z+range&&r.z+r.h>a.z-range),angles=Array.from({length:88},(_,i)=>i*Math.PI*2/88);for(const r of rects)for(const x of [r.x,r.x+r.w])for(const z of [r.z,r.z+r.h]){const t=Math.atan2(z-a.z,x-a.x);angles.push(t-.001,t,t+.001)}return angles.map(t=>({t:(t+Math.PI*2)%(Math.PI*2),dx:Math.cos(t),dz:Math.sin(t)})).sort((a,b)=>a.t-b.t).map(v=>{let d=range;for(const r of rects)d=Math.min(d,rayHit(a,v.dx,v.dz,r,d));return {x:a.x+v.dx*d,z:a.z+v.dz*d}})}
 // HD sprites also in the Canvas2D compatibility mode; retain a small image LRU.
 const hd2d=new Map(),hdLast=new Map();
-function hdImage(hero,dir){const key=hero+'-'+dir;let image=hd2d.get(key);if(image){hd2d.delete(key);hd2d.set(key,image)}else{image=new Image;image.src='/sprites-hd/'+key+'.webp';hd2d.set(key,image)}
+function hdImage(hero,dir){const key=hero+'-'+dir;let image=hd2d.get(key);if(image){hd2d.delete(key);hd2d.set(key,image)}else{image=new Image;image.src='/sprites-hd/'+key+'.webp'+(hero==='donggi'?'?v=10':'');hd2d.set(key,image)}
  while(hd2d.size>10){const stale=hd2d.keys().next().value,old=hd2d.get(stale);hd2d.delete(stale);for(const [h,i] of hdLast)if(i===old)hdLast.delete(h)}
  if(image.complete&&image.naturalWidth){hdLast.set(hero,image);return image}return hdLast.get(hero)}
 export function renderWorld(ctx,view,scale,sw,sh,time,actors,st,sprites,focus){
