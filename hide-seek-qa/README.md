@@ -17,3 +17,5 @@ npm test: 서버 규칙/경로/검거/은신·수색/정보 비공개/아이템/
 node network_test.mjs [wss://QA URL]: 8개의 테스트 WebSocket 연결 생성/준비/추격 시작 전 이동/재접속/전송량 측정. 실제 게임에 AI 없음.
 python browser_test.py [http://QA URL]: Playwright Chromium 환경(실행 파일은 CHROMIUM_PATH)에서 8개의 모바일 에뮬레이션 브라우저 화면, 준비/이동/봉쇄 UI/새로고침 재접속/오류/FPS를 점검.
 실물 저사양 휴대전화 또는 실제 WAN 지연은 별도 검증 필요. 전투 모드/라이브 반영 없음.
+
+R6.1: 터치 포인터를 개별 처리해 조이스틱을 누른 채 두 번째 손가락으로 숨기/나오기·아이템 동시 입력. 가까운 호흡과 발소리는 방향 구간 기반의 짧은 Web Audio 음향 및 HUD로 제공. `CHROMIUM_PATH=/path/to/chromium python touch_test.py http://127.0.0.1:3000` 테스트.

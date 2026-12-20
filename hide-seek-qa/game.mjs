@@ -20,7 +20,7 @@ export class Match{
  spawn(){if(this.pickups.length>=24)return;let at;for(let k=0;k<30;k++){at=itemPoints[randomInt(itemPoints.length)];if(this.pickups.every(it=>dist(it,at)>2)&&[...this.players.values()].every(p=>!Number.isFinite(p.x)||dist(p,at)>1.3))break;at=null}if(at)this.pickups.push({...at,id:randomBytes(4).toString('hex'),kind:choices[randomInt(choices.length)]})}
  tell(p,s){p.notice=s;p.noticeUntil=this.now()+2100}
  input(p,v){if(p.status!=='active'||!p.connected)return;const x=Number.isFinite(v.x)?clamp(v.x,-1,1):0,z=Number.isFinite(v.z)?clamp(v.z,-1,1):0,n=Math.max(1,Math.hypot(x,z));p.input={x:x/n,z:z/n};p.lastInput=this.now()}
- sound(p,kind,at=p,r=3.4){this.noises.push({owner:p.id,kind,x:at.x,z:at.z,r,until:this.now()+1100})}
+ sound(p,kind,at=p,r=3.4){this.noises.push({id:randomBytes(4).toString('hex'),owner:p.id,kind,x:at.x,z:at.z,r,until:this.now()+1100})}
  door(s,p,kind){const t=this.now(),ms=s.door?760:280;this.doors.set(s.id,{id:s.id,kind,owner:p.id,start:t,checkAt:t+ms*.45,until:t+ms});p.lockUntil=t+ms;p.vx=p.vz=0}
  capture(p,by){if(p.status!=='active'||p.role!=='runner')return;p.status='caught';p.hidden=null;p.vx=p.vz=0;p.input={};this.tell(by,p.name+' 검거!')}
  action(p,a,item){const t=this.now(),runner=p.role==='runner';if(a==='spectate'&&p.status==='caught'){const q=this.players.get(item);if(q?.role==='runner'&&q.status==='active')p.spectateId=q.id;return}if(!['hide','playing'].includes(this.phase)||p.status!=='active'||!p.connected||(!runner&&this.phase==='hide')||p.lockUntil>t||t-p.lastAction<180)return;p.lastAction=t;
@@ -77,7 +77,7 @@ export class Match{
  const own={...pose(p),status:p.status,role:p.role,hidden:p.hidden,items:p.items,cool:p.cool,lockUntil:p.lockUntil,boostUntil:p.boostUntil,breathUntil:p.breathUntil,blindUntil:p.blindUntil,notice:p.noticeUntil>t?p.notice:'',detect:p.detect?.until>t?p.detect:null};
  const watched=target&&target!==p?{...pose(target),hidden:target.hidden,blindUntil:target.blindUntil}:null;
  const doors=[...this.doors.values()].filter(e=>e.owner===p.id||target&&!(this.phase==='hide'&&target.role==='seeker')&&visibleTo(spotById(e.id).peek)).map(({id,start,until})=>({id,start,until}));
- const sounds=target?.role==='seeker'&&p.status==='active'&&this.phase==='playing'?this.noises.filter(n=>n.owner!==p.id&&dist(viewpoint,n)<n.r&&clear(viewpoint,n,blocked)).map(n=>({kind:n.kind,dir:n.kind==='호흡'?null:angle(viewpoint,n)})):[];
+ const sounds=target?.role==='seeker'&&p.status==='active'&&this.phase==='playing'?this.noises.filter(n=>n.owner!==p.id&&dist(viewpoint,n)<n.r&&clear(viewpoint,n,blocked)).map(n=>({id:n.id,kind:n.kind,dir:n.kind==='호흡'?null:angle(viewpoint,n)})):[];
  return {...base,self:own,watched,remaining:Math.max(0,Math.ceil(((this.phase==='hide'?this.startAt:this.endAt)-t)/1000)),winner:this.winner,visible,doors,sounds,visRange,pickups:this.pickups.filter(it=>target&&target.role==='runner'&&visibleTo(it)),gates:blocked.map(g=>g.id)}
  }
 }
