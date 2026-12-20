@@ -168,7 +168,7 @@
     const lift = b.lift || 0, sleep = b.rest > 0;
     ellipse(b.x, b.y, 95 * (1 - lift / 400), 30 * (1 - lift / 400), '#1d142899');
     const body = { x: b.x, y: b.y - lift };
-    const paint = g => { if (!BossSprites.draw(g, proxy, 'jichanWave', RC.CFG.bossScale)) { g.fillStyle = '#8c769d'; g.beginPath(); g.ellipse(0, -150, 90, 150, 0, 0, Math.PI * 2); g.fill(); } };
+    const paint = g => { if (!window.RaidHD?.draw(g, proxy, 'jichan', RC.CFG.bossScale) && !BossSprites.draw(g, proxy, 'jichanWave', RC.CFG.bossScale)) { g.fillStyle = '#8c769d'; g.beginPath(); g.ellipse(0, -150, 90, 150, 0, 0, Math.PI * 2); g.fill(); } };
     RC.drawWithAura(body, paint, R.t, RC.phase() > 2 ? 1.35 : 1);
     c.save(); c.textAlign = 'center'; c.font = 'bold 22px sans-serif'; c.fillStyle = '#ffdcad';
     c.fillText(sleep ? (b.restWhy === 'sleep' ? '💤 ' : '🍗 ') + Math.ceil(b.rest) + '초' : '', b.x, b.y - 330);
@@ -245,7 +245,7 @@
       const b = R.boss; Object.assign(b, { cd: 1.2, patternN: 0, rest: 0, cc: 0, tele: null, extra: null, lift: 0 });
       R.gas = []; R.rings = []; R.gasTick = 0; R.poolN = 0;
       R.pool = window.raidQAJichanAll ? Object.keys(NAMES) : dailyPool(kstDay());
-      BossSprites.load('jichan_wave');
+      BossSprites.load('jichan_wave'); window.RaidHD?.load('jichan');
       RC.say('오늘의 지찬: ' + R.pool.map(k => NAMES[k]).join(' · '), 3);
     },
     tick, drawBoss, drawFloor, drawAir, useItem,

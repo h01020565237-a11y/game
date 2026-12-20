@@ -1,0 +1,1 @@
+Original GLB rerenders (448px render, cropped WebP). 32 idle + 64 walk frames for Jichan; 32 idle + 112 walk for Jiyoung. Existing attack, cast, hit, death and sleep art intentionally retained, and no gameplay changes. QA only: validate transitions and mobile FPS before deployment.

@@ -388,7 +388,7 @@
     if (proxy.action19) proxy.phase = 'attack';
   }
   const paintBody = (g, R, b) => {
-    if (BossSprites.draw(g, proxy, 'jiyoungRaid', RC.CFG.bossScale)) return;
+    if (window.RaidHD?.draw(g, proxy, 'jiyoung', RC.CFG.bossScale) || BossSprites.draw(g, proxy, 'jiyoungRaid', RC.CFG.bossScale)) return;
     g.fillStyle = '#8f6fb5'; g.beginPath(); g.ellipse(0, -110, 60, 110, 0, 0, Math.PI * 2); g.fill();   // 그림을 아직 못 불러왔을 때만
   };
   function drawBoss(R, b) {
@@ -434,7 +434,7 @@
     setup(R) {
       R.boss.jy = { t: 0, lastPattern: null, meleeLast: {basic:0,dashi:0}, meleePlan: null, meleeRetry: 0, basicCD: 1.5, dashiCD: J.dashi.first, nextSleep: J.sleep.first, nextWarp: J.warp.first, failUntil: 0, rage: false, tele: null, sleep: 0, expose: 0, warp: null, lag: 0, panStun: 0, lastShield: 0,
         berry: null, berryCall: null, berryCD: BerryCfg()?.first ?? Infinity, balloon: null, balloonCD: J.balloon.first, rot: null, rotCD: J.rotate.first };
-      BossSprites.load('jiyoung_raid');
+      BossSprites.load('jiyoung_raid'); window.RaidHD?.load('jiyoung');
       R.jyPan = null; R.jyEnergy = 0; R.berryDealt = 0; window.Berry?.clear('boss');   // 재도전: 이전 판 베리를 남기지 않는다
       // 수면·보호막·그로기·예고·순간이동 충격파 동안 베리 공격은 대기
       R.berryCanAttack = () => { const S = R.boss.jy; return !R.ended && !S.meleePlan && !overdueMelee(S, !!buffs.stealth && nearestVictim20(R.boss)===p) && !S.warp && !(S.sleep > 0) && !S.tele && !(S.expose > 0) && !(S.panStun > 0) && !S.berryCall && !S.balloon && !S.rot; };
