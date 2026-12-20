@@ -1,5 +1,263 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>주엽공고 · 심야의 학교 QA</title><link rel="stylesheet" href="style.css"><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script></head><body>
-<div id="world"></div><div id="slit"></div><div id="lobby" class="overlay"><section><small>주엽공고 · 독립 QA</small><h1>심야의 학교</h1><p>실제 플레이어 2~5명 · 무작위 술래 1명</p><div id="joinform"><label>닉네임<input id="name" maxlength="16" value="학생"></label><label>캐릭터<select id="hero"></select></label><label>초대 코드<input id="code" placeholder="비워두면 새 방 생성" maxlength="6" inputmode="numeric"></label><button id="join">방 만들기 / 참가</button></div><div id="room" hidden><h2 id="roomcode"></h2><div id="roster"></div><button id="ready">준비</button><button id="start">시작</button><p>모두 준비하면 방장이 시작합니다.</p></div><p id="error"></p><p class="hint">가로 화면 권장 · PC WASD / 마우스 드래그 / Shift</p></section></div>
-<div id="hud" hidden><header><div id="role"></div><strong id="timer">05:00</strong><div id="counts"></div></header><div id="bars"><label>기력 <progress id="stamina" max="100"></progress></label><label id="breathlabel">호흡 <progress id="breath" max="100"></progress></label></div><div id="notice"></div><div id="scan"></div><canvas id="map" width="150" height="150"></canvas><div id="sound"></div><div id="inventory"></div><div id="look"></div><div id="joy"><i></i></div><div id="buttons"><button id="interact">상호작용</button><button id="run">질주</button><button id="hold">숨 참기</button><button id="radar">스캔</button><button id="gate">봉쇄</button><button id="craft">제작</button></div><div id="craftmenu" hidden></div><div id="context"></div></div>
-<div id="result" class="overlay" hidden><section><h1 id="resulttext"></h1><p id="resultdetail"></p><button onclick="location.reload()">대기방으로</button></section></div>
-<script type="module" src="./client.mjs"></script></body></html>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>주엽공고 미로 술래잡기</title>
+  <!-- Tailwind CSS -->
+  <link rel="stylesheet" href="/tailwind.css">
+  <!-- Three.js r128 -->
+  <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+  <style>
+
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #090b0f;
+      font-family: 'Noto Sans KR', sans-serif;
+      color: #f3f4f6;
+      touch-action: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 긴장감 붉은 비네트 효과 */
+    #danger-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s linear;
+      background: radial-gradient(circle at center, transparent 42%, rgba(220, 38, 38, 0.75) 100%);
+      z-index: 10;
+    }
+
+    /* 화면 가장자리 손전등/어둠 감성 비네트 */
+    #ambient-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at center, transparent 58%, rgba(0, 0, 0, 0.55) 100%);
+      z-index: 5;
+    }
+
+    /* 모바일 가상 조이스틱 */
+    #joystick-zone {
+      position: fixed;
+      left: 20px;
+      bottom: 24px;
+      width: 120px;
+      height: 120px;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.45);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+
+    #joystick-knob {
+      width: 48px;
+      height: 48px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.75);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      transform: translate(0px, 0px);
+      pointer-events: none;
+    }
+
+    /* 액션 버튼 스타일 */
+    .action-btn {
+      backdrop-filter: blur(6px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .action-btn:active, .action-btn.active {
+      transform: scale(0.93);
+    }
+
+    /* 펄스 애니메이션 */
+    @keyframes pulse-fast {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.06); opacity: 0.8; }
+    }
+    .animate-danger {
+      animation: pulse-fast 0.45s infinite;
+    }
+
+    /* 미니맵 캔버스 */
+    #minimap-canvas {
+      border-radius: 0.75rem;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(10, 14, 22, 0.8);
+    }
+  
+    input,select{user-select:text;-webkit-user-select:text;touch-action:auto;color:#f3f4f6;background:#0f172a;border:1px solid #475569;border-radius:10px;padding:9px;min-width:0;width:100%}
+    #title-overlay{overflow:auto;touch-action:pan-y}
+    #title-overlay>div{max-height:95dvh;overflow:auto;touch-action:pan-y}
+    #room-roster{max-height:90px;overflow:auto}
+    #extra-controls{position:fixed;right:124px;bottom:24px;z-index:30;display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+    .extra-btn{background:rgba(15,23,42,.85);border:1px solid rgba(148,163,184,.7);border-radius:14px;color:#fff;min-width:82px;min-height:40px;font-size:12px;font-weight:700;box-shadow:0 6px 18px #0006}
+    #game-info{position:fixed;left:50%;top:12px;transform:translateX(-50%);max-width:42%;text-align:center;z-index:24;pointer-events:none}
+    #game-info>div{margin-bottom:4px;background:rgba(15,23,42,.78);border-radius:9px;padding:4px 10px;font-size:12px}
+    #inventory-bar{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);max-width:calc(100% - 380px);display:flex;flex-wrap:wrap;gap:4px;z-index:31;justify-content:center}
+    #inventory-bar button,#craft-panel button{background:#0f172ae8;border:1px solid #64748b;padding:6px 8px;border-radius:10px;font-size:11px;color:#e2e8f0}
+    #inventory-bar button:disabled,#craft-panel button:disabled{opacity:.45}
+    #craft-panel.hidden{display:none!important}
+    #inventory-bar.hidden{display:none!important}
+    #craft-panel{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:36;background:#0f172af5;padding:12px;border:1px solid #64748b;border-radius:16px;display:grid;gap:5px;min-width:180px}
+    #locker-slit{position:fixed;inset:0;z-index:12;pointer-events:none;background:linear-gradient(#020408 0 42%,transparent 42% 58%,#020408 58%);box-shadow:inset 0 0 70px 35px #000}
+    #breath-meter{width:90px;accent-color:#fbbf24;height:8px}
+    #pc-hints{font-size:11px;white-space:nowrap;max-width:95vw}
+    #lobby-error{color:#fca5a5;font-size:12px;min-height:16px}
+    @media(max-height:430px){#title-overlay>div{padding:12px 20px}#title-overlay h1{font-size:25px;line-height:1.1}#title-overlay p{margin-bottom:8px}#title-overlay input,#title-overlay select{padding:5px}#title-overlay #btn-start{padding:8px}#title-overlay .mb-4{margin-bottom:5px}#joystick-zone{width:120px;height:120px}#extra-controls{right:120px;bottom:18px}#inventory-bar{bottom:48px}#pc-hints{display:none!important}}
+    @media(max-width:650px) and (orientation:portrait){#game-info{top:85px;max-width:48%}#extra-controls{right:110px}#inventory-bar{bottom:170px;max-width:90%}}
+    </style>
+</head>
+<body>
+
+  <!-- 3D 렌더링 컨테이너 -->
+  <div id="game-container"></div>
+
+  <!-- 시각 효과 오버레이 -->
+  <div id="ambient-vignette"></div>
+  <div id="danger-vignette"></div><div id="locker-slit" class="hidden"></div>
+
+  <!-- 상단 HUD (게임 진행 중 표시) -->
+  <div id="hud-top" class="fixed top-0 left-0 right-0 z-20 p-3 sm:p-4 flex items-start justify-between pointer-events-none hidden">
+    <!-- 타이머 & 거리 경고 -->
+    <div class="flex flex-col gap-2">
+      <div class="bg-slate-900/75 backdrop-blur-md border border-slate-600/50 rounded-2xl px-4 py-2 flex items-center gap-3 shadow-lg">
+        <div>
+          <div class="text-[10px] text-slate-400 font-semibold tracking-wider">남은 시간</div>
+          <div id="timer-text" class="text-xl sm:text-2xl font-black text-amber-300 tabular-nums leading-none mt-0.5">03:00</div>
+        </div>
+        <div class="w-px h-8 bg-slate-700"></div>
+        <div>
+          <div class="text-[10px] text-slate-400 font-semibold tracking-wider"><span id="role-label">술래 거리</span></div>
+          <div id="distance-text" class="text-sm sm:text-base font-bold text-emerald-400 leading-none mt-1">안전</div>
+        </div>
+      </div>
+
+      <!-- 비상구 안내 배지 -->
+      <div class="bg-emerald-950/75 backdrop-blur-md border border-emerald-500/40 rounded-xl px-3 py-1.5 flex items-center gap-2 w-fit shadow">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+        <span class="text-xs font-semibold text-emerald-200"><span id="objective">5분 생존 또는 비상구 탈출</span></span>
+      </div>
+    </div>
+
+    <!-- 우측 미니맵 토글 & 미니맵 -->
+    <div class="flex flex-col items-end gap-2 pointer-events-auto">
+      <button id="minimap-toggle-btn" class="bg-slate-900/75 hover:bg-slate-800/90 backdrop-blur-md border border-slate-600/50 text-xs font-bold text-slate-200 px-3 py-1.5 rounded-xl shadow transition">
+        미니맵 ON/OFF
+      </button>
+      <canvas id="minimap-canvas" width="136" height="136" class="shadow-xl"></canvas>
+    </div>
+  </div>
+
+  <!-- 하단 조작 가이드 (PC) -->
+  <div id="pc-hints" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 pointer-events-none hidden md:flex items-center gap-3 bg-slate-900/60 backdrop-blur-md border border-slate-700/50 px-4 py-2 rounded-2xl text-xs text-slate-300">
+    <span><kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-white font-bold">WASD</kbd> 이동</span>
+    <span><kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-white font-bold">드래그/Q·E</kbd> 시점</span>
+    <span><kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-white font-bold">Space/Shift</kbd> 뒤돌아보기</span>
+    <span><kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-white font-bold">F</kbd> 질주</span><span>R 상호작용 · C 제작 · T 스캔 · G 봉쇄</span>
+  </div>
+
+  <!-- 모바일 & 터치 컨트롤 -->
+  <div id="touch-controls" class="hidden">
+    <!-- 가상 조이스틱 -->
+    <div id="joystick-zone">
+      <div id="joystick-knob"></div>
+    </div>
+
+    <!-- 우측 하단 액션 버튼 (뒤돌아보기 / 질주) -->
+    <div class="fixed right-5 bottom-6 z-30 flex flex-col gap-3 items-end">
+      <button id="btn-boost" class="action-btn w-20 h-20 rounded-full bg-amber-500/80 border-2 border-amber-200/70 text-slate-950 font-black text-sm flex flex-col items-center justify-center relative overflow-hidden">
+        <span>질주</span>
+        <span id="boost-cd-text" class="text-[11px] font-bold mt-0.5">준비됨</span>
+      </button>
+      <button id="btn-lookback" class="action-btn w-24 h-14 rounded-2xl bg-slate-800/85 border-2 border-slate-400/60 text-white font-bold text-xs flex flex-col items-center justify-center">
+        <span>180° 뒤돌아보기</span>
+        <span class="text-[10px] text-slate-300 font-normal">(꾹 누르기)</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="online-controls" class="hidden">
+    <div id="game-info"><div id="status-line">준비 중</div><div id="notice-line" class="hidden"></div><div id="sound-line" class="hidden"></div><div id="breath-line" class="hidden">호흡 <progress id="breath-meter" max="100"></progress></div></div>
+    <div id="extra-controls"><button id="interact" class="extra-btn">상호작용</button><button id="craft" class="extra-btn">제작</button><button id="radar" class="extra-btn hidden">스캔</button><button id="gate" class="extra-btn hidden">봉쇄</button><button id="hold" class="extra-btn hidden">숨 참기</button></div>
+    <div id="inventory-bar"></div><div id="craft-panel" class="hidden"></div>
+  </div>
+  <!-- 시작 / 타이틀 오버레이 -->
+  <div id="title-overlay" class="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md bg-slate-900/95 border border-slate-700 rounded-3xl p-6 sm:p-8 shadow-2xl text-center">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-950/70 border border-red-500/40 text-red-300 text-xs font-bold mb-4">
+        <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+        실시간 숨바꼭질 QA · R2
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white mb-2">
+        주엽공고<br /><span class="text-emerald-400">미로 술래잡기</span>
+      </h1>
+      <p class="text-sm text-slate-300 leading-relaxed mb-3">실제 플레이어 2~5명 · 무작위 술래 1명<br><strong class="text-amber-300">5분 생존</strong> 또는 <strong class="text-emerald-300">비상구 탈출</strong></p>
+      <div id="joinform" class="grid grid-cols-2 gap-2 text-left text-xs mb-3">
+        <label>닉네임<input id="name" value="학생" maxlength="16"></label><label>캐릭터<select id="hero"></select></label>
+        <label class="col-span-2">초대 코드<input id="code" placeholder="비워두면 새 방 생성" maxlength="6" inputmode="numeric"></label>
+        <button id="btn-start" class="col-span-2 w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-base shadow-lg">방 만들기 / 참가</button>
+      </div>
+      <div id="room" class="hidden">
+        <h2 id="roomcode" class="text-emerald-300 font-bold"></h2><div id="room-roster" class="text-xs text-slate-300 my-2"></div>
+        <div class="grid grid-cols-2 gap-2"><button id="ready" class="py-2 bg-slate-700 rounded-xl font-bold">준비</button><button id="room-start" class="py-2 bg-emerald-500 text-slate-950 rounded-xl font-bold">시작</button></div>
+      </div><p id="lobby-error"></p>
+    </div>
+  </div>
+
+  <!-- 결과 오버레이 (승리 / 검거) -->
+  <div id="result-overlay" class="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-4 hidden">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-3xl p-7 shadow-2xl text-center">
+      <div id="result-badge" class="inline-block px-3 py-1 rounded-full text-xs font-bold mb-3">결과</div>
+      <h2 id="result-title" class="text-3xl font-black text-white mb-2">탈출 성공!</h2>
+      <p id="result-desc" class="text-sm text-slate-300 mb-6">술래를 피해 무사히 학교를 빠져나왔습니다.</p>
+      <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 mb-6 flex justify-around">
+        <div>
+          <div class="text-[11px] text-slate-400">남은 시간</div>
+          <div id="result-time" class="text-xl font-black text-amber-300 tabular-nums">01:24</div>
+        </div>
+        <div class="w-px bg-slate-800"></div>
+        <div>
+          <div class="text-[11px] text-slate-400">상태</div>
+          <div id="result-status" class="text-xl font-black text-emerald-400">생존</div>
+        </div>
+      </div>
+      <button id="btn-restart" class="w-full py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-slate-950 font-black text-base shadow-lg transition">
+        다시 하기
+      </button>
+    </div>
+  </div>
+
+  <script type="module" src="/client.mjs"></script>
+</body>
+</html>
