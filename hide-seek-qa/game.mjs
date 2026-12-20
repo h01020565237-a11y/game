@@ -62,7 +62,7 @@ export class Match{
   const input=t-p.lastInput<350?p.input:{},x=input.x||0,z=input.z||0,sp=SPEED[p.role]*(p.boostUntil>t?SPEED.boost:1),ox=p.x,oz=p.z;
   // Substeps avoid crossing thin shutters at the maximum accepted tick.
   const n=Math.max(1,Math.ceil(sp*dt/.13));for(let j=0;j<n;j++){const nx=p.x+x*sp*dt/n,nz=p.z+z*sp*dt/n;if(canMove(nx,p.z,blocked))p.x=nx;if(canMove(p.x,nz,blocked))p.z=nz}
-  p.vx=(p.x-ox)/Math.max(.001,dt);p.vz=(p.z-oz)/Math.max(.001,dt);if(Math.hypot(p.vx,p.vz)>.1){p.facing=Math.atan2(p.vz,p.vx);if(t-p.lastSound>620){this.sound(p,'발소리',p,p.boostUntil>t?4.8:3.1);p.lastSound=t}}
+  p.vx=(p.x-ox)/Math.max(.001,dt);p.vz=(p.z-oz)/Math.max(.001,dt);if(Math.hypot(p.vx,p.vz)>.1){p.facing=Math.atan2(p.vz,p.vx);if(t-p.lastSound>(p.boostUntil>t?350:480)){this.sound(p,'발소리',p,p.boostUntil>t?4.8:3.1);p.lastSound=t}}
   if(p.role==='runner'){const i=this.pickups.findIndex(it=>dist(p,it)<.78&&clear(p,it,blocked)&&p.items[it.kind]<2);if(i>=0){const [it]=this.pickups.splice(i,1);p.items[it.kind]++;this.tell(p,ITEM[it.kind].name+' 획득')}}
  }
  const runners=[...this.players.values()].filter(p=>p.role==='runner');if(this.phase==='playing'&&(runners.every(p=>p.status!=='active')||t>=this.endAt))this.finish(runners.every(p=>p.status!=='active')?'seeker':'runner')
@@ -77,7 +77,7 @@ export class Match{
  const own={...pose(p),status:p.status,role:p.role,hidden:p.hidden,items:p.items,cool:p.cool,lockUntil:p.lockUntil,boostUntil:p.boostUntil,breathUntil:p.breathUntil,blindUntil:p.blindUntil,notice:p.noticeUntil>t?p.notice:'',detect:p.detect?.until>t?p.detect:null};
  const watched=target&&target!==p?{...pose(target),hidden:target.hidden,blindUntil:target.blindUntil}:null;
  const doors=[...this.doors.values()].filter(e=>e.owner===p.id||target&&!(this.phase==='hide'&&target.role==='seeker')&&visibleTo(spotById(e.id).peek)).map(({id,start,until})=>({id,start,until}));
- const sounds=target?.role==='seeker'&&p.status==='active'&&this.phase==='playing'?this.noises.filter(n=>n.owner!==p.id&&dist(viewpoint,n)<n.r&&clear(viewpoint,n,blocked)).map(n=>({id:n.id,kind:n.kind,dir:n.kind==='호흡'?null:angle(viewpoint,n)})):[];
+ const sounds=target&&p.status==='active'&&this.phase==='playing'?this.noises.filter(n=>n.owner!==p.id&&(n.kind!=='호흡'||p.role==='seeker')&&dist(viewpoint,n)<n.r&&clear(viewpoint,n,blocked)).map(n=>({id:n.id,kind:n.kind,dir:n.kind==='호흡'?null:angle(viewpoint,n),gain:Math.max(1,Math.min(3,Math.ceil((1-dist(viewpoint,n)/n.r)*3)))})):[];
  return {...base,self:own,watched,remaining:Math.max(0,Math.ceil(((this.phase==='hide'?this.startAt:this.endAt)-t)/1000)),winner:this.winner,visible,doors,sounds,visRange,pickups:this.pickups.filter(it=>target&&target.role==='runner'&&visibleTo(it)),gates:blocked.map(g=>g.id)}
  }
 }

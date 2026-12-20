@@ -1,7 +1,7 @@
 // Shared deterministic collision / line-of-sight geometry. Units are school metres.
 export const W=64,H=46,RADIUS=.36,VISION=13.5;
 export const HEROES={donggi:'동기',hyeongon:'현곤',eunsuk:'은숙',giseop:'기섭',sanghun:'상훈',gyeongsu:'경수',jaehan:'재한',jeongyong:'정용',gyeongchan:'경찬',fallen_eunsuk:'타락 은숙',yungon:'윤곤',jiyoung:'지영',daegun:'대건'};
-export const SPEED={runner:3.45,seeker:3.83,boost:1.52};
+export const SPEED={runner:3.97,seeker:4.40,boost:1.52};
 export const ITEM={shoes:{name:'운동화',icon:'👟',seconds:5},chalk:{name:'분필 가루',icon:'☁',seconds:4},decoy:{name:'가짜 발소리',icon:'♪',seconds:4},breath:{name:'숨 참기',icon:'◌',seconds:12}};
 export const zones=[
  {name:'1학년 교실',x:5,z:3,w:26,h:17,color:'#e9c99f',floor:'wood'},
