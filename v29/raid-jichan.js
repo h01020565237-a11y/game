@@ -155,11 +155,20 @@
   function rest(R, b, why) { b.tele = null; b.extra = null; b.rest = J.rest; b.restWhy = why; b.cc = J.cc; b.cd = 1.4; RC.say(why === 'sleep' ? '나 좀 쉴게… · 받는 피해 2배' : '치킨 먹는 중…', 2); }
 
   // ---------- 그림 ----------
-  const proxy = { kind: 'jichanWave', x: 0, y: 0, dir: 0, angle: 0, phase: 'idle', runT: 0, hp: 1, dead: 0, stun: 0, action19: null };
+  let proxy = { kind: 'jichanWave', x: 0, y: 0, dir: 0, angle: 0, phase: 'idle', runT: 0, hp: 1, dead: 0, stun: 0, action19: null };
   function pose(R, b) {
+    if (proxy.owner !== b) proxy = { ...proxy, owner: b, hp: b.hp, dead: 0, deathAt: null, action19: null, pose19: null };
+    proxy.hp = b.hp;
+    if (b.hp <= 0) {
+      proxy.deathAt ??= performance.now();
+      proxy.dead = Math.max(.001, 1.25 - (performance.now() - proxy.deathAt) / 1000);
+    } else { proxy.dead = 0; proxy.deathAt = null; }
     proxy.dir = b.dir || 0; proxy.angle = b.ang ? Math.atan2(Math.cos(b.ang), Math.sin(b.ang)) : 0; proxy.phase = b.moving ? 'run' : 'idle'; proxy.runT = b.runT || 0; proxy.action19 = null;
     const a = b.tele, imp = R.impact?.t > 0 ? R.impact : null;
-    if (a && a.kind !== 'ultimate') { const T = a.dur; proxy.action19 = { type: a.kind === 'gas' ? 'gas' : 'jichanHit', t: T - a.t, dur: T / .63, hit: false, angle: proxy.angle }; proxy.phase = 'attack'; }
+    if (a) { const T = a.dur; proxy.action19 = { type: ['gas','ultimate'].includes(a.kind) ? 'gas' : 'jichanHit', t: T - a.t, dur: T / .63, hit: false, angle: proxy.angle }; proxy.phase = 'attack'; }
+    else if (!b.tele && imp && imp.kind === 'ultimate' && !b.extra) { proxy.action19 = { type: 'gas', t: .63 + Math.max(0,.65 - imp.t)*.55, dur: 1, hit: false, angle: proxy.angle }; proxy.phase = 'attack'; }
+    else if (b.extra?.kind === 'jump') { const T = b.extra.dur; proxy.action19 = { type: 'jichanHit', t: T - b.extra.t, dur: T / .63, hit: false, angle: proxy.angle }; proxy.phase = 'attack'; }
+    else if (b.extra?.kind === 'spin') { proxy.action19 = { type: 'gas', t: .45, dur: 1, hit: false, angle: proxy.angle }; proxy.phase = 'attack'; }
     else if (!b.tele && imp && imp.kind !== 'ultimate' && imp.kind !== 'gas' && !b.extra) { const T = .65; proxy.action19 = { type: 'jichanHit', t: Math.min(T / .63 - .01, T + (.65 - imp.t)), dur: T / .63, hit: false, angle: proxy.angle }; proxy.phase = 'attack'; }
     else if (b.extra?.kind === 'cans') { const e = b.extra.dur - b.extra.t; proxy.action19 = { type: 'jichanHit', t: (e % .3) / .3 * .63 * 1.2, dur: 1.2, hit: false, angle: proxy.angle }; }
   }
@@ -255,3 +264,4 @@
     qaState: R => ({ pool: R.pool, tele: R.boss.tele?.kind || null, extra: R.boss.extra?.kind || null, rest: R.boss.rest, gas: R.gas.length }),
   });
 })();
+
