@@ -370,10 +370,16 @@
   const prevDrawEnemy = drawEnemy; drawEnemy = function (d) { if (d?.raidBalloon) { if (!(d.dead > 0)) drawBalloon(d); return; } return prevDrawEnemy(d); };
   // 보스 그림: 아군 지영 모델을 구운 카툰 8방향(assets/bosses/jiyoung_raid, boss-sprites.js 'jiyoungRaid') × RaidCore bossScale.
   // 예고 시간이 곧 타격 순간이므로 동작 길이 = 예고 ÷ 0.63 (boss-sprites 의 beats 0.63 에 타격 프레임이 오게).
-  const proxy = { kind: 'jiyoungRaid', x: 0, y: 0, dir: 0, angle: 0, phase: 'idle', runT: 0, hp: 1, dead: 0, stun: 0, action19: null, pose19: null };
+  let proxy = { kind: 'jiyoungRaid', x: 0, y: 0, dir: 0, angle: 0, phase: 'idle', runT: 0, hp: 1, dead: 0, stun: 0, action19: null, pose19: null };
   const act = (type, t, lead) => ({ type, t: Math.min(t, lead / .63 - .01), dur: lead / .63, hit: false, angle: proxy.angle });
   function pose(R, b) {
     const S = b.jy, w = S.warp;
+    if (proxy.owner !== b) proxy = { ...proxy, owner: b, hp: b.hp, dead: 0, deathAt: null, action19: null, pose19: null };
+    proxy.hp = b.hp;
+    if (b.hp <= 0) {
+      proxy.deathAt ??= performance.now();
+      proxy.dead = Math.max(.001, 1.25 - (performance.now() - proxy.deathAt) / 1000);
+    } else { proxy.dead = 0; proxy.deathAt = null; }
     proxy.dir = b.dir || 0; proxy.angle = b.ang ? Math.atan2(Math.cos(b.ang), Math.sin(b.ang)) : 0; proxy.phase = b.moving ? 'run' : 'idle'; proxy.runT = b.runT || 0;
     proxy.action19 = null; proxy.pose19 = S.sleep > 0 || S.expose > 0 ? 'sleep' : S.panStun > 0 ? 'hit' : null;
     const a = S.tele, imp = R.impact?.t > 0 ? R.impact : null, bimp = R.bImpact?.t > 0 ? R.bImpact : null;
@@ -388,7 +394,7 @@
     if (proxy.action19) proxy.phase = 'attack';
   }
   const paintBody = (g, R, b) => {
-    if (BossSprites.draw(g, proxy, 'jiyoungRaid', RC.CFG.bossScale)) return;
+    if (window.RaidHD?.draw(g, proxy, 'jiyoung', RC.CFG.bossScale) || BossSprites.draw(g, proxy, 'jiyoungRaid', RC.CFG.bossScale)) return;
     g.fillStyle = '#8f6fb5'; g.beginPath(); g.ellipse(0, -110, 60, 110, 0, 0, Math.PI * 2); g.fill();   // 그림을 아직 못 불러왔을 때만
   };
   function drawBoss(R, b) {
@@ -434,7 +440,7 @@
     setup(R) {
       R.boss.jy = { t: 0, lastPattern: null, meleeLast: {basic:0,dashi:0}, meleePlan: null, meleeRetry: 0, basicCD: 1.5, dashiCD: J.dashi.first, nextSleep: J.sleep.first, nextWarp: J.warp.first, failUntil: 0, rage: false, tele: null, sleep: 0, expose: 0, warp: null, lag: 0, panStun: 0, lastShield: 0,
         berry: null, berryCall: null, berryCD: BerryCfg()?.first ?? Infinity, balloon: null, balloonCD: J.balloon.first, rot: null, rotCD: J.rotate.first };
-      BossSprites.load('jiyoung_raid');
+      BossSprites.load('jiyoung_raid'); window.RaidHD?.load('jiyoung');
       R.jyPan = null; R.jyEnergy = 0; R.berryDealt = 0; window.Berry?.clear('boss');   // 재도전: 이전 판 베리를 남기지 않는다
       // 수면·보호막·그로기·예고·순간이동 충격파 동안 베리 공격은 대기
       R.berryCanAttack = () => { const S = R.boss.jy; return !R.ended && !S.meleePlan && !overdueMelee(S, !!buffs.stealth && nearestVictim20(R.boss)===p) && !S.warp && !(S.sleep > 0) && !S.tele && !(S.expose > 0) && !(S.panStun > 0) && !S.berryCall && !S.balloon && !S.rot; };
@@ -450,4 +456,5 @@
       berry: { cd: +S.berryCD.toFixed(2), call: !!S.berryCall, state: S.berry?.state || null, life: S.berry ? +S.berry.life.toFixed(2) : 0, tries: S.berry?.tries || 0, hits: S.berry?.hits || 0, dealt: R.berryDealt } }; },
   });
 })();
+
 
