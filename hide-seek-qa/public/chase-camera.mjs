@@ -12,7 +12,7 @@ export function segmentBox(a,b,box,pad=.13){
  return far>=0?near:Infinity;
 }
 export function chasePose(actor,yaw,distance,obstacles,bob=0){
- const fx=Math.sin(yaw),fz=-Math.cos(yaw),a={x:actor.x,y:1.52,z:actor.z},b={x:a.x-fx*distance,y:2.60+bob,z:a.z-fz*distance};
+ const fx=Math.sin(yaw),fz=-Math.cos(yaw),a={x:actor.x,y:1.52,z:actor.z},b={x:a.x-fx*distance,y:2.46+bob,z:a.z-fz*distance};
  let hit=1;for(const r of obstacles){const t=segmentBox(a,b,r);if(t<hit)hit=t}
  const t=clamp(hit-.015,.015,1);
  return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t,ratio:t,look:{x:a.x+fx*4.5,y:1.25+bob*.5,z:a.z+fz*4.5}};

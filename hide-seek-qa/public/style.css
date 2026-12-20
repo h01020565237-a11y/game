@@ -10,3 +10,11 @@
 #speedFX{background:radial-gradient(ellipse at 50% 52%,transparent 48%,#e4fff016 78%,#e4fff033 100%);box-shadow:inset 0 0 24px #ecfff12e}
 #lookback{position:absolute;right:max(19px,env(safe-area-inset-right));bottom:max(122px,calc(env(safe-area-inset-bottom) + 106px));width:55px;height:52px;border-radius:13px;border:1px solid #d8ede5a0;background:#183746b3;font-size:24px;line-height:21px;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;box-shadow:0 2px 0 #17343c}#lookback small{font-size:10px;line-height:12px}#lookback.held{background:#c8e8dc;color:#173746}
 @media(max-height:430px){#lookback{width:47px;height:43px;bottom:max(104px,calc(env(safe-area-inset-bottom) + 88px));right:max(20px,env(safe-area-inset-right));font-size:22px}}
+
+/* R8: unobstructed chase view, restrained glass HUD and metal locker slit. */
+#lockerMask{background:linear-gradient(90deg,#061012fa 0%,#0b171be8 9%,#10222955 19%,#0a171d10 30%,#0a171d10 70%,#10222955 81%,#0b171be8 91%,#061012fa 100%),linear-gradient(0deg,#061012fa 0%,#0a161be9 19%,#13252a65 29%,transparent 38%,transparent 66%,#13252a65 75%,#081519ea 86%,#061012fa 100%);box-shadow:inset 0 0 70px #000b;text-shadow:none}
+#lockerMask i{top:31%;left:9%;right:9%;height:5px;background:#0c1c20b8;border-top:1px solid #79a49b70;box-shadow:0 3px 3px #031014ab,0 12vh 0 #0c1c20d4,0 24vh 0 #0c1c20d4}
+#lockerMask.low{background:radial-gradient(ellipse at 50% 48%,#06101212 35%,#061012a8 83%,#061012e6 100%)}#lockerMask.low i{display:none}
+.topbar>div,.mapbox{background:#142e3cd9;border-color:#d5e9e550;box-shadow:0 2px 7px #10283a44}
+#joystick{opacity:.83}.control-right button{background-color:#1b3849b8}.skill{background:linear-gradient(#315c6bbf,#173645c9)}
+.hero-portrait canvas{filter:drop-shadow(0 5px 3px #081f2e)}

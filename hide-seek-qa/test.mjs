@@ -18,3 +18,10 @@ import {SPEED} from './public/world.mjs';
 test('camera-relative normalized input and chase speed ratio',()=>{const a=relativeVector(0,-1,Math.PI/2);assert.ok(Math.abs(a.x-1)<1e-7&&Math.abs(a.z)<1e-7);const b=relativeVector(1,-1,Math.PI/4);assert.ok(Math.hypot(b.x,b.z)<=1.000001);assert.ok(SPEED.runner>3.9&&SPEED.seeker>SPEED.runner&&SPEED.seeker/SPEED.runner<1.12);assert.equal(SPEED.boost,1.52)});
 test('third-person camera compresses before solid walls without clipping',()=>{const p={x:10,z:10},r={x:9,z:11,w:3,h:.54,height:3.22};const a=chasePose(p,0,3.9,[]),b=chasePose(p,0,3.9,[r]);assert.ok(a.z>13);assert.ok(b.z<10.87&&b.z>10);assert.ok(b.ratio<a.ratio);assert.equal(segmentBox({x:0,y:2,z:0},{x:0,y:2,z:4},{x:-1,z:1,w:2,h:2,height:.95}),Infinity)});
 test('hidden runners hear nearby footsteps but never receive hidden coordinates',()=>{const {m,s,rs,advance}=playing();const r=rs[0],spot=spots.find(s=>s.kind==='locker');Object.assign(r,spot.front);m.action(r,'interact');advance(800);Object.assign(s,{x:spot.front.x,z:spot.front.z+.5});m.sound(s,'발소리',s,3);const heard=m.view(r).sounds;assert.ok(heard.some(n=>n.kind==='발소리'));assert.ok(heard.every(n=>Object.keys(n).every(k=>['id','kind','dir','gain'].includes(k))));Object.assign(s,{x:32,z:23});m.noises=[];m.sound(s,'발소리',s,3);assert.equal(m.view(r).sounds.length,0)});
+test('R8 original rig HD directional sprites: all 104 files, valid WebP, 1280x1600 VP8X and bounded network assets',async()=>{
+ let bytes=0;for(const id of Object.keys(HEROES))for(let d=0;d<8;d++){
+ const f=await readFile(new URL('./public/sprites-hd/'+id+'-'+d+'.webp',import.meta.url));
+ assert.equal(f.toString('ascii',0,4),'RIFF');assert.equal(f.toString('ascii',8,12),'WEBP');
+ assert.equal(f.toString('ascii',12,16),'VP8X');assert.equal(1+f.readUIntLE(24,3),1280);assert.equal(1+f.readUIntLE(27,3),1600);assert.ok(f.length<420000);bytes+=f.length;
+ }assert.ok(bytes<25e6)
+});
