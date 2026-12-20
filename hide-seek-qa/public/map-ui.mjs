@@ -1,0 +1,6 @@
+import {W,H,walls,gates,furniture,zones,exitPoint} from './world.mjs';
+export function drawMap(c,st,at,selection=null){const x=c.getContext('2d'),sw=c.width,sh=c.height,k=Math.min(sw/W,sh/H),ox=(sw-W*k)/2,oy=(sh-H*k)/2;x.fillStyle='#182c36';x.fillRect(0,0,sw,sh);x.save();x.translate(ox,oy);x.scale(k,k);x.fillStyle='#a7b6af';x.fillRect(0,0,W,H);for(const z of zones){x.fillStyle=z.color;x.fillRect(z.x,z.z,z.w,z.h);if(selection){x.fillStyle='#253e49';x.font='bold 1.35px sans-serif';x.textAlign='center';x.fillText(z.name,z.x+z.w/2,z.z+z.h/2)}}x.fillStyle='#34434a';for(const w of walls)x.fillRect(w.x,w.z,w.w,w.h);for(const f of furniture){x.fillStyle='#658781';x.fillRect(f.x,f.z,f.w,f.h)}for(const g of gates){const active=st?.gates?.includes(g.id),sel=selection?.has(g.id);x.fillStyle=active?'#e16e54':sel?'#ffce6c':'#84c6d8';if(selection||active)x.fillRect(g.x-.65,g.z-.65,g.w+1.3,g.h+1.3)}
+ for(const m of st?.missions||[]){if(m.done)continue;x.fillStyle='#ffcc57';x.fillRect(m.x-.7,m.z-.7,1.4,1.4)}if(st?.self){x.fillStyle=st.exitOpen?'#70f4a0':'#f07877';x.fillRect(exitPoint.x-1,exitPoint.z-1,2,2)}for(const m of st?.berry||[]){x.fillStyle='#c7a1ff';x.fillRect(m.x-.35,m.z-.35,.7,.7)}
+ if(at){x.fillStyle='#fff1ab';x.beginPath();x.arc(at.x,at.z,selection?.9:1.2,0,7);x.fill();x.strokeStyle='#3c6c7a';x.lineWidth=.3;x.stroke()}
+ x.restore();return {k,ox,oy}}
+

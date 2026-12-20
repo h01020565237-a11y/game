@@ -23,6 +23,12 @@ boundary(3,20,5,true,[[9,12.2]],'교실 1');boundary(3,20,31,true);boundary(3,20
 boundary(5,37,26,false,[[8,11.2],[20,23.2],[32,35.2]],'매점');boundary(39,59,26,false,[[42,45.2],[53,56.2]],'창고');
 boundary(5,37,43,false);boundary(39,59,43,false);
 boundary(26,43,5,true,[[33,36.2]],'매점');boundary(26,43,37,true);boundary(26,43,39,true);boundary(26,43,59,true,[[33,36.2]],'창고');
+// Staggered hallway baffles create corners without sealing escape routes.
+walls.push(rect(.65,7.5,2.0,.62),rect(2.7,16,.55,3.4),rect(.65,29.2,2.15,.62),rect(2.65,39.5,2.35,.6),
+ rect(61.35,7.8,2.0,.62),rect(60.4,15.8,.6,3.1),rect(61.3,29.4,2.05,.62),rect(59,39.5,2.35,.6),
+ rect(12.4,23.9,.64,2.1),rect(28,23.8,.64,2.2),rect(40.4,20.28,.65,2.15),rect(51.6,24.1,.65,1.9),
+ rect(19.9,9.1,.58,5.2),rect(47.9,12.9,.58,4.4),
+ rect(22.0,31.0,.58,4.2),rect(49.8,32.0,.58,3.3));
 export const furniture=[],spots=[];
 function add(kind,x,z,w,h,height,hide=false,opts={}){
  const id='F'+furniture.length,f=rect(x-w/2,z-h/2,w,h,{id,kind,height,...opts});furniture.push(f);

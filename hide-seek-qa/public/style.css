@@ -25,3 +25,16 @@
 @media(max-height:430px){.topbar{left:45%}.topbar .survivors{padding:3px 8px;min-width:48px}.mission-modal{gap:4px}}
 
 #missionAction{position:absolute;right:0;bottom:100%;margin-bottom:8px;width:58px;height:58px;background:linear-gradient(#c3f0d1,#72b998);border-color:#d7f6d9;color:#183e36;box-shadow:0 3px 0 #3f7969}#missionAction span{font-size:20px}#hud:has(#missionAction:not(.hidden)) #lookback{right:90px}
+
+/* R11 overhead interface. A floating thumb zone rather than a tiny edge button. */
+#joyZone{position:absolute;left:0;bottom:0;width:min(36vw,320px);height:min(57vh,260px);pointer-events:auto;touch-action:none;z-index:3}
+#joystick{position:absolute;left:max(34px,calc(env(safe-area-inset-left) + 22px));bottom:max(30px,calc(env(safe-area-inset-bottom) + 20px));width:clamp(136px,39vh,174px);height:clamp(136px,39vh,174px);pointer-events:none;background:#142c3e65;border:2px solid #e3f3ed65;box-shadow:inset 0 0 18px #10233450,0 3px 12px #0b1a2f22;opacity:.92}
+#joystick.held{border-color:#d6ede5a0;background:#142c3e88}
+#stick{width:clamp(56px,15vh,65px);height:clamp(56px,15vh,65px);border:2px solid #e2f2e6c0;background:linear-gradient(140deg,#bdd4d0bf,#6b9a9edc);box-shadow:0 3px 6px #19384590}
+.topbar{gap:6px}.topbar>div,.mapbox{background:#142932ed;border:1px solid #a7c0b873;box-shadow:0 3px 0 #10212d88;border-radius:13px}
+.control-right{right:max(30px,calc(env(safe-area-inset-right) + 20px));bottom:max(27px,calc(env(safe-area-inset-bottom) + 17px));gap:10px}
+.interact{border-radius:18px;width:78px;height:78px;box-shadow:0 3px 0 #a7712e,0 5px 12px #16344280}.skill{border-radius:12px}
+#missionAction{width:63px;height:63px;right:5px;border-radius:15px}
+.lobby-card{background:linear-gradient(145deg,#203e49fa,#122a37fa);border-radius:22px}
+@media(max-height:430px){#joyZone{width:min(37vw,300px);height:59vh}#joystick{width:clamp(132px,38vh,158px);height:clamp(132px,38vh,158px);left:max(32px,calc(env(safe-area-inset-left) + 22px));bottom:max(27px,calc(env(safe-area-inset-bottom) + 18px))}#stick{width:56px;height:56px}.control-right{right:max(24px,calc(env(safe-area-inset-right) + 16px));bottom:max(23px,calc(env(safe-area-inset-bottom) + 14px))}.interact{width:68px;height:68px}#missionAction{width:58px;height:58px}.hint{bottom:8px}}
+@media(orientation:portrait){#joyZone{width:50vw;max-width:260px;height:34vh}#joystick{left:22px;bottom:22px;width:132px;height:132px}}
