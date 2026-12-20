@@ -130,7 +130,7 @@
     #craft-panel.hidden{display:none!important}
     #inventory-bar.hidden{display:none!important}
     #craft-panel{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:36;background:#0f172af5;padding:12px;border:1px solid #64748b;border-radius:16px;display:grid;gap:5px;min-width:180px}
-    #locker-slit{position:fixed;inset:0;z-index:12;pointer-events:none;background:linear-gradient(#020408 0 42%,transparent 42% 58%,#020408 58%);box-shadow:inset 0 0 70px 35px #000}
+    #locker-slit{position:fixed;inset:0;z-index:12;pointer-events:none;background:linear-gradient(#020408 0 29%,transparent 29% 71%,#020408 71%);box-shadow:inset 0 0 70px 35px #000}
     #breath-meter{width:90px;accent-color:#fbbf24;height:8px}
     #pc-hints{font-size:11px;white-space:nowrap;max-width:95vw}
     #lobby-error{color:#fca5a5;font-size:12px;min-height:16px}
@@ -155,6 +155,18 @@
     #craft-panel small{color:#cbd5e1;font-size:10px;line-height:1.25}
     #craft-panel>strong{font-size:14px}
     @media(max-height:430px){#extra-controls{right:121px;bottom:14px;gap:5px}#extra-controls .extra-btn{min-height:37px}#craft-panel{bottom:42px;max-height:calc(100dvh - 70px)}#inventory-bar{bottom:9px;max-width:calc(100% - 370px)}#minimap-canvas{width:104px;height:104px}}
+
+    #gate-panel{position:fixed;inset:0;z-index:38;display:flex;align-items:center;justify-content:center;background:#03070ac9;pointer-events:auto;touch-action:none}
+    #gate-panel.hidden{display:none!important}
+    #gate-panel .gate-dialog{background:#111c28;border:1px solid #657c91;border-radius:14px;padding:10px 15px;display:flex;flex-direction:column;align-items:center;gap:6px;max-height:96dvh;box-shadow:0 12px 40px #000b}
+    #gate-panel h2{font-size:15px;font-weight:800;color:#e6f0fa}
+    #gate-map{width:min(250px,54dvh);height:min(250px,54dvh);border:1px solid #718298;border-radius:8px;cursor:crosshair;touch-action:none}
+    #gate-selection{color:#d9e6ef;font-size:12px;min-height:16px;text-align:center;max-width:320px}
+    #gate-legend{display:flex;gap:12px;font-size:10px;color:#d3dbe5}
+    #gate-panel .gate-actions{display:flex;gap:8px;width:100%}
+    #gate-panel button{border-radius:8px;padding:8px 12px;font-size:12px;font-weight:bold;flex:1}
+    #gate-confirm{background:#facc15;color:#202020}#gate-confirm:disabled{opacity:.35}
+    #gate-cancel{background:#304254;color:white}
     </style>
 </head>
 <body>
@@ -203,7 +215,7 @@
     <span><kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-white font-bold">WASD</kbd> 이동</span>
     <span><kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-white font-bold">드래그/Q·E</kbd> 시점</span>
     <span><kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-white font-bold">Space/Shift</kbd> 뒤돌아보기</span>
-    <span><kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-white font-bold">F</kbd> 질주</span><span>R 공격/상호작용 · C 제작 · T 투시 · G 봉쇄 · B 숨 참기</span>
+    <span><kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-white font-bold">F</kbd> 질주</span><span>R 공격/상호작용 · C 제작 · T 투시 · G 봉쇄 위치 선택 · B 숨 참기</span>
   </div>
 
   <!-- 모바일 & 터치 컨트롤 -->
@@ -231,12 +243,21 @@
     <div id="extra-controls"><button id="interact" class="extra-btn">상호작용</button><button id="craft" class="extra-btn">제작</button><button id="radar" class="extra-btn hidden"><span>투시</span><span class="skill-time">사용 가능</span></button><button id="gate" class="extra-btn hidden"><span>봉쇄</span><span class="skill-time">사용 가능</span></button><button id="hold" class="extra-btn hidden">숨 참기</button></div>
     <div id="inventory-bar"></div><div id="craft-panel" class="hidden"></div>
   </div>
+  <div id="gate-panel" class="hidden">
+   <div class="gate-dialog">
+    <h2>봉쇄 위치 선택</h2>
+    <canvas id="gate-map" width="300" height="300" aria-label="봉쇄할 통로를 선택하는 미니맵"></canvas>
+    <div id="gate-legend"><span style="color:#38bdf8">● 선택 가능</span><span style="color:#facc15">● 선택됨</span><span style="color:#f87171">● 봉쇄 중</span></div>
+    <div id="gate-selection">파란 통로를 1~2개 선택</div>
+    <div class="gate-actions"><button id="gate-cancel">취소</button><button id="gate-confirm" disabled>봉쇄 실행 (0/2)</button></div>
+   </div>
+  </div>
   <!-- 시작 / 타이틀 오버레이 -->
   <div id="title-overlay" class="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
     <div class="w-full max-w-md bg-slate-900/95 border border-slate-700 rounded-3xl p-6 sm:p-8 shadow-2xl text-center">
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-950/70 border border-red-500/40 text-red-300 text-xs font-bold mb-4">
         <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
-        실시간 숨바꼭질 QA · R3
+        실시간 숨바꼭질 QA · R4
       </div>
       <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white mb-2">
         주엽공고<br /><span class="text-emerald-400">미로 술래잡기</span>
