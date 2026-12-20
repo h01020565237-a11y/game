@@ -1,65 +1,51 @@
-"""Donggi QA gait: original mesh/texture, calibrated bone pivots and planted feet.
-No mesh redesign; the lower-body gait is generated with two-bone IK.
+"""Retarget Giseop's actual locomotion to the original Donggi mesh.
+The rigs use the same 24 joint hierarchy but have different bind lengths.
+Never copy Giseop's vertex weights, body scale, translation matrices or texture.
 """
 import numpy as np
 
-def norm(v):
-    return v / max(1e-8, np.linalg.norm(v))
+PARENTS=[-1,0,1,2,3,4,5,5,3,8,9,10,3,12,13,14,0,16,17,18,0,20,21,22]
+LIMBS={9:10,10:11,13:14,14:15,16:17,17:18,18:19,20:21,21:22,22:23}
 
-def rotate_between(a,b):
-    a,b=norm(a),norm(b)
-    cross=np.cross(a,b); cos=np.dot(a,b)
-    if cos>1-1e-8:return np.eye(3)
-    k=np.array([[0,-cross[2],cross[1]],[cross[2],0,-cross[0]],[-cross[1],cross[0],0]])
-    return np.eye(3)+k+k@k/max(1e-8,1+cos)
+def unit(v):return v/max(1e-9,np.linalg.norm(v))
+def align(a,b):
+ a,b=unit(a),unit(b);v=np.cross(a,b);d=np.dot(a,b)
+ k=np.array([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]])
+ return np.eye(3)+k+k@k/max(1e-8,1+d)
 
-def rigid(rotation,rest,posed):
-    m=np.eye(4);m[:3,:3]=rotation;m[:3,3]=posed-rotation@rest
-    return m
+def pivots(frames):
+ a=np.concatenate(list(frames.values()))
+ out=[np.zeros(3)]
+ for j,p in enumerate(PARENTS[1:],1):
+  d=a[:,j]-a[:,p]
+  out.append(np.linalg.lstsq(d[:,:3,:3].reshape(-1,3),-d[:,:3,3].ravel(),rcond=None)[0])
+ return np.array(out)
 
-def pivot(frames,parent,child):
-    d=frames[:,child]-frames[:,parent]
-    p,_,_,_=np.linalg.lstsq(d[:,:3,:3].reshape(-1,3),-d[:,:3,3].ravel(),rcond=None)
-    return p
-
-def corrected_gait(clips):
-    all_frames=np.concatenate(list(clips.values()))
-    joints={i:pivot(all_frames,p,i) for p,i in [(0,16),(16,17),(17,18),(18,19),(0,20),(20,21),(21,22),(22,23)]}
-    result=[clips['idle'][0].copy()]
-    for name,frames in [('walk',clips['walk']),('run',clips['run'])]:
-        count=len(frames)
-        for idx in range(count):
-            t=idx/count
-            root=np.eye(4);root[1,3]=-.033+.012*(1-np.cos(4*np.pi*t))*.5
-            # Preserve the original arm/torso animation but remove the old root motion.
-            b=root@np.linalg.inv(frames[idx,0])@frames[idx]
-            b[0]=root
-            for side,h in enumerate([16,20]):
-                k,a,toe=h+1,h+2,h+3
-                hip0,knee0,ankle0=joints[h],joints[k],joints[a]
-                hip=hip0+root[:3,3]
-                phase=(t+side*.5)%1
-                # Stance: foot slides backward relative to root at ground level.
-                # Swing: same foot smoothly advances and arcs only a little above floor.
-                stance=.60 if name=='walk' else .52
-                reach=.115 if name=='walk' else .145
-                if phase<stance:
-                    u=phase/stance; z=reach*(1-2*u); lift=0
-                else:
-                    u=(phase-stance)/(1-stance)
-                    z=reach*(-1+2*(u*u*(3-2*u)))
-                    lift=(.052 if name=='walk' else .085)*np.sin(np.pi*u)**2
-                ankle=ankle0+np.array([0,lift,z])
-                l1=np.linalg.norm(knee0-hip0);l2=np.linalg.norm(ankle0-knee0)
-                axis=norm(ankle-hip);d=min(l1+l2-1e-4,np.linalg.norm(ankle-hip))
-                ankle=hip+axis*d
-                along=(l1*l1-l2*l2+d*d)/(2*d)
-                bend=np.array([0.,0.,1.]);bend=norm(bend-axis*np.dot(bend,axis))
-                knee=hip+axis*along+bend*np.sqrt(max(0,l1*l1-along*along))
-                b[h]=rigid(rotate_between(knee0-hip0,knee-hip),hip0,hip)
-                b[k]=rigid(rotate_between(ankle0-knee0,ankle-knee),knee0,knee)
-                # Foot and toe stay flat to prevent grotesque heel inversion.
-                b[a]=rigid(np.eye(3),ankle0,ankle)
-                b[toe]=b[a]
-            result.append(b.astype(np.float32))
-    return result
+def corrected_gait(clips,reference,vertices,weights,joints):
+ target=pivots(clips);source=pivots(reference)
+ # Scale root sway by the actual hip-to-ground proportion.
+ src_scale=np.cbrt(np.linalg.det(reference['idle'][0,0,:3,:3]))
+ dst_scale=np.cbrt(np.linalg.det(clips['idle'][0,0,:3,:3]))
+ ratio=target[16,1]/(source[16,1]*src_scale)
+ offsets={i:align(target[j]-target[i],source[j]-source[i]) for i,j in LIMBS.items()}
+ result=[clips['idle'][0].copy()]
+ vh=np.column_stack([vertices,np.ones(len(vertices),np.float32)])
+ foot=(vertices[:,1]<.22)
+ def floor(b):
+  mat=(b[joints[foot]]*weights[foot,:,None,None]).sum(axis=1)
+  return np.min(np.einsum('nij,nj->ni',mat[:,:3],vh[foot])[:,1])
+ ground=floor(result[0])
+ for name in ['walk','run']:
+  for src in reference[name]:
+   rot=src[:,:3,:3]/src_scale*dst_scale
+   b=np.zeros((24,4,4));b[:,3,3]=1
+   posed=np.zeros_like(target)
+   b[0,:3,:3]=rot[0];b[0,:3,3]=src[0,:3,3]*ratio
+   for j,p in enumerate(PARENTS[1:],1):
+    posed[j]=b[p,:3,:3]@target[j]+b[p,:3,3]
+    b[j,:3,:3]=rot[j]@offsets.get(j,np.eye(3))
+    b[j,:3,3]=posed[j]-b[j,:3,:3]@target[j]
+   # Anchor the lowest sole to the same ground plane as the idle pose.
+   b[:,1,3]+=ground-floor(b)
+   result.append(b.astype(np.float32))
+ return result

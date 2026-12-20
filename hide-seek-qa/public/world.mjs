@@ -1,5 +1,5 @@
 // Shared deterministic collision / line-of-sight geometry. Units are school metres.
-export const W=64,H=46,RADIUS=.36,VISION=13.5;
+export const W=64,H=46,RADIUS=.36,VISION=5.6;
 export const HEROES={donggi:'동기',hyeongon:'현곤',eunsuk:'은숙',giseop:'기섭',sanghun:'상훈',gyeongsu:'경수',jaehan:'재한',jeongyong:'정용',gyeongchan:'경찬',fallen_eunsuk:'타락 은숙',yungon:'윤곤',jiyoung:'지영',daegun:'대건'};
 export const SPEED={runner:3.97,seeker:4.40,boost:1.52};
 export const ITEM={shoes:{name:'운동화',icon:'👟',seconds:5},chalk:{name:'분필 가루',icon:'☁',seconds:4},decoy:{name:'가짜 발소리',icon:'♪',seconds:4},breath:{name:'숨 참기',icon:'◌',seconds:12}};
@@ -36,17 +36,17 @@ function add(kind,x,z,w,h,height,hide=false,opts={}){
  return f;
 }
 for(const x0 of [5,33]){
- add('teacher',x0+13,5.2,3.5,1.45,1.12,true);
- add('tv',x0+21,4.4,2,1.1,1.36,true);
- add('cabinet',x0+24,4.4,1.2,1.1,1.65,true);
- for(let i=0;i<3;i++)for(let j=0;j<3;j++)add('desk',x0+6+i*6,9.2+j*3.35,1.9,1.7,.94,true);
- for(let i=0;i<4;i++)add('locker',x0+3+i*1.05,4.35,.96,1.18,2.3,true);
+ add('teacher',x0+13,5.2,4.0,1.65,1.12,true);
+ add('tv',x0+21,4.4,2.3,1.3,1.36,true);
+ add('cabinet',x0+24,4.4,1.4,1.3,1.65,true);
+ for(let i=0;i<3;i++)for(let j=0;j<3;j++)add('desk',x0+6+i*6,9.2+j*3.35,2.35,1.95,.94,true);
+ for(let i=0;i<4;i++)add('locker',x0+3+i*1.05,4.35,1.02,1.38,2.3,true);
 }
-for(const x of [14,15.05,16.1,18,19.05,20.1,44,45.05,46.1,48,49.05,50.1])add('locker',x,21.1,.96,1.18,2.3,true);
-for(const x of [11.5,18.8,26.1,33.1])for(const z of [30,37.5])add('shelf',x,z,3.7,1.6,1.76,true);
-add('counter',29,40.8,5.2,1.5,1.12);add('fridge',7.6,39.9,1.8,1.2,2.15);
-add('table',15.2,41,3.0,1.6,.86);add('table',22.1,41,3.0,1.6,.86);
-for(const x of [43,47.8,53,56])for(const z of [29.5,36.5,40.6])add('crate',x,z,2.2,1.7,1.55,true);
+for(const x of [14,15.05,16.1,18,19.05,20.1,44,45.05,46.1,48,49.05,50.1])add('locker',x,21.1,1.02,1.38,2.3,true);
+for(const x of [11.5,18.8,26.1,33.1])for(const z of [30,37.5])add('shelf',x,z,4.2,1.9,1.76,true);
+add('counter',29,40.8,5.8,1.75,1.12);add('fridge',7.6,39.9,2.0,1.4,2.15);
+add('table',15.2,41,3.4,1.9,.86);add('table',22.1,41,3.4,1.9,.86);
+for(const x of [43,47.8,53,56])for(const z of [29.5,36.5,40.6])add('crate',x,z,2.45,1.9,1.55,true);
 export const seekerSpawn={x:32,z:23.1},runnerSpawns=[{x:9,z:17.9},{x:25,z:17.8},{x:37,z:17.8},{x:53,z:17.8},{x:9.7,z:28.1},{x:34,z:28.3},{x:55,z:28.0}];
 export function dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}
 const hit=(x,z,r,pad=0)=>x>r.x-pad&&x<r.x+r.w+pad&&z>r.z-pad&&z<r.z+r.h+pad;

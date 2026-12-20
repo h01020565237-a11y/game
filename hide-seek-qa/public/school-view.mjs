@@ -39,16 +39,16 @@ function makeFloor(){b.fillStyle=BG;b.fillRect(0,0,W,H);b.fillStyle='#b1b6a9';b.
 makeFloor();
 const spotByF=new Map(spots.map(s=>[s.fid,s]));const props=new Map(furniture.map(f=>[f.id,f]));
 const atlasMap=new Map(),lastHero=new Map();
-function atlas(hero,dir){const key=hero+'-'+dir;let i=atlasMap.get(key);if(i){atlasMap.delete(key);atlasMap.set(key,i)}else{i=new Image();i.src='/sprites-hd/'+key+'.webp'+(hero==='donggi'?'?v=10':'');atlasMap.set(key,i)}while(atlasMap.size>10){const k=atlasMap.keys().next().value,o=atlasMap.get(k);atlasMap.delete(k);for(const [hero,im] of lastHero)if(im===o)lastHero.delete(hero)}if(i.complete&&i.naturalWidth){lastHero.set(hero,i);return i}return lastHero.get(hero)}
+function atlas(hero,dir){const key=hero+'-'+dir;let i=atlasMap.get(key);if(i){atlasMap.delete(key);atlasMap.set(key,i)}else{i=new Image();i.src='/sprites-hd/'+key+'.webp'+(hero==='donggi'?'?v=12':'');atlasMap.set(key,i)}while(atlasMap.size>10){const k=atlasMap.keys().next().value,o=atlasMap.get(k);atlasMap.delete(k);for(const [hero,im] of lastHero)if(im===o)lastHero.delete(hero)}if(i.complete&&i.naturalWidth){lastHero.set(hero,i);return i}return lastHero.get(hero)}
 function actor(c,a,sprites,ghost=false){const z=a.z,x=a.x;
- if(!ghost){oval(c,x,z+.12,.53,.25,'#172b3b50');if(a.self){c.strokeStyle='#fff4bd';c.lineWidth=.09;c.beginPath();c.ellipse(x,z+.08,.64,.34,0,0,TAU);c.stroke()}}
- const dir=(8-Math.floor((a.frame||0)/20)%8)%8,im=atlas(a.hero,dir),hd=a.hdFrame||0;const h=2.64,w=h*.8;
+ if(!ghost){oval(c,x,z+.12,.42,.20,'#172b3b50');if(a.self){c.strokeStyle='#fff4bd';c.lineWidth=.09;c.beginPath();c.ellipse(x,z+.08,.49,.27,0,0,TAU);c.stroke()}}
+ const dir=(8-Math.floor((a.frame||0)/20)%8)%8,im=atlas(a.hero,dir),hd=a.hdFrame||0;const h=2.05,w=h*.8;
  c.save();if(ghost)c.globalAlpha=.7;
  if(im?.complete&&im.naturalWidth)c.drawImage(im,(hd%5)*256,Math.floor(hd/5)*320,256,320,x-w/2,z-h*.875,w,h);
- else{const low=sprites.get(a.hero);if(low?.complete&&low.naturalWidth){const i=a.frame||0;c.drawImage(low,(i%16)*112,Math.floor(i/16)*144,112,144,x-1.28,z-2.55,2.56,3.19)}}
+ else{const low=sprites.get(a.hero);if(low?.complete&&low.naturalWidth){const i=a.frame||0;c.drawImage(low,(i%16)*112,Math.floor(i/16)*144,112,144,x-w/2,z-h*.875,w,h)}}
  c.restore();
- if(a.role==='seeker'){c.beginPath();c.moveTo(x-.17,z-2.55);c.lineTo(x+.17,z-2.55);c.lineTo(x,z-2.32);c.closePath();c.fillStyle='#f56c63';c.fill();text(c,'술래',x,z-2.66,.32,'#ffcccc')}
- else if(!a.self)text(c,a.name||'',x,z-2.55,.34,'#f7f7ed');
+ if(a.role==='seeker'){c.beginPath();c.moveTo(x-.17,z-2.05);c.lineTo(x+.17,z-2.05);c.lineTo(x,z-1.82);c.closePath();c.fillStyle='#f56c63';c.fill();text(c,'술래',x,z-2.16,.32,'#ffcccc')}
+ else if(!a.self)text(c,a.name||'',x,z-2.05,.34,'#f7f7ed');
 }
 function objective(c,m,time,open=false){const isExit=m.id==='exit';const col=isExit?(open?'#86e3a5':'#ef9a81'):'#f9d36b';const x=m.x,z=m.z;oval(c,x,z,.68,.68,'#18364263');c.beginPath();c.arc(x,z,.61,0,TAU);c.strokeStyle=col;c.lineWidth=.085;c.stroke();oval(c,x,z,.42,.42,isExit?'#40545a':'#e7b95f');text(c,isExit?(open?'↗':'▣'):'!',x,z,.52,isExit?col:'#463b2b');if(isExit)text(c,open?'탈출':'잠긴 출구',x,z+.97,.32,col)}
 let fog=null;
@@ -63,11 +63,11 @@ export function renderSchool(c,view,scale,sw,sh,time,actors,st,sprites,focus,per
  const blocked=gates.filter(g=>st?.gates?.includes(g.id));for(const g of blocked)if(visible(g)){box(c,g.x-.1,g.z-.1,g.w+.2,g.h+.2,'#a45d4d',INK,.03);for(let i=0;i<6;i++){if(g.vertical)segment(c,g.x,g.z+i*g.h/6,g.x+g.w,g.z+i*g.h/6,'#eab37b',.06);else segment(c,g.x+i*g.w/6,g.z,g.x+i*g.w/6,g.z+g.h,'#eab37b',.06)}}
  for(const ev of st?.doors||[]){const f=props.get(spotById(ev.id)?.fid);if(!f||!visible(f))continue;const a=Math.sin(Math.PI*Math.max(0,Math.min(1,(time-ev.start)/(ev.until-ev.start))));box(c,f.x+.07,f.z+.08,f.w-.14,f.h-.15,'#2b4549',INK,.04);c.save();c.translate(f.x+.06,f.z+f.h-.06);c.rotate(-a*1.25);box(c,0,-.09,f.w-.12,.18,'#88b5ac',INK,.05);c.restore()}
  const loc=focus||person;
- for(const m of st?.missions||[])if(!m.done&&visible(m)&&(!loc||dist(loc,m)<VISION))objective(c,m,time);
+ for(const m of st?.missions||[])if(!m.done&&visible(m)&&(!loc||dist(loc,m)<(st?.visRange||VISION)))objective(c,m,time);
  if(st?.self&&visible(exitPoint))objective(c,exitPoint,time,st.exitOpen);
  for(const it of st?.pickups||[])if(visible(it)){const z=it.z+Math.sin(time*.006+it.x)*.10;oval(c,it.x,it.z+.12,.34,.22,'#30495079');oval(c,it.x,z,.39,.39,'#f7d277');text(c,{shoes:'↟',chalk:'✦',decoy:'♪',breath:'◌'}[it.kind],it.x,z,.39,'#4d4b38')}
  for(const a of actors.filter(a=>!a.hidden&&!a.revealed&&visible(a)).sort((a,b)=>a.z-b.z))actor(c,a,sprites);
- if(focus){const range=Math.min(st?.visRange||VISION,12.7),key=blocked.map(x=>x.id).join(',')+'|'+range;if(!fog||time-fog.time>70||key!==fog.key||dist(fog,focus)>.22)fog={x:focus.x,z:focus.z,time,key,p:visibility(focus,blocked,range)};c.beginPath();c.rect(l-1,t-1,r-l+2,bot-t+2);for(let i=0;i<fog.p.length;i++){const [x,z]=fog.p[i];i?c.lineTo(x,z):c.moveTo(x,z)}c.closePath();c.fillStyle='#101b28d7';c.fill('evenodd');}
+ if(focus){const range=st?.visRange||VISION,key=blocked.map(x=>x.id).join(',')+'|'+range;if(!fog||time-fog.time>70||key!==fog.key||dist(fog,focus)>.10)fog={x:focus.x,z:focus.z,time,key,p:visibility(focus,blocked,range)};c.beginPath();c.rect(l-1,t-1,r-l+2,bot-t+2);for(let i=0;i<fog.p.length;i++){const [x,z]=fog.p[i];i?c.lineTo(x,z):c.moveTo(x,z)}c.closePath();c.fillStyle='#101b28ec';c.fill('evenodd');c.beginPath();c.rect(l-1,t-1,r-l+2,bot-t+2);c.moveTo(focus.x+range,focus.z);c.arc(focus.x,focus.z,range,0,TAU);c.closePath();c.fillStyle='#101b28ed';c.fill('evenodd');}
  // Vision skill intentionally draws revealed players on top of the dark mask.
  for(const a of actors.filter(a=>a.revealed&&visible(a)))actor(c,a,sprites,true);
  for(const track of st?.berry||[])if(visible(track)){oval(c,track.x,track.z,.23,.20,'#c8adfa');text(c,'·',track.x,track.z,.45,'#635a9a')}
@@ -76,7 +76,7 @@ export function renderSchool(c,view,scale,sw,sh,time,actors,st,sprites,focus,per
 // Cabinet slit: lightweight raycast from the actual server-approved peek point.
 // Actor visibility is still supplied by the authoritative server.
 function renderPeek(c,sw,sh,time,actors,st,sprites,person){const s=spotById(person.hidden);if(!s)return;
- const origin=s.peek,blocked=gates.filter(g=>st?.gates?.includes(g.id)),obs=obstacleRects(blocked).filter(o=>o!==props.get(s.fid));const fov=1.20,eye=s.kind==='locker'?1.3:.72,max=13.5,cols=Math.min(170,Math.ceil(sw/5)),focal=sw/(2*Math.tan(fov/2)),depth=new Float32Array(cols);
+ const origin=s.peek,blocked=gates.filter(g=>st?.gates?.includes(g.id)),obs=obstacleRects(blocked).filter(o=>o!==props.get(s.fid));const fov=1.20,eye=s.kind==='locker'?1.3:.72,max=st?.visRange||VISION,cols=Math.min(170,Math.ceil(sw/5)),focal=sw/(2*Math.tan(fov/2)),depth=new Float32Array(cols);
  c.fillStyle='#718981';c.fillRect(0,0,sw,sh/2);c.fillStyle='#aeb5a3';c.fillRect(0,sh/2,sw,sh/2);
  for(let i=0;i<cols;i++){const a=(i+.5)/cols*fov-fov/2,dx=-Math.sin(a),dz=Math.cos(a);let hit=max,best=null;for(const o of obs){const d=rayHit(origin,dx,dz,o,hit);if(d<hit){hit=d;best=o}}const d=Math.max(.15,hit*Math.cos(a));depth[i]=d;const height=best?.height||2.5,h=height*focal/d,y=sh/2-(height-eye)*focal/d;const shade=Math.round(Math.max(30,155-d*7));c.fillStyle=best?.kind==='locker'?'rgb('+Math.round(shade*.7)+','+shade+','+Math.round(shade*.94)+')':'rgb('+shade+','+Math.round(shade*.97)+','+Math.round(shade*.84)+')';c.fillRect(i*sw/cols,y,sw/cols+1,h);}
  for(const a of actors.filter(a=>!a.hidden&&!a.self)){const dz=a.z-origin.z,dx=a.x-origin.x;if(dz<.12)continue;const sx=sw/2-dx/dz*focal,idx=Math.floor(sx/sw*cols);if(idx<0||idx>=cols||dz>depth[idx]+.15)continue;const im=atlas(a.hero,(8-Math.floor((a.frame||0)/20)%8)%8),fr=a.hdFrame||0;if(!im?.naturalWidth)continue;const h=1.7*focal/dz,w=h*.8;c.drawImage(im,(fr%5)*256,Math.floor(fr/5)*320,256,320,sx-w/2,sh/2+eye*focal/dz-h*.875,w,h)}

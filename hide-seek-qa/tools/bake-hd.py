@@ -22,7 +22,10 @@ for hero in (sys.argv[1:] or heroes):
  clips={k:arr(a['frames'][k]['b'],np.float32).reshape(-1,24,4,4).transpose(0,1,3,2) for k in ['idle','walk','run']}
  if hero=='donggi':
   spec=importlib.util.spec_from_file_location('donggi_gait',root/'tools/donggi-gait.py'); gait=importlib.util.module_from_spec(spec);spec.loader.exec_module(gait)
-  frames=gait.corrected_gait(clips)
+  refraw=(root.parent/'v29/models/giseop.js').read_text()
+  ref=json.JSONDecoder().raw_decode(refraw[refraw.index(']={"mesh"')+2:])[0]
+  def motion(data):return {k:arr(data['frames'][k]['b'],np.float32).reshape(-1,24,4,4).transpose(0,1,3,2) for k in ['idle','walk','run','attack','skill_kick','skill_cast']}
+  frames=gait.corrected_gait(motion(a),motion(ref),v,w,j)
  else: frames=np.concatenate(list(clips.values()))
  for b in frames:
    mat=(b[j]*w[:,:,None,None]).sum(axis=1)
