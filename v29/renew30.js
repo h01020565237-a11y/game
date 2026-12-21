@@ -352,12 +352,12 @@
     async ack(id) { await wait(120); const v = rk().rewards[id]; if (v) { v.state = 'claimed'; window.Save26.persist(); } return true; },
   };
   const unclaimed = mode => {
-    if (mode === 'raid' && window.RankServer30?.CFG.enabled) return window.RankServer30.raidRewardCount();
+    if (window.RankServer30?.CFG.enabled) return mode==='raid'?window.RankServer30.raidRewardCount():window.RankServer30.waveRewardCount();
     try { settle(); return Object.values(rk().rewards).filter(v => v.mode === mode && v.state !== 'claimed').length; } catch (_) { return 0; } };
   let rankToken = 0;
   function openRanking(mode) {
     const token = ++rankToken, tabs = mode === 'wave' ? [['now', '현재 기간'], ['all', '종합'], ['me', '내 순위'], ['reward', '보상']] : [['now', '오늘'], ['prev', '전날'], ['me', '내 피해'], ['reward', '보상']];
-    let tab = 'now', claiming = false;
+    let tab = mode==='wave'&&unclaimed('wave')?'reward':'now', claiming = false;
     const box = el('div', 'modal30 rank30'), card = el('article', 'card30'); box.append(card); layer.append(box);
     card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-label', '랭킹 및 보상');
     const close = () => { rankToken++; box.remove(); window.removeEventListener('keydown', key, true); window.dispatchEvent(new Event('rank30')); };
@@ -374,12 +374,12 @@
       try {
         if (tab === 'reward') {
           const list = await RankApi.rewards(mode); if (my !== rankToken) return;   // 닫았거나 다른 탭: 늦은 응답 버림
+          list.sort((a, b) => b.key.localeCompare(a.key));
           if (mode === 'raid') {
-            list.sort((a, b) => b.key.localeCompare(a.key));
             raidCount = (qaOn || window.RankServer30?.CFG.enabled)
               ? list.filter(v => v.state === 'available' || v.state === 'reserved').length : 0;
           }
-          frame(list.length ? list.map(v => `<div class="row30"><span>${esc(v.label)}</span>${v.state === 'claimed' ? '<em>수령 완료</em>' : (qaOn || window.RankServer30?.CFG.enabled) ? `<button type="button" class="b30 main30" data-claim="${esc(v.id)}">${v.state === 'reserved' ? '수령 재개' : '받기'}</button>` : '<em>서버 연결 후 지급</em>'}</div>`).join('') : '<p class="state30">정산된 보상이 없습니다. 기간이 끝나면 여기에 표시됩니다.</p>');
+          frame(list.length ? list.map(v => `<div class="row30"><span>${esc(v.label)}</span>${v.state === 'claimed' ? '<em>수령 완료</em>' : v.state==='other_device'?'<em>다른 기기에서 수령 중</em>':v.state==='legacy_hold'?'<em>이전 지급 내역 확인 필요</em>':v.state==='unknown'?'<em>서버 상태 확인 필요</em>': (qaOn || window.RankServer30?.CFG.enabled) ? `<button type="button" class="b30 main30" data-claim="${esc(v.id)}">${v.state === 'reserved' ? '수령 재개' : '받기'}</button>` : '<em>서버 연결 후 지급</em>'}</div>`).join('') : '<p class="state30">정산된 보상이 없습니다. 기간이 끝나면 여기에 표시됩니다.</p>');
         } else {
           const rows = await RankApi.board(mode, tab); if (my !== rankToken) return;
           frame(rows.length ? rows.map(r => mode==='wave'?waveRow32(r):`<div class="row30 ${r.me ? 'me30' : ''}"><b>${r.rank}</b><span>${esc(r.name)}</span><em>${esc(r.value)}</em></div>`).join('') : '<p class="state30">기록 없음 · 정상 종료한 판이 있어야 표시됩니다.</p>');
