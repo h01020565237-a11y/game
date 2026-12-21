@@ -88,7 +88,22 @@
     try{await post({action:'raid_status'});}catch(e){console.warn('레이드 보석 동기화',e.message);}
     finally{syncing32=false;}
   }
-  let raidBadge;
+  let raidBadge, waveBadge, waveSync=null, waveSyncAt=0;
+  function waveRewardCount(){return waveBadge?.player===profile().playerId?waveBadge.count:0;}
+  function setWaveBadge(data,player){
+    if(player!==profile().playerId||!Array.isArray(data.rewards))return;
+    const count=data.rewards.filter(r=>r.claimState==='available'||r.claimState==='reserved').length;
+    waveBadge={player,count};waveSyncAt=Date.now();
+    for(const btn of document.querySelectorAll('[data-act21="rank30:wave"]')){
+      let badge=btn.querySelector('.dot28');if(!count){badge?.remove();continue;}
+      if(!badge){badge=document.createElement('i');badge.className='dot28';btn.append(badge);}badge.textContent=String(count);
+    }
+  }
+  async function syncWaveRewards(force=false){
+    if(!CFG.enabled||document.hidden||!profile().registered||(!force&&Date.now()-waveSyncAt<120000))return;
+    if(waveSync)return waveSync;
+    waveSync=post({action:'wave_period_status'}).catch(e=>console.warn('웨이브 보상 동기화',e.message)).finally(()=>{waveSync=null;});return waveSync;
+  }
   function raidRewardCount() {
     return raidBadge?.player === profile().playerId ? raidBadge.count : 0;
   }
@@ -96,6 +111,7 @@
     const p = profile(); body = { playerId: p.playerId, token: p.token, ...body };
     if (['wave_period_status', 'reward_claim', 'reward_ack', 'raid_status', 'raid_start', 'raid_submit'].includes(body.action)) body = { ...body, rewardVersion: 2, deviceId: deviceId(), legacyReceipts: legacyIds() };
     return call({ method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(body) }).then(data=>{
+      if(body.action==='wave_period_status')setWaveBadge(data,p.playerId);
       if(['raid_status','raid_start','raid_submit'].includes(body.action)){
         if (Array.isArray(data.state?.rewards)) {
           raidBadge = { player: p.playerId, count: data.state.rewards.filter(r =>
@@ -198,16 +214,20 @@
     async rewards(mode) {
       await ensureRegistered();
       const list = mode === 'wave' ? (await post({ action: 'wave_period_status' })).rewards : (await post({ action: 'raid_status' })).state.rewards;
+      if(mode==='wave'&&!Array.isArray(list))throw Error('웨이브 보상 응답 오류');
       const ST = { available: 'available', reserved: 'reserved', claimed: 'claimed', other_device: 'claimed', legacy_hold: 'claimed' };
-      return (list || []).map(r => ({ id: r.id, mode, key: String(r.day || ''), state: ST[r.claimState] || (mode === 'raid' ? 'claimed' : 'available'), label: mode === 'wave' ? `${r.period} 주간 ${r.rank}위` : `${r.day} 레이드 ${r.rank}위 · 피해 ${nf(r.damage)}` }));
+      return (list || []).map(r => ({ id: r.id, mode, key: String(mode==='wave'?r.period||'':r.day||''), state: mode==='wave'?(['available','reserved','claimed','other_device','legacy_hold'].includes(r.claimState)?r.claimState:'unknown'):ST[r.claimState]||'claimed', label: mode === 'wave' ? `${r.period} 시작 기간 · ${r.rank}위` : `${r.day} 레이드 ${r.rank}위 · 피해 ${nf(r.damage)}` }));
     },
     // 서버 보상 = 순위 → v29 상자 (사용자 결정 2026-12-13: 1~3위 각자 상자, 4위부터 기본 상자). 서버가 준 live 형식 장비 내용은 쓰지 않는다.
     async claim(id) {
+      const isWave=id.startsWith('wave:');
+      const waveRank=isWave?Number(await this._rank(id)):null;
+      if(isWave&&(!Number.isSafeInteger(waveRank)||waveRank<1))throw Error('웨이브 보상 순위 확인 실패');
       const d = await post({ action: 'reward_claim', rewardId: id }); if (d.claimState === 'claimed') throw Error('state');
-      const rank = Number(await this._rank(id)) || 99;if(!['reserved','available'].includes(d.claimState))throw Error('state');
+      const rank = isWave?waveRank:Number(await this._rank(id))||99;if(!['reserved','available'].includes(d.claimState))throw Error('state');
       return { id, box: rank <= 3 ? 'rank' + rank : 'basic' };
     },
-    async ack(id) { await post({ action: 'reward_ack', rewardId: id }); return true; },
+    async ack(id) { await post({ action: 'reward_ack', rewardId: id }); if(id.startsWith('wave:'))await syncWaveRewards(true);return true; },
     async _rank(id) {
       const mode = id.startsWith('wave:') ? 'wave' : 'raid';
       const list = mode === 'wave' ? (await post({ action: 'wave_period_status' })).rewards : (await post({ action: 'raid_status' })).state.rewards;
@@ -218,6 +238,10 @@
 
   if(CFG.enabled){
     setTimeout(()=>syncGems(),1200);
+    setTimeout(()=>syncWaveRewards(true),2500);
+    window.addEventListener('online',()=>syncWaveRewards(true));
+    document.addEventListener('visibilitychange',()=>syncWaveRewards());
+    setInterval(()=>syncWaveRewards(),120000);
     window.addEventListener('online',()=>syncGems(true));
     document.addEventListener('visibilitychange',()=>syncGems());
     setInterval(()=>{
@@ -227,7 +251,7 @@
     },120000);
   }
   window.RankServer30 = {
-    CFG, CHAR, raidRewardCount, profile, register, flush, queue, syncGems, waveStatus:()=>waveStatus31, health: () => get({ action: 'health' }),
+    CFG, CHAR, raidRewardCount, waveRewardCount, syncWaveRewards, profile, register, flush, queue, syncGems, waveStatus:()=>waveStatus31, health: () => get({ action: 'health' }),
     // QA: 켜고 끄기 (새로고침 후 적용)
     enable(url) { localStorage.setItem('juyeop.renewal.rankServer', 'on'); if (url) localStorage.setItem('juyeop.renewal.rankServerUrl', url); return '새로고침하면 서버 연결'; },
     disable() { localStorage.removeItem('juyeop.renewal.rankServer'); return '새로고침하면 로컬 대역'; },
