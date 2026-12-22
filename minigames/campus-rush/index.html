@@ -4,6 +4,10 @@
 /* R42: two large lane buttons, three separate action buttons, native lobby-style menu. */
 .controls{bottom:max(22px,env(safe-area-inset-bottom));left:max(22px,env(safe-area-inset-left));right:max(22px,env(safe-area-inset-right));align-items:flex-end;gap:12px}
 .pad,.actions{display:flex;align-items:end;gap:12px}
+.actions{display:grid;grid-template-columns:repeat(2,max-content);grid-template-rows:auto auto;justify-items:center;align-items:end}
+.actions [data-act=attack]{grid-column:1/-1;grid-row:1;justify-self:center}
+.actions [data-act=slide]{grid-column:1;grid-row:2}
+.actions [data-act=jump]{grid-column:2;grid-row:2}
 .pad .control,.actions .control{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;padding:0;line-height:1;backdrop-filter:none;border:2px solid #e2f5ffb0;border-radius:16px;background:#12334cea;box-shadow:0 4px 0 #071c2ac0;font-size:29px;touch-action:none}
 .pad .control{width:clamp(65px,18.5vh,94px);height:clamp(65px,18.5vh,94px)}
 .actions .control{width:clamp(58px,16.5vh,86px);height:clamp(60px,17vh,88px);font-size:26px}
@@ -83,7 +87,7 @@
 <div class="hud" id="hud" hidden><div class="hud-left panel"><img id="face" class="face" alt=""><div><div id="who" class="small"></div><div class="health" id="hp"></div></div></div><div class="middle"><div class="panel stats"><div class="small">거리</div><div class="metric" id="distance">0m</div></div><div class="panel stats"><div class="small">점수</div><div class="metric" id="score">0</div></div><div class="panel stats"><div class="small">비아그라</div><div class="metric" id="gold">0/300</div><div class="boostmeter"><i id="boostFill"></i></div><div id="magnetStatus" class="small magnetstatus" hidden>자석</div></div></div><div class="right"><div class="panel stats"><div class="small">처치</div><div class="metric" id="kills">0</div></div><button class="pause" id="pause" aria-label="일시정지">Ⅱ</button></div></div>
 <div id="controls" class="controls" hidden>
 <div class="pad"><button type="button" class="control" data-act="left" aria-label="왼쪽">◀<span>왼쪽</span></button><button type="button" class="control" data-act="right" aria-label="오른쪽">▶<span>오른쪽</span></button></div>
-<div class="actions"><button type="button" class="control" data-act="slide" aria-label="슬라이딩">▼<span>슬라이딩</span></button><button type="button" class="control" data-act="jump" aria-label="점프">▲<span>점프</span></button><button type="button" class="control" id="attack42" data-act="attack" aria-label="공격 (길게 누르면 스킬)">✦<span>공격</span></button></div></div>
+<div class="actions"><button type="button" class="control" id="attack42" data-act="attack" aria-label="공격 (길게 누르면 스킬)">✦<span>공격</span></button><button type="button" class="control" data-act="slide" aria-label="슬라이딩">▼<span>슬라이딩</span></button><button type="button" class="control" data-act="jump" aria-label="점프">▲<span>점프</span></button></div></div>
 <div id="routeHud" class="routehud" hidden><b id="zoneName">대화역</b><span id="zoneNext">다음: 주엽공고</span></div><div id="hint" class="hint" hidden>지상·공중 알약 · 자석 · 300개 고속 질주</div><div class="toast" id="toast"></div><span class="qa">캠퍼스 러시 · r42</span>
 <div class="overlay" id="overlay"><button id="returnLobby" hidden>← 전투 메뉴</button><div class="menu" id="menu"><div class="eyebrow">주엽공고 / 미니게임</div><h1>캠퍼스 러시</h1><p>장애물을 피하고 적을 쓰러뜨리며 학교 길을 질주하세요.</p><div class="cards" id="cards"></div><div class="legend"><span>▲ 바리케이드 → 점프</span><span>▰ 상단 통로 → 슬라이드</span><span>✦ 적 → 공격</span><span>새똥·차량 → 옆으로 피하기</span><span>끊어진 차선 → 옆으로 이동</span><span>비아그라 300개 → 고속 질주</span></div><button class="start" id="start" disabled>원본 리소스 불러오는 중…</button><p id="best" class="small"></p></div></div>
 <script src="gait.js"></script><script>
