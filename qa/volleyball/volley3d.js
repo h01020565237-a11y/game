@@ -60,7 +60,7 @@ function create(host){
  function decode(b,Type){let s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Type(u.buffer)}
  const vert=`
  attribute vec4 joint;attribute vec4 weight;uniform mat4 pose[24];varying vec2 vUV;varying vec3 vNorm;
- void main(){mat4 m=pose[int(joint.x)]*weight.x+pose[int(joint.y)]*weight.y+pose[int(joint.z)]*weight.z+pose[int(joint.w)]*weight.w;
+ void main(){vec4 w=weight/max(dot(weight,vec4(1.)),.0001);mat4 m=pose[int(joint.x)]*w.x+pose[int(joint.y)]*w.y+pose[int(joint.z)]*w.z+pose[int(joint.w)]*w.w;
  vec4 v=m*vec4(position,1.);vNorm=normalize(mat3(modelMatrix)*mat3(m)*normal);vUV=uv;gl_Position=projectionMatrix*modelViewMatrix*v;}
  `;
  const frag=`
@@ -69,8 +69,8 @@ function create(host){
  #include <colorspace_fragment>
  }`;
  let jobs=Promise.resolve();function load(id){if(assets.has(id))return assets.get(id);const task=jobs.then(async()=>{let r=await fetch('models/'+id+'.json');if(!r.ok)throw Error('model '+id+' '+r.status);let a=await r.json(),m=a.mesh,geo=new T.BufferGeometry();
- let pos=decode(m.v,Float32Array);if(m.scale)for(let i=0;i<pos.length;i++)pos[i]*=m.scale;
- geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('normal',new T.BufferAttribute(decode(m.n,Float32Array),3));geo.setAttribute('uv',new T.BufferAttribute(decode(m.uv,Float32Array),2));geo.setAttribute('joint',new T.BufferAttribute(decode(m.j,Uint8Array),4));geo.setAttribute('weight',new T.BufferAttribute(decode(m.w,Float32Array),4));geo.setIndex(new T.BufferAttribute(decode(m.f,Uint32Array),1));
+ let pos=m.packed?Float32Array.from(decode(m.v,Int16Array),x=>x/8192):decode(m.v,Float32Array);if(m.scale)for(let i=0;i<pos.length;i++)pos[i]*=m.scale;
+ geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('normal',new T.BufferAttribute(decode(m.n,m.packed?Int8Array:Float32Array),3,!!m.packed));geo.setAttribute('uv',new T.BufferAttribute(decode(m.uv,m.packed?Uint16Array:Float32Array),2,!!m.packed));geo.setAttribute('joint',new T.BufferAttribute(decode(m.j,Uint8Array),4));geo.setAttribute('weight',new T.BufferAttribute(decode(m.w,m.packed?Uint8Array:Float32Array),4,!!m.packed));geo.setIndex(new T.BufferAttribute(decode(m.f,m.packed?Uint16Array:Uint32Array),1));
  let tex=await new T.TextureLoader().loadAsync(m.tex);tex.flipY=false;tex.colorSpace=T.SRGBColorSpace;let frames={};for(let [k,d] of Object.entries(a.frames))frames[k]=decode(d.b,Float32Array);
  return {geo,tex,frames,height:a.height||1.7};}); jobs=task.catch(()=>{});assets.set(id,task);return task}
  function setup(p){let id=ids[p.row[0]]||p.row[0],g=new T.Group();scene.add(g);let shadow=circle(.45,basic(0x132938,.30)),r=ring(.49,p.team?red:blue);let icon=new T.Sprite(new T.SpriteMaterial({transparent:true,depthWrite:false}));icon.scale.set(1.65,1.65,1);icon.position.y=.85;g.add(icon);
