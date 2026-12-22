@@ -5,7 +5,7 @@ if(window.localQA36) document.querySelector('meta[name="juyeop-live-version"]').
 
 (()=>{
 "use strict";
-const VERSION="20261221-v29-wave-rewards-r39-live";/* build-live.ps1 이 배포 버전으로 바꿈. v29-dev 면 확인 안 함(로컬 QA) */
+const VERSION="20261222-v29-minigames-r40-live";/* build-live.ps1 이 배포 버전으로 바꿈. v29-dev 면 확인 안 함(로컬 QA) */
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{const m=document.querySelector(".shell21")?.parentElement;return !!m&&!m.hidden&&!document.querySelector(".reveal30");}catch(e){return false;}};/* v29: 메뉴(로비·캐릭터 등)가 떠 있고 획득 연출 중이 아닐 때만 */
