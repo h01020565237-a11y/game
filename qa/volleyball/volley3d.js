@@ -102,3 +102,46 @@ function create(host){
 }
 return {create};
 })();
+// Compatible perspective renderer: the same court and camera, with original
+// directional sprites, for browsers that cannot create a WebGL context.
+window.Volley3D.createSoft = function(host){
+ const T=window.THREE,c=host.getContext('2d'),cam=new T.PerspectiveCamera(44,1,.1,85),v=new T.Vector3(),cv=new T.Vector3(),tgt=new T.Vector3(),look=new T.Vector3();
+ cam.position.set(0,6.2,15.5);cam.lookAt(0,1.25,-1.6);
+ let w=1000,h=560,images=new Map();
+ function im(src){if(!images.has(src)){let a=new Image();a.src=src;images.set(src,a)}return images.get(src)}
+ function pp(x,y,z=0){v.set(y,z,-x);v.project(cam);return {x:(v.x+1)*w/2,y:(1-v.y)*h/2}}
+ function project(x,y,z=0){let p=pp(x,y,z);return {x:p.x/w*1000,y:p.y/h*560}}
+ function polygon(coords,fill,stroke,lw=1){let a=coords.map(t=>pp(...t));c.beginPath();a.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke()}}
+ function rect(x1,y1,x2,y2,col,stroke=null,lw=1,z=0){polygon([[x1,y1,z],[x2,y1,z],[x2,y2,z],[x1,y2,z]],col,stroke,lw)}
+ function seg(a,b,col,lw=1){a=pp(...a);b=pp(...b);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.strokeStyle=col;c.lineWidth=lw;c.stroke()}
+ function disc(x,y,z,rx,ry,color,stroke,lw=1){let a=pp(x,y,z),b=pp(x,y+rx,z),d=pp(x+ry,y,z);let vx=Math.abs(b.x-a.x),vy=Math.abs(d.y-a.y);if(vx>h*2||vy>h*2||vx<.01||vy<.01)return;c.beginPath();c.ellipse(a.x,a.y,vx,vy,0,0,Math.PI*2);if(color){c.fillStyle=color;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke()}}
+ function court(){let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#12283e');g.addColorStop(.55,'#244563');g.addColorStop(1,'#184a62');c.fillStyle=g;c.fillRect(0,0,w,h);
+ const far=pp(16,0,0);c.fillStyle='#19384e';c.fillRect(0,0,w,Math.max(0,far.y));
+ polygon([[16,-12,0],[16,12,0],[16,12,7.6],[16,-12,7.6]],'#20384c');
+ for(let i=-9;i<=9;i+=3){polygon([[15.93,i-.9,4.0],[15.93,i+.9,4.0],[15.93,i+.9,6.2],[15.93,i-.9,6.2]],'#43677e','#294e66',2);seg([15.86,i,4],[15.86,i,6.2],'#203d50',2)}
+ for(let r=3;r>=0;r--){let x=11+r*1.12,z=.26+r*.39;rect(x,-10,x+1.1,10,['#39556c','#304c62','#28465c','#355267'][r],null,1,z);for(let i=0;i<30;i++){let p=pp(x+.4,-9.4+i*.64,z+.29);let q=pp(x+.4,-9.4+i*.64,z+.62);let a=Math.max(1,Math.abs(p.y-q.y));c.fillStyle=['#7391ab','#c5a274','#62868e','#9d7190'][(i+r*3)%4];c.beginPath();c.ellipse(p.x,p.y,a*.55,a,0,0,7);c.fill()}}
+ let p=pp(15.8,0,6.65);if(p.y>0){c.fillStyle='#c3ecf2';c.font='800 '+Math.max(12,h*.027)+'px system-ui';c.textAlign='center';c.fillText('JUYEOP GYM  ·  주엽공고',p.x,p.y)}
+ // Floor extends to camera near plane without crossing it.
+ let near=-cam.position.z+2.0;rect(near,-12,16,12,'#286d85');rect(-9,-4.5,9,4.5,'#dca460');for(let yy=-4.3;yy<4.5;yy+=.45)seg([-9,yy,.01],[9,yy,.01],'#bc854d',.65);
+ for(let xx=-8.5;xx<9;xx+=1.2)seg([xx,-4.5,.01],[xx,4.5,.01],'#f0bd7c',.5);
+ for(let yy of [-4.5,4.5])seg([-9,yy,.02],[9,yy,.02],'#fff1d0',2.5);for(let xx of [-9,-3,0,3,9])seg([xx,-4.5,.02],[xx,4.5,.02],'#fff1d0',2.5);
+ }
+ function net(){polygon([[0,-4.55,.96],[0,4.55,.96],[0,4.55,2.3],[0,-4.55,2.3]],'#b7ebf222');for(let y=-4.55;y<=4.56;y+=.18)seg([0,y,.96],[0,y,2.3],'#173743',.9);for(let z=.96;z<2.3;z+=.16)seg([0,-4.55,z],[0,4.55,z],'#173743',.9);seg([0,-4.55,2.3],[0,4.55,2.3],'#fff9df',3);for(let y of [-4.82,4.82]){seg([0,y,0],[0,y,2.8],'#284f73',7);seg([0,y,0],[0,y,.94],'#40a6bc',13)}}
+ function actor(p){let jump=p.jump>0?Math.sin(p.jump/.58*Math.PI)*1.15:0,a=pp(p.x,p.y,jump),top=pp(p.x,p.y,jump+1.8),sz=Math.max(15,Math.abs(a.y-top.y));disc(p.x,p.y,0,.4,.45,'#0c2f4155');disc(p.x,p.y,.015,p===state.me?.50:.36,p===state.me?.5:.36,null,p.team?'#ff786f':'#58e5ff',p===state.me?3:1.5);
+ let art=im('art/'+p.row[4]+'.webp'),motion=!['jiyoung','yungon','donggi'].includes(p.row[0])?im('motion/'+p.row[0]+'.webp'):null;
+ c.save();c.translate(a.x,a.y);if(p.dive>0)c.rotate((p.dvy||1)>0?.75:-.75);
+ if(p.actionT>0&&p.action==='receive')c.scale(1.08,.88);
+ let D=p.moving?p.dir:(p.team?6:2);let frames=[2,3,4,5,6,7,0,1];let fallbackDirection=frames[D];
+ if(motion&&motion.complete&&motion.naturalWidth){let row=[2,3,4,3,2,1,0,1][D],flip=D===0||D===1||D===7,frame=p.moving?Math.floor(p.anim)%6:0;if(p.actionT>0&&p.action==='attack')frame=Math.min(5,Math.floor((1-p.actionT/.44)*6));if(flip)c.scale(-1,1);let q=motion.naturalWidth/6;c.drawImage(motion,frame*q,row*q,q,q,-sz*.58,-sz*1.04,sz*1.16,sz*1.16)}
+ else if(art.complete&&art.naturalWidth){let d=p.team?4:0;if(p.moving)d=fallbackDirection;c.drawImage(art,(d%4)*320,Math.floor(d/4)*320,320,320,-sz*.62,-sz*1.05,sz*1.24,sz*1.24)}
+ else{c.fillStyle=p.team?'#fb897b':'#73deff';c.beginPath();c.ellipse(0,-sz*.52,sz*.24,sz*.52,0,0,7);c.fill()}c.restore();
+ }
+ let state;
+ function resize(){let d=Math.min(devicePixelRatio||1,1.5);host.width=Math.round(innerWidth*d);host.height=Math.round(innerHeight*d);w=host.width;h=host.height;cam.aspect=w/h;cam.updateProjectionMatrix()}
+ function render(s){state=s;if(s.me){tgt.set(s.me.y*.65,5.25+Math.min(1.2,Math.abs(s.me.x)*.1),Math.max(11.25,-s.me.x+6.5));look.set(s.me.y*.24,1.35,-1.6);cam.position.lerp(tgt,.095);cam.lookAt(look)}cam.updateMatrixWorld();court();
+ if(s.mark&&Math.abs(s.mark.x)<9.8&&Math.abs(s.mark.y)<5.1){const p=s.mark;disc(p.x,p.y,.035,.66,.66,'#ffe48e55','#fff0a1',3);seg([p.x-.35,p.y-.35,.04],[p.x+.35,p.y+.35,.04],'#fff1ab',3);seg([p.x-.35,p.y+.35,.04],[p.x+.35,p.y-.35,.04],'#fff1ab',3)}
+ let sorted=s.players.slice().sort((a,b)=>b.x-a.x);for(let p of sorted.filter(p=>p.x>=0))actor(p);net();for(let p of sorted.filter(p=>p.x<0))actor(p);
+ if(s.ball){let b=s.ball;disc(b.x,b.y,0,.21,.23,'#172c3e55');if(Math.hypot(b.vx,b.vy)>5)s.trail.forEach((t,i)=>{let a=pp(t.x,t.y,t.z);c.fillStyle='rgba(255,233,145,'+(i/16)+')';c.beginPath();c.arc(a.x,a.y,2+i*.6,0,7);c.fill()});let a=pp(b.x,b.y,b.z),hi=pp(b.x,b.y,b.z+.4),r=Math.max(4,Math.abs(a.y-hi.y)/2);let g=c.createRadialGradient(a.x-r*.4,a.y-r*.4,1,a.x,a.y,r);g.addColorStop(0,'#fffbed');g.addColorStop(1,'#e5bb52');c.fillStyle=g;c.beginPath();c.arc(a.x,a.y,r,0,7);c.fill();c.save();c.clip();c.strokeStyle='#2868b8';c.lineWidth=r*.38;c.beginPath();c.moveTo(a.x-r,a.y-r*.45);c.quadraticCurveTo(a.x+r*.5,a.y-r*.6,a.x+r*.5,a.y+r);c.moveTo(a.x+r*.1,a.y-r);c.quadraticCurveTo(a.x-r*.6,a.y+.2*r,a.x-r,a.y+r*.6);c.stroke();c.restore()}
+ }
+ resize();return {render,resize,project,modelsReady:()=>0,software:true};
+};
