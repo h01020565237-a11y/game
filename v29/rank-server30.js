@@ -250,7 +250,25 @@
       if((rec&&!rec.clear)||(prev&&!prev.clear&&lastSync32<Date.parse(day+'T00:00:00+09:00')))syncGems();
     },120000);
   }
+  // Separate runner endpoints. Existing wave/raid actions are unchanged.
+  async function runnerBoard41(){
+    const p=profile(),r=await get({action:'runner_board',playerId:p.playerId});
+    if(r.version!==1||!Array.isArray(r.ranking))throw Error('미니게임 랭킹 서버 연결 대기');
+    return {version:1,ranking:r.ranking.slice(0,100)};
+  }
+  async function runnerStart41(character){
+    await ensureRegistered();
+    const r=await post({action:'runner_start',character});
+    if(r.version!==1||typeof r.attemptId!=='string')throw Error('랭킹 시작 실패');
+    return {attemptId:r.attemptId};
+  }
+  async function runnerSubmit41(r){
+    const result=await post({action:'runner_submit',attemptId:r.attemptId,character:r.character,score:r.score,distance:r.distance,pills:r.pills,kills:r.kills,durationMs:r.durationMs});
+    if(result.version!==1)throw Error('랭킹 기록 실패');
+    return {ok:true};
+  }
   window.RankServer30 = {
+    runnerBoard41, runnerStart41, runnerSubmit41,
     CFG, CHAR, raidRewardCount, waveRewardCount, syncWaveRewards, profile, register, flush, queue, syncGems, waveStatus:()=>waveStatus31, health: () => get({ action: 'health' }),
     // QA: 켜고 끄기 (새로고침 후 적용)
     enable(url) { localStorage.setItem('juyeop.renewal.rankServer', 'on'); if (url) localStorage.setItem('juyeop.renewal.rankServerUrl', url); return '새로고침하면 서버 연결'; },
@@ -258,3 +276,4 @@
     local,
   };
 })();
+

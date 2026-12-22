@@ -585,13 +585,32 @@ let oldDraw=draw;draw=function(){if(!root.hidden)return;oldDraw();if(!last)retur
 let boot=ui('boot15');let initial=()=>{if(boot.hidden){observer.disconnect();open('title');}};let observer=new MutationObserver(initial);observer.observe(boot,{attributes:true,attributeFilter:['hidden']});initial();
 })();
 
-// R40: keep the existing lobby/account alive while the local-only runner runs in its own frame.
+// R41: same-origin runner bridge; no credentials or inventory exported to the iframe.
 function openMinigame40(){
  if(document.getElementById('juyeopMinigame40'))return;
  const frame=document.createElement('iframe');
  frame.id='juyeopMinigame40';frame.title='캠퍼스 러시';frame.setAttribute('allow','autoplay; fullscreen');frame.setAttribute('allowfullscreen','');
- frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:#132a3e;z-index:2147483000;touch-action:none;';
- frame.src=new URL('../minigames/campus-rush/index.html?from=lobby',document.baseURI).href;
- const close=e=>{if(e.origin!==location.origin||e.source!==frame.contentWindow||e.data?.type!=='juyeop-minigame-close')return;window.removeEventListener('message',close);frame.remove();window.focus()};
- window.addEventListener('message',close);document.body.append(frame);frame.addEventListener('load',()=>frame.contentWindow?.focus());
+ frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:#132a3e;z-index:2147483000;touch-action:manipulation;';
+ frame.src=new URL('../minigames/campus-rush/index.html?from=lobby&v=41',document.baseURI).href;
+ const owned=()=>Object.keys(window.Story30?.NAME||{}).filter(id=>window.Story30.owned(id));
+ const rankEnabled=()=>!!window.RankServer30?.CFG?.enabled&&!window.localQA36&&!window.Save26?.transferQA&&!window.QAMode?.on;
+ const send=msg=>frame.contentWindow?.postMessage(msg,location.origin);
+ const onMessage=async e=>{
+  if(e.origin!==location.origin||e.source!==frame.contentWindow)return;
+  const m=e.data||{};
+  if(m.type==='juyeop-minigame-close'){window.removeEventListener('message',onMessage);frame.remove();window.focus();return}
+  if(m.type==='juyeop-runner-ready'){send({type:'juyeop-runner-roster',owned:owned(),preferred:window.menuQA21?.get().actor,rankEnabled:rankEnabled()});return}
+  if(m.type!=='juyeop-runner-rpc'||!Number.isSafeInteger(m.requestId))return;
+  const reply=(ok,data,error)=>send({type:'juyeop-runner-response',requestId:m.requestId,ok,data,error});
+  try{
+   if(!rankEnabled())throw Error('랭킹 비활성');
+   const d=m.data||{},api=window.RankServer30;
+   if(m.action==='board'){reply(true,await api.runnerBoard41());return}
+   if(!owned().includes(d.character))throw Error('보유하지 않은 캐릭터');
+   if(m.action==='start'){const a=await api.runnerStart41(d.character);reply(true,{attemptId:a.attemptId});return}
+   if(m.action==='submit'){const result=await api.runnerSubmit41({attemptId:d.attemptId,character:d.character,score:d.score,distance:d.distance,pills:d.pills,kills:d.kills,durationMs:d.durationMs});reply(true,result);return}
+   throw Error('지원하지 않는 요청')
+  }catch(err){reply(false,null,String(err.message||'서버 연결 실패'))}
+ };
+ window.addEventListener('message',onMessage);document.body.append(frame);frame.addEventListener('load',()=>frame.contentWindow?.focus());
 }

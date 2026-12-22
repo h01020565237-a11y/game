@@ -140,13 +140,14 @@ function raidAction_(db,b,userRows=null){
   sh.getRange(i+2,8,1,5).setValues([[new Date(),b.damage,credited,shards,killed]]);SpreadsheetApp.flush();
   return {ok:true,attemptId:r[0],credited,shards,killed,state:raidPublish_(db,raidSnapshot_(db,b.playerId))};
 }
-function doGet(e){try{const p=(e&&e.parameter)||{};if(!p.action||p.action==='health'){db_();return json_({ok:true,service:'juyeop-ranking',version:3,gearMigration:2,waveHistory:36});}const db=db_();if(p.action==='raid_board'){const lock=LockService.getScriptLock();if(!lock.tryLock(10000))return json_(fail_('SERVER_BUSY'));try{return json_({ok:true,state:raidSnapshot_(db,'')});}finally{lock.releaseLock();}}
+function doGet(e){try{const p=(e&&e.parameter)||{};if(!p.action||p.action==='health'){db_();return json_({ok:true,service:'juyeop-ranking',version:3,gearMigration:2,waveHistory:36});}const db=db_();if(p.action==='runner_board')return json_(runnerBoard41_(db,p));if(p.action==='raid_board'){const lock=LockService.getScriptLock();if(!lock.tryLock(10000))return json_(fail_('SERVER_BUSY'));try{return json_({ok:true,state:raidSnapshot_(db,'')});}finally{lock.releaseLock();}}
   if(p.action!=='ranking')return json_(fail_('UNKNOWN_ACTION'));const ch=p.character||'all';if(ch!=='all'&&!CHARACTERS.includes(ch))return json_(fail_('INVALID_CHARACTER'));
   const users=rows_(db.getSheetByName('Users')),records=rows_(db.getSheetByName('Records')),names=new Map(users.map(r=>[String(r[0]),String(r[2])])),best=new Map();
   records.forEach(r=>{if(!names.has(String(r[0]))||(ch!=='all'&&r[1]!==ch))return;const item=Object.assign({playerId:String(r[0]),nickname:names.get(String(r[0]))},record_(r));const old=best.get(r[0]);if(!old||cmp_(item,old)<0)best.set(r[0],item);});
   const sorted=[...best.values()].sort(cmp_).slice(0,100);return json_({ok:true,character:ch,ranking:sorted.map((r,i)=>Object.assign({rank:i+1},r))});
 }catch(err){console.error(err);return json_(fail_('SERVER_ERROR'));}}
 function doPost(e){let b;try{b=JSON.parse(e.postData.contents);}catch(err){return json_(fail_('INVALID_JSON'));}if(!b||!identity_(b))return json_(fail_('INVALID_IDENTITY'));const lock=LockService.getScriptLock();try{if(!lock.tryLock(10000))return json_(fail_('SERVER_BUSY'));const db=db_(),us=db.getSheetByName('Users'),rs=db.getSheetByName('Records'),users=rows_(us),idx=users.findIndex(r=>r[0]===b.playerId),user=users[idx],hash=hash_(b.token);if(user&&user[1]!==hash)return json_(fail_('AUTH_FAILED'));
+  if(b.action==='runner_start'||b.action==='runner_submit'){if(!user)return json_(fail_('NOT_REGISTERED'));return json_(runnerAction41_(db,b));}
   if(b.action==='gear_claim_v1'||b.action==='gear_ack_v1'){
     if(!user)return json_(fail_('NOT_REGISTERED'));
     return json_(jyGearAction1(db,b));
@@ -366,3 +367,4 @@ function waveRunHistory36_(db,b,nickname,newBest){
  const label=i=>{const g=kit&&kit.gear&&kit.gear[i];return g?g.name+(g.plus===null?'':' · '+g.grade+' +'+g.plus):i===0&&kit?kit.weapon:'';};
  sh.appendRow([id,new Date(),at===null?'':new Date(at),String(b.rankingEpoch||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64),b.playerId,nickname,b.character,b.wave,b.time,b.level,b.kills,!!newBest,label(0),label(1),label(2),label(3),kit?kit.aux.join(' / '):'',kit?JSON.stringify(kit):'']);
 }
+
