@@ -9,7 +9,7 @@ function runnerBoard41_(db,p){
   const names=new Map(rows_(db.getSheetByName('Users')).map(r=>[String(r[0]),String(r[2])]));
   const records=runnerRows41_(db,RUNNER41_RECORDS).filter(r=>names.has(String(r[0]))&&RUNNER41_CHARACTERS.includes(r[1])&&Number.isFinite(Number(r[2])));
   records.sort((a,b)=>Number(b[2])-Number(a[2])||Number(b[3])-Number(a[3])||new Date(a[7]).getTime()-new Date(b[7]).getTime()||String(a[0]).localeCompare(String(b[0])));
-  return {ok:true,version:1,ranking:records.slice(0,100).map((r,i)=>({rank:i+1,nickname:names.get(String(r[0])),character:r[1],score:Number(r[2]),distance:Number(r[3]),mine:String(r[0])===String(p.playerId||'')}))};
+  return {ok:true,version:1,ranking:records.map((r,i)=>({rank:i+1,nickname:names.get(String(r[0])),character:r[1],score:Number(r[2]),distance:Number(r[3]),mine:String(r[0])===String(p.playerId||'')}))};
 }
 // Must be called after existing identity/token checks, inside doPost's existing ScriptLock.
 function runnerAction41_(db,b){

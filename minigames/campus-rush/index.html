@@ -74,11 +74,41 @@
  .cards .char strong{font-size:12px}.selecthead42 p{display:none}.selectinfo42{grid-template-columns:1fr}.selectinfo42 .guide42{grid-column:auto}
 }
 @media(max-height:440px),(orientation:portrait){.controls{left:auto;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom))}.actions .control{width:clamp(68px,20vh,94px);height:clamp(68px,20vh,94px)}}
+/* r44: raid-style competitive rankings */
+.rankmenu42{max-width:920px;width:100%;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:7px}
+.rankhead44{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:2px solid #302820;padding-bottom:4px}
+.rankhead44 h1{font-size:clamp(20px,5vh,34px);white-space:nowrap}
+.rankhead44 #boardStatus{margin:0;font-size:clamp(10px,2.7vh,14px);text-align:right;font-weight:800;color:#675a4b}
+.mine44{background:#fff3b8;border:2px solid #302820;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;min-height:34px}
+.mine44 span{font-size:clamp(11px,2.9vh,15px);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mine44 strong{color:#9b5126;font-size:clamp(12px,3.6vh,18px);white-space:nowrap}
+.rankcolumns44,.rankrow{display:grid;grid-template-columns:54px minmax(0,1fr) minmax(86px,110px) minmax(78px,105px);gap:8px;align-items:center}
+.rankcolumns44{padding:0 8px;color:#6b5e50;font-size:11px;font-weight:900;text-align:center}
+.rankcolumns44 span:nth-child(2){text-align:left}
+.rankmenu42 .ranklist{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:4px}
+.rankrow{height:44px;min-height:44px;padding:3px 7px;border:2px solid #302820;background:#fff;box-shadow:1px 1px 0 #302820}
+.rankrow.mine{background:#fff3b8;border-color:#bd6c25}
+.rankrow b{font-size:clamp(12px,3.5vh,18px);text-align:center;white-space:nowrap}
+.rankrow .identity44{display:flex;align-items:center;min-width:0;gap:7px}
+.identity44 img{height:32px;width:32px;flex:none;object-fit:contain;border:1px solid #bba991;background:#e9ddcb}
+.identity44 div{min-width:0;overflow:hidden}.identity44 div b{display:block;text-align:left;overflow:hidden;text-overflow:ellipsis}
+.rankrow small{font-size:11px;color:#65594c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rankrow strong{font-size:clamp(12px,3.6vh,18px);text-align:right;color:#9b5126;white-space:nowrap}
+.rankrow .distance44{text-align:right;font-weight:800;font-size:clamp(11px,3.2vh,15px);white-space:nowrap}
+.place44{background:#e9e1d4;border:1.5px solid #302820;padding:3px 1px}.place44.gold{background:#ffc655}.place44.silver{background:#dfe5eb}.place44.bronze{background:#dcad85}
+.rankempty44{height:100%;display:grid;place-items:center;text-align:center;padding:6px;font-weight:800;color:#62574a}
+.ranknav42 button{min-height:36px;font-size:clamp(11px,2.8vh,14px);white-space:nowrap;padding:3px 6px}
+.ranknav42 #boardBack{background:#ffba53}
+.ranknav42 #boardMine{background:#fff3b8}
+.selectactions42 #rankBtn,.subbuttons #rankBtn{background:#ffdf9c;border:2px solid #302820;box-shadow:2px 2px 0 #302820;color:#302820}
+#resultRank{font-weight:800;color:#8e4b1e}#resultRankRetry{margin-left:8px;min-height:30px;background:#ffdf9c}
+@media(max-height:350px){.rankmenu42{gap:4px}.rankrow{height:37px;min-height:37px}.identity44 img{height:26px;width:26px}.mine44{min-height:30px;padding:3px 7px}.ranknav42 button{min-height:32px}}
+@media(max-width:550px){.rankcolumns44,.rankrow{grid-template-columns:40px minmax(0,1fr) 74px 62px;gap:4px}.rankrow{padding:3px 4px}.identity44 img{height:26px;width:26px}.ranknav42{gap:3px}.ranknav42 button{padding:3px}.rankhead44{flex-wrap:wrap}.rankhead44 #boardStatus{text-align:left}}
 </style></head><body><canvas id="game" aria-label="학교 캠퍼스 질주"></canvas>
 <div class="hud" id="hud" hidden><div class="hud-left panel"><img id="face" class="face" alt=""><div><div id="who" class="small"></div><div class="health" id="hp"></div></div></div><div class="middle"><div class="panel stats"><div class="small">거리</div><div class="metric" id="distance">0m</div></div><div class="panel stats"><div class="small">점수</div><div class="metric" id="score">0</div></div><div class="panel stats"><div class="small">비아그라</div><div class="metric" id="gold">0/300</div><div class="boostmeter"><i id="boostFill"></i></div><div id="magnetStatus" class="small magnetstatus" hidden>자석</div></div></div><div class="right"><div class="panel stats"><div class="small">처치</div><div class="metric" id="kills">0</div></div><button class="pause" id="pause" aria-label="일시정지">Ⅱ</button></div></div>
 <div id="controls" class="controls" hidden>
 <div class="actions"><button type="button" class="control" id="attack42" data-act="attack" aria-label="공격 (길게 누르면 스킬)">✦<span>공격</span></button></div></div>
-<div id="routeHud" class="routehud" hidden><b id="zoneName">대화역</b><span id="zoneNext">다음: 주엽공고</span></div><div id="hint" class="hint" hidden>지상·공중 알약 · 자석 · 300개 고속 질주</div><div class="toast" id="toast"></div><span class="qa">캠퍼스 러시 · r43</span>
+<div id="routeHud" class="routehud" hidden><b id="zoneName">대화역</b><span id="zoneNext">다음: 주엽공고</span></div><div id="hint" class="hint" hidden>지상·공중 알약 · 자석 · 300개 고속 질주</div><div class="toast" id="toast"></div><span class="qa">캠퍼스 러시 · r44 QA</span>
 <div class="overlay" id="overlay"><button id="returnLobby" hidden>← 전투 메뉴</button><div class="menu" id="menu"><div class="eyebrow">주엽공고 / 미니게임</div><h1>캠퍼스 러시</h1><p>장애물을 피하고 적을 쓰러뜨리며 학교 길을 질주하세요.</p><div class="cards" id="cards"></div><div class="legend"><span>▲ 바리케이드 → 점프</span><span>▰ 상단 통로 → 슬라이드</span><span>✦ 적 → 공격</span><span>새똥·차량 → 옆으로 피하기</span><span>끊어진 차선 → 옆으로 이동</span><span>비아그라 300개 → 고속 질주</span></div><button class="start" id="start" disabled>원본 리소스 불러오는 중…</button><p id="best" class="small"></p></div></div>
 <script src="gait.js"></script><script>
 (()=>{'use strict';
@@ -146,7 +176,7 @@ async function loadSelected(){
  if(serial===loadSerial){loading=false;syncMenu()}
 }
 function syncMenu(){
- const b=$('start');if(b){b.disabled=!ready||loading||!rosterReceived||!roster.length||mode==='starting';b.textContent=!rosterReceived?'보유 캐릭터 확인 중…':!roster.length?'보유 캐릭터 없음':loadError||(!ready?'캐릭터 불러오는 중…':mode==='starting'?'랭킹 확인 중…':'질주 시작')}
+ const b=$('start');if(b){b.disabled=!ready||loading||!rosterReceived||!roster.length||mode==='starting'||!!lastResult?.sending;b.textContent=!rosterReceived?'보유 캐릭터 확인 중…':!roster.length?'보유 캐릭터 없음':loadError||(!ready?'캐릭터 불러오는 중…':mode==='starting'?'랭킹 확인 중…':rankState==='ready'?'랭킹 도전 시작':rankState==='checking'?'랭킹 확인 후 시작':'질주 시작 (연습 가능)')}
  const n=$('rankstatus');if(n)n.textContent=rankState==='ready'?'전체 유저 랭킹 · 최고 점수 기준':rankState==='checking'?'랭킹 서버 확인 중…':rankState==='practice'?'독립 연습 · 로비에서 보유 캐릭터와 랭킹 이용':'전체 랭킹 서버 연결 대기 · 기기 기록만 저장';
 }
 function renderCards(){
@@ -162,25 +192,42 @@ function checkRank(){if(rankCheck)return rankCheck;rankCheck=(async()=>{try{cons
 function menuButtons(){const b=$('start');if(b)b.onclick=start;const rb=$('rankBtn');if(rb)rb.onclick=()=>showBoard(showMenu)}
 function initMenu(){renderCards();menuButtons()}
 function labelName(id){return allRoster.find(r=>r.id===id)?.name||'캐릭터'}
-let board42=[],boardPage42=0,boardSerial42=0;
+let board42=[],boardPage42=0,boardSerial42=0,boardStatus44='loading',boardPer44=1;
+const fmt44=n=>Number(n).toLocaleString('ko-KR');
+function currentRows44(d){
+ return (Array.isArray(d.ranking)?d.ranking:[]).filter(r=>Number.isSafeInteger(r.rank)&&r.rank>0&&typeof r.nickname==='string'&&Number.isSafeInteger(r.score)&&r.score>=0&&Number.isSafeInteger(r.distance)&&r.distance>=0).sort((a,b)=>a.rank-b.rank);
+}
 function drawBoard42(){
  const list=$('ranklist');if(!list)return;
- const per=innerHeight<=270?3:innerHeight<=345?4:innerHeight<=450?6:10,total=Math.max(1,Math.ceil(board42.length/per));
+ const rowHeight=innerHeight<=350?37:44;
+ boardPer44=Math.max(1,Math.floor((list.clientHeight+4)/(rowHeight+4)));
+ const total=Math.max(1,Math.ceil(board42.length/boardPer44));
  boardPage42=Math.max(0,Math.min(total-1,boardPage42));list.replaceChildren();
- for(const row of board42.slice(boardPage42*per,(boardPage42+1)*per)){const el=document.createElement('div');el.className='rankrow'+(row.mine?' mine':'');const n=document.createElement('b');n.textContent=row.rank;const desc=document.createElement('div'),nm=document.createElement('b'),sub=document.createElement('small');nm.textContent=row.nickname+(row.mine?' (나)':'');sub.textContent=labelName(row.character)+' · '+Number(row.distance).toLocaleString()+'m';desc.append(nm,sub);const score=document.createElement('strong');score.textContent=Number(row.score).toLocaleString()+'점';el.append(n,desc,score);list.append(el)}
- $('boardPage42').textContent=(boardPage42+1)+' / '+total;$('boardPrev42').disabled=boardPage42===0;$('boardNext42').disabled=boardPage42>=total-1;
+ const mine=board42.find(r=>r.mine===true),above=mine?board42.find(r=>r.rank===mine.rank-1):null;
+ $('mine44Text').textContent=boardStatus44==='ready'?(mine?'내 순위 '+mine.rank+'위 · 최고 '+fmt44(mine.score)+'점':'내 순위 · 미등록'):boardStatus44==='loading'?'내 순위 확인 중…':'내 순위 확인 불가';
+ $('mine44Gap').textContent=mine?(above?'앞 순위와 '+fmt44(above.score-mine.score)+'점 차이':'1위'):'';
+ if(!board42.length){const empty=document.createElement('div');empty.className='rankempty44';empty.textContent=boardStatus44==='loading'?'랭킹 조회 중…':boardStatus44==='ready'?'등록된 기록이 없습니다. 첫 기록에 도전하세요.':fromLobby?'랭킹 서버에 연결하지 못했습니다. 새로고침해 주세요.':'전체 랭킹은 게임 로비에서 입장하면 볼 수 있습니다.';list.append(empty)}
+ for(const row of board42.slice(boardPage42*boardPer44,(boardPage42+1)*boardPer44)){
+  const el=document.createElement('div');el.className='rankrow'+(row.mine===true?' mine':'');
+  const n=document.createElement('b');n.className='place44'+(['',' gold',' silver',' bronze'][row.rank]||'');n.textContent=row.rank+'위';
+  const ident=document.createElement('div');ident.className='identity44';const r=allRoster.find(c=>c.id===row.character);
+  if(r){const img=document.createElement('img');img.src=portrait(r);img.alt='';img.loading='lazy';img.onerror=()=>img.remove();ident.append(img)}
+  const desc=document.createElement('div'),nm=document.createElement('b'),sub=document.createElement('small');nm.textContent=row.nickname+(row.mine===true?' (나)':'');sub.textContent=labelName(row.character);desc.append(nm,sub);ident.append(desc);
+  const score=document.createElement('strong');score.textContent=fmt44(row.score)+'점';const distance=document.createElement('span');distance.className='distance44';distance.textContent=fmt44(row.distance)+'m';el.append(n,ident,score,distance);list.append(el);
+ }
+ $('boardPage42').textContent=(boardPage42+1)+' / '+total;$('boardPrev42').disabled=boardPage42===0;$('boardNext42').disabled=boardPage42>=total-1;$('boardMine').disabled=!mine;
 }
 async function showBoard(back){
- mode='board';announceScreen42();boardBack=back;const serial=++boardSerial42;board42=[];boardPage42=0;
+ mode='board';announceScreen42();boardBack=back;const serial=++boardSerial42;board42=[];boardPage42=0;boardStatus44='loading';
  $('hud').hidden=true;$('controls').hidden=true;$('routeHud').hidden=true;$('overlay').hidden=false;
- $('menu').className='menu rankmenu42';$('menu').innerHTML='<h1>전체 랭킹</h1><p id="boardStatus">서버 기록 확인 중…</p><div class="ranklist" id="ranklist"></div><div class="ranknav42"><button id="boardPrev42">이전</button><span id="boardPage42">1 / 1</span><button id="boardNext42">다음</button><button id="boardRefresh">새로고침</button><button id="boardBack">돌아가기</button></div>';
+ $('menu').className='menu rankmenu42';$('menu').innerHTML='<div class="rankhead44"><h1>🏆 캠퍼스 러시 랭킹</h1><p id="boardStatus" role="status">전체 유저 기록 조회 중…</p></div><div class="mine44"><span id="mine44Text"></span><strong id="mine44Gap"></strong></div><div class="rankcolumns44"><span>순위</span><span>플레이어 / 캐릭터</span><span>최고 점수</span><span>거리</span></div><div class="ranklist" id="ranklist"></div><div class="ranknav42"><button id="boardPrev42">이전</button><span id="boardPage42">1 / 1</span><button id="boardNext42">다음</button><button id="boardMine">내 순위</button><button id="boardRefresh">새로고침</button><button id="boardBack">닫기</button></div>';
  $('boardBack').onclick=boardBack;$('boardRefresh').onclick=()=>showBoard(back);
- $('boardPrev42').onclick=()=>{boardPage42--;drawBoard42()};$('boardNext42').onclick=()=>{boardPage42++;drawBoard42()};drawBoard42();
+ $('boardPrev42').onclick=()=>{boardPage42--;drawBoard42()};$('boardNext42').onclick=()=>{boardPage42++;drawBoard42()};$('boardMine').onclick=()=>{const i=board42.findIndex(r=>r.mine===true);if(i>=0){boardPage42=Math.floor(i/boardPer44);drawBoard42()}};drawBoard42();
  try{
   const d=await rpc('board');if(mode!=='board'||!$('ranklist')||serial!==boardSerial42)return;
-  if(d.version!==1)throw Error('서버 연결 대기');
-  rankState='ready';board42=Array.isArray(d.ranking)?d.ranking:[];$('boardStatus').textContent=board42.length?'전체 플레이어 최고 점수 · TOP 100':'아직 등록된 기록이 없습니다.';drawBoard42();
- }catch(e){if(mode==='board'&&$('boardStatus')&&serial===boardSerial42)$('boardStatus').textContent=fromLobby?'전체 랭킹 서버 연결 대기 · 기기 최고 '+best.toLocaleString()+'점':'로비에서 입장하면 전체 랭킹을 이용할 수 있습니다.'}
+  if(d.version!==1||!Array.isArray(d.ranking))throw Error('서버 연결 대기');
+  rankState='ready';board42=currentRows44(d);boardStatus44='ready';$('boardStatus').textContent='전체 '+fmt44(board42.length)+'명 · 개인 최고 점수';drawBoard42();
+ }catch(e){if(mode==='board'&&$('boardStatus')&&serial===boardSerial42){boardStatus44='error';if(fromLobby&&rankState!=='practice')rankState='unavailable';$('boardStatus').textContent=fromLobby?'서버 연결 실패':'독립 연습';drawBoard42()}}
 }
 showMenu();if(rosterReceived)void loadSelected();
 // Preserve high-resolution assets; scale only the canvas and distant detail under sustained load.
@@ -201,19 +248,19 @@ const JUMP_TIME=.55, JUMP_HEIGHT=1.50, JUMP_G=8*JUMP_HEIGHT/(JUMP_TIME*JUMP_TIME
 const PZ=8.6,LANE=2.5,ROAD=4.55,DEPTH=120,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const rand=(n)=>{let t=Math.sin(n*78.233+6.125)*43758.5453;return t-Math.floor(t)};function reset(){return {distance:0,score:0,pills:0,charge:0,boost:0,boostCount:0,magnet:0,zone:0,kills:0,hp:3,lane:0,x:0,vel:0,jump:0,vy:0,slide:0,slideTotal:SLIDE_TIME,slideCd:0,queuedAction:null,queueUntil:0,attack:0,attackCd:0,attackHit:false,skillCd:0,skillTime:0,inv:0,shake:0,flash:0,speed:15.5,objects:[],particles:[],shots:[],flying:[],hitFlash:0,hits:0,next:20,row:0,step:0,time:0,combo:0,cam:0,fall:0,fallLane:0,bridgeGap:-1,landing:0,vehicleAt:-999,lastSafe:0}}s=reset();
 
 async function start(){
- if(!ready||mode==='starting'||!rosterReceived||!roster.length)return;
+ if(!ready||mode==='starting'||!rosterReceived||!roster.length||lastResult?.sending)return;
  mode='starting';clearSwipe();clearHeldAttack42();unlockAudio();syncMenu();
  attemptId='';const r=roster[selected];
- if(rankState==='checking'){await checkRank()}
- if(rankState==='ready'){try{const a=await rpc('start',{character:r.id});attemptId=a.attemptId||''}catch(e){attemptId='';}}
+ if(rankState==='checking'||rankState==='unavailable'){await checkRank()}
+ if(rankState==='ready'){try{const a=await rpc('start',{character:r.id});attemptId=a.attemptId||''}catch(e){attemptId='';rankState='unavailable';}}
  if(mode!=='starting')return;
- pickupSounds=0;impactSounds=0;s=reset();mode='run';announceScreen42();$('routeHud').hidden=false;$('overlay').hidden=true;$('hud').hidden=false;$('controls').hidden=false;$('hint').hidden=false;$('face').src=portrait(r);$('who').textContent=r.name;spawnAhead();updateHUD();say('출발!',1.1)
+ pickupSounds=0;impactSounds=0;s=reset();mode='run';announceScreen42();$('routeHud').hidden=false;$('overlay').hidden=true;$('hud').hidden=false;$('controls').hidden=false;$('hint').hidden=false;$('face').src=portrait(r);$('who').textContent=r.name;spawnAhead();updateHUD();say(attemptId?'랭킹 도전 시작!':'연습 모드 · 서버 점수 미등록',1.4)
 }
 function say(msg,t=.8){$('toast').textContent=msg;toastUntil=now+t;$('toast').style.opacity=1}
 function showMenu(){
  mode='menu';announceScreen42();$('routeHud').hidden=true;$('hud').hidden=true;$('controls').hidden=true;$('hint').hidden=true;$('overlay').hidden=false;
  $('menu').className='menu selectmenu42';
- $('menu').innerHTML='<div class="selecthead42"><h1>'+(integrated42?'캐릭터 선택':'캠퍼스 러시')+'</h1><p>'+(fromLobby?'보유 캐릭터 중 선택':'독립 연습')+'</p></div><div class="selectbody42"><div class="selected42" id="selected42"><img id="selectedPortrait42" alt=""><strong id="selectedName42"></strong><small id="selectedSkill42"></small></div><div class="cards" id="cards"></div></div><div class="selectactions42"><button class="start" id="start">질주 시작</button><button id="rankBtn">전체 랭킹</button></div><div class="selectinfo42"><p id="rankstatus" class="rankstatus"></p><p id="best" class="small"></p><div class="guide42">화면 드래그: ↑ 점프 · ↓ 슬라이딩 · ← → 차선 이동 · 공격 길게: 스킬</div></div>';
+ $('menu').innerHTML='<div class="selecthead42"><h1>'+(integrated42?'캐릭터 선택':'캠퍼스 러시')+'</h1><p>'+(fromLobby?'보유 캐릭터 중 선택':'독립 연습')+'</p></div><div class="selectbody42"><div class="selected42" id="selected42"><img id="selectedPortrait42" alt=""><strong id="selectedName42"></strong><small id="selectedSkill42"></small></div><div class="cards" id="cards"></div></div><div class="selectactions42"><button class="start" id="start">질주 시작</button><button id="rankBtn">🏆 전체 랭킹</button></div><div class="selectinfo42"><p id="rankstatus" class="rankstatus"></p><p id="best" class="small"></p><div class="guide42">화면 드래그: ↑ 점프 · ↓ 슬라이딩 · ← → 차선 이동 · 공격 길게: 스킬</div></div>';
  initMenu()
 }
 function pause(){
@@ -229,15 +276,20 @@ function finish(){
 }
 function showResult(){
  mode='over';announceScreen42();$('menu').className='menu';$('hud').hidden=true;$('controls').hidden=true;$('hint').hidden=true;$('overlay').hidden=false;const r=lastResult;
- $('menu').innerHTML='<div class="eyebrow">질주 종료</div><h1>'+r.score.toLocaleString()+'점</h1><p>기기 최고 기록 '+best.toLocaleString()+'점</p><div class="resultgrid"><div><div class="small">이동 거리</div><div class="metric">'+r.distance+'m</div></div><div><div class="small">적 처치</div><div class="metric">'+r.kills+'</div></div><div><div class="small">비아그라</div><div class="metric">'+r.pills+'</div></div></div><button class="start" id="retry">다시 달리기</button><div class="subbuttons"><button id="back">캐릭터 선택</button><button id="rankBtn">전체 랭킹</button></div><p class="rankstatus" id="resultRank"></p>';
+ $('menu').innerHTML='<div class="eyebrow">질주 종료</div><h1>'+r.score.toLocaleString()+'점</h1><p>기기 최고 기록 '+best.toLocaleString()+'점</p><div class="resultgrid"><div><div class="small">이동 거리</div><div class="metric">'+r.distance+'m</div></div><div><div class="small">적 처치</div><div class="metric">'+r.kills+'</div></div><div><div class="small">비아그라</div><div class="metric">'+r.pills+'</div></div></div><button class="start" id="retry">다시 달리기</button><div class="subbuttons"><button id="back">캐릭터 선택</button><button id="rankBtn">🏆 전체 랭킹</button></div><p class="rankstatus" id="resultRank" role="status"></p><button id="resultRankRetry" hidden>기록 재전송</button>';
  $('retry').onclick=start;$('back').onclick=showMenu;$('rankBtn').onclick=()=>showBoard(showResult);
  resultStatus(r)
 }
 function resultStatus(r){
- const n=$('resultRank');if(!n)return;n.textContent=r.submitted?'전체 랭킹 서버 기록 완료':r.error?'랭킹 기록 전송 실패 · 눌러서 재시도':r.attemptId?'랭킹 기록 전송 중…':'기기 기록만 저장됨 · 랭킹 서버 또는 계정 확인 필요';
- n.onclick=r.error?()=>submitResult(r):null
+ const n=$('resultRank');if(!n)return;
+ n.textContent=r.submitted?(r.rank?'서버 기록 완료 · 현재 '+r.rank+'위':'전체 랭킹 서버 기록 완료'):r.error?'랭킹 기록 전송 실패 · 재전송 가능':r.attemptId?'랭킹 기록 전송 중…':'연습 기록만 저장됨 · 서버 순위에는 미반영';
+ if($('retry'))$('retry').disabled=!!r.sending;if($('resultRankRetry')){$('resultRankRetry').hidden=!r.error;$('resultRankRetry').onclick=()=>submitResult(r)}
 }
-async function submitResult(r){if(r.submitted||r.sending)return;r.sending=true;r.error=false;resultStatus(r);try{await rpc('submit',r);r.submitted=true}catch{r.error=true}finally{r.sending=false;if(lastResult===r)resultStatus(r)}}
+async function submitResult(r){
+ if(r.submitted||r.sending)return;r.sending=true;r.error=false;resultStatus(r);
+ try{await rpc('submit',r);r.submitted=true;try{const d=await rpc('board');const me=currentRows44(d).find(x=>x.mine===true);if(me)r.rank=me.rank}catch{}}catch{r.error=true}
+ finally{r.sending=false;if(lastResult===r){resultStatus(r);if(mode==='menu')syncMenu();if(mode==='board'&&r.submitted&&boardBack===showResult)void showBoard(showResult)}}
+}
 const ROUTE=[{name:'대화역',type:'station',length:90},{name:'주엽공고 거리',type:'school',length:310},{name:'숲속 산책길',type:'forest',length:220},{name:'구름 언덕',type:'hill',length:102},{name:'구름 위',type:'sky',length:60},{name:'하강 다리',type:'drop',length:98},{name:'고가 다리',type:'bridge',length:190},{name:'복도',type:'hall',length:120},{name:'교실',type:'classroom',length:120},{name:'터널',type:'tunnel',length:115},{name:'화정역',type:'station2',length:135}];
 const ROUTE_LEN=ROUTE.reduce((a,z)=>a+z.length,0);
 function routeAt(distance){let d=((distance%ROUTE_LEN)+ROUTE_LEN)%ROUTE_LEN;for(let i=0;i<ROUTE.length;i++){if(d<ROUTE[i].length)return {index:i,...ROUTE[i],progress:d};d-=ROUTE[i].length}return {index:0,...ROUTE[0],progress:0}}

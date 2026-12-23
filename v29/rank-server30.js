@@ -254,7 +254,7 @@
   async function runnerBoard41(){
     const p=profile(),r=await get({action:'runner_board',playerId:p.playerId});
     if(r.version!==1||!Array.isArray(r.ranking))throw Error('미니게임 랭킹 서버 연결 대기');
-    return {version:1,ranking:r.ranking.slice(0,100)};
+    return {version:1,ranking:r.ranking};
   }
   async function runnerStart41(character){
     await ensureRegistered();
