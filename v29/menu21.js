@@ -598,7 +598,7 @@ function openMinigame40(){
  const frame=document.createElement('iframe');
  frame.id='juyeopMinigame40';frame.title='캠퍼스 러시';frame.setAttribute('allow','autoplay; fullscreen');frame.setAttribute('allowfullscreen','');
  frame.style.cssText='display:block;flex:1 1 0;min-height:0;width:100%;border:0;background:#e9e4d8;touch-action:manipulation;';
- frame.src=new URL('../minigames/campus-rush/index.html?from=lobby&shell=42&v=42',document.baseURI).href;
+ frame.src=new URL('../minigames/campus-rush/index.html?from=lobby&shell=42&v=43',document.baseURI).href;
  let closed=false;
  function closeRunner42(){if(closed)return;closed=true;window.removeEventListener('message',onMessage);shell.remove();window.focus();}
  leave.addEventListener('pointerup',e=>{e.preventDefault();e.stopPropagation();closeRunner42()});
