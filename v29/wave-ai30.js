@@ -2,7 +2,7 @@
 // 원칙: 기존 이동(enemyMove14 + 길찾기 nav15)·공격 판정은 그대로 두고, 멀리 있는 일반 적의 "목표 지점"만 역할에 따라 바꾼다.
 //   가까워지면(ENGAGE 안) 원래대로 플레이어를 직접 추적·공격 → 목표 지점에서 서성이지 않음.
 // 대상: 웨이브 모드의 일반 적(보스·코스튬 소환형·스토리 부하·레이드 제외). 스토리·레이드 판에서는 아무것도 안 바꾼다.
-// 비교 시험: WaveAI30.CFG.spawn / .dir / .move 를 따로 끌 수 있다 (localStorage juyeop.qa.waveAI30 = 'off' 면 전부 끔).
+// 비교 시험: WaveAI30.CFG.spawn / .dir / .move / .boids.enabled 를 따로 끌 수 있다 (localStorage juyeop.qa.waveAI30 = 'off' 면 전부 끔).
 (() => {
   'use strict';
   const CFG = {
@@ -23,6 +23,17 @@
     hitRun: { from: 31, time: .55, share: .6 },
     // 예측 조준(21~): 원거리 적이 플레이어가 움직이는 쪽을 노린다. 예고가 뜬 뒤에는 방향 고정이라 방향을 바꾸면 피한다
     aim: { from: 21, lead: [[31, .42], [21, .28]] },
+    // 보이드(Boids) 3규칙: 웨이브 일반 적 겹침 방지(분리·정렬·응집)
+    boids: {
+      enabled: true,
+      radius: 130,          // 정렬·응집 이웃 탐색 반경(px)
+      sepScale: 2.35,       // 분리 기준 배수 (enemyScale19 * 36 * sepScale)
+      wSep: 1.85,           // 분리 가중치 (겹침 방지 최우선)
+      wAlign: 0.35,         // 정렬 가중치 (이웃과 이동 방향 맞춤)
+      wCoh: 0.20,           // 응집 가중치 (약한 무리 유지)
+      maxNeighbors: 14,     // 프레임당 이웃 검사 상한
+      engageFade: 95,       // 플레이어 근접 시 분리만 유지
+    },
     unlock: { flank: 6, block: 11, surround: 16, ambush: 16, rangedPincer: 21, reroll: 31 },
     engage: 150,                       // 이 거리(+적 사거리) 안이면 역할 무시하고 직접 추적
     think: [.45, .75], thinkOff: [1.1, 1.5],   // 목표 갱신 주기 (화면 안 / 밖)
@@ -32,13 +43,62 @@
     fastLimit: 3, fastRatio: .95, playerSpeed: 205,   // 플레이어보다 빠른 적은 이 수까지만
     rerollEvery: 8,
   };
-  try { if (localStorage.getItem('juyeop.qa.waveAI30') === 'off') CFG.spawn = CFG.dir = CFG.move = false; } catch (_) { }
+  try { if (localStorage.getItem('juyeop.qa.waveAI30') === 'off') { CFG.spawn = CFG.dir = CFG.move = false; CFG.boids.enabled = false; } } catch (_) { }
   const TAU = Math.PI * 2, rnd = () => Math.random(), lerp = (a, b, t) => a + (b - a) * t;
   const story = () => !!window.StoryRun30?.active?.();
   const active = () => enemyMode === 'wave' && !window.raidWorld && !story();
   const normal = d => d && typeof d.kind === 'string' && !d.prop && !d.boss18 && !d.boss && d !== boss18
     && !isCostume18(d.kind) && !window.isArenaSummon36?.(d) && !d.kind.startsWith('sm30_') && !d.kind.startsWith('sb30_') && !!ECFG[d.kind];
   const ranged = d => ['singer', 'arena_card_fan', 'arena_bug_catcher', 'arena_scientist', 'yakuza_gunner', 'yakuza_captain'].includes(baseKind18(d.kind));
+
+  // ── 보이드(Boids) 3규칙 ──
+  const boidVel = new Map();
+  function applyBoids30(d, gx, gy, distToPlayer) {
+    const B = CFG.boids;
+    if (!B?.enabled || d.kind.endsWith('_elite') || d.ai30?.surge > 0 || d.ai30?.back > 0) return [gx, gy];
+
+    const sepDist = Math.max(44, (typeof enemyScale19 === 'function' ? enemyScale19(d) : 1.3) * 36 * B.sepScale);
+    const r2 = B.radius * B.radius, s2 = sepDist * sepDist;
+    let sx = 0, sy = 0, ax = 0, ay = 0, cx = 0, cy = 0, nAlign = 0, nCoh = 0, seen = 0;
+
+    for (let i = 0; i < targs.length && seen < B.maxNeighbors; i++) {
+      const o = targs[i];
+      if (o === d || !normal(o) || o.dead || o.hp <= 0) continue;
+      const dx = d.x - o.x, dy = d.y - o.y, d2 = dx * dx + dy * dy;
+      if (d2 > r2) continue;
+      seen++;
+
+      if (d2 < s2 && d2 > 1e-4) {
+        const inv = 1 / Math.sqrt(d2);
+        const w = (sepDist - 1 / inv) / sepDist;
+        sx += dx * inv * w;
+        sy += dy * inv * w;
+      }
+      if (distToPlayer > B.engageFade) {
+        const v = boidVel.get(o.id);
+        if (v) { ax += v.x; ay += v.y; nAlign++; }
+        cx += o.x; cy += o.y; nCoh++;
+      }
+    }
+
+    let vx = gx, vy = gy;
+    const sl = Math.hypot(sx, sy);
+    if (sl > 1e-4) { vx += (sx / sl) * B.wSep; vy += (sy / sl) * B.wSep; }
+
+    if (distToPlayer > B.engageFade) {
+      const al = Math.hypot(ax, ay);
+      if (nAlign > 0 && al > 1e-4) { vx += (ax / al) * B.wAlign; vy += (ay / al) * B.wAlign; }
+      if (nCoh > 0) {
+        const tx = cx / nCoh - d.x, ty = cy / nCoh - d.y, cl = Math.hypot(tx, ty);
+        if (cl > 1e-4) { vx += (tx / cl) * B.wCoh; vy += (ty / cl) * B.wCoh; }
+      }
+    }
+
+    const vl = Math.hypot(vx, vy) || 1;
+    const nx = vx / vl, ny = vy / vl;
+    boidVel.set(d.id, { x: nx, y: ny });
+    return [nx, ny];
+  }
 
   // ── 플레이어 진행 방향 (평활) ──
   const P = { vx: 0, vy: 0, lx: null, ly: null, ang: 0, dt: 1 / 60 };
@@ -145,7 +205,6 @@
   const prevMove = enemyMove14;
   enemyMove14 = function (d, x, y, s, victim = p) {
     // walk19 을 쓰는 적(팽고팽고 신규·부산항 전부)은 p 대신 좌표만 넘긴다 → 같은 자리면 플레이어 추적으로 본다. (전에는 여기서 빠져 31~40 에 접근 AI 가 없었음)
-    if(nearestVictim20(d)!==p)return prevMove.apply(this,arguments);
     const atPlayer = victim === p || (!!victim && victim.x === p.x && victim.y === p.y);
     if (!CFG.move || !(atPlayer || d.ai30?.surge > 0 && !d.pg && d.phase !== 'attack') || !active() || !normal(d)) return prevMove.apply(this, arguments);
     const A = d.ai30 || (d.ai30 = { role: roleFor(d), side: rnd() < .5 ? -1 : 1, next: 0, g: null, born: performance.now() });
@@ -164,7 +223,9 @@
     if (A.role === 'chase' || dist < CFG.engage + (e.range || 60)) {
       // 기습 적은 뒤에서 덮칠 때 한 번 느낌표 (화면 안일 때만)
       if (A.role === 'ambush' && !A.alerted && onScreen(d.x, d.y)) { A.alerted = true; window.FX30?.play('alert', d.x, d.y - 120, { follow: d, dy: -120 }); }
-      A.g = null; return prevMove.call(this, d, x, y, s, victim);
+      A.g = null;
+      const [bvx, bvy] = applyBoids30(d, x, y, dist);
+      return prevMove.call(this, d, bvx, bvy, s, victim);
     }
     A.next -= dt;
     if (A.next <= 0) {
@@ -173,10 +234,14 @@
       if (g && !valid14(g.x, g.y, 20)) g = null;
       A.g = g;
     }
-    if (!A.g || Math.hypot(A.g.x - d.x, A.g.y - d.y) < 40) return prevMove.call(this, d, x, y, s, victim);
+    if (!A.g || Math.hypot(A.g.x - d.x, A.g.y - d.y) < 40) {
+      const [bvx, bvy] = applyBoids30(d, x, y, dist);
+      return prevMove.call(this, d, bvx, bvy, s, victim);
+    }
     const gx = A.g.x - d.x, gy = A.g.y - d.y, gl = Math.hypot(gx, gy) || 1;
-    const r = prevMove.call(this, d, gx / gl, gy / gl, s, A.g);
-    d.dir = (Math.round(Math.atan2(gx, gy) / (Math.PI / 4)) + 8) % 8;
+    const [bvx, bvy] = applyBoids30(d, gx / gl, gy / gl, dist);
+    const r = prevMove.call(this, d, bvx, bvy, s, A.g);
+    d.dir = (Math.round(Math.atan2(bvx, bvy) / (Math.PI / 4)) + 8) % 8;
     return r;
   };
 
@@ -198,7 +263,7 @@
     const W = waveNo, S = CFG.surge, H = CFG.hitRun;
     if (W >= S.from && (surgeT -= dt) <= 0) surgeT = startSurge() ? by(S.every, W) : 1;
     for (const d of targs) {
-      const A = d.ai30; if (!A || d.dead || nearestVictim20(d)!==p) continue;
+      const A = d.ai30; if (!A || d.dead) continue;
       if (A.surge > 0) { A.surge -= dt; if (d.phase === 'attack') A.surge = 0; }
       if (W < H.from || ranged(d) || d.kind.endsWith('_elite')) continue;
       if (d.phase === 'attack') { A.struck = true; A.back = 0; continue; }
@@ -210,8 +275,8 @@
   }
   const tacticStep = enemyStep;
   enemyStep = function (dt) { const r = tacticStep.apply(this, arguments); if (CFG.move && dt > 0 && active() && !enemyPause && !enemyFailed && !pending14 && !exit14 && !travel17 && !ended14) tactics(dt); return r; };
-  const resetPrev = reset14; reset14 = function () { surgeT = 5; return resetPrev.apply(this, arguments); };
-  const advPrev = advance14; advance14 = function () { surgeT = Math.max(surgeT, 4); return advPrev.apply(this, arguments); };
+  const resetPrev = reset14; reset14 = function () { surgeT = 5; boidVel.clear(); return resetPrev.apply(this, arguments); };
+  const advPrev = advance14; advance14 = function () { surgeT = Math.max(surgeT, 4); boidVel.clear(); return advPrev.apply(this, arguments); };
 
   // ── 예측 조준: 사격 예고가 막 시작된 순간에만 방향을 앞쪽으로 ──
   function leadPoint(d, speed) { const L = by(CFG.aim.lead, waveNo) || 0, t = Math.min(L, dist0(d) / speed); return { x: p.x + P.vx * t, y: p.y + P.vy * t }; }
@@ -220,7 +285,7 @@
     const y0 = d.yk, r0 = d.arena20, out = aimPrev.apply(this, arguments);
     if (!CFG.move || waveNo < CFG.aim.from || !active() || !normal(d)) return out;
     const a = d.yk && d.yk !== y0 && d.yk.gun ? d.yk : d.arena20 && d.arena20 !== r0 && ['card', 'cards', 'flask', 'poison'].includes(d.arena20.type) ? d.arena20 : null;
-    if (a&&nearestVictim20(d)===p) { const q = leadPoint(d, 470); face19(d, q.x, q.y); a.angle = d.angle; if ('x' in a) { a.x = q.x; a.y = q.y; } }
+    if (a) { const q = leadPoint(d, 470); face19(d, q.x, q.y); a.angle = d.angle; if ('x' in a) { a.x = q.x; a.y = q.y; } }
     return out;
   };
   const singPrev = shootEnemy18;
