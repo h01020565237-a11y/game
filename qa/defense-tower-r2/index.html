@@ -176,7 +176,7 @@ function spawn(){
 }
 function pop(x,y,s){const e=document.createElement('span');e.className='hit';e.textContent=s;e.style.left=x+'px';e.style.top=y+'px';$('board').appendChild(e);setTimeout(()=>e.remove(),520);}
 function hit(e,amount){if(!enemies.includes(e))return;e.hp-=Math.max(1,amount*(1-e.def));e.el.querySelector('.ehp i').style.width=Math.max(0,e.hp/e.max*100)+'%';if(e.hp<=0){gold+=e.reward;kills++;pop(e.x,e.el.offsetTop,'+'+e.reward);e.el.remove();enemies=enemies.filter(v=>v!==e);hud();}}
-function shoot(u,e){const s=STATS[u.hero],lv=u.level,mul=lv===1?1:lv===2?2.15:3.9;hit(e,s.atk*mul*(u.buff>0?1.35:1));const fromX=$('board').clientWidth*(.18+(u.col+.5)*.8/5),toX=e.x;const y=$('board').clientHeight*(u.row+.5)/3;const beam=document.createElement('i');beam.className='shot';beam.style.left=fromX+'px';beam.style.top=y+'px';beam.style.width=Math.max(5,toX-fromX)+'px';$('board').appendChild(beam);setTimeout(()=>beam.remove(),130);
+function shoot(u,e){const s=STATS[u.hero],lv=u.level,mul=lv===1?1:lv===2?2.15:3.9;hit(e,s.atk*mul*(u.buff>0?1.35:1));const fromX=$('board').clientWidth*(.18+(u.col+.5)*.59/5),toX=e.x;const y=$('board').clientHeight*(u.row+.5)/3;const beam=document.createElement('i');beam.className='shot';beam.style.left=fromX+'px';beam.style.top=y+'px';beam.style.width=Math.max(5,toX-fromX)+'px';$('board').appendChild(beam);setTimeout(()=>beam.remove(),130);
  if(['splash'].includes(s.type))enemies.filter(v=>v!==e&&v.row===e.row&&Math.abs(v.x-e.x)<62).forEach(v=>hit(v,s.atk*.48*mul));
  if(s.type==='line')enemies.filter(v=>v!==e&&v.row===e.row&&v.x>e.x).slice(0,2).forEach(v=>hit(v,s.atk*.45*mul));
 }
