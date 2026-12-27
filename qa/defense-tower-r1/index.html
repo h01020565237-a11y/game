@@ -187,8 +187,9 @@ function damageEnemy(e,n,source){
  if(!e||!enemies.includes(e))return;e.hp-=n;e.el.querySelector(".ehp i").style.width=Math.max(0,e.hp/e.max*100)+"%";
  if(e.hp<=0){gold+=e.reward;kills++;addFx(e.el.offsetLeft,e.el.offsetTop,"+"+e.reward);e.el.remove();enemies=enemies.filter(x=>x!==e);hud();}
 }
+function laneBonus(u){return units.some(v=>v.lane===u.lane&&v.id!==u.id&&v.hero!==u.hero)?1.12:1;}
 function fire(u,target){
- const r=roles[u.hero],bonus=u.level===1?1:u.level===2?2.25:4.2;
+ const r=roles[u.hero],bonus=(u.level===1?1:u.level===2?2.25:4.2)*laneBonus(u)*(u.flash>0?1.35:1);
  damageEnemy(target,r.atk*bonus*(1+(u.level-1)*.05),u);
  const p=pos(target.lane,target.y);addFx(p.x,p.y,"✦");
  if(u.hero==="sanghun"||u.hero==="yungon"){enemies.filter(e=>e!==target&&e.lane===target.lane&&Math.abs(e.y-target.y)<48).forEach(e=>damageEnemy(e,r.atk*.45*bonus,u));}
