@@ -110,9 +110,10 @@ const PROFILE=(()=>{try{const p=JSON.parse(localStorage.getItem('battlelab.profi
 function readOwned(){
  const keys=[];
  try{keys.push('juyeop.qa.v26.inventory');const slot=JSON.parse(localStorage.getItem('juyeop.live.slot.v1')||'null');if(slot?.id&&(!slot.owner||slot.owner===PROFILE))keys.push('juyeop.live.inventory.v1.'+slot.id);if(PROFILE)keys.push('juyeop.live.inventory.v1.'+PROFILE); }catch(_){}
- for(const key of keys){try{const s=JSON.parse(localStorage.getItem(key)||'null');if(Array.isArray(s?.story30?.recruited)){const a=s.story30.recruited.filter(k=>NAMES[k]);if(!a.includes('donggi'))a.unshift('donggi');return ORDER.filter(k=>a.includes(k));}}catch(_){}}
- try{const s=JSON.parse(localStorage.getItem('battlelab.single')||'null');if(s?.v===1&&Array.isArray(s.recruited)){const a=['donggi',...s.recruited.map(k=>LIVE_ID[k]).filter(Boolean)];if(s.jyRecruitDay)a.push('jiyoung');return ORDER.filter(k=>a.includes(k));}}catch(_){}
- return ['donggi'];
+ const found=new Set(['donggi']);
+ for(const key of keys){try{const s=JSON.parse(localStorage.getItem(key)||'null');if(Array.isArray(s?.story30?.recruited))s.story30.recruited.filter(k=>NAMES[k]).forEach(k=>found.add(k));}catch(_){}}
+ try{const s=JSON.parse(localStorage.getItem('battlelab.single')||'null');if(s?.v===1&&Array.isArray(s.recruited)){s.recruited.map(k=>LIVE_ID[k]).filter(Boolean).forEach(k=>found.add(k));if(s.jyRecruitDay)found.add('jiyoung');}}catch(_){}
+ return ORDER.filter(k=>found.has(k));
 }
 const STATS={
  donggi:{atk:20,range:205,rate:.68,skill:'기합 베기',type:'melee',desc:'균형 잡힌 근접 딜러'},
@@ -193,7 +194,7 @@ function nextWave(){wave++;if(wave>10){finish(true);return;}spawnLeft=7+wave*2;s
 function loop(ts){if(!playing)return;const dt=Math.min(.05,(ts-(last||ts))/1000)*speed;last=ts;
  if(spawnLeft>0){spawnClock-=dt;if(spawnClock<=0){spawn();spawnLeft--;spawnClock=Math.max(.42,1.05-wave*.035);}}
  const bw=$('board').clientWidth,bh=$('board').clientHeight;
- units.forEach(u=>{u.cool-=dt;u.buff=Math.max(0,u.buff-dt);if(u.cool>0)return;const s=STATS[u.hero],yRow=u.row;const origin=bw*(.18+(u.col+.5)*.8/5);const target=enemies.filter(e=>e.row===yRow&&e.x>origin&&e.x-origin<=s.range).sort((a,b)=>a.x-b.x)[0];if(target){shoot(u,target);u.cool=s.rate/(u.level===1?1:u.level===2?1.2:1.45);}});
+ units.forEach(u=>{u.cool-=dt;u.buff=Math.max(0,u.buff-dt);if(u.cool>0)return;const s=STATS[u.hero],yRow=u.row;const origin=bw*(.18+(u.col+.5)*.59/5);const target=enemies.filter(e=>e.row===yRow&&e.x>origin&&e.x-origin<=s.range).sort((a,b)=>a.x-b.x)[0];if(target){shoot(u,target);u.cool=s.rate/(u.level===1?1:u.level===2?1.2:1.45);}});
  enemies.slice().forEach(e=>{if(e.stun>0){e.stun-=dt;return;}e.x-=e.speed*dt;e.el.style.left=e.x+'px';e.el.style.top=(bh*(e.row+.5)/3)+'px';if(e.x<Math.max(55,bw*.16)){hp=Math.max(0,hp-e.damage);e.el.remove();enemies=enemies.filter(v=>v!==e);$('gatefx').classList.remove('on');void $('gatefx').offsetWidth;$('gatefx').classList.add('on');pop(bw*.15,bh*(e.row+.5)/3,'-'+e.damage);hud();if(hp<=0){finish(false);return;}}});
  if(spawnLeft===0&&enemies.length===0){between+=dt;if(between>2.3)nextWave();}
  hud();if(playing)raf=requestAnimationFrame(loop);
