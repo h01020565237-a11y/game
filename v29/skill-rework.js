@@ -26,8 +26,8 @@
   // ---------- 수치 ----------
   const N = {
     bro: { dur: 4, shots: 4, dmg: 250, range: 330, every: .8 },          // 라이브 SKILL_DATA.runner.r
-    fallenE: { range: 320, r: 75, max: 3, dmg: 400, weak: 4 },              // 라이브 fallen_support.e
-    fallenR: { range: 340, r: 110, max: 6, dmg: 1000, windup: .55 },        // v29 범위 + 라이브 선딜
+    fallenE: { range: 320, r: 75, max: 2, dmg: 320, weak: 2.5 },              // 라이브 fallen_support.e
+    fallenR: { range: 340, r: 110, max: 4, dmg: 780, windup: .55 },        // v29 범위 + 라이브 선딜
     jy: { range: 210, half: 60, max: 4, dmg: 550, stun: .8, chance: .2 },   // 라이브 jiyoung.q (arc 60 = 반각 → 120°)
     jyR: { tick: .15, hits: 10, dmg: 180, range: 600, width: 130, max: 8, turn: 3.5 }, // 라이브 jiyoung.r
     ygQ: { range: 155, half: 40, dmg: 350, burn: 3 },                       // 라이브 yungon.q (화상 = 초당 50, 출혈 처리 재사용)
@@ -252,7 +252,7 @@
   addEventListener('load', () => { const prev = specialEnemy19; specialEnemy19 = (d, dt) => fearStep(d, dt) || prev(d, dt); });
 
   // ---- 타락한 은숙 E·R ----
-  setSkill('fallen', 1, '암흑 낙인', 10, .75, 'cast', C.violet, a => {
+  setSkill('fallen', 1, '암흑 낙인', 14, .75, 'cast', C.violet, a => {
     const q = point(a, N.fallenE.range), list = near(q.x, q.y, N.fallenE.r).slice(0, N.fallenE.max);
     const spots = list.length ? list : [{ x: q.x, y: q.y, none: true }];
     if(weapon==='rodDark' && window.ClassicFX35){
@@ -278,7 +278,7 @@
     if (!list.length) gRing(HUE.dark, q.x, q.y, 10, N.fallenE.r, .4);
   });
   style('암흑 낙인', { pal: 'dark', cast: 'dark', hit: 'glow' });
-  setSkill('fallen', 2, '암흑 폭발', 25, 1, 'cast', C.violet, a => {
+  setSkill('fallen', 2, '암흑 폭발', 34, 1, 'cast', C.violet, a => {
     const q = point(a, N.fallenR.range), Rr = N.fallenR.r, Wd = N.fallenR.windup;
     GP.ults.push({ h: HUE.dark, x: q.x, y: q.y, R: Rr, W: Wd, t: 0 });
     schedule(Wd - .02, () => { for (let i = 0; i < 40; i++) { const an = R(0, TAU); flame(HUE.dark, q.x + Math.cos(an) * Rr, q.y + Math.sin(an) * Rr, 0, R(-120, -60), R(2, 3), R(.3, .6), { sp: 1 }); } });
