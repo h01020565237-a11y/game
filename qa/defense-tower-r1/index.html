@@ -99,11 +99,11 @@ const roles={
  yungon:{atk:20,range:185,rate:.86,skill:"국자 회오리",desc:"라인 내 다수 공격",kind:"splash"}
 };
 const enemyTypes=[
- {id:"micman",name:"마이크맨",file:"micman.webp",hp:34,speed:27,damage:5,reward:10,scale:1},
- {id:"runner",name:"돌격 불량배",file:"yakuza_brawler.webp",hp:28,speed:43,damage:7,reward:12,scale:1.02},
- {id:"tank",name:"도끼 중장갑",file:"yakuza_axe.webp",hp:105,speed:15,damage:14,reward:22,scale:1.12},
- {id:"gunner",name:"원거리 사수",file:"yakuza_gunner.webp",hp:52,speed:23,damage:9,reward:16,scale:1.05},
- {id:"boss",name:"야쿠자 보스",file:"yakuza_captain.webp",hp:360,speed:12,damage:25,reward:75,scale:1.32}
+ {id:"micman",name:"마이크맨",file:"micman.webp",hp:34,defense:.08,speed:27,damage:5,reward:10,scale:1},
+ {id:"runner",name:"돌격 불량배",file:"yakuza_brawler.webp",hp:28,defense:0,speed:43,damage:7,reward:12,scale:1.02},
+ {id:"tank",name:"도끼 중장갑",file:"yakuza_axe.webp",hp:105,defense:.48,speed:15,damage:14,reward:22,scale:1.12},
+ {id:"gunner",name:"원거리 사수",file:"yakuza_gunner.webp",hp:52,defense:.2,speed:23,damage:9,reward:16,scale:1.05},
+ {id:"boss",name:"야쿠자 보스",file:"yakuza_captain.webp",hp:360,defense:.38,speed:12,damage:25,reward:75,scale:1.32}
 ];
 let roster=[],selected=null,units=[],enemies=[],fx=[],waveNo=1,schoolHP=100,gold=120,kills=0,spawnLeft=0,spawnTimer=0,between=0,playing=false,ended=false,last=0,raf=0,speed=1,unitId=1,enemyId=1,stageRect=null,skillReadyAt=0;
 const portrait=id=>"../../v29/assets/portraits/"+id+".webp";
@@ -175,7 +175,7 @@ function spawn(){
  const el=document.createElement("div");el.className="enemy";
  el.innerHTML='<img src="../../v29/assets/enemies/'+type.file+'" alt=""><div class="ehp"><i></i></div><span class="ename">'+type.name+'</span>';
  $("enemies").appendChild(el);
- enemies.push({id:enemyId++,lane,y:36,hp,max:hp,speed:type.speed*(1+(waveNo-1)*.035),damage:type.damage,reward:type.reward,el,type:type.id,stun:0,slow:0});
+ enemies.push({id:enemyId++,lane,y:36,hp,max:hp,speed:type.speed*(1+(waveNo-1)*.035),damage:type.damage,reward:type.reward,defense:type.defense||0,el,type:type.id,stun:0,slow:0});
 }
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.timer);toast.timer=setTimeout(()=>e.classList.remove("on"),1500);}
 function hud(){
@@ -184,7 +184,7 @@ function hud(){
 }
 function addFx(x,y,text){const el=document.createElement("div");el.className="hitfx";el.textContent=text;el.style.left=x+"px";el.style.top=y+"px";$("stage").appendChild(el);setTimeout(()=>el.remove(),550);}
 function damageEnemy(e,n,source){
- if(!e||!enemies.includes(e))return;e.hp-=n;e.el.querySelector(".ehp i").style.width=Math.max(0,e.hp/e.max*100)+"%";
+ if(!e||!enemies.includes(e))return;const dealt=Math.max(1,n*(1-(e.defense||0)));e.hp-=dealt;e.el.querySelector(".ehp i").style.width=Math.max(0,e.hp/e.max*100)+"%";
  if(e.hp<=0){gold+=e.reward;kills++;addFx(e.el.offsetLeft,e.el.offsetTop,"+"+e.reward);e.el.remove();enemies=enemies.filter(x=>x!==e);hud();}
 }
 function laneBonus(u){return units.some(v=>v.lane===u.lane&&v.id!==u.id&&v.hero!==u.hero)?1.12:1;}
@@ -214,7 +214,7 @@ function finish(win){
  $("result").style.display="flex";
 }
 function start(){
- if(playing)return;ended=false;playing=true;waveNo=1;schoolHP=100;gold=120;kills=0;enemies.forEach(e=>e.el.remove());enemies=[];fx=[];spawnLeft=7;spawnTimer=.6;between=0;window._selectedDefenseUnit=null;selected=null;speed=1;skillReadyAt=0;
+ if(playing)return;ended=false;playing=true;waveNo=1;schoolHP=100;gold=Math.max(0,120-units.length*45);kills=0;enemies.forEach(e=>e.el.remove());enemies=[];fx=[];spawnLeft=7;spawnTimer=.6;between=0;window._selectedDefenseUnit=null;selected=null;speed=1;skillReadyAt=0;
  $("result").style.display="none";$("speed").textContent="1× 속도";$("start").textContent="전투 중";$("start").disabled=true;makeSlots();render();hud();stageSize();last=0;raf=requestAnimationFrame(loop);
 }
 function nextWave(){waveNo++;if(waveNo>10){finish(true);return;}spawnLeft=6+waveNo*2;spawnTimer=1.2;between=0;toast("WAVE "+waveNo+" 시작!");$("flash").classList.remove("show");void $("flash").offsetWidth;$("flash").classList.add("show");hud();}
