@@ -143,11 +143,11 @@ function slotClick(lane,row){
  if(gold<45){toast("배치 비용 45 코인이 필요합니다.");return;}
  gold-=45;units.push({id:unitId++,hero:selected,lane,row,level:1,cool:0,skill:0,flash:0});
  const pair=units.find(u=>u.lane===lane&&u.hero===selected&&u.id!==units[units.length-1].id);
- if(pair)toast("같은 라인에 "+names[selected]+" 배치! 두 명을 합성할 수 있어요.");
+ if(pair)toast("같은 라인에 "+names[selected]+" 배치! 같은 레벨끼리 합성 가능");else if(units.some(u=>u.lane===lane&&u.hero!==selected))toast("라인 시너지 활성 · 서로 다른 캐릭터 조합");
  selected=null;document.querySelectorAll(".hero").forEach(x=>x.classList.remove("active"));render();hud();
 }
 function selectedUnit(u){
- const match=units.find(v=>v.id!==u.id&&v.lane===u.lane&&v.hero===u.hero&&v.level===u.level);
+ const match=u.level<3?units.find(v=>v.id!==u.id&&v.lane===u.lane&&v.hero===u.hero&&v.level===u.level):null;
  if(match){
   u.level=Math.min(3,u.level+1);u.cool=0;units=units.filter(v=>v.id!==match.id);
   toast(names[u.hero]+" 합성 진화! Lv."+u.level);render();return;
@@ -213,7 +213,7 @@ function finish(win){
  $("result").style.display="flex";
 }
 function start(){
- if(playing)return;ended=false;playing=true;waveNo=1;schoolHP=100;gold=120;kills=0;units=[];enemies.forEach(e=>e.el.remove());enemies=[];fx=[];spawnLeft=7;spawnTimer=.6;between=0;window._selectedDefenseUnit=null;selected=null;speed=1;skillReadyAt=0;
+ if(playing)return;ended=false;playing=true;waveNo=1;schoolHP=100;gold=120;kills=0;enemies.forEach(e=>e.el.remove());enemies=[];fx=[];spawnLeft=7;spawnTimer=.6;between=0;window._selectedDefenseUnit=null;selected=null;speed=1;skillReadyAt=0;
  $("result").style.display="none";$("speed").textContent="1× 속도";$("start").textContent="전투 중";$("start").disabled=true;makeSlots();render();hud();stageSize();last=0;raf=requestAnimationFrame(loop);
 }
 function nextWave(){waveNo++;if(waveNo>10){finish(true);return;}spawnLeft=6+waveNo*2;spawnTimer=1.2;between=0;toast("WAVE "+waveNo+" 시작!");$("flash").classList.remove("show");void $("flash").offsetWidth;$("flash").classList.add("show");hud();}
