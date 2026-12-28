@@ -199,7 +199,7 @@ const SKILL_TEXT = {
     "slot": "E",
     "old_name": "두고 보자",
     "display_name": "숨긴 표창",
-    "description": "숨겨 둔 표창을 최대 4명에게 던짐.",
+    "description": "숨겨 둔 표창을 최대 5명에게 던짐.",
     "icon_id": "skill_gyeongsu_e",
     "cast_dialogue": "두고 보자",
     "icon": "assets/skills/gyeongsu_e.png"
@@ -427,7 +427,7 @@ const SKILL_TEXT = {
     "slot": "R",
     "old_name": "으으!",
     "display_name": "교차 광선",
-    "description": "1.5초간 X자 광선 발사, 최대 8명 관통.",
+    "description": "1.5초간 X자 광선 발사, 최대 5명 관통.",
     "icon_id": "skill_jiyoung_r",
     "cast_dialogue": "으으!",
     "icon": "assets/skills/jiyoung_r.png"
@@ -507,6 +507,7 @@ const SKILL_TEXT = {
 };
 
 function skillPresentation(actor,w,i,s){
+ const pet=window.Pet30?.presentation?.(actor,i,s);if(pet)return pet;
  const key=actor+(actor==='donggi'&&donggiArmedSkill(w)?'_sword':'')+'_'+['q','e','r'][i];
  const m=SKILL_TEXT[key];if(!m||!s)return null;
  return {...m, cooldown:s.cd, charges:s.charges||1, detail:m.description+' · 기본 쿨타임 '+s.cd+'초'+(s.charges?' · 최대 '+s.charges+'회 충전':'')};
@@ -522,14 +523,14 @@ function drawSkillDialogue(){
  c.fillStyle='#17231fee';c.strokeStyle='#e2d0a1';c.lineWidth=1.5;c.beginPath();c.roundRect(x-bw/2,y-15,bw,30,7);c.fill();c.stroke();c.fillStyle='#fff4dc';c.fillText(skillDialogueText,x,y);c.restore();
 }
 function renderSkillTextUI(){
- const items=currentSkillPresentation();
+ const items=currentSkillPresentation(),sig=items.map(m=>m.id+':'+m.detail).join('|');if(skillTextUI&&sig===skillTextUI.sig)return;
  for(let i=0;i<3;i++){
   const el=ui('skill'+i),m=items[i];
   if(m){if(el.dataset.skillId!==m.id)el.style.backgroundImage=`url('${m.icon}')`;el.dataset.skillId=m.id;el.title=m.display_name+'\n'+m.detail;el.setAttribute('aria-label',m.display_name+' · '+m.detail);}
   else{el.style.backgroundImage='none';delete el.dataset.skillId;el.title='보스 별도';el.setAttribute('aria-label','미지원');}
  }
  if(!skillTextUI)return;
- const sig=items.map(m=>m.id+':'+m.detail).join('|');if(sig===skillTextUI.sig)return;skillTextUI.sig=sig;
+ skillTextUI.sig=sig;
  for(const root of [skillTextUI.info,skillTextUI.tooltip]){
   root.replaceChildren();
   if(!items.length){root.textContent='플레이어 스킬 없음';continue;}

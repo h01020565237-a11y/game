@@ -26,13 +26,13 @@
   // ---------- 수치 ----------
   const N = {
     bro: { dur: 4, shots: 4, dmg: 250, range: 330, every: .8 },          // 라이브 SKILL_DATA.runner.r
-    fallenE: { range: 320, r: 75, max: 3, dmg: 400, weak: 4 },              // 라이브 fallen_support.e
-    fallenR: { range: 340, r: 110, max: 6, dmg: 1000, windup: .55 },        // v29 범위 + 라이브 선딜
-    jy: { range: 210, half: 60, max: 4, dmg: 550, stun: .8, chance: .2 },   // 라이브 jiyoung.q (arc 60 = 반각 → 120°)
-    jyR: { tick: .15, hits: 10, dmg: 180, range: 600, width: 130, max: 8, turn: 3.5 }, // 라이브 jiyoung.r
+    fallenE: { range: 320, r: 75, max: 3, dmg: 360, weak: 3 },                // 밸런스 보정
+    fallenR: { range: 340, r: 110, max: 5, dmg: 850, windup: .55 },        // 밸런스 보정
+    jy: { range: 210, half: 60, max: 4, dmg: 420, stun: .8, chance: .2 },   // 밸런스 조정 (수호형)
+    jyR: { tick: .15, hits: 10, dmg: 125, range: 600, width: 130, max: 5, turn: 3.5 }, // 밸런스 조정 (수호형)
     ygQ: { range: 155, half: 40, dmg: 350, burn: 3 },                       // 라이브 yungon.q (화상 = 초당 50, 출혈 처리 재사용)
     ygE: { heal: .10, dur: 6, atk: 1.15, spd: 1.10 },                       // 라이브 yungon.e
-    shuri: { n: 4, range: 320, dmg: 220, speed: 820 },                      // 임시: 개수·피해 (기획 없음)
+    shuri: { n: 5, range: 320, dmg: 240, speed: 820 },                      // 밸런스 조정 (기동형)
     cloneHP: 300,                                                           // 임시: 분신 체력
     leapJY: { H: 95, t0: .12, t1: .74 },                                    // 정용 강습 도약
     leapDG: { H: 110, t0: .06, t1: .6 },                                    // 대건 공중 회전 (라이브 jumpT .6 / 1.1초, 높이 110)
@@ -252,7 +252,7 @@
   addEventListener('load', () => { const prev = specialEnemy19; specialEnemy19 = (d, dt) => fearStep(d, dt) || prev(d, dt); });
 
   // ---- 타락한 은숙 E·R ----
-  setSkill('fallen', 1, '암흑 낙인', 10, .75, 'cast', C.violet, a => {
+  setSkill('fallen', 1, '암흑 낙인', 12, .75, 'cast', C.violet, a => {
     const q = point(a, N.fallenE.range), list = near(q.x, q.y, N.fallenE.r).slice(0, N.fallenE.max);
     const spots = list.length ? list : [{ x: q.x, y: q.y, none: true }];
     if(weapon==='rodDark' && window.ClassicFX35){
@@ -278,7 +278,7 @@
     if (!list.length) gRing(HUE.dark, q.x, q.y, 10, N.fallenE.r, .4);
   });
   style('암흑 낙인', { pal: 'dark', cast: 'dark', hit: 'glow' });
-  setSkill('fallen', 2, '암흑 폭발', 25, 1, 'cast', C.violet, a => {
+  setSkill('fallen', 2, '암흑 폭발', 28, 1, 'cast', C.violet, a => {
     const q = point(a, N.fallenR.range), Rr = N.fallenR.r, Wd = N.fallenR.windup;
     GP.ults.push({ h: HUE.dark, x: q.x, y: q.y, R: Rr, W: Wd, t: 0 });
     schedule(Wd - .02, () => { for (let i = 0; i < 40; i++) { const an = R(0, TAU); flame(HUE.dark, q.x + Math.cos(an) * Rr, q.y + Math.sin(an) * Rr, 0, R(-120, -60), R(2, 3), R(.3, .6), { sp: 1 }); } });
@@ -312,9 +312,9 @@
     for (const d of near(p.x, p.y, 140)) skillHit(d, Math.hypot(d.x - p.x, d.y - p.y) <= 70 ? 1400 : 600, a, { stun: 1, heavy: true });
     buff('guard', 3, .30);
   }), { at: 0, speed: 0 });
-  setSkill('daegeon', 2, '공중 회전', 25, 1.1, 'flip', C.red, a => startLeap(a, 280, N.leapDG, a => {
+  setSkill('daegeon', 2, '공중 회전', 22, 1.1, 'flip', C.red, a => startLeap(a, 280, N.leapDG, a => {
     area(a, p.x, p.y, 140, 1500, 8, { heavy: true }); shake(.32, 8); A.dust(p.x, p.y, 18, { sp: 220, r: 14 });
-  }), { at: 0, speed: 0, lock: .5 });
+  }), { at: 0, speed: 0 });
   style('공중 회전', { pal: 'orange', cast: 'power', area: 'slam', hit: 'star' });
 
   // ---- 지영 Q: 120° 부채꼴 충격파 ----
@@ -467,7 +467,7 @@
   }
 
   // ---- 경수 E: 숨긴 표창 ----
-  setSkill('gyeongsu', 1, '숨긴 표창', 9, .45, 'punch', C.violet, a => {
+  setSkill('gyeongsu', 1, '숨긴 표창', 7.5, .45, 'punch', C.violet, a => {
     const ang = angOf(a), all = near(p.x, p.y, N.shuri.range);
     const front = all.filter(d => { const da = Math.atan2(d.y - p.y, d.x - p.x) - ang; return Math.abs(Math.atan2(Math.sin(da), Math.cos(da))) < .9; });
     const list = [...front, ...all.filter(d => !front.includes(d))].slice(0, N.shuri.n);
@@ -479,7 +479,7 @@
   }, { at: .35 });
   style('숨긴 표창', { pal: 'violet', cast: 'smoke', hit: 'slash' });
   // 분신: 각자 체력 (적은 index.html 에서 가까운 분신을 노린다)
-  { const sk = baseSkills.gyeongsu[2], run0 = sk.run; sk.run = function (a) { const n = allies.length; const r = run0.call(this, a); for (const m of allies.slice(n)) if (m.o.clone) { m.hp = m.maxHp = N.cloneHP; } return r; }; }
+  { const sk = baseSkills.gyeongsu[2], run0 = sk.run; sk.run = function (a) { const n = allies.length; const r = run0.call(this, a); const chp = Math.max(N.cloneHP, Math.round((typeof maxHP14 === 'function' ? maxHP14() : 2800) * 0.25)); for (const m of allies.slice(n)) if (m.o.clone) { m.hp = m.maxHp = chp; } return r; }; }
   function cloneDeaths() { for (const m of allies) if (m.o.clone && m.hp <= 0 && !m.poof) { m.poof = true; A.smoke(m.x, m.y - 24, 12, 'violet', { r: 16, sp: 110 }); A.motes(m.x, m.y - 30, 8, 'violet'); A.groundRing(m.x, m.y, 6, 40, .35, 'violet'); } }
   function drawCloneBars() {
     for (const m of allies) {

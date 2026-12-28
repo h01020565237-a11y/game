@@ -2,7 +2,7 @@
 // 원칙: 기존 이동(enemyMove14 + 길찾기 nav15)·공격 판정은 그대로 두고, 멀리 있는 일반 적의 "목표 지점"만 역할에 따라 바꾼다.
 //   가까워지면(ENGAGE 안) 원래대로 플레이어를 직접 추적·공격 → 목표 지점에서 서성이지 않음.
 // 대상: 웨이브 모드의 일반 적(보스·코스튬 소환형·스토리 부하·레이드 제외). 스토리·레이드 판에서는 아무것도 안 바꾼다.
-// 비교 시험: WaveAI30.CFG.spawn / .dir / .move 를 따로 끌 수 있다 (localStorage juyeop.qa.waveAI30 = 'off' 면 전부 끔).
+// 비교 시험: WaveAI30.CFG.spawn / .dir / .move / .boids.enabled 를 따로 끌 수 있다 (localStorage juyeop.qa.waveAI30 = 'off' 면 전부 끔).
 (() => {
   'use strict';
   const CFG = {
@@ -18,11 +18,24 @@
     // 구간별 비중 (2026-12-15, 기획서 6장 표): 21~ 근·원거리 연계, 31~ 포위망·퇴로 차단 위주. [이 웨이브부터, 비중]
     bands: [[31, { chase: .18, flank: .20, block: .24, surround: .26, ambush: .12 }], [21, { chase: .28, flank: .22, block: .20, surround: .18, ambush: .12 }]],
     // 공세(21~): 일정 간격으로 가까운 적 여럿이 느낌표를 띄운 뒤 서로 다른 방향에서 한꺼번에 파고든다. 플레이어 뒤쪽 한 방향은 비워 둔다
-    surge: { from: 21, every: [[81, 6], [41, 7], [31, 8.5], [21, 11]], n: [[41, 6], [31, 5], [21, 4]], wind: .6, time: 2.2, speed: 1.55, cap: 1.28, near: [140, 620], lead: .35 },
-    // 공격 후 이탈(31~): 근접 적이 한 번 때리고 옆으로 빠졌다가 다시 들어온다
-    hitRun: { from: 31, time: .55, share: .6 },
+    surge: { from: 21, every: [[81, 6.5], [41, 7.5], [31, 9], [21, 11.5]], n: [[41, 4], [31, 3], [21, 2]], wind: .65, time: 2.0, speed: 1.30, cap: 1.08, near: [140, 620], lead: .30 },
+    // 공격 후 이탈(11~): 근접 적이 한 번 때리고 옆으로 빠졌다가 다시 들어온다
+    hitRun: { from: 11, time: .80, share: .6 },
     // 예측 조준(21~): 원거리 적이 플레이어가 움직이는 쪽을 노린다. 예고가 뜬 뒤에는 방향 고정이라 방향을 바꾸면 피한다
     aim: { from: 21, lead: [[31, .42], [21, .28]] },
+    // 보이드(Boids) 3규칙: 웨이브 일반 적 겹침 방지(분리·정렬·응집)
+    boids: {
+      enabled: true,
+      radius: 155,          // 정렬·응집 이웃 탐색 반경(px)
+      sepScale: 2.65,       // 분리 기준 배수 (enemyScale19 * 36 * sepScale)
+      wSep: 2.40,           // 분리 가중치 (겹침 방지 최우선)
+      wAlign: 0.25,         // 정렬 가중치 (일렬 뭉침 완화)
+      wCoh: 0.08,           // 응집 가중치 (한 덩어리 방지)
+      maxNeighbors: 24,     // 정렬·응집 이웃 검사 상한 (분리는 전수 검사)
+      engageFade: 65,       // 플레이어 근접에서도 넓게 분산
+      hardScale: 1.15,      // 실제 좌표 하드 충돌 최소 거리 배수
+      hardPush: 0.55,       // 프레임당 하드 겹침 해소 비율
+    },
     unlock: { flank: 6, block: 11, surround: 16, ambush: 16, rangedPincer: 21, reroll: 31 },
     engage: 150,                       // 이 거리(+적 사거리) 안이면 역할 무시하고 직접 추적
     think: [.45, .75], thinkOff: [1.1, 1.5],   // 목표 갱신 주기 (화면 안 / 밖)
@@ -32,13 +45,102 @@
     fastLimit: 3, fastRatio: .95, playerSpeed: 205,   // 플레이어보다 빠른 적은 이 수까지만
     rerollEvery: 8,
   };
-  try { if (localStorage.getItem('juyeop.qa.waveAI30') === 'off') CFG.spawn = CFG.dir = CFG.move = false; } catch (_) { }
+  try { if (localStorage.getItem('juyeop.qa.waveAI30') === 'off') { CFG.spawn = CFG.dir = CFG.move = false; CFG.boids.enabled = false; } } catch (_) { }
   const TAU = Math.PI * 2, rnd = () => Math.random(), lerp = (a, b, t) => a + (b - a) * t;
   const story = () => !!window.StoryRun30?.active?.();
   const active = () => enemyMode === 'wave' && !window.raidWorld && !story();
   const normal = d => d && typeof d.kind === 'string' && !d.prop && !d.boss18 && !d.boss && d !== boss18
     && !isCostume18(d.kind) && !window.isArenaSummon36?.(d) && !d.kind.startsWith('sm30_') && !d.kind.startsWith('sb30_') && !!ECFG[d.kind];
   const ranged = d => ['singer', 'arena_card_fan', 'arena_bug_catcher', 'arena_scientist', 'yakuza_gunner', 'yakuza_captain'].includes(baseKind18(d.kind));
+
+  // ── 보이드(Boids) 3규칙 + 하드 겹침 해소 ──
+  const boidVel = new Map();
+  function sepDistOf(d) {
+    return Math.max(48, (typeof enemyScale19 === 'function' ? enemyScale19(d) : 1.3) * 36 * CFG.boids.sepScale);
+  }
+  function applyBoids30(d, gx, gy, distToPlayer, sepOnly = false) {
+    const B = CFG.boids;
+    if (!B?.enabled) return [gx, gy];
+    if (d.kind.endsWith('_elite') || d.ai30?.surge > 0 || d.ai30?.back > 0) sepOnly = true;
+
+    const sepDist = sepDistOf(d);
+    const r2 = B.radius * B.radius, s2 = sepDist * sepDist;
+    let sx = 0, sy = 0, ax = 0, ay = 0, cx = 0, cy = 0, nAlign = 0, nCoh = 0, seen = 0;
+
+    for (let i = 0; i < targs.length; i++) {
+      const o = targs[i];
+      if (o === d || !normal(o) || o.dead || o.hp <= 0) continue;
+      let dx = d.x - o.x, dy = d.y - o.y, d2 = dx * dx + dy * dy;
+      if (d2 > r2 && d2 > s2) continue;
+
+      if (d2 < 1e-4) {
+        const ang = ((d.id - o.id) * 1.6180339) % TAU;
+        dx = Math.cos(ang); dy = Math.sin(ang); d2 = 1;
+      }
+
+      if (d2 < s2) {
+        const dist = Math.sqrt(d2);
+        const w = (sepDist - dist) / sepDist;
+        sx += (dx / dist) * (w * w + w * 0.5);
+        sy += (dy / dist) * (w * w + w * 0.5);
+      }
+
+      if (!sepOnly && seen < B.maxNeighbors && d2 <= r2 && distToPlayer > B.engageFade) {
+        seen++;
+        const v = boidVel.get(o.id);
+        if (v) { ax += v.x; ay += v.y; nAlign++; }
+        cx += o.x; cy += o.y; nCoh++;
+      }
+    }
+
+    let vx = gx, vy = gy;
+    const sl = Math.hypot(sx, sy);
+    if (sl > 1e-4) {
+      const mag = Math.min(sl * B.wSep, B.wSep * 1.6);
+      vx += (sx / sl) * mag;
+      vy += (sy / sl) * mag;
+    }
+
+    if (!sepOnly && distToPlayer > B.engageFade) {
+      const al = Math.hypot(ax, ay);
+      if (nAlign > 0 && al > 1e-4) { vx += (ax / al) * B.wAlign; vy += (ay / al) * B.wAlign; }
+      if (nCoh > 0) {
+        const tx = cx / nCoh - d.x, ty = cy / nCoh - d.y, cl = Math.hypot(tx, ty);
+        if (cl > 1e-4) { vx += (tx / cl) * B.wCoh; vy += (ty / cl) * B.wCoh; }
+      }
+    }
+
+    const vl = Math.hypot(vx, vy) || 1;
+    const nx = vx / vl, ny = vy / vl;
+    boidVel.set(d.id, { x: nx, y: ny });
+    return [nx, ny];
+  }
+  function resolveOverlap30(d) {
+    const B = CFG.boids;
+    if (!B?.enabled || d.dead || d.hp <= 0) return;
+    const myR = Math.max(20, (typeof enemyScale19 === 'function' ? enemyScale19(d) : 1.3) * 18 * (B.hardScale || 1.15));
+    let px = 0, py = 0;
+    for (let i = 0; i < targs.length; i++) {
+      const o = targs[i];
+      if (o === d || !normal(o) || o.dead || o.hp <= 0) continue;
+      const oR = Math.max(20, (typeof enemyScale19 === 'function' ? enemyScale19(o) : 1.3) * 18 * (B.hardScale || 1.15));
+      const minDist = myR + oR;
+      let dx = d.x - o.x, dy = d.y - o.y, d2 = dx * dx + dy * dy;
+      if (d2 >= minDist * minDist) continue;
+      if (d2 < 1e-4) {
+        const ang = ((d.id - o.id) * 2.399963) % TAU;
+        dx = Math.cos(ang); dy = Math.sin(ang); d2 = 1;
+      }
+      const dist = Math.sqrt(d2);
+      const push = (minDist - dist) * (B.hardPush || 0.55) * 0.5;
+      px += (dx / dist) * push;
+      py += (dy / dist) * push;
+    }
+    if (px || py) {
+      const nx = d.x + px, ny = d.y + py;
+      if (typeof valid14 !== 'function' || valid14(nx, ny, 20)) { d.x = nx; d.y = ny; }
+    }
+  }
 
   // ── 플레이어 진행 방향 (평활) ──
   const P = { vx: 0, vy: 0, lx: null, ly: null, ang: 0, dt: 1 / 60 };
@@ -155,7 +257,9 @@
     if (A.surge > 0) {   // 공세 중: 맡은 방향으로 파고든다
       const S = CFG.surge, a = A.surgeAng, k = Math.min(1, dist0(d) / 260), gx = p.x + P.vx * S.lead + Math.cos(a) * 95 * k - d.x, gy = p.y + P.vy * S.lead + Math.sin(a) * 95 * k - d.y, gl = Math.hypot(gx, gy) || 1;
       if (A.surge > S.time) return;   // 예고: 제자리
-      return prevMove.call(this, d, gx / gl, gy / gl, Math.min(s * S.speed, CFG.playerSpeed * S.cap * dt), { x: d.x + gx, y: d.y + gy });
+      const [sbx, sby] = applyBoids30(d, gx / gl, gy / gl, dist0(d), true);
+      const sr = prevMove.call(this, d, sbx, sby, Math.min(s * S.speed, CFG.playerSpeed * S.cap * dt), { x: d.x + gx, y: d.y + gy });
+      resolveOverlap30(d); return sr;
     }
     // 재포위: W31부터 주기적으로 역할 다시 뽑기
     if (waveNo >= CFG.unlock.reroll && now - A.born > CFG.rerollEvery * 1000) { A.born = now; A.role = roleFor(d); A.next = 0; }
@@ -163,7 +267,9 @@
     if (A.role === 'chase' || dist < CFG.engage + (e.range || 60)) {
       // 기습 적은 뒤에서 덮칠 때 한 번 느낌표 (화면 안일 때만)
       if (A.role === 'ambush' && !A.alerted && onScreen(d.x, d.y)) { A.alerted = true; window.FX30?.play('alert', d.x, d.y - 120, { follow: d, dy: -120 }); }
-      A.g = null; return prevMove.call(this, d, x, y, s, victim);
+      A.g = null;
+      const [bvx, bvy] = applyBoids30(d, x, y, dist);
+      const cr = prevMove.call(this, d, bvx, bvy, s, victim); resolveOverlap30(d); return cr;
     }
     A.next -= dt;
     if (A.next <= 0) {
@@ -172,10 +278,15 @@
       if (g && !valid14(g.x, g.y, 20)) g = null;
       A.g = g;
     }
-    if (!A.g || Math.hypot(A.g.x - d.x, A.g.y - d.y) < 40) return prevMove.call(this, d, x, y, s, victim);
+    if (!A.g || Math.hypot(A.g.x - d.x, A.g.y - d.y) < 40) {
+      const [bvx, bvy] = applyBoids30(d, x, y, dist);
+      const gr = prevMove.call(this, d, bvx, bvy, s, victim); resolveOverlap30(d); return gr;
+    }
     const gx = A.g.x - d.x, gy = A.g.y - d.y, gl = Math.hypot(gx, gy) || 1;
-    const r = prevMove.call(this, d, gx / gl, gy / gl, s, A.g);
-    d.dir = (Math.round(Math.atan2(gx, gy) / (Math.PI / 4)) + 8) % 8;
+    const [bvx, bvy] = applyBoids30(d, gx / gl, gy / gl, dist);
+    const r = prevMove.call(this, d, bvx, bvy, s, A.g);
+    resolveOverlap30(d);
+    d.dir = (Math.round(Math.atan2(bvx, bvy) / (Math.PI / 4)) + 8) % 8;
     return r;
   };
 
@@ -204,13 +315,14 @@
       if (A.struck) { A.struck = false; if (rnd() < H.share) { A.back = H.time; A.backSide = rnd() < .5 ? -1 : 1; } }
       if (!(A.back > 0) || d.stop > 0 || d.stun > 0 || d.fear > 0) continue;
       A.back -= dt; const l = dist0(d) || 1, ux = (d.x - p.x) / l, uy = (d.y - p.y) / l, a = .95 * A.backSide, vx = ux * Math.cos(a) - uy * Math.sin(a), vy = ux * Math.sin(a) + uy * Math.cos(a), s = Math.min(150, ECFG[d.kind].spd * 1.25) * dt;
-      prevMove.call(window, d, vx, vy, s, { x: d.x + vx * 99, y: d.y + vy * 99 }); d.phase = 'run'; d.runT += dt;
+      const [hbx, hby] = applyBoids30(d, vx, vy, l, true);
+      prevMove.call(window, d, hbx, hby, s, { x: d.x + hbx * 99, y: d.y + hby * 99 }); resolveOverlap30(d); d.phase = 'run'; d.runT += dt;
     }
   }
   const tacticStep = enemyStep;
   enemyStep = function (dt) { const r = tacticStep.apply(this, arguments); if (CFG.move && dt > 0 && active() && !enemyPause && !enemyFailed && !pending14 && !exit14 && !travel17 && !ended14) tactics(dt); return r; };
-  const resetPrev = reset14; reset14 = function () { surgeT = 5; return resetPrev.apply(this, arguments); };
-  const advPrev = advance14; advance14 = function () { surgeT = Math.max(surgeT, 4); return advPrev.apply(this, arguments); };
+  const resetPrev = reset14; reset14 = function () { surgeT = 5; boidVel.clear(); return resetPrev.apply(this, arguments); };
+  const advPrev = advance14; advance14 = function () { surgeT = Math.max(surgeT, 4); boidVel.clear(); return advPrev.apply(this, arguments); };
 
   // ── 예측 조준: 사격 예고가 막 시작된 순간에만 방향을 앞쪽으로 ──
   function leadPoint(d, speed) { const L = by(CFG.aim.lead, waveNo) || 0, t = Math.min(L, dist0(d) / speed); return { x: p.x + P.vx * t, y: p.y + P.vy * t }; }

@@ -42,7 +42,8 @@
   const bossKind = k => Object.values(bossKinds18).includes(k);
 
   // ── 1) 적 피해 배율: index.html 두 곳(적 근접·damageEnemyVictim18)이 이 함수를 부른다 ──
-  window.waveAtk30 = () => waveOn() ? atkMul(waveNo) * (waveNo > O.from ? CFG.loopFloor.atk[map14] || 1 : 1) : 1 + .045 * (waveNo - 1);
+  const loopRamp = W => W > O.from ? Math.min(1, (W - O.from) / 10) : 0;
+  window.waveAtk30 = () => waveOn() ? atkMul(waveNo) * (1 + ((CFG.loopFloor.atk[map14] || 1) - 1) * loopRamp(waveNo)) : 1 + .045 * (waveNo - 1);
 
   // ── 1) 적 체력 + 2) 정예 체력 ──
   const spawnPrev = spawnEnemy;
@@ -50,7 +51,7 @@
     const d = spawnPrev.call(this, kind, ...rest);
     if (d && waveOn() && ECFG[kind] && ECFG[kind].hp < 1e5) {
       if (bossKind(kind) && waveNo > O.from) d.max = Math.max(d.max, ECFG[bossKinds18[O.from]]?.hp || 0);   // 순환 보스: 기본 체력을 40웨이브 보스 이상으로 (50 이승우가 40 기섭의 절반이 되지 않게)
-      else if (waveNo > O.from) d.max = Math.max(d.max, CFG.loopFloor.hp);
+      else if (waveNo > O.from && d.max < CFG.loopFloor.hp) d.max = Math.round(d.max + (CFG.loopFloor.hp - d.max) * loopRamp(waveNo));
       const m = bossKind(kind) ? bossMul(waveNo) : hpMul(waveNo) * (kind.endsWith('_elite') ? CFG.eliteHp : 1);
       d.hp = d.max = d.whiteHP = Math.round(d.max * m); d.tune30 = +m.toFixed(2);
     }
