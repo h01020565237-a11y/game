@@ -575,7 +575,7 @@ async function close(start=null){
   finally{clearTimeout(slow);notice?.remove();if(raidBoss){window.RaidCore?.setEntryHP(null);raidEntryPending=false;}if(token===launchToken){busy=false;if(!root.hidden)render();}if(!root.hidden)pause14=true;}
 }
 root.addEventListener('click',e=>{if(raidEntryPending){e.preventDefault();e.stopImmediatePropagation();}},true);
-root.addEventListener('click',e=>{let b=e.target.closest('[data-act21]');if(!b||b.disabled)return;let [cmd,k]=b.dataset.act21.split(':');warn('');if(cmd==='sweep39')return sweep39(k);if(cmd==='qaFunds36'){if(!qaFundsAllowed36())return;const r=qaFunds36();render();warn(r.ok?'QA 재화 충전 완료':'QA 재화 저장 실패 · 다른 탭을 닫고 새로고침해 주세요.');return;}if(click28(cmd,k)||wearClick27(cmd,k))return;if(cmd==='screen')go(k);else if(cmd==='settingsTab31'&&['combat','sound'].includes(k)){settingsTab31=k;render();}else if(cmd==='mode'){if(k==='raid')go('raidIntro','raid');else if(k==='wave')go('prepare',k);else if(k==='minigame')openMinigame40();else if(k==='pvp')window.top.location.href=new URL('pvp.html',location.href).href;}else if(cmd==='mission30'){evTab28='daily';go('events');}else if(cmd==='filter'){filter=k;render();}else if(cmd==='toggle'){showAll=!showAll;render();}else if(cmd==='weaponTip'){currentTip26();}else if(cmd==='dialogClose'){$('dialog26').hidden=true;}else if(cmd==='item26'){if(multi26){if(eligible26(getItem26(k))&&getItem26(k).lv===0){if(picked26.has(k))picked26.delete(k);else picked26.add(k);}}else detailId26=k;let pos=root.querySelector('.inventory22')?.scrollTop||0;render();root.querySelector('.inventory22').scrollTop=pos;}else if(cmd==='multi26'){multi26=!multi26;picked26.clear();render();}else if(cmd==='all26'){for(let b of root.querySelectorAll('[data-act21^="item26:"]')){let i=getItem26(b.dataset.act21.split(':')[1]);if(eligible26(i)&&i.lv===0)picked26.add(i.id);}render();}else if(cmd==='upgrade26'){const i=getItem26(detailId26);if(!upgradeState30(i,true).blocked)upgradeDialog27(i,true);}else if(cmd==='doUpgrade26'){attemptUpgrade31(k,true);}else if(cmd==='dismantle26'||cmd==='bulkDismantle26'){let ids=cmd==='dismantle26'?[detailId26]:[...picked26];let items=ids.map(getItem26).filter(i=>eligible26(i)&&(cmd!=='bulkDismantle26'||i.lv===0));if(!items.length)return;dialog26('장비 분해',`<p>${items.length}개 장비를 분해합니다. 복구할 수 없습니다.</p>${stat('제련 조각 획득','+'+items.reduce((n,i)=>n+1+i.grade+Math.floor(i.lv/2),0))}<p class="muted21">착용·잠금·레이드 장비 제외. 제작 재료는 아직 미연동.</p>`,'doDismantle26:'+items.map(i=>i.id).join(','));}else if(cmd==='doDismantle26'){let ids=k.split(','),items=ids.map(getItem26);$('dialog26').hidden=true;if(!items.every(eligible26))return;save26.shards+=items.reduce((n,i)=>n+1+i.grade+Math.floor(i.lv/2),0);save26.bag=save26.bag.filter(i=>!ids.includes(i.id));picked26.clear();persist26();render();warn('분해 완료');}else if(cmd==='equip'){let i=getItem26(detailId26),w=i?.type||'fist';if(!canEquip(selectedActor,w)||(i&&owner26(i.id)&&owner26(i.id)!==selectedActor)){warn('현재 장착할 수 없습니다.');return;}cancelLaunch();hasBattle=false;if(i)save26.equip[selectedActor]=i.id;else delete save26.equip[selectedActor];persist26();render();warn('장착 완료');}else if(cmd==='actor'&&k!==selectedActor){if(!actorIds.includes(k))return;if(locked30(k)){warn(lockMsg30(k));return;}cancelLaunch();selectedActor=k;hasBattle=false;detail=selectedWeapon();detailId26=itemFor26(k)?.id||'fist';multi26=false;picked26.clear();render();}else if(cmd==='start')void close(k);else if(cmd==='qaWave30')qaWaveDialog30();else if(cmd==='qaWaveGo30')void qaWaveGo30();else if(cmd==='cancelStart'){cancelLaunch();render();warn('전투 시작 취소');}else if(cmd==='soundTest31'){if(!sound15){warn('전투 효과음을 먼저 켜 주세요.');return;}const ok=window.CombatAudio31?.test(),q=window.CombatAudio31?.status();warn(ok?'타격음 재생 · '+(q.route==='web'?'기본':'예비')+' 경로':'소리를 못 냈어요 · '+(q?.context||'')+' '+(q?.error||'')+' — 한 번 더 눌러 주세요.');}else if(cmd==='sound'){sound15=!sound15;window.savePrefs24();render();}else if(cmd==='auto'){ui('auto').click();render();}});
+root.addEventListener('click',e=>{let b=e.target.closest('[data-act21]');if(!b||b.disabled)return;let [cmd,k]=b.dataset.act21.split(':');warn('');if(cmd==='sweep39')return sweep39(k);if(cmd==='qaFunds36'){if(!qaFundsAllowed36())return;const r=qaFunds36();render();warn(r.ok?'QA 재화 충전 완료':'QA 재화 저장 실패 · 다른 탭을 닫고 새로고침해 주세요.');return;}if(click28(cmd,k)||wearClick27(cmd,k))return;if(cmd==='screen')go(k);else if(cmd==='settingsTab31'&&['combat','sound'].includes(k)){settingsTab31=k;render();}else if(cmd==='mode'){if(k==='raid')go('raidIntro','raid');else if(k==='wave')go('prepare',k);else if(k==='minigame')openMinigameHub42();else if(k==='pvp')window.top.location.href=new URL('pvp.html',location.href).href;}else if(cmd==='mission30'){evTab28='daily';go('events');}else if(cmd==='filter'){filter=k;render();}else if(cmd==='toggle'){showAll=!showAll;render();}else if(cmd==='weaponTip'){currentTip26();}else if(cmd==='dialogClose'){$('dialog26').hidden=true;}else if(cmd==='item26'){if(multi26){if(eligible26(getItem26(k))&&getItem26(k).lv===0){if(picked26.has(k))picked26.delete(k);else picked26.add(k);}}else detailId26=k;let pos=root.querySelector('.inventory22')?.scrollTop||0;render();root.querySelector('.inventory22').scrollTop=pos;}else if(cmd==='multi26'){multi26=!multi26;picked26.clear();render();}else if(cmd==='all26'){for(let b of root.querySelectorAll('[data-act21^="item26:"]')){let i=getItem26(b.dataset.act21.split(':')[1]);if(eligible26(i)&&i.lv===0)picked26.add(i.id);}render();}else if(cmd==='upgrade26'){const i=getItem26(detailId26);if(!upgradeState30(i,true).blocked)upgradeDialog27(i,true);}else if(cmd==='doUpgrade26'){attemptUpgrade31(k,true);}else if(cmd==='dismantle26'||cmd==='bulkDismantle26'){let ids=cmd==='dismantle26'?[detailId26]:[...picked26];let items=ids.map(getItem26).filter(i=>eligible26(i)&&(cmd!=='bulkDismantle26'||i.lv===0));if(!items.length)return;dialog26('장비 분해',`<p>${items.length}개 장비를 분해합니다. 복구할 수 없습니다.</p>${stat('제련 조각 획득','+'+items.reduce((n,i)=>n+1+i.grade+Math.floor(i.lv/2),0))}<p class="muted21">착용·잠금·레이드 장비 제외. 제작 재료는 아직 미연동.</p>`,'doDismantle26:'+items.map(i=>i.id).join(','));}else if(cmd==='doDismantle26'){let ids=k.split(','),items=ids.map(getItem26);$('dialog26').hidden=true;if(!items.every(eligible26))return;save26.shards+=items.reduce((n,i)=>n+1+i.grade+Math.floor(i.lv/2),0);save26.bag=save26.bag.filter(i=>!ids.includes(i.id));picked26.clear();persist26();render();warn('분해 완료');}else if(cmd==='equip'){let i=getItem26(detailId26),w=i?.type||'fist';if(!canEquip(selectedActor,w)||(i&&owner26(i.id)&&owner26(i.id)!==selectedActor)){warn('현재 장착할 수 없습니다.');return;}cancelLaunch();hasBattle=false;if(i)save26.equip[selectedActor]=i.id;else delete save26.equip[selectedActor];persist26();render();warn('장착 완료');}else if(cmd==='actor'&&k!==selectedActor){if(!actorIds.includes(k))return;if(locked30(k)){warn(lockMsg30(k));return;}cancelLaunch();selectedActor=k;hasBattle=false;detail=selectedWeapon();detailId26=itemFor26(k)?.id||'fist';multi26=false;picked26.clear();render();}else if(cmd==='start')void close(k);else if(cmd==='qaWave30')qaWaveDialog30();else if(cmd==='qaWaveGo30')void qaWaveGo30();else if(cmd==='cancelStart'){cancelLaunch();render();warn('전투 시작 취소');}else if(cmd==='soundTest31'){if(!sound15){warn('전투 효과음을 먼저 켜 주세요.');return;}const ok=window.CombatAudio31?.test(),q=window.CombatAudio31?.status();warn(ok?'타격음 재생 · '+(q.route==='web'?'기본':'예비')+' 경로':'소리를 못 냈어요 · '+(q?.context||'')+' '+(q?.error||'')+' — 한 번 더 눌러 주세요.');}else if(cmd==='sound'){sound15=!sound15;window.savePrefs24();render();}else if(cmd==='auto'){ui('auto').click();render();}});
 $('back21').onclick=()=>{if(!$('dialog26').hidden){$('dialog26').hidden=true;return;}back23()};window.addEventListener('keydown',e=>{if(!root.hidden){e.stopImmediatePropagation();if(e.key==='Escape')$('back21').click();}},true);
 let entry=document.createElement('button');entry.id='openMenu21';entry.textContent='로비';entry.onclick=()=>open('lobby');stage14.append(entry);const resultHome24=document.createElement('button');resultHome24.id='resultHome24';resultHome24.textContent='로비로';resultHome24.onclick=()=>open('lobby');ui('pauseActions14').append(resultHome24);
 window.menuQA21={open,close,refresh:render,petPreview:()=>root.hidden?null:mode,startStory:a=>{if(busy||!actorIds.includes(a))return false;selectedActor=a;return close('story');},screen:()=>screen,show:go,get:()=>({screen,actor:selectedActor,weapon:selectedWeapon(),loadedActor:QAActor.active,loadedWeapon:weapon,detail,open:!root.hidden,paused:pause14,hasBattle,busy,equipOrigin,mode,history:history23.map(v=>({...v}))}),inventory:()=>JSON.parse(JSON.stringify(save26)),markers:()=>markerData21()};
@@ -586,23 +586,61 @@ let boot=ui('boot15');let initial=()=>{if(boot.hidden){observer.disconnect();ope
 })();
 
 // R41: same-origin runner bridge; no credentials or inventory exported to the iframe.
-function openMinigame40(){
+function openMinigameHub42(){
+ if(document.getElementById('juyeopMinigameHub42')||document.getElementById('juyeopMinigame40'))return;
+ const host=document.getElementById('menu21');if(!host)return;
+ const overlay=document.createElement('section');
+ overlay.id='juyeopMinigameHub42';
+ overlay.setAttribute('aria-label','미니게임 선택');
+ overlay.style.cssText='position:absolute;inset:0;z-index:9390;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,0.82);backdrop-filter:blur(5px);touch-action:manipulation;';
+ const card=document.createElement('div');
+ card.style.cssText='width:100%;max-width:560px;background:#1e1b2e;border:3px solid #0f172a;border-radius:22px;padding:18px;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,0.55);';
+ card.innerHTML=`
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;">
+   <div>
+    <div style="font-size:11px;font-weight:800;color:#93c5fd;">주엽공고 라이브 · 미니게임</div>
+    <h2 style="margin:2px 0 0;font-size:20px;font-weight:900;color:#fde68a;">플레이할 미니게임 선택</h2>
+   </div>
+   <button type="button" id="hubClose42" class="btn21" style="min-height:38px;padding:4px 12px;">✕ 닫기</button>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;">
+   <button type="button" id="hubPickRunner42" style="text-align:left;padding:15px;border-radius:16px;border:2px solid #38bdf8;background:linear-gradient(135deg,#0c4a6e,#1e293b);color:#fff;cursor:pointer;">
+    <div style="font-size:24px;margin-bottom:6px;">🏃</div>
+    <div style="font-size:16px;font-weight:900;color:#7dd3fc;">러닝 게임 (캠퍼스 러시)</div>
+    <div style="font-size:12px;color:#e2e8f0;margin-top:4px;line-height:1.4;">장애물을 피해 달리는 스피드 런 · 본편 보상 &amp; 랭킹</div>
+   </button>
+   <button type="button" id="hubPickDefense42" style="text-align:left;padding:15px;border-radius:16px;border:2px solid #fbbf24;background:linear-gradient(135deg,#78350f,#1e293b);color:#fff;cursor:pointer;">
+    <div style="font-size:24px;margin-bottom:6px;">⚡</div>
+    <div style="font-size:16px;font-weight:900;color:#fde68a;">운빨 포켓몬 디펜스</div>
+    <div style="font-size:12px;color:#e2e8f0;margin-top:4px;line-height:1.4;">소환·진화·시너지·신화 조합 · 실시간 랭킹 연동</div>
+   </button>
+  </div>`;
+ overlay.append(card);
+ host.append(overlay);
+ const closeHub=()=>overlay.remove();
+ card.querySelector('#hubClose42').addEventListener('click',closeHub);
+ card.querySelector('#hubPickRunner42').addEventListener('click',()=>{closeHub();openMinigame40('runner');});
+ card.querySelector('#hubPickDefense42').addEventListener('click',()=>{closeHub();openMinigame40('defense');});
+}
+
+function openMinigame40(kind='runner'){
  if(document.getElementById('juyeopMinigame40'))return;
  const host=document.getElementById('menu21');if(!host)return;
- const shell=document.createElement('section');shell.id='juyeopRunnerShell42';shell.setAttribute('aria-label','미니게임');
- shell.style.cssText='position:absolute;inset:0;z-index:9400;display:flex;flex-direction:column;overflow:hidden;background:#ebe6dc;touch-action:manipulation;';
+ const isDefense=kind==='defense';
+ const shell=document.createElement('section');shell.id='juyeopRunnerShell42';shell.setAttribute('aria-label',isDefense?'운빨 포켓몬 디펜스':'미니게임');
+ shell.style.cssText='position:absolute;inset:0;z-index:9400;display:flex;flex-direction:column;overflow:hidden;background:'+(isDefense?'#0f172a':'#ebe6dc')+';touch-action:manipulation;';
  const bar=document.createElement('div');bar.className='top21';bar.id='runnerBar42';bar.style.cssText='flex:0 0 auto;display:flex;align-items:center;gap:9px;min-height:42px;padding:4px 10px;z-index:1;';
- const leave=document.createElement('button');leave.type='button';leave.className='btn21';leave.id='runnerReturn42';leave.textContent='← 전투 메뉴';leave.style.cssText='min-height:40px;padding:5px 10px;white-space:nowrap;touch-action:manipulation;';
- const title=document.createElement('h2');title.textContent='미니게임 · 캠퍼스 러시';title.style.cssText='margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+ const leave=document.createElement('button');leave.type='button';leave.className='btn21';leave.id='runnerReturn42';leave.textContent='← 미니게임 목록';leave.style.cssText='min-height:40px;padding:5px 10px;white-space:nowrap;touch-action:manipulation;';
+ const title=document.createElement('h2');title.textContent=isDefense?'미니게임 · 운빨 포켓몬 디펜스':'미니게임 · 캠퍼스 러시';title.style.cssText='margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
  bar.append(leave,title);shell.append(bar);
  const frame=document.createElement('iframe');
- frame.id='juyeopMinigame40';frame.title='캠퍼스 러시';frame.setAttribute('allow','autoplay; fullscreen');frame.setAttribute('allowfullscreen','');
- frame.style.cssText='display:block;flex:1 1 0;min-height:0;width:100%;border:0;background:#e9e4d8;touch-action:manipulation;';
- frame.src=new URL('../minigames/campus-rush/index.html?from=lobby&shell=42&v=20261228-v29-p23-polish',document.baseURI).href;
+ frame.id='juyeopMinigame40';frame.title=isDefense?'운빨 포켓몬 디펜스':'캠퍼스 러시';frame.setAttribute('allow','autoplay; fullscreen');frame.setAttribute('allowfullscreen','');
+ frame.style.cssText='display:block;flex:1 1 0;min-height:0;width:100%;border:0;background:'+(isDefense?'#0f172a':'#e9e4d8')+';touch-action:manipulation;';
+ frame.src=new URL(isDefense?'../minigames/pokemon-defense/index.html?from=lobby&shell=42&v=20261228-v29-defense1':'../minigames/campus-rush/index.html?from=lobby&shell=42&v=20261228-v29-p23-polish',document.baseURI).href;
  let closed=false;
  function closeRunner42(){if(closed)return;closed=true;window.removeEventListener('message',onMessage);shell.remove();if(!root.hidden)render();window.focus();}
- leave.addEventListener('pointerup',e=>{e.preventDefault();e.stopPropagation();closeRunner42()});
- leave.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();closeRunner42()});
+ leave.addEventListener('pointerup',e=>{e.preventDefault();e.stopPropagation();closeRunner42();openMinigameHub42();});
+ leave.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();closeRunner42();openMinigameHub42();});
  const owned=()=>Object.keys(window.Story30?.NAME||{}).filter(id=>window.Story30.owned(id));
  const rankEnabled=()=>!!window.RankServer30?.CFG?.enabled&&!window.localQA36&&!window.Save26?.transferQA&&!window.QAMode?.on;
  const send=msg=>{if(!closed)frame.contentWindow?.postMessage(msg,location.origin)};
@@ -610,8 +648,26 @@ function openMinigame40(){
   if(closed||e.origin!==location.origin||e.source!==frame.contentWindow)return;
   const m=e.data||{};
   if(m.type==='juyeop-minigame-close'){closeRunner42();return}
-  if(m.type==='juyeop-runner-screen'){bar.style.display=m.playing===true?'none':'flex';return}
+  if(m.type==='juyeop-minigame-switch'){closeRunner42();openMinigame40(m.target==='defense'?'defense':'runner');return}
+  if(m.type==='juyeop-runner-screen'||m.type==='juyeop-defense-screen'){bar.style.display=m.playing===true?'none':'flex';return}
   if(m.type==='juyeop-runner-ready'){send({type:'juyeop-runner-roster',owned:owned(),preferred:window.menuQA21?.get().actor,rankEnabled:rankEnabled()});return}
+  if(m.type==='juyeop-defense-ready'){
+   const prof=window.RankServer30?.profile?.()||{};
+   send({type:'juyeop-defense-init',nickname:prof.nickname||'',rankEnabled:rankEnabled(),assets:{tornado:'../../v29/assets/fx30/skTornado.png'}});
+   return;
+  }
+  if(m.type==='juyeop-defense-rpc'&&m.id){
+   const reply=(ok,data,error)=>send({type:'juyeop-defense-response',id:m.id,ok,data,error});
+   try{
+    if(!rankEnabled())throw Error('랭킹 비활성');
+    const d=m.payload||{},api=window.RankServer30;
+    if(m.op==='board'){reply(true,await api.defenseBoard42());return}
+    if(m.op==='start'){const a=await api.defenseStart42(d.mode);reply(true,{attemptId:a.attemptId});return}
+    if(m.op==='submit'){const result=await api.defenseSubmit42({attemptId:d.attemptId,mode:d.mode,wave:d.wave,kills:d.kills,durationMs:d.durationMs});reply(true,result);return}
+    throw Error('지원하지 않는 요청')
+   }catch(err){reply(false,null,String(err.message||'서버 연결 실패'))}
+   return;
+  }
   if(m.type==='juyeop-runner-finish'){
    window.Mission28?.onRunner?.();
    const day=window.Renew30?.kstDay?.()||new Date(Date.now()+9*3600000).toISOString().slice(0,10);
@@ -644,4 +700,3 @@ function openMinigame40(){
  };
  window.addEventListener('message',onMessage);shell.append(frame);host.append(shell);frame.addEventListener('load',()=>{if(!closed)frame.contentWindow?.focus()});
 }
-

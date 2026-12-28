@@ -267,8 +267,26 @@
     if(result.version!==1)throw Error('랭킹 기록 실패');
     return {ok:true};
   }
+  // Separate defense endpoints (Pokemon Defense R42).
+  async function defenseBoard42(){
+    const p=profile(),r=await get({action:'defense_board',playerId:p.playerId});
+    if(r.version!==1||!Array.isArray(r.ranking))throw Error('디펜스 랭킹 서버 연결 대기');
+    return {version:1,ranking:r.ranking.slice(0,100)};
+  }
+  async function defenseStart42(mode){
+    await ensureRegistered();
+    const r=await post({action:'defense_start',mode:mode||'path'});
+    if(r.version!==1||typeof r.attemptId!=='string')throw Error('디펜스 랭킹 시작 실패');
+    return {attemptId:r.attemptId};
+  }
+  async function defenseSubmit42(r){
+    const result=await post({action:'defense_submit',attemptId:r.attemptId,mode:r.mode||'path',wave:r.wave,kills:r.kills,durationMs:r.durationMs});
+    if(result.version!==1)throw Error('디펜스 랭킹 기록 실패');
+    return {ok:true,score:result.score};
+  }
   window.RankServer30 = {
     runnerBoard41, runnerStart41, runnerSubmit41,
+    defenseBoard42, defenseStart42, defenseSubmit42,
     CFG, CHAR, raidRewardCount, waveRewardCount, syncWaveRewards, profile, register, flush, queue, syncGems, waveStatus:()=>waveStatus31, health: () => get({ action: 'health' }),
     // QA: 켜고 끄기 (새로고침 후 적용)
     enable(url) { localStorage.setItem('juyeop.renewal.rankServer', 'on'); if (url) localStorage.setItem('juyeop.renewal.rankServerUrl', url); return '새로고침하면 서버 연결'; },
