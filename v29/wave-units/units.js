@@ -6,7 +6,7 @@ const WaveUnits=(()=>{
  /* 교차 사격망(드론 진화): 2기라서 간격·피해를 따로 낮춘다 */
  evoGun:{cycle:1.35,dmg:.75},
  /* 연사 (2026-12-15): 한 발 피해(10+5×레벨)는 그대로, 발사 간격·탄속만 조절. cycle = 레벨별 한 묶음 간격(초), burst = 한 묶음 발수, gap = 묶음 안 간격 */
- gun:{5:{cycle:[.8,.68,1.05,.85,.68],burst:l=>l>=3?2:1,gap:.09,speed:950},19:{cycle:[.42,.37,.33,.28,.24],burst:()=>1,gap:0,speed:1050}}};
+ gun:{5:{cycle:[.8,.68,1.05,.85,.68],burst:l=>l>=3?2:1,gap:.09,speed:950},19:{cycle:[.42,.37,.33,.28,.24],burst:()=>3,gap:.055,speed:1050}}};
  const tau=Math.PI*2,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
  const point=(a,r,q)=>({x:a.x+r*Math.cos(q),y:a.y+r*Math.sin(q)});
  const place=(u,b)=>{u.x=b.x;u.y=b.y};
@@ -113,8 +113,8 @@ const WaveUnits=(()=>{
  if(u.cd>0)return;
  const ds=nearby(u,u.k===19?300:320),d=ds[u.i]||ds[0];if(!d)return;
  const g=cfg.gun[u.k];if(!(u.left>0))u.left=g.burst(u.l);u.left--;
- u.flip=d.x<u.x;u.cd=Math.max(-dt,u.cd)+(u.left>0?g.gap:g.cycle[u.l-1]*(u.e?cfg.evoGun.cycle:1)-g.gap*(g.burst(u.l)-1));u.n=(10+u.l*5)*(u.e?cfg.evoGun.dmg:1);
- env.sound?.('shot');shots.push({u,x:u.x+(u.k===19?(u.flip?-28:28):0),y:u.y-(u.k===19?31:15),d,n:u.n,life:1.1,bounce:u.e?1:0,seen:[]})
+ u.flip=d.x<u.x;u.cd=Math.max(-dt,u.cd)+(u.left>0?g.gap:g.cycle[u.l-1]*(u.e?cfg.evoGun.cycle:1)-g.gap*(g.burst(u.l)-1));u.n=(10+u.l*5)*(u.e?cfg.evoGun.dmg:1)/(u.k===19?3:1);
+ env.sound?.(u.k===19?'turret':'shot');shots.push({u,x:u.x+(u.k===19?(u.flip?-28:28):0),y:u.y-(u.k===19?31:15),d,n:u.n,life:1.1,bounce:u.e?1:0,seen:[]})
  }
  function tick(delta,owner,targets,spec){
  dt=delta;p=owner;foes=targets;time+=dt;sync(spec);

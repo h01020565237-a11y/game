@@ -2,7 +2,7 @@ const WaveAudio=(()=>{
  const rate=24000,cache={},urls={};
  function pcm(kind){
   if(cache[kind])return cache[kind];
-  const blade=kind==='slash'||kind==='spin',len=kind==='slash'?.39:kind==='spin'?.17:.23;
+  const blade=kind==='slash'||kind==='spin',turret=kind==='turret',len=kind==='slash'?.39:kind==='spin'?.17:turret?.075:.23;
   let seed=3742,lo=0,mid=0,phase=0,peak=0;
   const out=new Float32Array(Math.ceil(rate*len));
   for(let i=0;i<out.length;i++){
@@ -14,13 +14,18 @@ const WaveAudio=(()=>{
     const z=Math.max(0,t-.038);
     value=(mid-lo)*1.7*Math.exp(-((f-.19)**2)/.016)+.16*sin(s*(1270-1950*t))*Math.exp(-((f-.2)**2)/.009);
     if(z>0)value+=(sin(z*2*Math.PI*1840)+.45*sin(z*2*Math.PI*2890)+.22*sin(z*2*Math.PI*3370))*.26*Math.exp(-13*z)*Math.min(1,z*340)+.55*noise*Math.exp(-115*z);
+   }else if(turret){
+    phase+=2*Math.PI*(68+95*Math.exp(-75*t))/rate;
+    const crack=(mid-lo)*1.9*Math.exp(-95*t)+noise*.75*Math.exp(-160*t);
+    const thump=(.85*sin(phase)+.32*sin(phase*1.52))*Math.exp(-42*t);
+    value=thump*.72+crack*.68
    }else{
     phase+=2*Math.PI*(kind==='pulse'?310+920*Math.exp(-18*t):kind==='shot'?150+990*Math.exp(-39*t):108+250*Math.exp(-48*t))/rate;
     value=(.7*sin(phase)+.24*sin(phase*2.04))*Math.exp(-18*t)+noise*Math.exp(-50*t)*.56
    }
    out[i]=value*Math.min(1,t*490,(len-t)*90);peak=Math.max(peak,Math.abs(out[i]))
   }
-  const gain=kind==='slash'?.82:kind==='spin'?.39:.34;
+  const gain=kind==='slash'?.82:kind==='spin'?.39:turret?.32:.34;
   for(let i=0;i<out.length;i++)out[i]=gain*Math.tanh(2.2*out[i]/peak);
   return cache[kind]=out
  }
@@ -45,7 +50,7 @@ const WaveAudio=(()=>{
   function play(k,force=false){
    if(muted)return;
    const now=performance.now();
-   if(!force&&now-(last[k]??-999)<90)return;
+   if(!force&&now-(last[k]??-999)<(k==='turret'?40:90))return;
    last[k]=now;
    if(ctx?.state!=='running'){media(k);return}
    try{

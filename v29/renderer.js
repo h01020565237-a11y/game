@@ -29,7 +29,7 @@ function recover32(){if(!rebuild32||gpuLost32||recovering32||loading||arming||Da
 }
 const select=document.getElementById('actor'),status=document.getElementById('actorStatus');for(const [k,v] of Object.entries(names)){let o=document.createElement('option');o.value=k;o.textContent=v;select.append(o)}
 const decode=(s,T)=>{let b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new T(a.buffer)};
-const scripts=new Map();function script(path){if(!scripts.has(path))scripts.set(path,new Promise((res,rej)=>{const s=document.createElement('script');let timer;const fail=()=>{clearTimeout(timer);s.remove();scripts.delete(path);rej(Error('파일 로드 실패: '+path));};s.src=path;s.onload=()=>{clearTimeout(timer);res();};s.onerror=fail;timer=setTimeout(fail,15000);document.head.append(s)}));return scripts.get(path)}
+const scripts=new Map();function script(path){if(!scripts.has(path))scripts.set(path,new Promise((res,rej)=>{const s=document.createElement('script');let timer;const fail=()=>{clearTimeout(timer);s.remove();scripts.delete(path);rej(Error('파일 로드 실패: '+path));};s.src=path;s.onload=()=>{clearTimeout(timer);res();};s.onerror=fail;timer=setTimeout(fail,35000);document.head.append(s)}));return scripts.get(path)}
 function init(){if(gl||software)return;if(!renderCanvas){renderCanvas=document.createElement('canvas');renderCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();gpuLost32=true;rebuild32=true;console.warn('[캐릭터 WebGL 컨텍스트 손실]');});renderCanvas.addEventListener('webglcontextrestored',()=>{gpuLost32=false;rebuild32=true;retry32=0;console.info('[캐릭터 WebGL 컨텍스트 복원]');});}renderCanvas.width=576;renderCanvas.height=576;gl=renderCanvas.getContext('webgl2',{alpha:true,premultipliedAlpha:false,antialias:false,preserveDrawingBuffer:true});if(!gl){software=true;return;}
 const vert=`#version 300 es
 precision highp float;layout(location=0)in vec3 aPos;layout(location=1)in vec3 aNormal;layout(location=2)in vec2 aUV;layout(location=3)in vec4 aJoint;layout(location=4)in vec4 aWeight;uniform mat4 bones[24];uniform mat4 model;uniform bool skinned;uniform float angle;uniform float scale;out vec3 normal;out vec2 uv;
@@ -37,7 +37,7 @@ void main(){mat4 m=model;if(skinned){m=bones[int(aJoint.x)]*aWeight.x+bones[int(
 const frag=`#version 300 es
 precision highp float;in vec3 normal;in vec2 uv;uniform sampler2D tex;out vec4 color;void main(){float lit=.90+.27*max(0.,dot(normalize(normal),vec3(-.35,.8,.48)));color=vec4(min(vec3(1.),texture(tex,uv).rgb*lit+vec3(4./255.)),1.);}`;
 function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vert));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,frag));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);loc={};for(const x of ['bones[0]','model','skinned','angle','scale','tex'])loc[x]=gl.getUniformLocation(program,x);gl.uniform1i(loc.tex,0);locations.set(program,loc);try{cartoon=window.JuyeopCartoon?.create(gl,vert)||null;}catch(e){cartoon=null;console.error('[카툰 렌더 사용 불가]',e);}gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);}
-function image(src){return new Promise((res,rej)=>{let i=new Image();let timer;const fail=()=>{clearTimeout(timer);i.onload=i.onerror=null;rej(Error('텍스처 로딩 실패'));};i.onload=()=>{clearTimeout(timer);res(i);};i.onerror=fail;timer=setTimeout(fail,15000);i.src=src})}
+function image(src){return new Promise((res,rej)=>{let i=new Image();if(src&&!/^data:/.test(src))i.crossOrigin='anonymous';let timer;const fail=()=>{clearTimeout(timer);i.onload=i.onerror=null;rej(Error('텍스처 로딩 실패'));};i.onload=()=>{clearTimeout(timer);res(i);};i.onerror=fail;timer=setTimeout(fail,15000);i.src=src})}
 async function mesh(d){if(software)return cpuMesh(d);const img=await image(d.tex);const vao=gl.createVertexArray(),buf=[];gl.bindVertexArray(vao);function attr(i,a,k,type){const b=gl.createBuffer();buf.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,k,type,false,0,0)}const pos=scaled(decode(d.v,Float32Array),d.scale);attr(0,pos,3,gl.FLOAT);attr(1,decode(d.n,Float32Array),3,gl.FLOAT);attr(2,decode(d.uv,Float32Array),2,gl.FLOAT);if(d.j){attr(3,decode(d.j,Uint8Array),4,gl.UNSIGNED_BYTE);attr(4,decode(d.w,Float32Array),4,gl.FLOAT)}const a=decode(d.f,Uint32Array),ib=gl.createBuffer();buf.push(ib);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,a,gl.STATIC_DRAW);const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.bindVertexArray(null);return {vao,buf,texture,count:a.length,source:img,probe:probe37(pos,d),looks:new Map()}}
 // 자세마다 캐릭터가 화면에서 차지하는 칸 (카툰 렌더가 그 안만 계산). 몸은 정점을 띄엄띄엄, 무기는 상자 모서리 8개로 잰다
 function probe37(pos,d){if(!d.j){const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let i=0;i<pos.length;i++){const k=i%3;lo[k]=Math.min(lo[k],pos[i]);hi[k]=Math.max(hi[k],pos[i]);}return {v:Array.from({length:8},(_,i)=>[i&1?hi[0]:lo[0],i&2?hi[1]:lo[1],i&4?hi[2]:lo[2]])};}
@@ -82,5 +82,73 @@ function remember(key,cv,limit){
 }
 const isCartoon=()=>!!(rig&&!software&&cartoon&&window.JuyeopCartoon.enabled(active));
 function sprite(state,dir,frame){if(gpuLost32||gl?.isContextLost?.())return fallback32();if(rebuild32){recover32();return fallback32();}if(!rig)return fallback32();if(!frameData[state]){state='idle';frame=0;}if(!frameData[state])return fallback32();frame=Math.max(0,Math.min(Math.floor(frameData[state].b.length/384)-1,Math.floor(Number(frame)||0)));dir=((Math.floor(Number(dir)||0)%8)+8)%8;const look=weaponLook36(state),key=(isCartoon()?'c:':'')+state+':'+dir+':'+frame+':'+look.g+':'+(look.tint||'');if(cache.has(key)){const cv=cache.get(key);cache.delete(key);cache.set(key,cv);lastGood32=cv;return cv;}if(software){return remember(key,cpuSprite(state,dir,frame),180);}if(isCartoon())return remember(key,cartoon(p=>drawScene(p,state,dir,frame,window.JuyeopCartoon.bodyScale),bounds37(state,dir,frame,window.JuyeopCartoon.bodyScale)),110);if(renderCanvas.width!==576)renderCanvas.width=renderCanvas.height=576;gl.viewport(0,0,576,576);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);drawScene(program,state,dir,frame);const cv=document.createElement('canvas');cv.width=cv.height=288;const cx=cv.getContext('2d');cx.imageSmoothingEnabled=true;cx.drawImage(renderCanvas,0,0,288,288);let pixels=cx.getImageData(0,0,288,288);for(let i=3;i<pixels.data.length;i+=4)pixels.data[i]=pixels.data[i]>=112?255:0;cx.putImageData(pixels,0,0);return remember(key,cv,180);}
-select.onchange=()=>change(select.value);window.QAActor={get active(){return active},get loading(){return loading},get cartoon(){return isCartoon()},change,sprite(state,dir,frame){try{return sprite(state,dir,frame);}catch(e){if(++blank32===1)console.warn('[캐릭터 프레임 생성 실패]',e);return fallback32();}},names,armDonggi,hasState(state){return !!(rig&&frameData[state]&&!gpuLost32&&!rebuild32&&!recovering32)}};
+
+function preloadModelScript(heroId){
+  try{script('models/'+heroId+'.js').catch(()=>{});}catch(e){}
+}
+async function bakeZombieHero(heroId, walkSamples, atkSamples, texFn, postFn){
+  if(gpuLost32||rebuild32||!window.ZombieAlly40?.build)return null;
+  init();
+  await script('models/'+heroId+'.js');
+  const a=window.QAActors?.[heroId];
+  if(!a||!a.mesh||!a.frames)return null;
+  const tmpFD={},extraClips=[];
+  for(const [k,v] of Object.entries(a.frames)){
+    if(!v||!v.b)continue;
+    const b=decode(v.b,Float32Array);
+    if(k==='run'||k==='walk'||k==='move'||k==='idle'||k==='attack'||k.endsWith('_run')||k.endsWith('_idle'))tmpFD[k]={b,w:null};
+    else if(extraClips.length<8)extraClips.push(b);
+  }
+  if(heroId==='donggi')donggiRunLegsR12(tmpFD);
+  if(!window.ZombieAlly40.build(tmpFD,a.mesh,extraClips,heroId))return null;
+  let meshDesc=a.mesh,texApplied=false;
+  if(texFn&&a.mesh.tex){
+    try{
+      const srcImg=await image(a.mesh.tex);
+      const zTexCanvas=texFn(srcImg);
+      if(zTexCanvas){meshDesc={...a.mesh,tex:zTexCanvas.toDataURL('image/png')};texApplied=true;}
+    }catch(e){console.warn('[Zombie tex swap fallback->2D]',heroId,e);}
+  }
+  const tmpRig=await mesh(meshDesc);
+  const walk=Array.from({length:8},()=>new Array(walkSamples));
+  const attack=Array.from({length:8},()=>new Array(atkSamples));
+  const renderOne=(state,dir,rawFrame)=>{
+    const savedRig=rig,savedFD=frameData;
+    rig=tmpRig;frameData=tmpFD;
+    try{
+      if(software)return cpuSprite(state,dir,rawFrame);
+      if(cartoon&&window.JuyeopCartoon?.enabled(heroId)){
+        return cartoon(p=>drawScene(p,state,dir,rawFrame,window.JuyeopCartoon.bodyScale),bounds37(state,dir,rawFrame,window.JuyeopCartoon.bodyScale));
+      }
+      if(renderCanvas.width!==576)renderCanvas.width=renderCanvas.height=576;
+      gl.viewport(0,0,576,576);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
+      drawScene(program,state,dir,rawFrame);
+      const cv=document.createElement('canvas');cv.width=cv.height=288;
+      const cx=cv.getContext('2d');cx.imageSmoothingEnabled=true;cx.drawImage(renderCanvas,0,0,288,288);
+      return cv;
+    }finally{rig=savedRig;frameData=savedFD;}
+  };
+  try{
+    const wTotal=Math.max(1,Math.floor(tmpFD.zombie_walk.b.length/384));
+    const aTotal=Math.max(1,Math.floor(tmpFD.zombie_attack.b.length/384));
+    for(let dir=0;dir<8;dir++){
+      for(let s=0;s<walkSamples;s++){
+        const rf=Math.floor((s/walkSamples)*wTotal)%wTotal;
+        const raw=renderOne('zombie_walk',dir,rf);
+        walk[dir][s]=raw?(postFn?postFn(raw,'zombie_walk',dir,texApplied):raw):null;
+      }
+      for(let s=0;s<atkSamples;s++){
+        const rf=Math.floor((s/atkSamples)*aTotal)%aTotal;
+        const raw=renderOne('zombie_attack',dir,rf);
+        attack[dir][s]=raw?(postFn?postFn(raw,'zombie_attack',dir,texApplied):raw):null;
+      }
+      await new Promise(r=>setTimeout(r,0));
+    }
+    return {walk,attack};
+  }finally{
+    destroy(tmpRig);
+  }
+}
+
+select.onchange=()=>change(select.value);window.QAActor={get active(){return active},get loading(){return loading},get cartoon(){return isCartoon()},change,sprite(state,dir,frame){try{return sprite(state,dir,frame);}catch(e){if(++blank32===1)console.warn('[캐릭터 프레임 생성 실패]',e);return fallback32();}},names,armDonggi,preloadModelScript,bakeZombieHero,hasState(state){return !!(rig&&frameData[state]&&!gpuLost32&&!rebuild32&&!recovering32)},frameCount(state){return frameData[state]?Math.floor(frameData[state].b.length/384):0}};
 })();

@@ -11,13 +11,13 @@
   'use strict';
   const CFG = {
     hp: { grow: 1.05, lateFrom: 25, lateGrow: 1.05, after30: 1.035 },    // r21: 뱀서라이크 후반 체력 스펀지 완화
-    atk: { grow: 1.028, after30: 1.018 },                                // r21: HP 100 기준 후반 원샷 방지
+    atk: { grow: 1, after30: 1 },                                        // r28: 모든 웨이브 공통 피격 횟수 기준(일진 4대 생존) 고정
     bossHpPow: 0.4,                                                      // 보스 체력 = 기본 × (일반 배율)^0.4 — 보스는 이미 그 웨이브 기준으로 잡힌 값이라 약하게
     // 41~ (무한 순환, 2026-12-14 결정): 실제 번호로 계속 오르되 한 회차(40웨이브)마다 아래 배수. 41 이 40 보다 쉬워지지 않음.
     // 기획서 v1 1장 표: 일반 체력 +50% · 공격 +25%, 보스 체력 +60%. 웨이브마다 회차 배수^(1/40) 씩 나눠 적용
-    loop: { from: 40, len: 40, hp: 1.5, atk: 1.25, bossHp: 1.6 },
+    loop: { from: 40, len: 40, hp: 1.5, atk: 1, bossHp: 1.6 },
     // 순환 보정 (2026-12-15): 앞 맵 적은 기본 능력치가 낮아 41~49 가 38~40 보다 쉬웠다 → 41부터 일반 적 기본 체력 하한, 맵별 공격 보정
-    loopFloor: { hp: 200, atk: [1.4, 1.25, 1.15, 1] },
+    loopFloor: { hp: 200, atk: [1, 1, 1, 1] },
     eliteHp: 2,
     eliteEvery: [[10, 7], [20, 6], [30, 5], [80, 4], [Infinity, 3]],              // [~웨이브, N마리마다 1마리 정예] (웨이브 첫 적은 기존대로 정예)
     drop: { gold: 10, mat: 10, blink: 2.5 },                             // r21: 바닥 드롭 체류 시간 단축 (7W+ 렉 방지)
@@ -43,7 +43,7 @@
 
   // ── 1) 적 피해 배율: index.html 두 곳(적 근접·damageEnemyVictim18)이 이 함수를 부른다 ──
   const loopRamp = W => W > O.from ? Math.min(1, (W - O.from) / 10) : 0;
-  window.waveAtk30 = () => waveOn() ? atkMul(waveNo) * (1 + ((CFG.loopFloor.atk[map14] || 1) - 1) * loopRamp(waveNo)) : 1 + .045 * (waveNo - 1);
+  window.waveAtk30 = () => 1;
 
   // ── 1) 적 체력 + 2) 정예 체력 ──
   const spawnPrev = spawnEnemy;

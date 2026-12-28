@@ -303,8 +303,8 @@
     // 재포위: W31부터 주기적으로 역할 다시 뽑기
     if (waveNo >= CFG.unlock.reroll && now - A.born > CFG.rerollEvery * 1000) { A.born = now; A.role = roleFor(d); A.next = 0; }
     const e = ECFG[d.kind], dist = Math.hypot(p.x - d.x, p.y - d.y);
-    const waveEndRush = (typeof waveDur38 === 'function' && typeof waveTime38 === 'number') ? (waveDur38(waveNo) - waveTime38 <= 8) : ((enemyGoal - enemyKills) <= 5);
-    if (waveEndRush) s *= 1.22;
+    const waveEndRush = (typeof enemyGoal === 'number' && typeof enemyKills === 'number') ? ((enemyGoal - enemyKills) <= 5) : false;
+    if (waveEndRush) s *= window.ZombieAlly40?.isZombieKind?.(d.kind) ? 1.45 : 1.22;
     else if (d.popcorn38) s *= 1.08;
     if (waveEndRush || d.popcorn38 || A.role === 'chase' || dist < CFG.engage + (e.range || 60)) {
       // 기습 적은 뒤에서 덮칠 때 한 번 느낌표 (화면 안일 때만)
