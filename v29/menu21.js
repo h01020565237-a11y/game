@@ -72,7 +72,7 @@ window.addEventListener('resize',syncFaceNav22);
 if(typeof ResizeObserver==='function')new ResizeObserver(syncFaceNav22).observe(faceList22);
 root.querySelector('.top21').insertBefore($('tabs21'),root.querySelector('.tag21'));
 const liveTitle='https://h01020565237-a11y.github.io/game/assets/ui/image-003.webp';let customTitle='';
-const modeInfo={story:['스토리','사건 일지 · 캐릭터 영입','준비 중'],wave:['웨이브','40웨이브를 넘어 무한 순환','플레이 가능'],raid:['레이드','월드 보스 전투','플레이 가능'],minigame:['미니게임','캠퍼스 러시','플레이 가능']};
+const modeInfo={story:['스토리','사건 일지 · 캐릭터 영입','플레이 가능'],wave:['웨이브','40웨이브를 넘어 무한 순환','플레이 가능'],raid:['레이드','월드 보스 전투','플레이 가능'],minigame:['미니게임','캠퍼스 러시','플레이 가능']};
 const passive={donggi:'위빙',hyeongon:'동행 소환사',eunsuk:'내가 챙겨줄게',giseop:'허세 게이지',sanghun:'나 삐졌어',gyeongsu:'뒤끝 있어',jaehan:'이 정도쯤이야',jeongyong:'별로 안 아픈데',gyeongchan:'특수 상성',fallen:'배신의 기억',yungon:'성실한 사장님',jiyoung:'귀찮아…',daegeon:'난 한놈만 패!'};
 const kind=k0=>{const k=window.wbase30?.(k0)||k0;return kind0(k)},kind0=k=>(['pistol','rifle','sniper'].includes(k)||k.startsWith('shuriken'))?'ranged':['staff','book'].includes(k)?'magic':'melee';const stat=(n,v)=>`<div class="stat21"><span>${n}</span><b>${v}</b></div>`;const btn=(txt,act,cls='')=>`<button type="button" class="btn21 ${cls}" data-act21="${act}">${txt}</button>`;const fmt=x=>Number.isInteger(x)?x:x.toFixed(1);const wName=(k,g)=>k==='fist'&&['daegeon','gyeongchan'].includes(selectedActor)?'기본 발차기':window.WeaponRenew36?.name(k,g)||names[k];function warn(t){$('notice21').textContent=t||'';}
 // Isolated local QA inventory. No live account data is read or written.
@@ -176,7 +176,7 @@ let raidEntryPending=false;
 function raidEntryNotice(){
   const box=document.createElement('div');
   box.setAttribute('role','status');
-  box.style.cssText='position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;text-align:center;background:rgba(12,12,18,.84);color:white;font:600 16px/1.7 system-ui;touch-action:none';
+  box.style.cssText='position:fixed;inset:0;z-index:9700;display:grid;place-content:center;text-align:center;background:rgba(12,12,18,.84);color:white;font:600 16px/1.7 system-ui;touch-action:none';
   box.innerHTML='<strong style="font-size:22px">월드 레이드 입장 중…</strong><span>캐릭터를 준비하고 있어요.</span>';
   document.body.append(box);
   return box;
@@ -360,7 +360,7 @@ function click28(cmd,k){
  if(cmd==='raidGo30'){let t=Renew30.raidToday(),g=Renew30.raidGate(t);if(g){warn(g);return true;}raidBanner30={day:t.day,boss:t.boss};go('prepare','raid');return true;}
  if(cmd==='m28e'){let r=Mission28.claimEvent(k);render();if(r.ok)dialog26('이벤트 보상',`<div class="up27 gradePanel36 ${gradeCls27(r.item)}"><img src="${wp(r.item.type)}" alt=""><p><b class="gt27-5">레이드 · ${wName(r.item.type,r.item.grade)} +0</b></p><p class="muted21">무기 보관함에 넣었습니다.</p></div>`);else warn(r.msg);return true;}
  return false;}
-function shopOdds30(){const G=Renew30.GRADES,P=window.Pet30,fmtPct=n=>Number(n.toFixed(4))+'%';dialog26('어달밤 보상 확률',Renew30.SHOP.map((m,i)=>{const chance=P?.CFG.shopChance[i]||0;return `<h4>${m.name} · ${m.price.toLocaleString()} ${m.gems?'보석':'G'}</h4>${stat('소환수 추첨',fmtPct(chance*100))}${chance?stat('계열별 추첨 확률 (균등)',fmtPct(chance*100/P.shopPoolSize())):''}${m.weights.map((v,j)=>v?stat(j===0?'골드 '+m.gold.join('~'):j===1?'제련 조각 '+m.stone.join('~'):G[j-2]+' 장비 (무기·비무기)',fmtPct(m.gems?v/10:v/10*(1-chance))):'').join('')}`;}).join('')+`<p class="muted21">소환수 추첨 성공 시 기본 5계열 외 계열 중 하나를 균등 추첨합니다. 이미 보유한 계열이면 진화 조각 ${P?.CFG.dupShards??0}개로 변환됩니다. 소환수 추첨 실패 시 골드·제련 조각·장비 중 하나를 지급합니다. 위 확률은 주문 1회 기준입니다.</p><p class="muted21">기본 보상 장비는 무기 50% · 방어구·신발·장신구 50%. 희귀 이상 비무기는 30% 확률로 캐릭터 전용. </p><h4>오마카세 특별 보상 · 매 주문 1종 추가</h4>${stat('전설 장비 조각 3~5개','60%')}${stat('레이드 장비 조각 2~4개','30%')}${stat('전설 장비 완제품','8%')}${stat('레이드 장비 완제품','2%')}<p>특별 완제품은 무기·장신구·신발·방어구 각 25%입니다. 부위 안에서 품목은 균등 추첨합니다. 공방에서 전설 조각 30개 또는 레이드 조각 50개로 해당 등급의 원하는 장비를 제작할 수 있습니다.</p>`);}
+function shopOdds30(){const G=Renew30.GRADES,P=window.Pet30,fmtPct=n=>Number(n.toFixed(4))+'%';dialog26('어달밤 보상 확률',Renew30.SHOP.map((m,i)=>{const chance=P?.CFG.shopChance[i]||0;return `<h4>${m.name} · ${m.price.toLocaleString()} ${m.gems?'보석':'G'}</h4>${stat('소환수 추첨',fmtPct(chance*100))}${chance?stat('계열별 추첨 확률 (균등)',fmtPct(chance*100/P.shopPoolSize())):''}${m.weights.map((v,j)=>v?stat(j===0?'골드 '+m.gold.join('~'):j===1?'제련 조각 '+m.stone.join('~'):G[j-2]+' 장비 (무기·비무기)',fmtPct(m.gems?v/10:v/10*(1-chance))):'').join('')}`;}).join('')+`<p class="muted21">소환수 추첨 성공 시 기본 5계열 외 계열 중 하나를 균등 추첨합니다. 이미 보유한 계열이면 진화 조각 ${P?.CFG.dupShards??0}개로 변환됩니다. 소환수 추첨 실패 시 골드·제련 조각·장비 중 하나를 지급합니다. 위 확률은 주문 1회 기준입니다.</p><p class="muted21">기본 보상 장비는 무기 50% · 방어구·신발·장신구 50%. 희귀 이상 비무기는 30% 확률로 캐릭터 전용. </p><h4>오마카세 특별 보상 · 매 주문 1종 추가</h4>${stat('전설 장비 조각 3~5개','60%')}${stat('레이드 장비 조각 2~4개','30%')}${stat('전설 장비 완제품','8%')}${stat('레이드 장비 완제품','2%')}<p class="muted21">특별 완제품은 무기·장신구·신발·방어구 각 25%입니다. 부위 안에서 품목은 균등 추첨합니다. 공방에서 전설 조각 30개 또는 레이드 조각 50개로 해당 등급의 원하는 장비를 제작할 수 있습니다.</p>`);}
 function rankBtn30(m){let n=window.Renew30?.unclaimed(m)||0;return `<button type="button" class="btn21 rank30btn" data-act21="rank30:${m}">🏆 랭킹 · 보상${n?`<i class="dot28">${n}</i>`:''}</button>`;}
 // 레이드 입장 화면: 보스 스킬·레이드 아이템 아이콘 줄. 누르면 작은 말풍선 설명 (RaidCore.guide)
 const esc30=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
@@ -372,7 +372,7 @@ function bindRaidTips30(el){raidTipDispose27();const box=el.querySelector('.rg30
  const hide=()=>{cur?.classList.remove('on30');cur=null;tip.hidden=true;tip.remove();};
  raidTipDispose27=()=>{hide();abort.abort();raidTipDispose27=()=>{};};
  const place=()=>{if(!cur)return;const r=cur.getBoundingClientRect(),w=Math.min(260,window.innerWidth-16);tip.style.width=w+'px';tip.style.maxHeight='none';tip.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+r.width/2-w/2))+'px';tip.style.top='0px';const h=tip.getBoundingClientRect().height,below=window.innerHeight-r.bottom-12,above=r.top-12,up=below<h&&above>below,room=Math.max(32,up?above:below);tip.style.maxHeight=Math.min(window.innerHeight-16,room)+'px';const height=tip.getBoundingClientRect().height;tip.style.top=Math.max(8,Math.min(window.innerHeight-height-8,up?r.top-height-6:r.bottom+6))+'px';};
- tip.style.cssText='position:fixed;z-index:2147483000;background:#202635;color:#fff;padding:7px 10px;font:12px/1.4 system-ui;box-sizing:border-box;box-shadow:3px 3px 0 #0005;border:1px solid #e2c98d;overflow:auto;overflow-wrap:anywhere;pointer-events:auto';
+ tip.style.cssText='position:fixed;z-index:9600;background:#15120f;color:#fffaf0;border:2px solid #ffd23f;padding:7px 10px;font:12px/1.4 "Malgun Gothic",system-ui;box-sizing:border-box;box-shadow:3px 3px 0 #0005;border:1px solid #e2c98d;overflow:auto;overflow-wrap:anywhere;pointer-events:auto';
  tip.firstChild.style.cssText='display:block;color:#ffe2a1;font-size:13px;margin-bottom:3px';
  box.querySelectorAll('.rgChip30').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();if(cur===b){hide();return;}hide();cur=b;b.classList.add('on30');const [n,...d]=b.dataset.tip30.split('|');tip.firstChild.textContent=n;tip.lastChild.textContent=d.join('|');tip.hidden=false;document.body.append(tip);place();},{signal}));
  document.addEventListener('click',e=>{if(!tip.contains(e.target)&&!cur?.contains(e.target))hide();},{signal});
@@ -523,7 +523,7 @@ if(screen==='equipment'){
  $('grade26').onchange=e=>{gradeFilter26=e.target.value;render();};el.querySelector('[data-act21="equip"]').disabled=!ok||same||multi26;el.querySelector('[data-act21="upgrade26"]').disabled=up.blocked||multi26||!!(owner26(it.id)&&owner26(it.id)!==id);el.querySelector('[data-act21="dismantle26"]').disabled=!eligible26(it)||multi26;let bulk=el.querySelector('[data-act21="bulkDismantle26"]');if(bulk)bulk.disabled=!count;return;}
 if(screen==='events'&&window.Mission28){renderEvents28(el);return;}
 if(screen==='notices'){const receipt=gearReceipt29();el.innerHTML=`<div class="settings28 receiptPanel31">${receipt||'<section class="card28"><h3>공지사항</h3><p>표시할 공지사항이 없습니다.</p></section>'}</div>`;return;}
-if(screen==='events'){el.innerHTML=`<div class="pane21 empty22"><h3>이벤트</h3><p>라이브 데이터 미연동 · 실제 목록이 연결되면 표시합니다.</p>${btn('로비로','screen:lobby')}</div>`;return;}
+if(screen==='events'){el.innerHTML=`<div class="pane21 empty22"><h3>이벤트</h3><p>현재 진행 중인 이벤트가 없습니다.</p>${btn('로비로','screen:lobby')}</div>`;return;}
 if(screen==='settings'){const tog=(n,on,act)=>`<div class="set28"><span>${n}</span><button class="switch28 ${on?'on28':''}" data-act21="${act}" role="switch" aria-checked="${on}" aria-label="${n}"><i></i><b>${on?'ON':'OFF'}</b></button></div>`;
  const tab=(k,n)=>`<button type="button" class="btn21 ${settingsTab31===k?'active21':''}" data-act21="settingsTab31:${k}" aria-pressed="${settingsTab31===k}">${n}</button>`;
  el.innerHTML=`<div class="settings28"><nav class="settingsTabs31" aria-label="설정 분류">${tab('combat','전투')}${tab('sound','사운드')}</nav>${settingsTab31==='combat'?`<section class="card28 settingsPanel31"><h3>⚔ 전투</h3><div class="set28"><span>카메라 배율</span><input id="zoom22" aria-label="카메라 배율" type="range" min="0.6" max="1.15" step="0.05" value="${viewZoom15}"><b id="zoomValue22">${viewZoom15.toFixed(2)}×</b></div>${tog('자동 공격',auto,'auto')}</section>${window.QAMode?.on?'<section class="card28 qaCard30 settingsPanel31"><h3>QA 모드 켜짐</h3>'+ (qaFundsAllowed36()?btn('QA 재화 충전','qaFunds36','qaOnly30 gold21'):'') +'<p class="muted21">윤곤 잠금 해제 · 테스트 버튼 표시 · 레이드 보스 직접 선택(횟수 무제한). 상단 설정 버튼을 빠르게 3번 누르면 꺼집니다.</p></section>':''}`:`<section class="card28 settings22 settingsPanel31"><h3>♪ 사운드</h3>${tog('전투 효과음',sound15,'sound')+btn('타격음 테스트','soundTest31','')}</section>`}</div>`;const zoom=$('zoom22');if(zoom)zoom.oninput=e=>{viewZoom15=+e.target.value;window.savePrefs24();$('zoomValue22').textContent=viewZoom15.toFixed(2)+'×';};}}
@@ -590,7 +590,7 @@ function openMinigame40(){
  if(document.getElementById('juyeopMinigame40'))return;
  const host=document.getElementById('menu21');if(!host)return;
  const shell=document.createElement('section');shell.id='juyeopRunnerShell42';shell.setAttribute('aria-label','미니게임');
- shell.style.cssText='position:absolute;inset:0;z-index:2147483000;display:flex;flex-direction:column;overflow:hidden;background:#e9e4d8;touch-action:manipulation;';
+ shell.style.cssText='position:absolute;inset:0;z-index:9400;display:flex;flex-direction:column;overflow:hidden;background:#ebe6dc;touch-action:manipulation;';
  const bar=document.createElement('div');bar.className='top21';bar.id='runnerBar42';bar.style.cssText='flex:0 0 auto;display:flex;align-items:center;gap:9px;min-height:42px;padding:4px 10px;z-index:1;';
  const leave=document.createElement('button');leave.type='button';leave.className='btn21';leave.id='runnerReturn42';leave.textContent='← 전투 메뉴';leave.style.cssText='min-height:40px;padding:5px 10px;white-space:nowrap;touch-action:manipulation;';
  const title=document.createElement('h2');title.textContent='미니게임 · 캠퍼스 러시';title.style.cssText='margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
@@ -598,9 +598,9 @@ function openMinigame40(){
  const frame=document.createElement('iframe');
  frame.id='juyeopMinigame40';frame.title='캠퍼스 러시';frame.setAttribute('allow','autoplay; fullscreen');frame.setAttribute('allowfullscreen','');
  frame.style.cssText='display:block;flex:1 1 0;min-height:0;width:100%;border:0;background:#e9e4d8;touch-action:manipulation;';
- frame.src=new URL('../minigames/campus-rush/index.html?from=lobby&shell=42&v=43',document.baseURI).href;
+ frame.src=new URL('../minigames/campus-rush/index.html?from=lobby&shell=42&v=20261228-v29-p23-polish',document.baseURI).href;
  let closed=false;
- function closeRunner42(){if(closed)return;closed=true;window.removeEventListener('message',onMessage);shell.remove();window.focus();}
+ function closeRunner42(){if(closed)return;closed=true;window.removeEventListener('message',onMessage);shell.remove();if(!root.hidden)render();window.focus();}
  leave.addEventListener('pointerup',e=>{e.preventDefault();e.stopPropagation();closeRunner42()});
  leave.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();closeRunner42()});
  const owned=()=>Object.keys(window.Story30?.NAME||{}).filter(id=>window.Story30.owned(id));
@@ -612,6 +612,24 @@ function openMinigame40(){
   if(m.type==='juyeop-minigame-close'){closeRunner42();return}
   if(m.type==='juyeop-runner-screen'){bar.style.display=m.playing===true?'none':'flex';return}
   if(m.type==='juyeop-runner-ready'){send({type:'juyeop-runner-roster',owned:owned(),preferred:window.menuQA21?.get().actor,rankEnabled:rankEnabled()});return}
+  if(m.type==='juyeop-runner-finish'){
+   window.Mission28?.onRunner?.();
+   const day=window.Renew30?.kstDay?.()||new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+   const rr=save26.runnerReward30?.day===day?save26.runnerReward30:{day,count:0};
+   let rewardText='';
+   if(rr.count<3){
+    const score=Math.max(0,Number(m.score)||0);
+    const gold=100+Math.min(200,Math.floor(score/10));
+    const shards=1;
+    rr.count++;save26.runnerReward30=rr;save26.gold+=gold;save26.shards+=shards;persist26();
+    rewardText=`본편 보상 지급 · 골드 +${gold} · 제련 조각 +${shards} (${rr.count}/3)`;
+   }else{
+    rewardText='오늘의 본편 보상(3/3) 수령 완료 · 일일 미션 반영';
+   }
+   send({type:'juyeop-runner-reward',text:rewardText});
+   window.Renew30?.toast?.(rewardText);
+   return;
+  }
   if(m.type!=='juyeop-runner-rpc'||!Number.isSafeInteger(m.requestId))return;
   const reply=(ok,data,error)=>send({type:'juyeop-runner-response',requestId:m.requestId,ok,data,error});
   try{

@@ -1,0 +1,192 @@
+/* v29/tokens.css — 주엽공고 공통 디자인 토큰 · UI 테마 · 팝업 글씨체 통일 · 모바일/노치 대응 (Phase 2+3) */
+:root {
+  --ink: #15120f;
+  --ink-soft: #4e453d;
+  --paper: #fffaf0;
+  --bg: #ebe6dc;
+  --pop: #ffd23f;
+  --hit: #e8382f;
+  --hit-dark: #b8251e;
+  --ok: #269156;
+  --font-display: 'BlackHan29', 'Malgun Gothic', system-ui, sans-serif;
+  --font-body: 'Malgun Gothic', system-ui, -apple-system, sans-serif;
+  --z-hud: 10;
+  --z-modal: 100;
+  --z-shell: 9400;
+  --z-tip: 9600;
+  --z-status: 9700;
+  --z-update: 9900;
+}
+
+body {
+  background: var(--ink) !important;
+  font-family: var(--font-body);
+}
+
+/* 모바일 캔버스 가로 찌그러짐(object-fit:fill) 방지 */
+@media (pointer: coarse), (max-width: 850px) {
+  .stage {
+    background: var(--ink) !important;
+  }
+  .stage canvas {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    background: var(--ink);
+  }
+  /* 스킬 버튼 최소 터치 영역 44px 확보 + 노치(safe-area) 여백 */
+  .stage .skillbar {
+    right: calc(3% + env(safe-area-inset-right, 0px)) !important;
+    bottom: calc(5% + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .stage .skillbar button {
+    width: clamp(44px, 6.5vw, 64px) !important;
+    height: clamp(44px, 6.5vw, 64px) !important;
+    border: 2.5px solid var(--ink) !important;
+    box-shadow: 2px 2px 0 var(--ink) !important;
+  }
+  .stage #joy14 {
+    left: calc(4% + env(safe-area-inset-left, 0px)) !important;
+    bottom: calc(6% + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* 전투 HUD 노치 대응 및 가독성 하한선 */
+.stage #hud14 {
+  top: calc(2% + env(safe-area-inset-top, 0px)) !important;
+  left: calc(2% + env(safe-area-inset-left, 0px)) !important;
+  right: calc(2% + env(safe-area-inset-right, 0px)) !important;
+  z-index: var(--z-hud);
+}
+.stage #waveClock32 {
+  top: calc(2% + env(safe-area-inset-top, 0px)) !important;
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  border: 2.5px solid var(--ink) !important;
+  box-shadow: 2px 2px 0 var(--ink) !important;
+  text-shadow: none !important;
+  font-family: var(--font-body) !important;
+}
+.stage #waveClock32[data-hot="true"] {
+  background: var(--hit) !important;
+  color: #fff !important;
+}
+
+/* 보스바·레이드바가 웨이브 시계와 겹치지 않도록 동일 오프셋 적용 */
+.stage #boss18,
+.stage #raid16 {
+  top: calc(2% + 32px + env(safe-area-inset-top, 0px)) !important;
+  background: rgba(21, 18, 15, 0.88) !important;
+  border: 2px solid var(--ink) !important;
+  border-radius: 8px !important;
+  box-shadow: 2px 2px 0 var(--ink) !important;
+}
+.stage #boss18 > div:first-child,
+.stage #raid16 > div:first-child {
+  font-size: clamp(11px, 1.45vw, 13px) !important;
+}
+.stage #bossRule18 {
+  font-size: 11px !important;
+  line-height: 14px !important;
+}
+.stage #inventory14 span {
+  font-size: 11px !important;
+  line-height: 1.15 !important;
+  padding: 2px 4px !important;
+}
+
+/* 남색/금색 오버레이 → 코믹 크림/잉크 테마 통일 */
+#boot15 {
+  background: var(--bg) !important;
+  color: var(--ink) !important;
+  font-family: var(--font-display) !important;
+  letter-spacing: 0.02em;
+}
+#codex15 {
+  background: var(--bg) !important;
+  color: var(--ink) !important;
+  border: 3px solid var(--ink) !important;
+  box-shadow: 6px 6px 0 var(--ink) !important;
+}
+#codex15 h2, #codex15 h3, #codexTitle15 {
+  color: var(--ink) !important;
+  font-family: var(--font-display) !important;
+}
+#codex15 .codexCard15, #codex15 .card15 {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  border: 2px solid var(--ink) !important;
+  box-shadow: 2px 2px 0 var(--ink) !important;
+}
+
+/* 일시정지·전투 결과 모달 코믹 잉크 통일 */
+#modal14 {
+  z-index: var(--z-modal) !important;
+}
+#modal14 .panel14:has(.resultSummary31) {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  border: 3px solid var(--ink) !important;
+  border-radius: 14px !important;
+  box-shadow: 5px 5px 0 var(--ink) !important;
+}
+#modal14 .panel14:has(.resultSummary31) h2 {
+  color: var(--ink) !important;
+  font-family: var(--font-display) !important;
+}
+#modal14 #choices14.resultSummary31 {
+  color: var(--ink) !important;
+}
+#choices14 .resultLine31 {
+  border-bottom: 1.5px solid rgba(21, 18, 15, 0.14) !important;
+}
+#choices14 .resultLine31 strong {
+  color: var(--hit-dark) !important;
+}
+#choices14 .rankStatus31 {
+  color: var(--ink-soft) !important;
+  font-weight: 700;
+}
+#choices14 details {
+  background: var(--bg);
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  padding: 6px 10px !important;
+  color: var(--ink);
+}
+
+/* 모든 팝업(#dialog26, #layer30) 글씨체·크기·줄바꿈(keep-all) 통일 */
+#menu21 #dialog26 .dialogBody26,
+#menu21 #dialog26 .dialogBody26 p,
+#menu21 #dialog26 .dialogBody26 .stat21,
+#layer30 .card30,
+#layer30 .card30 p {
+  font-family: var(--font-body) !important;
+  word-break: keep-all;
+}
+#menu21 #dialog26 .dialogBody26 h4 {
+  font-family: var(--font-body) !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  color: var(--ink) !important;
+  margin: 14px 0 6px !important;
+  line-height: 1.35 !important;
+}
+#menu21 #dialog26 .dialogBody26 p,
+#menu21 #dialog26 .dialogBody26 p.muted21 {
+  font-size: 12.5px !important;
+  line-height: 1.55 !important;
+  color: var(--ink-soft) !important;
+  margin: 8px 0 !important;
+  font-weight: 500 !important;
+}
+#menu21 #dialog26 .dialogBody26 .stat21 {
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+  color: var(--ink) !important;
+}
+#layer30 .card30 p {
+  font-size: 13.5px !important;
+  line-height: 1.55 !important;
+  color: var(--ink) !important;
+}

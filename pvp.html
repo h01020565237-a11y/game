@@ -1,11 +1,14 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>주엽공고 | 실시간 PvP</title>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>주엽공고 | 실시간 PvP (BETA)</title>
 <style>
-html,body{margin:0;overflow:hidden;background:#10151c;color:#fff;height:100%;font-family:system-ui,sans-serif}
+html,body{margin:0;overflow:hidden;background:#15120f;color:#15120f;height:100%;font-family:"Malgun Gothic",system-ui,sans-serif}
 #stage{position:fixed;top:0;left:0;width:100vw;height:100dvh;display:flex;flex-direction:column;transform-origin:0 0}
 @media(orientation:portrait){#stage{width:100dvh;height:100vw;transform:rotate(90deg) translateY(-100%)}}
-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;height:30px;flex:none;background:#19212c;font-size:12px}
-a{color:white;text-decoration:none;font-weight:700;padding:6px 4px}iframe{border:0;display:block;width:100%;flex:1;min-height:0;background:#10151c}
-</style></head><body><main id="stage"><nav><a href="./" id="home">← 주엽공고 로비</a><span>실시간 PvP · 1:1 / 2:2 / 3:3</span></nav>
-<iframe title="바람숲 실시간 PvP" src="https://juyeop-pvp-qa.onrender.com/pvp-online/engine.html" allow="autoplay; fullscreen" allowfullscreen></iframe></main><script>
-document.getElementById('home').addEventListener('click',e=>{if(!confirm('PvP에서 나가고 기존 게임 로비로 돌아가시겠습니까?'))e.preventDefault()});
+nav{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 calc(12px + env(safe-area-inset-right,0px)) 0 calc(12px + env(safe-area-inset-left,0px));padding-top:env(safe-area-inset-top,0px);min-height:44px;flex:none;background:#ebe6dc;color:#15120f;border-bottom:3px solid #15120f;font-size:13px;font-weight:800;box-sizing:border-box}
+a{color:#15120f;background:#fffaf0;border:2px solid #15120f;border-radius:8px;box-shadow:2px 2px 0 #15120f;text-decoration:none;font-weight:800;padding:6px 12px;min-height:32px;display:inline-flex;align-items:center;box-sizing:border-box}
+a:active{transform:translate(1px,1px);box-shadow:1px 1px 0 #15120f}
+.pvpTag{background:#ffd23f;color:#15120f;border:2px solid #15120f;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:900;margin-left:6px}
+iframe{border:0;display:block;width:100%;flex:1;min-height:0;background:#15120f}
+</style></head><body><main id="stage"><nav><a href="./" id="home">← 주엽공고 로비</a><span>실시간 PvP · 1:1 / 2:2 / 3:3<span class="pvpTag">BETA</span></span></nav>
+<iframe title="주엽공고 실시간 PvP" src="https://juyeop-pvp-qa.onrender.com/pvp-online/engine.html" allow="autoplay; fullscreen" allowfullscreen></iframe></main><script>
+document.getElementById('home').addEventListener('click',e=>{if(!confirm('실시간 PvP에서 나가 주엽공고 로비로 돌아가시겠습니까?'))e.preventDefault()});
 </script></body></html>

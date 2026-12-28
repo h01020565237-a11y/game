@@ -11,7 +11,7 @@ style.textContent=`
 .stage #hud14{grid-template-areas:"hp . pause" "wave . pause" "cards . pause";grid-template-rows:auto auto auto;align-items:start;row-gap:5px}
 .stage #hud14 #inventory14{grid-area:cards;position:static!important;top:auto!important;left:auto!important;max-width:none!important;width:100%;display:flex;flex-wrap:wrap;gap:3px;align-items:flex-start;min-width:0;pointer-events:none;margin:0}
 .stage #hud14 #inventory14:empty{display:none}
-.stage #inventory14 span{min-width:0;white-space:nowrap;font-size:10px!important;line-height:1;padding:1px 2px;gap:1px}
+.stage #inventory14 span{min-width:0;white-space:nowrap;font-size:11px!important;line-height:1.15;padding:2px 4px;gap:2px}
 .stage #inventory14 img{width:20px;height:20px;object-fit:contain}
 #modal14 .panel14:has(.resultSummary31){width:min(560px,88%);max-height:88%;padding:12px 18px;box-sizing:border-box;text-align:left;overflow:auto}
 #modal14 .panel14:has(.resultSummary31) h2{text-align:center;font-size:clamp(18px,3.5vh,25px);margin:0 0 9px}
@@ -57,11 +57,11 @@ window.addEventListener('waveRankStatus31',()=>{const e=choices.querySelector('.
  const css=document.createElement('style');
  css.textContent=`
  .stage #waveClock32{position:absolute;top:2%;left:50%;transform:translateX(-50%);z-index:4;pointer-events:none;background:#17151ed9;color:#fff;font:800 clamp(14px,2vw,20px)/24px system-ui;font-variant-numeric:tabular-nums;border-radius:6px;padding:0 12px;text-shadow:0 1px 2px #000}
- .stage #boss18{top:calc(2% + 28px);width:38%;max-width:440px;box-sizing:border-box;padding:3px 7px;background:#211b2bc9}
+ .stage #boss18,.stage #raid16{top:calc(2% + 32px);width:38%;max-width:440px;box-sizing:border-box;padding:4px 8px;background:#15120fe0}
  .stage #boss18>div:first-child{font-size:clamp(10px,1.35vw,13px);gap:4px}
  .stage #bossHp18{font-size:inherit;white-space:nowrap}
  .stage #boss18 .bossTrack18{height:6px;margin:2px 0}
- .stage #bossRule18{font-size:10px;line-height:12px}
+ .stage #bossRule18{font-size:11px;line-height:14px}
  .rankBody30 .waveRow32{grid-template-columns:28px minmax(0,1fr) auto;gap:3px 8px;text-align:left;overflow-wrap:anywhere}
  .waveRow32>div{grid-column:2/-1;font-size:13px;line-height:1.4}
  .waveRow32 small{display:inline-block;margin-right:8px;font-size:12px;font-weight:800;color:#605348}

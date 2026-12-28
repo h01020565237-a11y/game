@@ -14,6 +14,7 @@
     ['waveRun', '웨이브 모드 완료', 1, 'stones', 5],
     ['raid', '월드 레이드 참여', 1, 'gold', 300],
     ['skill', '스킬 20회 사용', 20, '고급', 5],
+    ['runner', '캠퍼스 러시 1회 플레이', 1, 'stones', 3],
   ].map(([id, name, goal, kind, n]) => ({ id, name, goal, kind, n }));
   const EVENTS = [{
     id: 'raid-weapon-v1', name: '레이드 무기 획득 대작전', reward: '레이드 무기 1개 (무작위)',
@@ -57,6 +58,7 @@
   const dropRun = () => { run = { kill: 0, skill: 0 }; };
   const onWaveEnd = cleared => { commitRun(); add('waveRun', cleared > 0 ? 1 : 0, 'wave', cleared | 0); flush(); };
   const onRaid = () => { commitRun(); add('raid', 1, 'raid', 1); flush(); };
+  const onRunner = () => { add('runner', 1); flush(); };
 
   // ── 보상 ────────────────────────────────────────────────────────────
   function giveDaily(d) {
@@ -102,6 +104,6 @@
     castSkill = function () { const r = prev.apply(this, arguments); if (r) addRun('skill', 1); return r; };
   }
 
-  window.Mission28 = { DAILY, EVENTS, REWARD_NAME, attach, state: () => (ready() ? M() : null), add, onWaveEnd, onRaid, dropRun, runBuffer: () => ({ ...run }), claimDaily, claimEvent, claimable, kstDay };
+  window.Mission28 = { DAILY, EVENTS, REWARD_NAME, attach, state: () => (ready() ? M() : null), add, onWaveEnd, onRaid, onRunner, dropRun, runBuffer: () => ({ ...run }), claimDaily, claimEvent, claimable, kstDay };
   if (window.Save26) attach(window.Save26.get, window.Save26.persist);
 })();
