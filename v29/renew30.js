@@ -81,6 +81,49 @@
     gold: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#f4c84b" stroke="#15120f" stroke-width="4"/><text x="32" y="42" text-anchor="middle" font-size="28" font-weight="900" fill="#15120f" font-family="sans-serif">G</text></svg>'),
     stone: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M32 6 52 24 40 58H24L12 24z" fill="#8fd0ff" stroke="#15120f" stroke-width="4" stroke-linejoin="round"/><path d="M12 24h40M32 6l8 18-8 34-8-34z" fill="none" stroke="#15120f" stroke-width="3"/></svg>'),
   };
+  // Display only awarded instances. Never roll or grant from the UI.
+  function gear25(i) {
+    const d=Wear27.def(i);
+    return {name:d.name,grade:i.grade,icon:d.icon,sub:Wear27.SLOT_NAMES[d.slot]+' · '+(i.owner?Wear27.actorName(i.owner)+' 전용':'공용')};
+  }
+  function showBoxes25(origin,boxes){
+    const items=[],amounts={};
+    for(const b of boxes){
+      if(b.weapon)items.push(b.weapon);
+      if(b.item)items.push(gear25(b.item));
+      for(const [k,n] of Object.entries({'골드':b.gold,'제련 조각':b.stones,...b.mats}))
+        if(n>0)amounts[k]=(amounts[k]||0)+n;
+    }
+    return receipt25(origin,items,Object.entries(amounts).map(([k,n])=>k+' +'+n.toLocaleString()).join(' · '));
+  }
+  function receipt25(origin,items,summary=''){
+    const box=el('div','modal30 receipt25'), card=el('article','card30');
+    box.style.zIndex='100';
+    card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-label',origin);
+    card.style.cssText='box-sizing:border-box;width:min(450px,94vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden';
+    const title=el('h3');title.textContent=origin;
+    const list=el('div');list.style.cssText='overflow:auto;overscroll-behavior:contain;min-height:0;touch-action:pan-y';
+    for(const it of items){
+      const color=COLORS[it.grade]||'#e7bc55';
+      const row=el('div'), img=el('img'), desc=el('div');
+      row.style.cssText='display:flex;align-items:center;gap:14px;padding:8px 0;text-align:left';
+      img.style.cssText='width:clamp(60px,22vh,96px);aspect-ratio:1;object-fit:contain;box-sizing:border-box;border:3px solid '+color+';background:'+color+'33;padding:5px';
+      img.alt=it.name;img.src=it.icon;
+      if(GRADES[it.grade]){
+        const tag=el('b');tag.style.cssText='display:inline-block;background:'+color+';color:#211e19;padding:2px 9px;border-radius:4px;font-size:13px';
+        tag.textContent=GRADES[it.grade];desc.append(tag);
+      }
+      const label=el('strong');label.style.cssText='display:block;font-size:18px;line-height:1.3;margin:5px 0;word-break:keep-all';
+      label.textContent=it.name;desc.append(label);
+      if(it.sub){const sub=el('small');sub.textContent=it.sub;desc.append(sub)}
+      row.append(img,desc);list.append(row);
+    }
+    if(summary){const p=el('p');p.style.cssText='border-top:1px solid #988867;padding-top:9px;font-size:14px;word-break:keep-all';p.textContent=summary;list.append(p)}
+    const footer=el('footer'),ok=el('button','b30 main30','확인');ok.type='button';
+    footer.append(ok);card.append(title,list,footer);box.append(card);layer.append(box);
+    const prev=document.activeElement;ok.focus({preventScroll:true});
+    return new Promise(resolve=>{ok.onclick=()=>{box.remove();if(prev?.isConnected)prev.focus({preventScroll:true});resolve()}});
+  }
   let revealBusy = false;
   // item: { grade (-1 = 재화), name, icon, sub }
   function reveal(item, origin) {
@@ -104,13 +147,11 @@
       const anim = track.animate([{ transform: `translateX(${start}px)` }, { transform: `translateX(${end}px)` }], { duration: dur, easing: 'cubic-bezier(.14,.66,.18,1)', fill: 'forwards' });
       const finish = () => {
         cancelAnimationFrame(tk); if (rare) fanfare();
-        card.classList.add('done30');
-        card.innerHTML = `<div class="tag30">아이템 획득</div><img class="loot30" src="${item.icon}" alt="">${item.grade >= 0 ? `<span class="grade30" style="background:${glow}">${GRADES[item.grade]}</span>` : ''}<h3>${esc(item.name)}</h3>${item.sub ? `<p>${esc(item.sub)}</p>` : ''}<p class="muted30">${esc(origin)}</p><footer><button type="button" class="b30 main30">확인</button></footer>`;
-        const ok = card.querySelector('button'); ok.focus();
-        ok.onclick = () => { box.remove(); revealBusy = false; res(); };
+        box.remove();
+        receipt25(origin+' · 획득',[item]).then(()=>{revealBusy=false;res()});
       };
       anim.finished.then(finish, finish);
-     } catch (e) { console.error('[renew30] reveal', e); layer.querySelector('.reveal30')?.remove(); revealBusy = false; toast(`획득: ${item.name}`); res(); }   // 연출이 실패해도 지급은 이미 저장됨
+     } catch (e) { console.error('[renew30] reveal', e); layer.querySelector('.reveal30')?.remove(); receipt25(origin+' · 획득',[item]).then(()=>{revealBusy=false;res()}); }   // 연출이 실패해도 지급은 이미 저장됨
     });
   }
 
@@ -237,7 +278,7 @@
   // ── 격일 레이드 (로컬 일정) ──────────────────────────────────────────
   // 2026-12-13 = 지찬 기준, 하루씩 교대. 한국 시간 00시 교대, 1일 3회, 23:57 이후 새 도전 막음.
   // 서버가 생기면 today() 만 서버 응답(day, boss, raidId, remainingHP, attempts)으로 바꾸면 된다.
-  const RAID = { anchor: '2026-12-13', attempts: 3, hp: 4000000, cutoff: '23:57', names: { jichan: '지찬', jiyoung: '지영' } };
+  const RAID = { anchor: '2026-12-13', attempts: 3, hp: 1000000, cutoff: '23:57', names: { jichan: '지찬', jiyoung: '지영' } };
   const raidBossOf = day => [2,4,6].includes(new Date(day+'T00:00:00Z').getUTCDay())?'jiyoung':'jichan';
   function raidRec(day = kstDay()) { const s = S(); let r = s.raid30; if (!r || r.day !== day) { r = s.raid30 = { day, boss: raidBossOf(day), dealt: 0, attempts: 0 }; } return r; }
   function raidToday() { const day = kstDay(), r = raidRec(day); return { day, boss: r.boss, raidId: r.boss + '-1', name: RAID.names[r.boss], remainingHP: Math.max(0, (r.maxHP||RAID.hp) - r.dealt), maxHP: r.maxHP||RAID.hp, attempts: r.attempts, max: RAID.attempts }; }
@@ -310,23 +351,35 @@
     async claim(id) { await wait(200); const v = rk().rewards[id]; if (!v || !['available', 'reserved'].includes(v.state)) throw Error('state'); v.state = 'reserved'; window.Save26.persist(); return { id, box: v.box }; },
     async ack(id) { await wait(120); const v = rk().rewards[id]; if (v) { v.state = 'claimed'; window.Save26.persist(); } return true; },
   };
-  const unclaimed = mode => { try { settle(); return Object.values(rk().rewards).filter(v => v.mode === mode && v.state !== 'claimed').length; } catch (_) { return 0; } };
+  const unclaimed = mode => {
+    if (window.RankServer30?.CFG.enabled) return mode==='raid'?window.RankServer30.raidRewardCount():window.RankServer30.waveRewardCount();
+    try { settle(); return Object.values(rk().rewards).filter(v => v.mode === mode && v.state !== 'claimed').length; } catch (_) { return 0; } };
   let rankToken = 0;
   function openRanking(mode) {
     const token = ++rankToken, tabs = mode === 'wave' ? [['now', '현재 기간'], ['all', '종합'], ['me', '내 순위'], ['reward', '보상']] : [['now', '오늘'], ['prev', '전날'], ['me', '내 피해'], ['reward', '보상']];
-    let tab = 'now', claiming = false;
+    let tab = mode==='wave'&&unclaimed('wave')?'reward':'now', claiming = false;
     const box = el('div', 'modal30 rank30'), card = el('article', 'card30'); box.append(card); layer.append(box);
     card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-label', '랭킹 및 보상');
     const close = () => { rankToken++; box.remove(); window.removeEventListener('keydown', key, true); window.dispatchEvent(new Event('rank30')); };
     const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); } };
     window.addEventListener('keydown', key, true);
-    const frame = inner => { card.innerHTML = `<h3>🏆 ${mode === 'wave' ? '웨이브' : '월드 레이드'} 랭킹 · 보상</h3><nav class="tabs30">${tabs.map(([k, n]) => `<button type="button" class="b30 ${k === tab ? 'on30' : ''}" data-tab="${k}">${n}${k === 'reward' && unclaimed(mode) ? ` <i class="dot30">${unclaimed(mode)}</i>` : ''}</button>`).join('')}</nav><div class="rankBody30">${inner}</div><p class="muted30">${window.RankServer30?.CFG.enabled ? '서버 순위 ·' : '서버 연결 전 · 이 기기 기록만 표시합니다.'} 정상 종료한 판만 기록됩니다.</p><footer>${qaOn ? '<button type="button" class="b30 qaOnly30" data-fail>다음 조회 실패 시험</button>' : ''}<button type="button" class="b30 main30" data-close>닫기</button></footer>`; };
+    let raidCount;
+    const frame = inner => {
+      const count = mode === 'raid' && raidCount !== undefined ? raidCount : unclaimed(mode);
+      card.innerHTML = `<h3>🏆 ${mode === 'wave' ? '웨이브' : '월드 레이드'} 랭킹 · 보상</h3><nav class="tabs30">${tabs.map(([k, n]) => `<button type="button" class="b30 ${k === tab ? 'on30' : ''}" data-tab="${k}">${n}${k === 'reward' && count ? ` <i class="dot30">${count}</i>` : ''}</button>`).join('')}</nav><div class="rankBody30">${inner}</div><p class="muted30">${window.RankServer30?.CFG.enabled ? '서버 순위 ·' : '서버 연결 전 · 이 기기 기록만 표시합니다.'} 정상 종료한 판만 기록됩니다.</p><footer>${qaOn ? '<button type="button" class="b30 qaOnly30" data-fail>다음 조회 실패 시험</button>' : ''}<button type="button" class="b30 main30" data-close>닫기</button></footer>`; };
     async function load() {
-      const my = ++rankToken; frame('<p class="state30">조회 중…</p>');
+      const my = ++rankToken;
+      if (mode === 'raid' && tab === 'reward') raidCount = 0;
+      frame('<p class="state30">조회 중…</p>');
       try {
         if (tab === 'reward') {
           const list = await RankApi.rewards(mode); if (my !== rankToken) return;   // 닫았거나 다른 탭: 늦은 응답 버림
-          frame(list.length ? list.map(v => `<div class="row30"><span>${esc(v.label)}</span>${v.state === 'claimed' ? '<em>수령 완료</em>' : (qaOn || window.RankServer30?.CFG.enabled) ? `<button type="button" class="b30 main30" data-claim="${esc(v.id)}">${v.state === 'reserved' ? '수령 재개' : '받기'}</button>` : '<em>서버 연결 후 지급</em>'}</div>`).join('') : '<p class="state30">정산된 보상이 없습니다. 기간이 끝나면 여기에 표시됩니다.</p>');
+          list.sort((a, b) => b.key.localeCompare(a.key));
+          if (mode === 'raid') {
+            raidCount = (qaOn || window.RankServer30?.CFG.enabled)
+              ? list.filter(v => v.state === 'available' || v.state === 'reserved').length : 0;
+          }
+          frame(list.length ? list.map(v => `<div class="row30"><span>${esc(v.label)}</span>${v.state === 'claimed' ? '<em>수령 완료</em>' : v.state==='other_device'?'<em>다른 기기에서 수령 중</em>':v.state==='legacy_hold'?'<em>이전 지급 내역 확인 필요</em>':v.state==='unknown'?'<em>서버 상태 확인 필요</em>': (qaOn || window.RankServer30?.CFG.enabled) ? `<button type="button" class="b30 main30" data-claim="${esc(v.id)}">${v.state === 'reserved' ? '수령 재개' : '받기'}</button>` : '<em>서버 연결 후 지급</em>'}</div>`).join('') : '<p class="state30">정산된 보상이 없습니다. 기간이 끝나면 여기에 표시됩니다.</p>');
         } else {
           const rows = await RankApi.board(mode, tab); if (my !== rankToken) return;
           frame(rows.length ? rows.map(r => mode==='wave'?waveRow32(r):`<div class="row30 ${r.me ? 'me30' : ''}"><b>${r.rank}</b><span>${esc(r.name)}</span><em>${esc(r.value)}</em></div>`).join('') : '<p class="state30">기록 없음 · 정상 종료한 판이 있어야 표시됩니다.</p>');
@@ -353,8 +406,10 @@
           });
           if (!r.ok) { if(rk().rewards[id])rk().rewards[id].state = 'available'; window.Save26.persist(); throw Error('save'); }
           await RankApi.ack(id).catch(() => { });          // ack 실패는 다음 조회 때 'reserved' 로 남아 '수령 재개'
-          toast(res?Wear27.boxText(res):'이미 지급된 보상을 확인했습니다.');
+          if(res)await showBoxes25((mode==='raid'?'레이드':'웨이브')+' 랭킹 · '+res.name,[res]);
+          else toast('이미 지급된 보상을 확인했습니다.');
         } catch (err) { toast(err.message === 'save' ? '저장 실패 · 보상은 그대로 남아 있습니다.' : '수령하지 못했습니다. 다시 시도하세요.'); }
+        if (mode === 'raid') raidCount = undefined;
         claiming = false; if (box.isConnected) load();
       }
     });
@@ -428,7 +483,7 @@
   }
   window.Renew30 = {
     GRADES, COLORS, ICON, SHOP, STAMPS, CHEST, GEAR_MIX, grantGear, RAID, kstDay, kstHM,
-    toast, confirm: confirm30, reveal, unlockAudio, fanfare, get revealBusy() { return revealBusy; },
+    showBoxes25, toast, confirm: confirm30, reveal, unlockAudio, fanfare, get revealBusy() { return revealBusy; },
     dailyAllState, claimDailyAll, qaCompleteDaily,
     shop, order, claimRegular, recruited, recruitScene,
     raidToday, raidGate, raidEnter, raidBossOf,

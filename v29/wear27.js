@@ -152,7 +152,7 @@
     }
     version++;
   }
-  const save = () => { version++; persistSave(); };
+  const save = () => { version++; return persistSave(); };
   const bag = () => getSave() ? W().bag : [];
   const inst = id => bag().find(i => i.id === id) || null;
   const def = i => i && BY_ID[i.item];
@@ -274,7 +274,7 @@
       const wt = row[2], sum = wt.reduce((a, b) => a + b, 0); let q = rnd() * sum, g = wt.findIndex(v => (q -= v) < 0);
       const it = grantRandom(null, g < 0 ? 0 : g, rnd); if (it) { it.isNew = true; items.push(it); }
     }
-    save();
+    if(save()!==false && items.length)window.Renew30?.showBoxes25?.("웨이브 · 장비 획득",items.map(item=>({item})));
     const mt = MATS.filter(k => got[k]).map(k => `${k} +${got[k]}`).join(' ');
     const it = items.map(i => `${GRADES[i.grade]} ${def(i).name}${i.owner ? '(' + actorName(i.owner) + ' 전용)' : ''}`).join(', ');
     return `클리어 ${cleared}웨이브 · 재료 ${mt || '없음'}${items.length ? ' · 장비 획득: ' + it : ''}`;
@@ -309,13 +309,16 @@
   function settleRaid({ boss, dealt = 0, killed = false } = {}, rnd = Math.random) {
     if (!getSave()) return ''; const w = W(), day = kstDay();
     if (!w.raid || w.raid.day !== day || !Number.isInteger(w.raid.runs)) w.raid = { day, runs: 0 };
+    const boxes=[];
+    function basic(){const b=openBox('basic',rnd);boxes.push(b);return boxText(b)}
     const out = [], counted = CFG.raidQaNoLimit || w.raid.runs < CFG.raidDailyLimit;
     if (dealt >= CFG.raidMinDamage) {
-      if (counted) { w.raid.runs++; out.push(boxText(openBox('basic', rnd))); }
+      if (counted) { w.raid.runs++; out.push(basic()); }
       else out.push(`오늘 보상 ${CFG.raidDailyLimit}판 완료 · 상자 없음`);
     } else out.push(`피해 ${CFG.raidMinDamage.toLocaleString()} 미만 · 상자 없음`);
-    if (killed && dealt > 0) out.push('소탕 ' + boxText(openBox('basic', rnd)));
-    save(); return out.join(' / ');
+    if (killed && dealt > 0) out.push('소탕 ' + basic());
+    if(save()!==false && boxes.some(b=>b.item||b.weapon))window.Renew30?.showBoxes25?.('레이드 · 장비 획득',boxes);
+    return out.join(' / ');
   }
 
   // ── 공방 제작 ───────────────────────────────────────────────────────

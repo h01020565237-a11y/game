@@ -1,5 +1,5 @@
 // 월드 레이드 지영 (라이브 D:\game\index.html 15977~16143행 JY_BOSS·jyTick·jyDrawDanger 를 옮김).
-// 수치·순서는 라이브 그대로. 거리·속도만 RaidCore.K(1.5)로 환산, 시간·피해는 그대로.
+// 기존 수치 유지. 2026-12-18: 준비된 스킬을 대기 시간 가중치 랜덤으로 선택.
 // 2026-12-13 사용자 결정: 맵이 넓어 전체 화면 X빔은 피할 수 없으므로 삭제. 대신 순간이동(플레이어 주변 무작위) → 연쇄 충격파(인계서 jy_ring), 30초 뒤 첫 사용, 이후 20초마다.
 // 엄폐물 2곳은 이제 그냥 장애물. 2026-12-14: 터져라!(풍선)·다 귀찮아!!(회전 광선)도 체력 조건 없이 일반 패턴으로, 피해는 체력 단계별로 증가.
 // 그림: 아군 지영 모델을 카툰 8방향으로 구운 것(tools/boss-bake/jiyoung-bake.js → assets/bosses/jiyoung_raid) + 보라 오라 (2026-12-14).
@@ -11,23 +11,23 @@
   const KIND = 'raidJiyoung';
   const J = {
     spd: .65 * 136 * K, spdRage: .85 * 136 * K, r: 52,
-    basic: { dmg: 350, dmgRage: 450, range: 240 * K, rangeRage: 280 * K, cd: 1.5, cdRage: 1.2, wind: 1.4, arc: Math.PI / 3 },
-    dashi: { cd: 8, cdRage: 7, tele: 1.4, lag: 1.2, lagRage: 1, range: 280 * K, rangeRage: 320 * K, arc: Math.PI / 4, dmg: 900, dmgRage: 1200, push: 90 * K, slow: .20, slowRage: .30, slowDur: 2, first: 4 },
+    basic: { dmg: 350, range: 240 * K, rangeRage: 280 * K, cd: 1.5, cdRage: 1.2, wind: 1.4, arc: Math.PI / 3 },
+    dashi: { cd: 8, cdRage: 7, tele: 1.4, lag: 1.2, lagRage: 1, range: 280 * K, rangeRage: 320 * K, arc: Math.PI / 4, dmg: 900, push: 90 * K, slow: .20, slowRage: .30, slowDur: 2, first: 4 },
     sleep: { first: 25, every: 30, dur: 8, shield: 5000, bonus: 10000, expose: 5, failDur: 5, failSpeed: 1.5, failDmg: 1.3, failCD: .7 },
     // 순간이동 → 연쇄 충격파. 띠 반경은 인계서 [0,120,240,360](논리) × K, 시간·피해는 인계서 그대로
-    warp: { first: 30, every: 20, out: 1, near: [260, 380], tries: 40, warn: 1.2, bands: [0, 120 * K, 240 * K, 360 * K], offs: [0, .45, .9], dmg: 450, dmgRage: 550, cap: 2, lag: .65, flash: .3 },
+    warp: { first: 30, every: 20, out: 1, near: [260, 380], tries: 40, warn: 1.2, bands: [0, 120 * K, 240 * K, 360 * K], offs: [0, .45, .9], dmg: 450, cap: 2, lag: .65, flash: .3 },
     // 2026-12-14 사용자 결정: 인계서 9.2의 '터져라!'(HP≤70%)·'다 귀찮아!!'(HP≤30%)를 체력 조건 없이 일반 패턴으로. 대신 체력이 낮을수록 피해가 세짐
-    // dmg = [HP 70% 초과, 70~30%, 30% 이하]. 시간·개수·간격은 인계서 그대로, 거리는 ×K.
+    // 피해량은 보스 체력과 무관하게 고정. 시간·개수·간격은 인계서 그대로, 거리는 ×K.
     balloon: { first: 12, cd: 15, retry: 3, tele: 1.5, n: 6, nearP: 2, nearR: [70 * K, 150 * K], centerR: 330 * K, gap: 170 * K, r: 80 * K, step: .45, lag: .7, cap: 2,
-      dmg: [400, 450, 500], hp: 300, safeR: 200 * K },   // 풍선 HP: 인계서 '평타 2회분' 제안. 동기 평타 ≈130 기준 임시 300
-    rotate: { first: 40, cd: 24, walk: 4, tele: 2, dur: 5, sweep: Math.PI, tick: .5, half: 22 * K, len: 4000, lag: 1, dmg: [220, 250, 280] },   // 인계서는 폭주 280만 있어 아래 단계는 임의
+      dmg: 400, hp: 300, safeR: 200 * K },   // 풍선 HP: 인계서 '평타 2회분' 제안. 동기 평타 ≈130 기준 임시 300
+    rotate: { first: 40, cd: 24, walk: 4, tele: 2, dur: 5, sweep: Math.PI, tick: .5, half: 22 * K, len: 4000, lag: 1, dmg: 220 },
     minGap: 1.5, chase: 110 * K, rage: .3,
+    meleeWait: 18, meleeApproach: 5,
     pan: { window: 1.5, stun: 3 }, energy: { dur: 3, mul: 1.3 },
   };
-  Object.assign(ECFG, { [KIND]: { name: '지영', hp: 4000000, spd: J.spd, range: 0, dur: 1, hit: .6, damage: 0, def: 0, color: '#c58de8' },
+  Object.assign(ECFG, { [KIND]: { name: '지영', hp: RC.CFG.hp, spd: J.spd, range: 0, dur: 1, hit: .6, damage: 0, def: 0, color: '#c58de8' },
     raidBalloon: { name: '풍선', hp: J.balloon.hp, spd: 0, range: 0, dur: 1, hit: 0, damage: 0, def: 0, color: '#e6b3ff' } });
   const v = (S, o, k) => S.rage && o[k + 'Rage'] != null ? o[k + 'Rage'] : o[k];
-  const tierDmg = arr => arr[Math.min(2, RC.phase() - 1)];   // 체력 단계별 피해 (1: >70%, 2: 70~30%, 3·4: ≤30%)
 
   // ---------- 터져라! (풍선 폭탄) ----------
   // 풍선은 targs 에 넣는 진짜 표적이라 평타·스킬로 터뜨릴 수 있다 (보스 피해·보급 게이지에는 안 들어감: 보급은 보스 HP 만 잰다).
@@ -57,7 +57,7 @@
     if (w.phase === 'tele') { if (w.t >= B.tele) { w.phase = 'boom'; w.t = 0; } return; }
     for (const o of w.list) {
       if (o.done || w.t < o.at) continue; o.done = true; dropBalloon(o.d); o.flash = .35;
-      const dmg = tierDmg(B.dmg) * dmgMul, inside = q => dist(q, o) <= B.r;
+      const dmg = B.dmg * dmgMul, inside = q => dist(q, o) <= B.r;
       if (w.hits < B.cap && inside(p) && RC.hurt(dmg)) w.hits++;
       RC.hurtPets(dmg * .5, inside); RC.shake(3);
     }
@@ -84,7 +84,7 @@
     if (w.phase === 'fire') {
       const angs = armAngles(w, w.t); RC.face(b, angs[0]);
       while (w.ticks < T.dur / T.tick && w.t >= (w.ticks + 1) * T.tick) {
-        w.ticks++; const dmg = tierDmg(T.dmg) * dmgMul;
+        w.ticks++; const dmg = T.dmg * dmgMul;
         if (onBeam(b, p, angs, 14)) RC.hurt(dmg);
         RC.hurtPets(dmg * .5, q => onBeam(b, q, angs, 14));
       }
@@ -95,7 +95,7 @@
   }
 
   function startTele(R, b, kind) {
-    const S = b.jy, ang = Math.atan2(p.y - b.y, p.x - b.x);
+    const S=b.jy,q=nearestVictim20(b),ang=Math.atan2(q.y-b.y,q.x-b.x);
     if (kind === 'basic') { const t = J.basic.wind; S.tele = { kind, t, dur: t, ang, range: v(S, J.basic, 'range') }; }
     if (kind === 'dashi') { const t = J.dashi.tele, i = Math.floor(Math.random() * 4), j = (i + 1 + Math.floor(Math.random() * 3)) % 4; S.tele = { kind, t, dur: t, ang: i * Math.PI / 2, dirs: [i * Math.PI / 2, j * Math.PI / 2], range: v(S, J.dashi, 'range') }; RC.say('따쉬!', 1); }
     RC.face(b, S.tele.ang); b.moving = false;
@@ -155,6 +155,64 @@
   }
   function cancelBerry(S) { S.berryCall = null; if (S.berry) Berry.cancelAttack(S.berry); }
 
+  // 모든 사용 가능 패턴을 같은 후보군에서 추첨. 준비 완료 후 기다린 시간이 길수록 가중치가 커진다.
+  // cooldown/주기/사거리 조건은 유지하며, 다른 후보가 있으면 직전 성공 패턴을 뒤로 미룬다.
+  function startPattern(R, b, kind) {
+    const S = b.jy;
+    if (kind === 'sleep') {
+      S.sleep = J.sleep.dur; raid16.shield = J.sleep.shield; S.lastShield = raid16.shield;
+      S.nextSleep = S.t + J.sleep.every;
+      RC.say(`${J.sleep.dur}초 안에 보호막 ${J.sleep.shield.toLocaleString()}을 깨세요!`, 2.2);
+    } else if (kind === 'warp') {
+      S.nextWarp = S.t + J.warp.every; startWarp(R, b);
+    } else if (kind === 'rotate') {
+      if (!startRotate(R, b)) return false;
+    } else if (kind === 'balloon') {
+      if (!startBalloon(R, b)) return false;
+    } else if (kind === 'berry') {
+      if (!berryCall(R, b)) return false;
+    } else {
+      startTele(R, b, kind);
+    }
+    S.lastPattern = kind;
+    if (kind === 'basic' || kind === 'dashi') { S.meleeLast[kind] = S.t; S.meleePlan = null; }
+    return true;
+  }
+  function choosePattern(R, b, d, hidden) {
+    const S = b.jy, ready = [];
+    const add = (kind, wait, allowed = true) => {
+      if (allowed && wait >= 0) {
+        const age = Math.min(60, wait);
+        ready.push({ kind, age, weight: 1 + (age / 3) ** 3 });
+      }
+    };
+    add('sleep', S.t - S.nextSleep);
+    add('warp', S.t - S.nextWarp);
+    add('rotate', -S.rotCD, !hidden);
+    add('balloon', -S.balloonCD, !hidden);
+    add('berry', -S.berryCD, !!window.Berry && !S.berry && !hidden);
+    add('dashi', -S.dashiCD, d <= v(S, J.dashi, 'range') + 40 && !hidden);
+    add('basic', -S.basicCD, d <= v(S, J.basic, 'range') - 10 && !hidden);
+    // 풍선/베리의 유효 위치 선정 실패 시 같은 프레임에 남은 후보를 재추첨한다.
+    while (ready.length) {
+      const other = ready.filter(q => q.kind !== S.lastPattern);
+      const eligible = other.length ? other : ready;
+      const pool = eligible;
+      let roll = Math.random() * pool.reduce((sum, q) => sum + q.weight, 0);
+      let chosen = pool[pool.length - 1];
+      for (const q of pool) { if ((roll -= q.weight) < 0) { chosen = q; break; } }
+      ready.splice(ready.indexOf(chosen), 1);
+      if (startPattern(R, b, chosen.kind)) return true;
+    }
+    return false;
+  }
+
+  // 오래 미사용한 근접 패턴은 실제 사거리로 접근해 사용. 도망/장애물로 접근 실패 시 다른 패턴에도 기회를 준다.
+  function overdueMelee(S, hidden) {
+    if (hidden || S.t < S.meleeRetry) return null;
+    return ['basic','dashi'].filter(k => S[k+'CD'] <= 0 && S.t-S.meleeLast[k]>=J.meleeWait)
+      .sort((a,b)=>S.meleeLast[a]-S.meleeLast[b])[0] || null;
+  }
   function tick(R, dt) {
     const b = R.boss, S = b.jy;
     // 베리: 유지 시간은 전투 시계로 계속 줄어든다 (보스가 무슨 상태든)
@@ -176,7 +234,7 @@
     // 2) 수면 (보호막). 깨지 못하면 5초 강화
     if (S.sleep > 0) {
       if (raid16.shield <= 0) { shieldBreak(R, b); return; }
-      S.sleep -= dt; if (S.sleep <= 0) { S.sleep = 0; raid16.shield = 0; S.failUntil = S.t + J.sleep.failDur; S.basicCD = S.dashiCD = S.lag = 0; RC.say('보호막 파괴 실패! · 5초간 강화', 2); }
+      S.sleep -= dt; if (S.sleep <= 0) { S.sleep = 0; const expiredShield = Math.max(0, raid16.shield); R.lastShield = Math.max(0, R.lastShield - expiredShield); raid16.shield = 0; S.lastShield = 0; S.failUntil = S.t + J.sleep.failDur; S.basicCD = S.dashiCD = S.lag = 0; RC.say('보호막 파괴 실패! · 5초간 강화', 2); }
       return;
     }
     if (S.expose > 0) { S.expose = Math.max(0, S.expose - dt); return; }
@@ -202,18 +260,23 @@
     if (S.lag > 0) { S.lag -= dt / cdMul; return; }
     // 베리 예고~물기 중에는 다른 위험 패턴 시작을 보류하고 따라가기만
     if (window.Berry?.busy(S.berry)) { const d = dist(b, p); if (d > J.chase && !buffs.stealth) RC.walkTo(b, p.x, p.y, dt, spd); else RC.face(b, Math.atan2(p.y - b.y, p.x - b.x)); return; }
-    // 4) 다음 행동: 수면 → 순간이동 충격파 → 회전 광선 → 풍선 → 베리 소환 → 따쉬 → 손날 → 추적
-    if (S.forced) { const k = S.forced; S.forced = null; if (k === 'sleep') S.nextSleep = S.t; else if (k === 'warp') S.nextWarp = S.t; else if (k === 'rotate') { startRotate(R, b); return; } else if (k === 'balloon') { if (startBalloon(R, b)) return; } else if (k === 'berry') { if (S.berry) { Berry.remove(S.berry); S.berry = null; } if (berryCall(R, b)) return; } else { startTele(R, b, k); return; } }
-    if (S.t >= S.nextSleep) { S.sleep = J.sleep.dur; raid16.shield = J.sleep.shield; S.lastShield = raid16.shield; S.nextSleep = S.t + J.sleep.every; RC.say(`${J.sleep.dur}초 안에 보호막 ${J.sleep.shield.toLocaleString()}을 깨세요!`, 2.2); return; }
-    if (S.t >= S.nextWarp) {   // 강화 중에도 사용 (옛 X빔의 '강화 중 금지'는 20초 주기와 겹쳐 뺌)
-      S.nextWarp = S.t + J.warp.every; startWarp(R, b); return; }
-    const d = dist(b, p), hidden = !!buffs.stealth;
-    if (S.rotCD <= 0 && !hidden) { startRotate(R, b); return; }
-    if (S.balloonCD <= 0 && !hidden && startBalloon(R, b)) return;
-    if (window.Berry && S.berryCD <= 0 && !S.berry && !hidden && berryCall(R, b)) return;
-    if (S.dashiCD <= 0 && d <= v(S, J.dashi, 'range') + 40 && !hidden) { startTele(R, b, 'dashi'); return; }
-    if (S.basicCD <= 0 && d <= v(S, J.basic, 'range') - 10 && !hidden) { startTele(R, b, 'basic'); return; }
-    if (d > J.chase && !hidden) RC.walkTo(b, p.x, p.y, dt, spd); else RC.face(b, Math.atan2(p.y - b.y, p.x - b.x));
+    // 4) 다음 행동: 준비된 패턴 중 미사용 대기 시간 가중치로 추첨.
+    if (S.forced) {
+      const k = S.forced; S.forced = null;
+      if (k === 'berry' && S.berry) { Berry.remove(S.berry); S.berry = null; }
+      if (startPattern(R, b, k)) return;
+    }
+    const target20=nearestVictim20(b),d=dist(b,target20),hidden=!!buffs.stealth&&target20===p;
+    const overdue = overdueMelee(S, hidden);
+    if (overdue) {
+      const range = v(S, J[overdue], 'range') - 10;
+      if (d <= range) { startPattern(R, b, overdue); return; }
+      if (!S.meleePlan || S.meleePlan.kind !== overdue) S.meleePlan = {kind:overdue, until:S.t+J.meleeApproach};
+      if (S.t < S.meleePlan.until) { RC.walkTo(b,target20.x,target20.y,dt,spd); return; }
+      S.meleePlan = null; S.meleeRetry = S.t + 3;
+    } else S.meleePlan = null;
+    if (choosePattern(R, b, d, hidden)) return;
+    if(d>J.chase&&!hidden)RC.walkTo(b,target20.x,target20.y,dt,spd);else RC.face(b,Math.atan2(target20.y-b.y,target20.x-b.x));
   }
 
   // ---------- 그림 ----------
@@ -307,10 +370,16 @@
   const prevDrawEnemy = drawEnemy; drawEnemy = function (d) { if (d?.raidBalloon) { if (!(d.dead > 0)) drawBalloon(d); return; } return prevDrawEnemy(d); };
   // 보스 그림: 아군 지영 모델을 구운 카툰 8방향(assets/bosses/jiyoung_raid, boss-sprites.js 'jiyoungRaid') × RaidCore bossScale.
   // 예고 시간이 곧 타격 순간이므로 동작 길이 = 예고 ÷ 0.63 (boss-sprites 의 beats 0.63 에 타격 프레임이 오게).
-  const proxy = { kind: 'jiyoungRaid', x: 0, y: 0, dir: 0, angle: 0, phase: 'idle', runT: 0, hp: 1, dead: 0, stun: 0, action19: null, pose19: null };
+  let proxy = { kind: 'jiyoungRaid', x: 0, y: 0, dir: 0, angle: 0, phase: 'idle', runT: 0, hp: 1, dead: 0, stun: 0, action19: null, pose19: null };
   const act = (type, t, lead) => ({ type, t: Math.min(t, lead / .63 - .01), dur: lead / .63, hit: false, angle: proxy.angle });
   function pose(R, b) {
     const S = b.jy, w = S.warp;
+    if (proxy.owner !== b) proxy = { ...proxy, owner: b, hp: b.hp, dead: 0, deathAt: null, action19: null, pose19: null };
+    proxy.hp = b.hp;
+    if (b.hp <= 0) {
+      proxy.deathAt ??= performance.now();
+      proxy.dead = Math.max(.001, 1.25 - (performance.now() - proxy.deathAt) / 1000);
+    } else { proxy.dead = 0; proxy.deathAt = null; }
     proxy.dir = b.dir || 0; proxy.angle = b.ang ? Math.atan2(Math.cos(b.ang), Math.sin(b.ang)) : 0; proxy.phase = b.moving ? 'run' : 'idle'; proxy.runT = b.runT || 0;
     proxy.action19 = null; proxy.pose19 = S.sleep > 0 || S.expose > 0 ? 'sleep' : S.panStun > 0 ? 'hit' : null;
     const a = S.tele, imp = R.impact?.t > 0 ? R.impact : null, bimp = R.bImpact?.t > 0 ? R.bImpact : null;
@@ -325,7 +394,7 @@
     if (proxy.action19) proxy.phase = 'attack';
   }
   const paintBody = (g, R, b) => {
-    if (BossSprites.draw(g, proxy, 'jiyoungRaid', RC.CFG.bossScale)) return;
+    if (window.RaidHD?.draw(g, proxy, 'jiyoung', RC.CFG.bossScale) || BossSprites.draw(g, proxy, 'jiyoungRaid', RC.CFG.bossScale)) return;
     g.fillStyle = '#8f6fb5'; g.beginPath(); g.ellipse(0, -110, 60, 110, 0, 0, Math.PI * 2); g.fill();   // 그림을 아직 못 불러왔을 때만
   };
   function drawBoss(R, b) {
@@ -358,23 +427,23 @@
     introScene: { from: 'boss', to: [.50, .45], gate: null, lines: ['으으… 시끄러워.', '방해하지 마. 귀찮으니까.', '금방 끝낼게.'] },
     // 입장 화면 안내 (수치는 위 J 그대로)
     guide: () => [
-      { icon: '✋', name: '손날', desc: `앞쪽 부채꼴 ${J.basic.dmg} 피해 (폭주 ${J.basic.dmgRage})` },
-      { icon: '💥', name: '따쉬!', desc: `${J.dashi.tele}초 예고 뒤 두 방향 강타 ${J.dashi.dmg} (폭주 ${J.dashi.dmgRage}) + 밀쳐냄·둔화. 프라이팬으로 막을 수 있음`, hot: true },
+      { icon: '✋', name: '손날', desc: `앞쪽 부채꼴 ${J.basic.dmg} 피해` },
+      { icon: '💥', name: '따쉬!', desc: `${J.dashi.tele}초 예고 뒤 두 방향 강타 ${J.dashi.dmg} + 밀쳐냄·둔화. 프라이팬으로 막을 수 있음`, hot: true },
       { icon: '💤', name: '좀 잘게…', desc: `${J.sleep.every}초마다 ${J.sleep.dur}초 동안 잠들며 보호막 ${J.sleep.shield.toLocaleString()}. 깨면 ${J.sleep.expose}초 무방비, 못 깨면 ${J.sleep.failDur}초간 강화` },
-      { icon: '⭕', name: '가까이 오지 마!', desc: `내 주변으로 순간이동해 3겹 충격파 ${J.warp.dmg} (폭주 ${J.warp.dmgRage})` },
-      { icon: '🎈', name: '터져라!', desc: `풍선 ${J.balloon.n}개가 ${J.balloon.tele}초 뒤 터진다. ${J.balloon.dmg.join('/')} 피해 (체력 낮을수록 셈). 때려서 미리 터뜨릴 수 있음` },
-      { icon: '✴', name: '다 귀찮아!!', desc: `${J.rotate.tele}초 예고 뒤 ${J.rotate.dur}초 동안 회전 광선. 0.5초마다 ${J.rotate.dmg.join('/')} 피해`, hot: true },
+      { icon: '⭕', name: '가까이 오지 마!', desc: `내 주변으로 순간이동해 3겹 충격파 ${J.warp.dmg}` },
+      { icon: '🎈', name: '터져라!', desc: `풍선 ${J.balloon.n}개가 ${J.balloon.tele}초 뒤 터진다. ${J.balloon.dmg} 피해. 때려서 미리 터뜨릴 수 있음` },
+      { icon: '✴', name: '다 귀찮아!!', desc: `${J.rotate.tele}초 예고 뒤 ${J.rotate.dur}초 동안 회전 광선. 0.5초마다 ${J.rotate.dmg} 피해`, hot: true },
       { icon: '🐕', name: '베리 소환', desc: '베리를 불러 플레이어를 쫓아 물게 한다' },
-      { icon: '🔥', name: '폭주', desc: `체력 ${J.rage * 100}% 이하부터 더 빠르고 세진다` },
+      { icon: '🔥', name: '폭주', desc: `체력 ${J.rage * 100}% 이하부터 움직임과 공격 주기가 빨라진다 (공격 피해는 동일)` },
     ],
     patterns: ['basic', 'dashi', 'sleep', 'warp', 'balloon', 'rotate', 'berry'], patternNames: { basic: '손날', dashi: '따쉬!', sleep: '좀 잘게…', warp: '순간이동 충격파', balloon: '터져라!', rotate: '다 귀찮아!!', berry: '베리 소환' },
     setup(R) {
-      R.boss.jy = { t: 0, basicCD: 1.5, dashiCD: J.dashi.first, nextSleep: J.sleep.first, nextWarp: J.warp.first, failUntil: 0, rage: false, tele: null, sleep: 0, expose: 0, warp: null, lag: 0, panStun: 0, lastShield: 0,
+      R.boss.jy = { t: 0, lastPattern: null, meleeLast: {basic:0,dashi:0}, meleePlan: null, meleeRetry: 0, basicCD: 1.5, dashiCD: J.dashi.first, nextSleep: J.sleep.first, nextWarp: J.warp.first, failUntil: 0, rage: false, tele: null, sleep: 0, expose: 0, warp: null, lag: 0, panStun: 0, lastShield: 0,
         berry: null, berryCall: null, berryCD: BerryCfg()?.first ?? Infinity, balloon: null, balloonCD: J.balloon.first, rot: null, rotCD: J.rotate.first };
-      BossSprites.load('jiyoung_raid');
+      BossSprites.load('jiyoung_raid'); window.RaidHD?.load('jiyoung');
       R.jyPan = null; R.jyEnergy = 0; R.berryDealt = 0; window.Berry?.clear('boss');   // 재도전: 이전 판 베리를 남기지 않는다
       // 수면·보호막·그로기·예고·순간이동 충격파 동안 베리 공격은 대기
-      R.berryCanAttack = () => { const S = R.boss.jy; return !R.ended && !S.warp && !(S.sleep > 0) && !S.tele && !(S.expose > 0) && !(S.panStun > 0) && !S.berryCall && !S.balloon && !S.rot; };
+      R.berryCanAttack = () => { const S = R.boss.jy; return !R.ended && !S.meleePlan && !overdueMelee(S, !!buffs.stealth && nearestVictim20(R.boss)===p) && !S.warp && !(S.sleep > 0) && !S.tele && !(S.expose > 0) && !(S.panStun > 0) && !S.berryCall && !S.balloon && !S.rot; };
     },
     tick, drawBoss, drawFloor, useItem,
     danger: q => { const w = RC.R?.boss?.jy?.balloon; return !!w && w.list.some(o => !o.done && dist(o, q) < J.balloon.r + 40); },   // 보급이 터질 자리에 떨어지지 않게
@@ -387,3 +456,5 @@
       berry: { cd: +S.berryCD.toFixed(2), call: !!S.berryCall, state: S.berry?.state || null, life: S.berry ? +S.berry.life.toFixed(2) : 0, tries: S.berry?.tries || 0, hits: S.berry?.hits || 0, dealt: R.berryDealt } }; },
   });
 })();
+
+

@@ -20,7 +20,7 @@
     rest: 5, cc: 15, combo: [.1, .2, .35, .5],
   };
   // 휴식(나 좀 쉴게…) 중 받는 피해 2배 = 방어 -1. 평타·스킬 피해 계산이 ECFG[kind].def 를 읽는다.
-  Object.assign(ECFG, { [KIND]: { name: '지찬', hp: 4000000, spd: J.spd, range: 0, dur: 1, hit: .6, damage: 0, color: '#a586ce' } });
+  Object.assign(ECFG, { [KIND]: { name: '지찬', hp: RC.CFG.hp, spd: J.spd, range: 0, dur: 1, hit: .6, damage: 0, color: '#a586ce' } });
   Object.defineProperty(ECFG[KIND], 'def', { enumerable: true, get: () => { const b = RC.R?.boss; return b?.kind === KIND && b.rest > 0 && b.restWhy === 'sleep' ? -1 : 0; } });
 
   function dailyPool(day) {   // 라이브 jcDailyPool: 날짜로 6개 중 3개
@@ -29,7 +29,7 @@
     return a.slice(0, 3);
   }
   const kstDay = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
-  const mult = () => 1 + (RC.phase() - 1) * .12;
+  const mult = () => 1;   // 월드 레이드: 남은 보스 체력에 관계없이 동일한 공격 피해
 
   function nextPattern(R, b) {
     if (b.forced) { const k = b.forced; b.forced = null; return k; }
@@ -68,16 +68,16 @@
     return zones;
   }
   function startTele(R, b, kind) {
-    const ang = Math.atan2(p.y - b.y, p.x - b.x), ph = RC.phase();
+    const target20=nearestVictim20(b);const ang = Math.atan2(target20.y - b.y, target20.x - b.x), ph = RC.phase();
     const t = kind === 'ultimate' ? J.tele.ult[ph - 1] : kind === 'change' ? J.tele.change : kind === 'spin' ? J.tele.spin : J.tele.other;
     const a = { kind, t, dur: t, ang };
     if (kind === 'ultimate') { a.safes = safeZones(R); a.facing = b.dir; RC.say('다 나가!! · 가까운 안전지대로!', t); }
-    if (kind === 'jump') a.target = RC.freeSpot(p.x, p.y, b.r) || { x: b.x, y: b.y };
+    if (kind === 'jump') a.target = RC.freeSpot(target20.x, target20.y, b.r) || { x: b.x, y: b.y };
     if (kind === 'spin') { const q = rushPath(b, ang); a.ang = q.ang; a.target = { x: q.x, y: q.y }; }
     if (kind === 'cans') {
-      a.targets = [{ x: p.x, y: p.y }];
-      for (let i = 0; i < 2; i++) for (let j = 0; j < 25; j++) { const x = p.x + (Math.random() - .5) * J.cans.spread[0], y = p.y + (Math.random() - .5) * J.cans.spread[1]; if (RC.valid(x, y, 20) && a.targets.every(z => Math.hypot(z.x - x, z.y - y) > J.cans.gap)) { a.targets.push({ x, y }); break; } }
-      while (a.targets.length < 3) a.targets.push(RC.freeSpot(p.x + (a.targets.length === 1 ? -150 : 150) * K, p.y, 16) || { x: p.x, y: p.y });
+      a.targets = [{ x: target20.x, y: target20.y }];
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 25; j++) { const x = target20.x + (Math.random() - .5) * J.cans.spread[0], y = target20.y + (Math.random() - .5) * J.cans.spread[1]; if (RC.valid(x, y, 20) && a.targets.every(z => Math.hypot(z.x - x, z.y - y) > J.cans.gap)) { a.targets.push({ x, y }); break; } }
+      while (a.targets.length < 3) a.targets.push(RC.freeSpot(target20.x + (a.targets.length === 1 ? -150 : 150) * K, target20.y, 16) || { x: target20.x, y: target20.y });
     }
     if (kind !== 'ultimate') RC.say(NAMES[kind], 1.1);
     RC.face(b, a.ang); b.tele = a;
@@ -146,7 +146,7 @@
     if (R.impact?.kind === 'ultimate' && R.impact.t > 0) return;
     if (playerStunned()) { /* 보스는 계속 */ }
     b.cd -= dt;
-    if (b.cd > 0) { if (dist(b, p) > J.chase && !buffs.stealth) RC.walkTo(b, p.x, p.y, dt, J.spd); else RC.face(b, Math.atan2(p.y - b.y, p.x - b.x)); return; }
+    if (b.cd > 0) {const q=nearestVictim20(b);if(dist(b,q)>J.chase&&(!buffs.stealth||q!==p))RC.walkTo(b,q.x,q.y,dt,J.spd);else RC.face(b,Math.atan2(q.y-b.y,q.x-b.x));return;}
     const kind = nextPattern(R, b);
     if (kind === 'sleep') { rest(R, b, 'sleep'); return; }
     startTele(R, b, kind);
@@ -155,11 +155,20 @@
   function rest(R, b, why) { b.tele = null; b.extra = null; b.rest = J.rest; b.restWhy = why; b.cc = J.cc; b.cd = 1.4; RC.say(why === 'sleep' ? '나 좀 쉴게… · 받는 피해 2배' : '치킨 먹는 중…', 2); }
 
   // ---------- 그림 ----------
-  const proxy = { kind: 'jichanWave', x: 0, y: 0, dir: 0, angle: 0, phase: 'idle', runT: 0, hp: 1, dead: 0, stun: 0, action19: null };
+  let proxy = { kind: 'jichanWave', x: 0, y: 0, dir: 0, angle: 0, phase: 'idle', runT: 0, hp: 1, dead: 0, stun: 0, action19: null };
   function pose(R, b) {
+    if (proxy.owner !== b) proxy = { ...proxy, owner: b, hp: b.hp, dead: 0, deathAt: null, action19: null, pose19: null };
+    proxy.hp = b.hp;
+    if (b.hp <= 0) {
+      proxy.deathAt ??= performance.now();
+      proxy.dead = Math.max(.001, 1.25 - (performance.now() - proxy.deathAt) / 1000);
+    } else { proxy.dead = 0; proxy.deathAt = null; }
     proxy.dir = b.dir || 0; proxy.angle = b.ang ? Math.atan2(Math.cos(b.ang), Math.sin(b.ang)) : 0; proxy.phase = b.moving ? 'run' : 'idle'; proxy.runT = b.runT || 0; proxy.action19 = null;
     const a = b.tele, imp = R.impact?.t > 0 ? R.impact : null;
-    if (a && a.kind !== 'ultimate') { const T = a.dur; proxy.action19 = { type: a.kind === 'gas' ? 'gas' : 'jichanHit', t: T - a.t, dur: T / .63, hit: false, angle: proxy.angle }; proxy.phase = 'attack'; }
+    if (a) { const T = a.dur; proxy.action19 = { type: ['gas','ultimate'].includes(a.kind) ? 'gas' : 'jichanHit', t: T - a.t, dur: T / .63, hit: false, angle: proxy.angle }; proxy.phase = 'attack'; }
+    else if (!b.tele && imp && imp.kind === 'ultimate' && !b.extra) { proxy.action19 = { type: 'gas', t: .63 + Math.max(0,.65 - imp.t)*.55, dur: 1, hit: false, angle: proxy.angle }; proxy.phase = 'attack'; }
+    else if (b.extra?.kind === 'jump') { const T = b.extra.dur; proxy.action19 = { type: 'jichanHit', t: T - b.extra.t, dur: T / .63, hit: false, angle: proxy.angle }; proxy.phase = 'attack'; }
+    else if (b.extra?.kind === 'spin') { proxy.action19 = { type: 'gas', t: .45, dur: 1, hit: false, angle: proxy.angle }; proxy.phase = 'attack'; }
     else if (!b.tele && imp && imp.kind !== 'ultimate' && imp.kind !== 'gas' && !b.extra) { const T = .65; proxy.action19 = { type: 'jichanHit', t: Math.min(T / .63 - .01, T + (.65 - imp.t)), dur: T / .63, hit: false, angle: proxy.angle }; proxy.phase = 'attack'; }
     else if (b.extra?.kind === 'cans') { const e = b.extra.dur - b.extra.t; proxy.action19 = { type: 'jichanHit', t: (e % .3) / .3 * .63 * 1.2, dur: 1.2, hit: false, angle: proxy.angle }; }
   }
@@ -168,7 +177,7 @@
     const lift = b.lift || 0, sleep = b.rest > 0;
     ellipse(b.x, b.y, 95 * (1 - lift / 400), 30 * (1 - lift / 400), '#1d142899');
     const body = { x: b.x, y: b.y - lift };
-    const paint = g => { if (!BossSprites.draw(g, proxy, 'jichanWave', RC.CFG.bossScale)) { g.fillStyle = '#8c769d'; g.beginPath(); g.ellipse(0, -150, 90, 150, 0, 0, Math.PI * 2); g.fill(); } };
+    const paint = g => { if (!window.RaidHD?.draw(g, proxy, 'jichan', RC.CFG.bossScale) && !BossSprites.draw(g, proxy, 'jichanWave', RC.CFG.bossScale)) { g.fillStyle = '#8c769d'; g.beginPath(); g.ellipse(0, -150, 90, 150, 0, 0, Math.PI * 2); g.fill(); } };
     RC.drawWithAura(body, paint, R.t, RC.phase() > 2 ? 1.35 : 1);
     c.save(); c.textAlign = 'center'; c.font = 'bold 22px sans-serif'; c.fillStyle = '#ffdcad';
     c.fillText(sleep ? (b.restWhy === 'sleep' ? '💤 ' : '🍗 ') + Math.ceil(b.rest) + '초' : '', b.x, b.y - 330);
@@ -245,7 +254,7 @@
       const b = R.boss; Object.assign(b, { cd: 1.2, patternN: 0, rest: 0, cc: 0, tele: null, extra: null, lift: 0 });
       R.gas = []; R.rings = []; R.gasTick = 0; R.poolN = 0;
       R.pool = window.raidQAJichanAll ? Object.keys(NAMES) : dailyPool(kstDay());
-      BossSprites.load('jichan_wave');
+      BossSprites.load('jichan_wave'); window.RaidHD?.load('jichan');
       RC.say('오늘의 지찬: ' + R.pool.map(k => NAMES[k]).join(' · '), 3);
     },
     tick, drawBoss, drawFloor, drawAir, useItem,
@@ -255,3 +264,4 @@
     qaState: R => ({ pool: R.pool, tele: R.boss.tele?.kind || null, extra: R.boss.extra?.kind || null, rest: R.boss.rest, gas: R.gas.length }),
   });
 })();
+

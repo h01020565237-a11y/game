@@ -1,0 +1,28 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="juyeop-live-version" content="20261217-v29-pet-select-r26">
+<title>주엽공고 QA r26 · 소환수</title>
+<style>
+html,body{margin:0;overflow:hidden;overscroll-behavior:none;background:#10151c;height:100%}
+iframe{position:fixed;display:block;top:0;left:0;border:0;width:100vw;height:100vh;height:100dvh;transform-origin:0 0}
+@media (orientation:portrait){iframe{width:100vh;width:100dvh;height:100vw;transform:rotate(90deg) translateY(-100%)}}
+</style><style id="touchGuard31">
+html,body,body *{-webkit-touch-callout:none!important;-webkit-user-select:none!important;user-select:none!important;-webkit-tap-highlight-color:transparent}
+input,textarea,[contenteditable]:not([contenteditable="false"]),[contenteditable]:not([contenteditable="false"]) *{-webkit-touch-callout:default!important;-webkit-user-select:text!important;user-select:text!important}
+img{-webkit-user-drag:none}
+</style><script>
+(()=>{const editable=e=>e.target instanceof Element&&!!e.target.closest('input,textarea,[contenteditable]:not([contenteditable="false"])');
+for(const type of ['contextmenu','selectstart','dragstart'])document.addEventListener(type,e=>{if(!editable(e)&&e.cancelable)e.preventDefault()},true);
+})();
+</script></head><body>
+<iframe id="game" title="주엽공고 QA r26" src="./play-v29-r2.html?v=20261217-v29-pet-select-r26" allow="autoplay; fullscreen" allowfullscreen></iframe>
+<script>
+const game=document.getElementById('game');
+function orient(){
+ if(!matchMedia('(pointer:coarse)').matches)return;
+ try{screen.orientation?.lock?.('landscape')?.catch(()=>{});}catch{}
+}
+game.addEventListener('load',()=>{game.contentWindow.focus();orient()});
+window.addEventListener('pageshow',orient);
+document.addEventListener('fullscreenchange',orient);
+</script></body></html>

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#20382e">
+<title>주엽공고 디펜스 QA R2</title>
+<style>
+:root{color-scheme:dark;--cream:#f4ecd8;--gold:#f3ce78;--green:#83c89a;--red:#f17d70;--panel:#182b24}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#14231e;color:var(--cream);font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;touch-action:manipulation}button{font:inherit;color:inherit;border:0;cursor:pointer}button:disabled{opacity:.4;cursor:default}
+.app{width:100vw;height:100dvh;display:grid;grid-template-rows:48px minmax(0,1fr) 106px;background:linear-gradient(145deg,#263e31,#13241e);overflow:hidden}
+.top{display:flex;align-items:center;gap:12px;padding:5px 12px;background:linear-gradient(180deg,#344f3e,#20372c);border-bottom:1px solid #b6c8a35c;box-shadow:0 3px 12px #0005;z-index:5}
+.brand{font-size:15px;font-weight:1000;letter-spacing:-.4px;white-space:nowrap}.brand small{display:block;color:#c4d0b8;font-size:9px;letter-spacing:1.5px}
+.topstats{display:flex;align-items:center;gap:7px;margin-left:auto}.pill{background:#11231cbd;border:1px solid #d4e2c055;border-radius:30px;padding:5px 9px;font-size:11px;font-weight:900;white-space:nowrap}
+.hpwrap{display:flex;align-items:center;gap:7px;min-width:170px;font-size:11px;font-weight:900}.hpbar{height:10px;flex:1;min-width:60px;background:#462b2a;border:1px solid #fff6;border-radius:20px;overflow:hidden}.hpbar i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#d9534c,#f5b95e);transition:width .18s}
+.board{position:relative;min-height:0;margin:7px 9px 5px;border:2px solid #a9bd91;border-radius:15px;overflow:hidden;background:linear-gradient(180deg,#7e9f78,#b7b98c 55%,#7b8f66);box-shadow:0 5px 18px #0008}
+.board:before{content:"";position:absolute;inset:0;background-image:linear-gradient(90deg,#1b332c40,#20332612 38%,#24392a20),var(--school-bg);background-size:cover;background-position:center 53%;opacity:.7;pointer-events:none}
+.board:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 calc(33.333% - 1px),#fff6 calc(33.333% - 1px) 33.333%);pointer-events:none}
+.lanes{position:absolute;inset:0;display:grid;grid-template-rows:repeat(3,1fr);z-index:1}
+.lane{position:relative;border-bottom:1px solid #f5f0d84d;background:linear-gradient(90deg,#f5e8c01c,#e4f0d50b 65%,#fff0)}
+.lane:nth-child(2){background:linear-gradient(90deg,#fff3d22b,#d9e5c60b 65%,#fff0)}
+.lane:last-child{border:0}
+.lane:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),#fff2 calc(20% - 1px) 20%);pointer-events:none}
+.lane-label{position:absolute;left:19%;top:5px;color:#fff8;font-size:9px;font-weight:1000;text-shadow:0 1px 3px #243a2b}
+.school{position:absolute;z-index:4;left:0;top:0;bottom:0;width:17%;min-width:86px;display:flex;align-items:center;justify-content:center;padding:5px;background:linear-gradient(90deg,#203a2dbd,#3b5540a8 70%,#ffffff08);border-right:2px solid #f2dfad99}
+.school-building{position:relative;width:91%;height:74%;min-height:95px;border:3px solid #eee5cf;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#d5d7ce 0 15%,#aab2a8 15% 23%,#b96a4d 23% 100%);box-shadow:0 6px 13px #17241c99;overflow:hidden}
+.school-roof{position:absolute;left:-4px;right:-4px;top:0;height:17%;background:linear-gradient(180deg,#e8e5d8,#b6beb1);border-bottom:4px solid #697c70}
+.school-windows{position:absolute;left:8%;right:8%;top:28%;height:30%;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.school-windows i{background:linear-gradient(145deg,#39565a,#223c43);border:2px solid #e1d9c8;box-shadow:inset 0 0 0 1px #91a6a0}
+.school-canopy{position:absolute;left:7%;right:7%;bottom:28%;height:11%;background:#4d9b70;border:2px solid #dce5c7;box-shadow:0 3px 0 #2d6449}
+.school-door{position:absolute;bottom:0;left:39%;width:23%;height:27%;background:#334d51;border:3px solid #e2d8c4;border-bottom:0}
+.school-sign{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-size:clamp(7px,1.1vw,11px);font-weight:1000;white-space:nowrap;color:#273b32;text-shadow:0 1px #fff}
+.school-caption{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:1000;white-space:nowrap;text-shadow:0 1px 4px #102018}
+.school-hp{position:absolute;left:5px;right:5px;top:5px;display:flex;align-items:center;gap:4px;color:white;font-size:9px;font-weight:1000;text-shadow:0 1px 3px #000}
+.school-hp .mini{height:6px;flex:1;background:#482b2a;border-radius:9px;overflow:hidden;border:1px solid #fff8}.school-hp i{display:block;height:100%;background:#f5bf65;width:100%}
+.formation{position:absolute;z-index:3;left:18%;right:23%;top:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(3,1fr);gap:3px;padding:7px 4px}
+.slot{position:relative;min-width:0;min-height:0;border:1.5px dashed #fff9;border-radius:10px;background:linear-gradient(145deg,#fff7d12a,#2e4a382e);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 8px #fff1;overflow:visible}
+.slot:before{content:"+";font-size:clamp(14px,2.2vw,23px);color:#fff9;text-shadow:0 1px 4px #203426}
+.slot.occupied{border-style:solid;border-color:#f4e6bd;background:linear-gradient(145deg,#f3e6c3d9,#859b76e8);box-shadow:0 3px 8px #18291e88}
+.slot.selected{outline:2px solid var(--gold);outline-offset:1px;box-shadow:0 0 0 4px #f4d07844}
+.slot img{width:85%;height:88%;object-fit:contain;filter:drop-shadow(0 3px 3px #17241c99)}
+.slot .unit-lv{position:absolute;right:-3px;top:-4px;padding:2px 5px;border-radius:20px;background:#273c30;border:1px solid #f6df9c;color:#ffe5a1;font-size:9px;font-weight:1000}
+.slot .unit-name{position:absolute;bottom:-2px;left:50%;transform:translate(-50%,100%);white-space:nowrap;color:white;font-size:8px;font-weight:1000;text-shadow:0 1px 3px #17251c,0 0 4px #17251c;pointer-events:none}
+.slot .cooldown{position:absolute;inset:0;border-radius:9px;background:#17231b88;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:1000}
+.enemies{position:absolute;z-index:4;inset:0 0 0 0;pointer-events:none}
+.enemy{position:absolute;width:clamp(30px,5.1vw,58px);height:calc(33.333% - 8px);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;filter:drop-shadow(0 3px 3px #15251caa)}
+.enemy img{width:85%;height:74%;object-fit:contain;transform:scaleX(-1)}
+.enemy .ename{font-size:8px;font-weight:1000;color:white;text-shadow:0 1px 3px #17251c;white-space:nowrap}
+.enemy .ehp{width:90%;height:4px;background:#462b2a;border:1px solid #fff9;border-radius:8px;overflow:hidden}
+.enemy .ehp i{display:block;height:100%;background:linear-gradient(90deg,#e85e54,#ffd56d)}
+.enemy.boss{width:clamp(44px,6.7vw,76px)}
+.shot{position:absolute;height:3px;border-radius:5px;background:#ffe58b;box-shadow:0 0 8px #fff1a8;transform-origin:left center;z-index:5;pointer-events:none}
+.hit{position:absolute;z-index:7;color:#fff4a5;font-size:13px;font-weight:1000;text-shadow:0 2px 3px #442;pointer-events:none;animation:pop .5s ease-out forwards}@keyframes pop{to{transform:translateY(-15px);opacity:0}}
+.gatefx{position:absolute;z-index:6;left:15%;top:50%;width:6%;height:20%;border-radius:50%;background:#ff5d4a88;filter:blur(12px);opacity:0;pointer-events:none}.gatefx.on{animation:gate .3s}@keyframes gate{0%{opacity:.8}100%{opacity:0}}
+.enemy-arrow{position:absolute;right:2%;top:50%;transform:translateY(-50%);font-size:22px;color:#ffe7ad;text-shadow:0 2px 4px #24352b;z-index:2}
+.bottom{display:grid;grid-template-rows:1fr 27px;gap:3px;padding:5px 9px calc(5px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#243c30,#14241e);border-top:1px solid #a5bc9366;z-index:5;min-height:0}
+.roster-head{display:flex;align-items:center;gap:8px;margin-bottom:3px}.roster-title{font-size:11px;font-weight:1000}.roster-count{font-size:9px;color:#c4d2c1}.roster-tools{margin-left:auto;display:flex;gap:5px}.roster-tools button,.control button{border-radius:8px;padding:5px 9px;background:#3d614b;border:1px solid #9db89a88;font-size:10px;font-weight:1000;white-space:nowrap}.roster-tools .auto{background:linear-gradient(#f1cf7c,#d99e45);color:#2c291d;border-color:#ffe6aa}
+.roster{height:calc(100% - 18px);display:flex;align-items:stretch;gap:5px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#829a77 transparent;padding:1px 1px 4px}
+.hero{position:relative;flex:0 0 clamp(48px,7.1vw,76px);min-width:0;border-radius:8px;border:1px solid #8eaa8c77;background:linear-gradient(145deg,#365845,#1d3429);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;gap:1px}
+.hero img{width:clamp(26px,4vw,43px);height:clamp(26px,4vw,43px);object-fit:contain;filter:drop-shadow(0 2px 2px #0008)}
+.hero b{font-size:9px;line-height:1.05;white-space:nowrap}.hero small{font-size:8px;color:#e9d493}
+.hero.active{border:2px solid var(--gold);background:linear-gradient(145deg,#6b5935,#3b3929);box-shadow:0 0 0 2px #f1ce7655}
+.hero .deployed{position:absolute;right:1px;top:1px;background:#20392c;color:#b6f0c5;border:1px solid #a9dcb3;border-radius:20px;font-size:8px;padding:1px 3px}
+.control{display:flex;align-items:center;gap:6px;min-width:0}.control .hint{font-size:9px;color:#c6d5c5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}.control .start{background:linear-gradient(#f2d17e,#d89e46);color:#2d291e;border-color:#ffe8ac}.control .skill{background:#5a4b82}.control .speed{min-width:42px}
+.overlay{position:fixed;inset:0;z-index:30;background:#08130fdf;display:flex;align-items:center;justify-content:center;padding:15px}
+.modal{width:min(450px,92vw);max-height:90dvh;overflow:auto;padding:19px;border:1px solid #bdcda9;border-radius:18px;background:linear-gradient(145deg,#345543,#182e25);box-shadow:0 16px 50px #000a;text-align:center}
+.modal h1{margin:0 0 8px;font-size:22px}.modal p{margin:7px 0;color:#d7e1d1;font-size:12px;line-height:1.55}.modal button{width:100%;margin-top:8px;padding:11px;border-radius:10px;background:linear-gradient(#f2d17e,#d89e46);color:#2c291d;font-weight:1000}.modal .secondary{background:#466454;color:white}
+.rotate{display:none;position:fixed;inset:0;z-index:50;background:#14251e;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:16px;font-weight:900}
+.toast{position:absolute;z-index:15;left:50%;top:10px;transform:translateX(-50%);background:#172b23ee;border:1px solid #f2d98d;border-radius:99px;padding:6px 12px;font-size:10px;font-weight:1000;white-space:nowrap;opacity:0;transition:opacity .15s;pointer-events:none}.toast.on{opacity:1}
+@media(orientation:portrait){.rotate{display:flex}.app{visibility:hidden}}
+@media(max-height:360px){.app{grid-template-rows:40px minmax(0,1fr) 91px}.top{padding:3px 8px}.brand{font-size:12px}.board{margin:4px 6px}.bottom{padding:3px 7px}.hero{flex-basis:52px}.hero img{width:28px;height:28px}.slot .unit-name{font-size:7px}}
+</style>
+</head>
+<body>
+<div class="rotate">화면을 가로로 돌려주세요.<br>주엽공고 디펜스는 가로 화면으로 플레이합니다.</div>
+<div class="app">
+<header class="top">
+ <div class="brand">주엽공고 디펜스 <small>DEFEND THE SCHOOL · QA R2</small></div>
+ <div class="topstats"><span class="pill" id="wave">WAVE 1 / 10</span><span class="pill" id="gold">코인 1,000</span><span class="pill" id="kills">처치 0</span></div>
+ <div class="hpwrap"><span>학교 내구도</span><div class="hpbar"><i id="hpfill"></i></div><b id="hptext">100%</b></div>
+</header>
+<main class="board" id="board">
+ <div class="lanes"><div class="lane"><span class="lane-label">1 LINE</span></div><div class="lane"><span class="lane-label">2 LINE</span></div><div class="lane"><span class="lane-label">3 LINE</span></div></div>
+ <section class="school">
+  <div class="school-hp"><span>HP</span><div class="mini"><i id="schoolMini"></i></div></div>
+  <div class="school-building"><div class="school-roof"></div><div class="school-sign">주 엽 공 고</div><div class="school-windows"><i></i><i></i><i></i></div><div class="school-canopy"></div><div class="school-door"></div></div>
+  <div class="school-caption">우리 학교를 지켜라!</div>
+ </section>
+ <div class="formation" id="formation"></div>
+ <div class="enemies" id="enemies"></div><div class="enemy-arrow">◀</div><div class="gatefx" id="gatefx"></div><div class="toast" id="toast"></div>
+</main>
+<footer class="bottom">
+ <div>
+  <div class="roster-head"><span class="roster-title">내 캐릭터 편성</span><span class="roster-count" id="rosterCount">보유 1명 · 배치 0 / 15</span><div class="roster-tools"><button class="auto" id="autoDeploy">전체 배치</button><button id="clearDeploy">편성 초기화</button></div></div>
+  <div class="roster" id="roster"></div>
+ </div>
+ <div class="control"><button class="start" id="start">전투 시작</button><button id="speed" class="speed">1×</button><button id="skill" class="skill" disabled>선택 스킬</button><span class="hint" id="hint">아래 보유 캐릭터를 선택하고 전장 빈칸을 눌러 배치하세요. 같은 라인에 같은 캐릭터를 합성할 수 있습니다.</span></div>
+</footer>
+</div>
+<div class="overlay" id="intro"><div class="modal"><h1>주엽공고 방어 작전</h1><p>주엽공고는 왼쪽에 있습니다. 적은 오른쪽에서 몰려옵니다.</p><p>아래 편성창에는 실제 저장된 영입 캐릭터를 모두 표시합니다. 캐릭터를 선택해 전장 15칸에 배치하거나, <b>전체 배치</b>로 보유 캐릭터를 한 번에 펼쳐 놓을 수 있습니다.</p><p>같은 캐릭터를 같은 라인에 같은 등급으로 배치하면 합성 진화합니다. 전투 수치와 코인은 QA 전용이며 계정에 저장되지 않습니다.</p><button id="enter">편성 시작</button></div></div>
+<div class="overlay" id="result" style="display:none"><div class="modal"><h1 id="resultTitle">방어 성공!</h1><p id="resultText"></p><button id="again">다시 도전</button><button id="closeResult" class="secondary">편성으로 돌아가기</button></div></div>
+<script src="../../assets/maps/wave-schoolyard-hd.js"></script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const NAMES={donggi:'동기',hyeongon:'현곤',eunsuk:'은숙',giseop:'기섭',sanghun:'상훈',gyeongsu:'경수',jeongyong:'정용',jaehan:'재한',gyeongchan:'경찬',daegeon:'대건',fallen:'타락한 은숙',jiyoung:'지영',yungon:'윤곤'};
+const LIVE_ID={suit:'donggi',summoner:'hyeongon',support:'eunsuk',runner:'giseop',octo:'sanghun',stripe:'gyeongsu',bear:'jeongyong',soccer:'jaehan',fallen_support:'fallen',jiyoung:'jiyoung',yungon:'yungon',gyeongchan:'gyeongchan',daegeon:'daegeon'};
+const ORDER=Object.keys(NAMES);
+const PROFILE=(()=>{try{const p=JSON.parse(localStorage.getItem('battlelab.profile'));return p?.token&&p.nickname?p.playerId:null}catch(_){return null}})();
+function readOwned(){
+ const keys=[];
+ try{keys.push('juyeop.qa.v26.inventory');const slot=JSON.parse(localStorage.getItem('juyeop.live.slot.v1')||'null');if(slot?.id&&(!slot.owner||slot.owner===PROFILE))keys.push('juyeop.live.inventory.v1.'+slot.id);if(PROFILE)keys.push('juyeop.live.inventory.v1.'+PROFILE); }catch(_){}
+ const found=new Set(['donggi']);
+ for(const key of keys){try{const s=JSON.parse(localStorage.getItem(key)||'null');if(Array.isArray(s?.story30?.recruited))s.story30.recruited.filter(k=>NAMES[k]).forEach(k=>found.add(k));}catch(_){}}
+ try{const s=JSON.parse(localStorage.getItem('battlelab.single')||'null');if(s?.v===1&&Array.isArray(s.recruited)){s.recruited.map(k=>LIVE_ID[k]).filter(Boolean).forEach(k=>found.add(k));if(s.jyRecruitDay)found.add('jiyoung');}}catch(_){}
+ return ORDER.filter(k=>found.has(k));
+}
+const STATS={
+ donggi:{atk:20,range:205,rate:.68,skill:'기합 베기',type:'melee',desc:'균형 잡힌 근접 딜러'},
+ hyeongon:{atk:11,range:265,rate:1.05,skill:'응원 구호',type:'support',desc:'같은 라인 아군 공격력 강화'},
+ eunsuk:{atk:10,range:255,rate:1.1,skill:'회복 기도',type:'healer',desc:'학교 내구도 회복'},
+ giseop:{atk:35,range:410,rate:1.5,skill:'정밀 사격',type:'sniper',desc:'긴 사거리 고화력'},
+ sanghun:{atk:17,range:300,rate:1.12,skill:'먹물 폭발',type:'splash',desc:'주변 적에게 광역 피해'},
+ gyeongsu:{atk:12,range:225,rate:.38,skill:'그림자 연타',type:'rapid',desc:'빠른 연속 공격'},
+ jeongyong:{atk:29,range:205,rate:1.25,skill:'백곰 강타',type:'tank',desc:'높은 공격력의 중전사'},
+ jaehan:{atk:18,range:320,rate:.85,skill:'태클',type:'control',desc:'적의 전진을 잠시 차단'},
+ gyeongchan:{atk:25,range:325,rate:1.2,skill:'로우킥 파동',type:'line',desc:'같은 라인 적을 관통'},
+ daegeon:{atk:39,range:190,rate:1.65,skill:'특공무술',type:'melee',desc:'짧은 사거리의 강력한 일격'},
+ fallen:{atk:30,range:350,rate:1.05,skill:'타락의 파동',type:'line',desc:'라인 관통형 강공격'},
+ jiyoung:{atk:23,range:365,rate:.92,skill:'연속 투척',type:'sniper',desc:'원거리 연속 공격'},
+ yungon:{atk:21,range:290,rate:.9,skill:'국자 회오리',type:'splash',desc:'다수 적을 휩쓰는 공격'}
+};
+const ENEMY=[
+ {id:'runner',name:'돌격 불량배',file:'yakuza_brawler.webp',hp:52,def:0,speed:39,damage:7,reward:14},
+ {id:'mic',name:'마이크맨',file:'micman.webp',hp:72,def:.08,speed:25,damage:9,reward:16},
+ {id:'gun',name:'원거리 사수',file:'yakuza_gunner.webp',hp:88,def:.2,speed:23,damage:12,reward:19},
+ {id:'tank',name:'도끼 중장갑',file:'yakuza_axe.webp',hp:155,def:.48,speed:14,damage:19,reward:27},
+ {id:'boss',name:'야쿠자 보스',file:'yakuza_captain.webp',hp:520,def:.35,speed:11,damage:30,reward:90}
+];
+let owned=[],units=[],enemies=[],selectedHero=null,selectedUnit=null,unitSeq=1,enemySeq=1,wave=1,hp=100,gold=1000,kills=0,spawnLeft=0,spawnClock=0,between=0,playing=false,ended=false,speed=1,last=0,raf=0,skillUntil=0;
+const portrait=id=>'../../v29/assets/portraits/'+id+'.webp';
+const enemyArt=id=>'../../v29/assets/enemies/'+id;
+function toast(s){const e=$('toast');e.textContent=s;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1500);}
+function init(){
+ owned=readOwned();$('roster').innerHTML='';
+ owned.forEach(id=>{const s=STATS[id],b=document.createElement('button');b.className='hero';b.dataset.hero=id;b.innerHTML='<img src="'+portrait(id)+'" alt=""><b>'+NAMES[id]+'</b><small>'+s.skill+'</small>';b.onclick=()=>{if(playing)return;selectedHero=id;selectedUnit=null;render();$('skill').disabled=true;$('hint').textContent=NAMES[id]+' 선택됨 · 전장 빈 칸을 눌러 배치';};$('roster').appendChild(b);});
+ makeFormation();render();hud();
+ if(window.WAVE_HD_ART?.schoolyard)$('board').style.setProperty('--school-bg','url("'+window.WAVE_HD_ART.schoolyard+'")');
+}
+function makeFormation(){const f=$('formation');f.innerHTML='';for(let row=0;row<3;row++)for(let col=0;col<5;col++){const b=document.createElement('button');b.className='slot';b.dataset.row=row;b.dataset.col=col;b.onclick=()=>place(row,col);f.appendChild(b);}}
+function at(row,col){return units.find(u=>u.row===row&&u.col===col);}
+function laneHasSame(hero,row,level){return units.find(u=>u.hero===hero&&u.row===row&&u.level===level);}
+function place(row,col){
+ const target=at(row,col);
+ if(target){
+  if(selectedHero&&target.hero===selectedHero&&target.level<3){const pair=laneHasSame(target.hero,row,target.level);if(pair&&pair.id!==target.id){target.level++;units=units.filter(u=>u.id!==pair.id);toast(NAMES[target.hero]+' 합성 진화! Lv.'+target.level);render();return;}}
+  selectedUnit=target;selectedHero=null;$('skill').disabled=false;$('hint').textContent=NAMES[target.hero]+' Lv.'+target.level+' 선택 · '+STATS[target.hero].desc;render();return;
+ }
+ if(!selectedHero){toast('아래 보유 캐릭터를 먼저 선택하세요.');return;}
+ if(gold<45){toast('배치 코인이 부족합니다.');return;}
+ gold-=45;units.push({id:unitSeq++,hero:selectedHero,row,col,level:1,cool:.2,buff:0});toast(NAMES[selectedHero]+' 배치 완료');selectedUnit=null;render();hud();
+}
+function render(){
+ document.querySelectorAll('.slot').forEach(b=>{const u=at(+b.dataset.row,+b.dataset.col);b.classList.toggle('occupied',!!u);b.classList.toggle('selected',!!u&&selectedUnit?.id===u.id);b.innerHTML=u?'<img src="'+portrait(u.hero)+'" alt=""><b class="unit-lv">Lv.'+u.level+'</b><span class="unit-name">'+NAMES[u.hero]+'</span>':'';
+ });
+ document.querySelectorAll('.hero').forEach(b=>{const id=b.dataset.hero;b.classList.toggle('active',selectedHero===id);const n=units.filter(u=>u.hero===id).length;let tag=b.querySelector('.deployed');if(tag)tag.remove();if(n){tag=document.createElement('span');tag.className='deployed';tag.textContent='배치 '+n;b.appendChild(tag);}});
+ $('rosterCount').textContent='보유 '+owned.length+'명 · 배치 '+units.length+' / 15';
+}
+function autoDeploy(){if(playing)return;units=[];let i=0;for(const id of owned.slice(0,15)){const row=Math.floor(i/5),col=i%5;units.push({id:unitSeq++,hero:id,row,col,level:1,cool:.2,buff:0});i++;}gold=Math.max(0,1000-units.length*45);selectedHero=null;selectedUnit=null;render();hud();toast('보유 캐릭터 '+units.length+'명 전체 배치 완료');}
+function clearDeploy(){if(playing)return;units=[];selectedUnit=null;selectedHero=null;gold=1000;render();hud();}
+function hud(){$('wave').textContent='WAVE '+wave+' / 10';$('gold').textContent='코인 '+gold.toLocaleString('ko-KR');$('kills').textContent='처치 '+kills;$('hptext').textContent=hp+'%';$('hpfill').style.width=hp+'%';$('schoolMini').style.width=hp+'%';}
+function spawn(){
+ let t=wave%5===0&&spawnLeft===1?ENEMY[4]:ENEMY[Math.floor(Math.random()*Math.min(4,Math.max(2,2+Math.floor(wave/2))))];
+ const row=Math.floor(Math.random()*3),max=t.hp*(1+(wave-1)*.17),el=document.createElement('div');el.className='enemy'+(t.id==='boss'?' boss':'');el.innerHTML='<img src="'+enemyArt(t.file)+'" alt=""><span class="ename">'+t.name+'</span><div class="ehp"><i></i></div>';$('enemies').appendChild(el);
+ enemies.push({id:enemySeq++,row,x:$('board').clientWidth-24,hp:max,max,base:t.hp,def:t.def,speed:t.speed*(1+(wave-1)*.035),damage:t.damage,reward:t.reward,stun:0,el,type:t.id});
+}
+function pop(x,y,s){const e=document.createElement('span');e.className='hit';e.textContent=s;e.style.left=x+'px';e.style.top=y+'px';$('board').appendChild(e);setTimeout(()=>e.remove(),520);}
+function hit(e,amount){if(!enemies.includes(e))return;e.hp-=Math.max(1,amount*(1-e.def));e.el.querySelector('.ehp i').style.width=Math.max(0,e.hp/e.max*100)+'%';if(e.hp<=0){gold+=e.reward;kills++;pop(e.x,e.el.offsetTop,'+'+e.reward);e.el.remove();enemies=enemies.filter(v=>v!==e);hud();}}
+function shoot(u,e){const s=STATS[u.hero],lv=u.level,mul=lv===1?1:lv===2?2.15:3.9;hit(e,s.atk*mul*(u.buff>0?1.35:1));const fromX=$('board').clientWidth*(.18+(u.col+.5)*.59/5),toX=e.x;const y=$('board').clientHeight*(u.row+.5)/3;const beam=document.createElement('i');beam.className='shot';beam.style.left=fromX+'px';beam.style.top=y+'px';beam.style.width=Math.max(5,toX-fromX)+'px';$('board').appendChild(beam);setTimeout(()=>beam.remove(),130);
+ if(['splash'].includes(s.type))enemies.filter(v=>v!==e&&v.row===e.row&&Math.abs(v.x-e.x)<62).forEach(v=>hit(v,s.atk*.48*mul));
+ if(s.type==='line')enemies.filter(v=>v!==e&&v.row===e.row&&v.x>e.x).slice(0,2).forEach(v=>hit(v,s.atk*.45*mul));
+}
+function useSkill(){if(!selectedUnit||!units.includes(selectedUnit))return;if(performance.now()<skillUntil){toast('스킬 재사용 대기 중');return;}const u=selectedUnit,s=STATS[u.hero];skillUntil=performance.now()+8500;
+ if(s.type==='healer'){hp=Math.min(100,hp+18);toast('회복 기도 · 학교 내구도 +18');}
+ else if(s.type==='support'){units.filter(v=>v.row===u.row).forEach(v=>v.buff=5);toast('응원 구호 · 같은 라인 공격력 상승');}
+ else if(s.type==='control'){enemies.filter(e=>e.row===u.row).forEach(e=>e.stun=2.2);toast('태클 · 같은 라인 적 정지');}
+ else if(s.type==='line'||s.type==='splash'){enemies.filter(e=>e.row===u.row).forEach(e=>hit(e,s.atk*2.2));toast(s.skill+' · 라인 공격');}
+ else{const t=enemies.filter(e=>e.row===u.row).sort((a,b)=>a.x-b.x)[0];if(t)hit(t,s.atk*3.5);else toast(s.skill+' 발동');}
+ hud();$('skill').disabled=true;
+}
+function finish(win){playing=false;ended=true;cancelAnimationFrame(raf);$('resultTitle').textContent=win?'방어 성공!':'주엽공고 함락';$('resultText').textContent=win?'10개 웨이브 방어 성공 · 처치 '+kills+'명 · 남은 내구도 '+hp+'%.':'학교 내구도 0% · 도달 웨이브 '+wave+' · 처치 '+kills+'명';$('result').style.display='flex';$('start').disabled=false;$('start').textContent='전투 시작';}
+function start(){if(playing)return;playing=true;ended=false;wave=1;hp=100;gold=Math.max(0,1000-units.length*45);kills=0;enemies.forEach(e=>e.el.remove());enemies=[];spawnLeft=8;spawnClock=.4;between=0;speed=1;last=0;skillUntil=0;$('result').style.display='none';$('start').disabled=true;$('start').textContent='전투 중';$('speed').textContent='1×';$('enemies').innerHTML='';hud();raf=requestAnimationFrame(loop);}
+function nextWave(){wave++;if(wave>10){finish(true);return;}spawnLeft=7+wave*2;spawnClock=.9;between=0;toast('WAVE '+wave+' 시작');hud();}
+function loop(ts){if(!playing)return;const dt=Math.min(.05,(ts-(last||ts))/1000)*speed;last=ts;
+ if(spawnLeft>0){spawnClock-=dt;if(spawnClock<=0){spawn();spawnLeft--;spawnClock=Math.max(.42,1.05-wave*.035);}}
+ const bw=$('board').clientWidth,bh=$('board').clientHeight;
+ units.forEach(u=>{u.cool-=dt;u.buff=Math.max(0,u.buff-dt);if(u.cool>0)return;const s=STATS[u.hero],yRow=u.row;const origin=bw*(.18+(u.col+.5)*.59/5);const target=enemies.filter(e=>e.row===yRow&&e.x>origin&&e.x-origin<=s.range).sort((a,b)=>a.x-b.x)[0];if(target){shoot(u,target);u.cool=s.rate/(u.level===1?1:u.level===2?1.2:1.45);}});
+ enemies.slice().forEach(e=>{if(e.stun>0){e.stun-=dt;return;}e.x-=e.speed*dt;e.el.style.left=e.x+'px';e.el.style.top=(bh*(e.row+.5)/3)+'px';if(e.x<Math.max(55,bw*.16)){hp=Math.max(0,hp-e.damage);e.el.remove();enemies=enemies.filter(v=>v!==e);$('gatefx').classList.remove('on');void $('gatefx').offsetWidth;$('gatefx').classList.add('on');pop(bw*.15,bh*(e.row+.5)/3,'-'+e.damage);hud();if(hp<=0){finish(false);return;}}});
+ if(spawnLeft===0&&enemies.length===0){between+=dt;if(between>2.3)nextWave();}
+ hud();if(playing)raf=requestAnimationFrame(loop);
+}
+$('enter').onclick=()=>{$('intro').style.display='none';init();};
+$('autoDeploy').onclick=autoDeploy;$('clearDeploy').onclick=clearDeploy;$('start').onclick=start;$('again').onclick=start;
+$('closeResult').onclick=()=>{$('result').style.display='none';$('start').disabled=false;$('start').textContent='전투 시작';};
+$('speed').onclick=()=>{speed=speed===1?1.5:speed===1.5?2:1;$('speed').textContent=speed+'×';};
+$('skill').onclick=useSkill;
+window.addEventListener('resize',()=>{if(!playing)return;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)last=performance.now();});
+init();
+})();
+</script>
+</body></html>

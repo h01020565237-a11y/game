@@ -5,7 +5,9 @@
 // wear27.js 뒤에 로드 (치명타 래퍼 바깥에서 곱해도 결과는 같음 — 둘 다 곱셈).
 (() => {
   'use strict';
-  const CFG = { skill: 1, summon: 0.8, support: 0.5 };
+  const CFG = { skill: 1, summon: 0.8, support: 0.5, hyeongonRaidPet: 0.75 };
+  // 전투 모드와 소환수 출처를 모두 확인: 현곤 본체, 다른 캐릭터, 웨이브는 변경 없음.
+  const raidPetMul = a => a?.summon30 && a.actor === 'hyeongon' && typeof enemyMode === 'string' && enemyMode.startsWith('raid_') ? CFG.hyeongonRaidPet : 1;
   const M = () => (typeof window.weaponM30 === 'function' ? window.weaponM30() : 1);
   const mul = rate => { const m = M(); return m === 1 ? 1 : 1 + (m - 1) * rate; };
 
@@ -16,7 +18,7 @@
   if (typeof skillHit === 'function') {
     const prev = skillHit;
     skillHit = function (d, num, a, o) {
-      if (num) num *= mul(a && a.summon30 ? CFG.summon : CFG.skill);
+      if (num) num *= mul(a && a.summon30 ? CFG.summon : CFG.skill) * raidPetMul(a);
       return prev.call(this, d, num, a, o);
     };
   }
