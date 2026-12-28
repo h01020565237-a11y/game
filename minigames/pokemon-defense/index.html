@@ -310,10 +310,10 @@
         <span class="text-xs sm:text-sm font-black ld-text-stroke leading-none">✨신화</span>
       </button>
 
-      <button id="btnSummonCoin" type="button" class="ld-btn py-1.5 px-1.5 rounded-xl bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 hover:from-amber-200 text-slate-950 flex items-center justify-center gap-1">
+      <button id="btnSummonCoin" type="button" title="일반75% · 희귀19% · 영웅5% · 전설1% (신화 제외 전 종)" class="ld-btn py-1.5 px-1.5 rounded-xl bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 hover:from-amber-200 text-slate-950 flex items-center justify-center gap-1">
         <span class="text-xs sm:text-sm font-black leading-none">🥚소환</span>
         <span class="text-[10px] font-black text-amber-950 leading-none">🪙<span id="costSummonCoin">100</span></span>
-        <span id="summonLvTag" class="hidden">일반 100%</span>
+        <span id="summonLvTag" class="hidden">일반75·희귀19·영웅5·전설1</span>
       </button>
 
       <button id="btnOpenGamble" type="button" class="ld-btn py-1.5 px-1.5 rounded-xl bg-gradient-to-b from-cyan-400 to-teal-600 hover:from-cyan-300 text-slate-950 flex items-center justify-center gap-1">
@@ -4660,7 +4660,7 @@
         const sCost = getSummonCoinCost();
         els.hudStones.textContent = state.luckyStones;
         els.costSummonCoin.textContent = sCost;
-        els.summonLvTag.textContent = '일반 100%';
+        els.summonLvTag.textContent = '일반75·희귀19·영웅5·전설1';
         els.btnSummonCoin.disabled = state.gold < sCost || state.gameOver;
         els.btnSummonCoin.classList.toggle('opacity-50', els.btnSummonCoin.disabled);
         const huntReady = state.started && !state.gameOver && state.wave >= state.huntCdWave;
@@ -5749,21 +5749,39 @@
         state.gold -= cost;
         state.summonCount++;
 
-        const speciesId = pickSpeciesByGrade('common');
+        // 일반(코인) 소환: 신화 제외 모든 등급 확률 등장!
+        // 일반 75% / 희귀 19% / 영웅 5% / 전설 1% (신화 0%)
+        const rRoll = Math.random();
+        let rolledGrade = 'common';
+        if (rRoll < 0.01) rolledGrade = 'legendary';
+        else if (rRoll < 0.06) rolledGrade = 'epic';
+        else if (rRoll < 0.25) rolledGrade = 'rare';
+        const speciesId = pickSpeciesByGrade(rolledGrade);
         const shinyChance = 0.05 + (state.summonLv - 1) * 0.02;
         const isShiny = Math.random() < shinyChance;
         const mon = createPokemon(speciesId, isShiny);
         mon.invested = cost;
         placeOrBenchUnit(mon);
         const sp = SPECIES[speciesId];
+        const gMeta = GRADE_META[rolledGrade] || { label: '일반' };
 
         if (isShiny) {
           AudioFX.hatchShiny();
-          showMythicSplash(mon, '✨ 이로치 등장! ✨');
+          showMythicSplash(mon, `✨ 이로치 ${gMeta.label} 등장! ✨`);
+        } else if (rolledGrade === 'legendary') {
+          AudioFX.hatchShiny();
+          showMythicSplash(mon, '👑 대박! 전설 소환! 👑');
+        } else if (rolledGrade === 'epic') {
+          AudioFX.hatchShiny();
+          showMythicSplash(mon, '💜 영웅 소환! 💜');
         } else {
           AudioFX.place();
         }
-        showToast(`[일반] ${sp.name}${isShiny ? ' ✨이로치!' : ''} 소환 완료!`, isShiny ? 'text-amber-300' : 'text-sky-300');
+        const tColor = isShiny ? 'text-amber-300'
+          : (rolledGrade === 'legendary' ? 'text-amber-300'
+          : (rolledGrade === 'epic' ? 'text-fuchsia-300'
+          : (rolledGrade === 'rare' ? 'text-sky-300' : 'text-slate-200')));
+        showToast(`[${gMeta.label}] ${sp.name}${isShiny ? ' ✨이로치!' : ''} 소환!`, tColor);
         checkMissions();
         renderInspector();
         updateHUD();

@@ -636,7 +636,7 @@ function openMinigame40(kind='runner'){
  const frame=document.createElement('iframe');
  frame.id='juyeopMinigame40';frame.title=isDefense?'운빨 포켓몬 디펜스':'캠퍼스 러시';frame.setAttribute('allow','autoplay; fullscreen');frame.setAttribute('allowfullscreen','');
  frame.style.cssText='display:block;flex:1 1 0;min-height:0;width:100%;border:0;background:'+(isDefense?'#0f172a':'#e9e4d8')+';touch-action:manipulation;';
- frame.src=new URL(isDefense?'../minigames/pokemon-defense/index.html?from=lobby&shell=42&v=20261228-v29-defense3':'../minigames/campus-rush/index.html?from=lobby&shell=42&v=20261228-v29-p23-polish',document.baseURI).href;
+ frame.src=new URL(isDefense?'../minigames/pokemon-defense/index.html?from=lobby&shell=42&v=20261228-v29-defense4':'../minigames/campus-rush/index.html?from=lobby&shell=42&v=20261228-v29-p23-polish',document.baseURI).href;
  let closed=false;
  function closeRunner42(){if(closed)return;closed=true;window.removeEventListener('message',onMessage);shell.remove();if(!root.hidden)render();window.focus();}
  leave.addEventListener('pointerup',e=>{e.preventDefault();e.stopPropagation();closeRunner42();openMinigameHub42();});
