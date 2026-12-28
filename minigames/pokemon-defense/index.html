@@ -106,10 +106,10 @@
     }
   </style>
 </head>
-<body class="fixed inset-0 w-screen h-[100dvh] overflow-hidden bg-[#182c1f] text-slate-100 select-none" style="touch-action:none;">
+<body class="fixed inset-0 w-screen h-[100dvh] overflow-hidden flex flex-col bg-[#141122] text-slate-100 select-none" style="touch-action:none;">
 
-  <!-- FULL-SCREEN MOBILE GAME STAGE (100% 꽉 찬 전장 + 플로팅 HUD) -->
-  <div id="canvasWrap" class="relative w-full h-full overflow-hidden bg-[#1a3322]">
+  <!-- FULL-SCREEN MOBILE GAME STAGE (화면 전체 확장 전장 + 상단 플로팅 HUD) -->
+  <div id="canvasWrap" class="relative flex-1 min-h-0 w-full overflow-hidden bg-[#1a3322]">
     <canvas id="gameCanvas" class="w-full h-full block cursor-pointer" style="touch-action:none;user-select:none;-webkit-user-select:none;"></canvas>
 
     <!-- TOP FLOATING GAME HUD (웹 헤더 없음 · 게임 화면 위에 얇게 플로팅) -->
@@ -169,7 +169,7 @@
 
     <!-- Floating Left Quick-Summon Mythic Bar & Synergy Pills -->
     <div id="quickMythicBar" class="absolute top-12 left-2 flex flex-col gap-1 z-10"></div>
-    <div id="synergyBar" class="hidden pointer-events-none absolute bottom-14 left-2 z-10 flex-wrap items-center gap-1 text-[10px] font-black"></div>
+    <div id="synergyBar" class="hidden pointer-events-none absolute bottom-2 left-2 z-10 flex-wrap items-center gap-1 text-[10px] font-black"></div>
 
     <!-- Center Dramatic Mythic / Legendary / Shiny Splash Banner -->
     <div id="mythicSplash" class="hidden pointer-events-none absolute inset-0 flex flex-col items-center justify-center z-20">
@@ -205,42 +205,7 @@
       <button id="btnCancelPlace" type="button" class="px-2 py-0.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-black">취소</button>
     </div>
 
-    <!-- BOTTOM FLOATING GAME ACTION DOCK (보유 재화 + 신화 / 소환 / 도박 / 강화) -->
-    <div class="pointer-events-none absolute bottom-0 inset-x-0 z-20 px-2 pb-1.5 flex items-end justify-between gap-2">
-      <!-- 좌하단: 보유 재화 -->
-      <div class="pointer-events-auto flex items-center gap-1 bg-slate-950/82 border-2 border-slate-900 rounded-2xl px-2 py-1 text-[11px] font-black shadow-lg backdrop-blur-[2px] shrink-0">
-        <span class="text-amber-300 flex items-center gap-0.5">🪙<span id="hudGold">1000</span></span>
-        <span class="text-slate-600">|</span>
-        <span class="text-cyan-300 flex items-center gap-0.5">💎<span id="hudStones">1</span></span>
-        <span class="text-slate-600">|</span>
-        <span class="text-emerald-300 flex items-center gap-0.5">👤<span id="hudPlaced">0/25</span></span>
-        <span id="statKills" class="hidden">0</span>
-        <span id="statShinies" class="hidden">0</span>
-        <span id="statPlaced" class="hidden">0 / 25</span>
-      </div>
 
-      <!-- 우하단: 4대 핵심 게임 버튼 (신화 / 소환 / 도박 / 강화) -->
-      <div class="pointer-events-auto flex-1 max-w-[440px] grid grid-cols-4 gap-1.5">
-        <button id="btnOpenMythic" type="button" class="ld-btn relative py-2 px-1.5 rounded-2xl bg-gradient-to-b from-fuchsia-500 to-purple-800 hover:from-fuchsia-400 text-white flex items-center justify-center gap-1 shadow-lg">
-          <span id="mythicReadyBadge" class="hidden absolute -top-2 -right-1 px-1.5 py-0.2 rounded-full bg-emerald-400 text-slate-950 text-[9px] font-black border-2 border-slate-950 animate-bounce">0</span>
-          <span class="text-xs sm:text-sm font-black ld-text-stroke leading-none">✨신화</span>
-        </button>
-
-        <button id="btnSummonCoin" type="button" class="ld-btn py-2 px-1.5 rounded-2xl bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 hover:from-amber-200 text-slate-950 flex items-center justify-center gap-1 shadow-lg">
-          <span class="text-xs sm:text-sm font-black leading-none">🥚소환</span>
-          <span class="text-[10px] font-black text-amber-950 leading-none">🪙<span id="costSummonCoin">100</span></span>
-          <span id="summonLvTag" class="hidden">일반 100%</span>
-        </button>
-
-        <button id="btnOpenGamble" type="button" class="ld-btn py-2 px-1.5 rounded-2xl bg-gradient-to-b from-cyan-400 to-teal-600 hover:from-cyan-300 text-slate-950 flex items-center justify-center gap-1 shadow-lg">
-          <span class="text-xs sm:text-sm font-black leading-none">💎도박</span>
-        </button>
-
-        <button id="btnOpenUpgrade" type="button" class="ld-btn py-2 px-1.5 rounded-2xl bg-gradient-to-b from-slate-600 to-slate-800 hover:from-slate-500 text-white flex items-center justify-center gap-1 shadow-lg">
-          <span class="text-xs sm:text-sm font-black ld-text-stroke leading-none">⬆️강화</span>
-        </button>
-      </div>
-    </div>
 
     <!-- Pause Overlay -->
     <div id="pauseOverlay" class="hidden absolute inset-0 bg-slate-950/65 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3 z-30">
@@ -286,6 +251,43 @@
       </div>
     </div>
   </div>
+
+  <!-- 하단 슬림 여백 바: 보유 재화 + 신화 / 소환 / 도박 / 강화 -->
+  <footer class="shrink-0 w-full bg-[#141122] border-t-2 border-slate-900 px-2 py-1 flex items-center justify-between gap-2 z-20">
+    <!-- 좌측: 보유 재화 -->
+    <div class="flex items-center gap-1.5 bg-slate-950/90 border border-slate-700/80 rounded-xl px-2 py-1 text-[11px] font-black shrink-0">
+      <span class="text-amber-300 flex items-center gap-0.5">🪙<span id="hudGold">1000</span></span>
+      <span class="text-slate-600">|</span>
+      <span class="text-cyan-300 flex items-center gap-0.5">💎<span id="hudStones">1</span></span>
+      <span class="text-slate-600">|</span>
+      <span class="text-emerald-300 flex items-center gap-0.5">👤<span id="hudPlaced">0/25</span></span>
+      <span id="statKills" class="hidden">0</span>
+      <span id="statShinies" class="hidden">0</span>
+      <span id="statPlaced" class="hidden">0 / 25</span>
+    </div>
+
+    <!-- 우측: 4대 핵심 버튼 (신화 / 소환 / 도박 / 강화) -->
+    <div class="flex-1 max-w-[460px] grid grid-cols-4 gap-1.5">
+      <button id="btnOpenMythic" type="button" class="ld-btn relative py-1.5 px-1.5 rounded-xl bg-gradient-to-b from-fuchsia-500 to-purple-800 hover:from-fuchsia-400 text-white flex items-center justify-center gap-1">
+        <span id="mythicReadyBadge" class="hidden absolute -top-1.5 -right-1 px-1.5 py-0.2 rounded-full bg-emerald-400 text-slate-950 text-[9px] font-black border border-slate-950 animate-bounce">0</span>
+        <span class="text-xs sm:text-sm font-black ld-text-stroke leading-none">✨신화</span>
+      </button>
+
+      <button id="btnSummonCoin" type="button" class="ld-btn py-1.5 px-1.5 rounded-xl bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 hover:from-amber-200 text-slate-950 flex items-center justify-center gap-1">
+        <span class="text-xs sm:text-sm font-black leading-none">🥚소환</span>
+        <span class="text-[10px] font-black text-amber-950 leading-none">🪙<span id="costSummonCoin">100</span></span>
+        <span id="summonLvTag" class="hidden">일반 100%</span>
+      </button>
+
+      <button id="btnOpenGamble" type="button" class="ld-btn py-1.5 px-1.5 rounded-xl bg-gradient-to-b from-cyan-400 to-teal-600 hover:from-cyan-300 text-slate-950 flex items-center justify-center gap-1">
+        <span class="text-xs sm:text-sm font-black leading-none">💎도박</span>
+      </button>
+
+      <button id="btnOpenUpgrade" type="button" class="ld-btn py-1.5 px-1.5 rounded-xl bg-gradient-to-b from-slate-600 to-slate-800 hover:from-slate-500 text-white flex items-center justify-center gap-1">
+        <span class="text-xs sm:text-sm font-black ld-text-stroke leading-none">⬆️강화</span>
+      </button>
+    </div>
+  </footer>
 
   <!-- OPTIONS POPUP MODAL (우측 ⚙️ 옵션 버튼 클릭 시 팝업) -->
   <div id="optionsModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-3">
@@ -2420,6 +2422,8 @@
       // 7. CANVAS SIZING & COORDINATE HELPERS
       // ============================================================
       let tileSize = 48;
+      let tileW = 48;
+      let tileH = 48;
       let offsetX = 0;
       let offsetY = 0;
 
@@ -2427,30 +2431,29 @@
         const rect = canvasWrap.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = Math.max(320, Math.floor(rect.width * dpr));
-        canvas.height = Math.max(240, Math.floor(rect.height * dpr));
+        canvas.height = Math.max(200, Math.floor(rect.height * dpr));
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.imageSmoothingEnabled = false;
 
         const w = rect.width;
         const h = rect.height;
-        const safeTop = 34;
-        const safeBot = 46;
-        const availH = Math.max(180, h - safeTop - safeBot);
-        tileSize = Math.floor(Math.min(w / COLS, availH / ROWS));
-        offsetX = Math.floor((w - tileSize * COLS) / 2);
-        offsetY = Math.floor(safeTop + (availH - tileSize * ROWS) / 2);
+        tileW = w / COLS;
+        tileH = h / ROWS;
+        tileSize = Math.min(tileW, tileH);
+        offsetX = 0;
+        offsetY = 0;
       }
 
       function tileToPixel(col, row) {
         return {
-          x: offsetX + (col + 0.5) * tileSize,
-          y: offsetY + (row + 0.5) * tileSize
+          x: offsetX + (col + 0.5) * tileW,
+          y: offsetY + (row + 0.5) * tileH
         };
       }
 
       function pixelToTile(px, py) {
-        const col = Math.floor((px - offsetX) / tileSize);
-        const row = Math.floor((py - offsetY) / tileSize);
+        const col = Math.floor((px - offsetX) / tileW);
+        const row = Math.floor((py - offsetY) / tileH);
         if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return null;
         return { col, row };
       }
@@ -3539,18 +3542,18 @@
         for (let r = 0; r < ROWS; r++) {
           for (let c = 0; c < COLS; c++) {
             const type = grid[r][c];
-            const x = offsetX + c * tileSize;
-            const y = offsetY + r * tileSize;
+            const x = offsetX + c * tileW;
+            const y = offsetY + r * tileH;
             const hash = (c * 37 + r * 19) % 13;
 
             if (type === 2) {
               // Deep Water / Cavern Pool / Magma Chasm
               if (biome === 0) {
-                const wg = ctx.createLinearGradient(x, y, x, y + tileSize);
+                const wg = ctx.createLinearGradient(x, y, x, y + tileH);
                 wg.addColorStop(0, '#1d4ed8');
                 wg.addColorStop(1, '#2563eb');
                 ctx.fillStyle = wg;
-                ctx.fillRect(x, y, tileSize, tileSize);
+                ctx.fillRect(x, y, Math.ceil(tileW) + 1, Math.ceil(tileH) + 1);
                 // Caustic shimmer layers
                 const ws = Math.sin(state.time * 2.6 + c * 0.8 + r) * 4;
                 ctx.fillStyle = 'rgba(147, 197, 253, 0.45)';
@@ -3558,21 +3561,21 @@
                 ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
                 ctx.fillRect(x + tileSize * 0.35 - ws * 0.6, y + tileSize * 0.68, tileSize * 0.34, 2);
               } else if (biome === 1) {
-                const wg = ctx.createLinearGradient(x, y, x, y + tileSize);
+                const wg = ctx.createLinearGradient(x, y, x, y + tileH);
                 wg.addColorStop(0, '#075985');
                 wg.addColorStop(1, '#0284c7');
                 ctx.fillStyle = wg;
-                ctx.fillRect(x, y, tileSize, tileSize);
+                ctx.fillRect(x, y, Math.ceil(tileW) + 1, Math.ceil(tileH) + 1);
                 const ws = Math.sin(state.time * 2.1 + c + r) * 3;
                 ctx.fillStyle = 'rgba(125, 211, 252, 0.5)';
                 ctx.fillRect(x + 6 + ws, y + tileSize * 0.45, tileSize * 0.44, 3);
               } else {
-                const lg = ctx.createLinearGradient(x, y, x, y + tileSize);
+                const lg = ctx.createLinearGradient(x, y, x, y + tileH);
                 lg.addColorStop(0, '#991b1b');
                 lg.addColorStop(0.5, '#ea580c');
                 lg.addColorStop(1, '#dc2626');
                 ctx.fillStyle = lg;
-                ctx.fillRect(x, y, tileSize, tileSize);
+                ctx.fillRect(x, y, Math.ceil(tileW) + 1, Math.ceil(tileH) + 1);
                 const ws = Math.sin(state.time * 3.2 + c * 0.9) * 4;
                 ctx.fillStyle = 'rgba(253, 224, 71, 0.7)';
                 ctx.fillRect(x + 4 + ws, y + tileSize * 0.44, tileSize * 0.52, 4);
@@ -3580,12 +3583,12 @@
               // Top bank inner shadow if tile above is higher ground
               if (r > 0 && grid[r - 1][c] !== 2) {
                 ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
-                ctx.fillRect(x, y, tileSize, skirtH + 2);
+                ctx.fillRect(x, y, Math.ceil(tileW) + 1, skirtH + 2);
                 ctx.fillStyle = biome === 0 ? '#92400e' : (biome === 1 ? '#334155' : '#18181b');
-                ctx.fillRect(x, y, tileSize, Math.round(skirtH * 0.72));
+                ctx.fillRect(x, y, Math.ceil(tileW) + 1, Math.round(skirtH * 0.72));
                 if (biome === 0) {
                   ctx.fillStyle = 'rgba(255,255,255,0.55)';
-                  ctx.fillRect(x, y + Math.round(skirtH * 0.72), tileSize, 2);
+                  ctx.fillRect(x, y + Math.round(skirtH * 0.72), Math.ceil(tileW) + 1, 2);
                 }
               }
             } else if (type === 1) {
@@ -3597,7 +3600,7 @@
               } else {
                 ctx.fillStyle = (c + r) % 2 === 0 ? '#57534e' : '#4c4844';
               }
-              ctx.fillRect(x, y, tileSize, tileSize);
+              ctx.fillRect(x, y, Math.ceil(tileW) + 1, Math.ceil(tileH) + 1);
               // Textured pebbles
               ctx.fillStyle = biome === 0 ? '#c9b269' : (biome === 1 ? '#94a3b8' : '#292524');
               ctx.fillRect(x + tileSize * 0.18, y + tileSize * 0.28, 5, 3);
@@ -3605,15 +3608,15 @@
               // Inner drop shadow cast from elevated ground above or left!
               if (r > 0 && (grid[r - 1][c] === 0 || grid[r - 1][c] === 3)) {
                 ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
-                ctx.fillRect(x, y, tileSize, skirtH);
+                ctx.fillRect(x, y, Math.ceil(tileW) + 1, skirtH);
               }
               if (c > 0 && (grid[r][c - 1] === 0 || grid[r][c - 1] === 3)) {
                 ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
-                ctx.fillRect(x, y, 5, tileSize);
+                ctx.fillRect(x, y, 5, Math.ceil(tileH) + 1);
               }
             } else {
               // Elevated 2.5D Plateau Top Surface (Grass / Cave Plateau / Obsidian Deck)
-              const topGrad = ctx.createLinearGradient(x, y, x, y + tileSize);
+              const topGrad = ctx.createLinearGradient(x, y, x, y + tileH);
               if (biome === 0) {
                 topGrad.addColorStop(0, (c + r) % 2 === 0 ? '#8ae3b2' : '#7ed9a7');
                 topGrad.addColorStop(1, (c + r) % 2 === 0 ? '#6ec998' : '#65bf8e');
@@ -3625,12 +3628,12 @@
                 topGrad.addColorStop(1, (c + r) % 2 === 0 ? '#2e2e36' : '#27272e');
               }
               ctx.fillStyle = topGrad;
-              ctx.fillRect(x, y, tileSize, tileSize);
+              ctx.fillRect(x, y, Math.ceil(tileW) + 1, Math.ceil(tileH) + 1);
 
               // Subtle top-edge highlight bevel when below a lower tile
               if (r > 0 && (grid[r - 1][c] === 1 || grid[r - 1][c] === 2)) {
                 ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-                ctx.fillRect(x, y, tileSize, 2.5);
+                ctx.fillRect(x, y, Math.ceil(tileW) + 1, 2.5);
               }
 
               // Micro surface details
@@ -3662,13 +3665,13 @@
               // LAYER 2: 3D Front Extrusion Cliff Skirt when bordering lower Path/Water below!
               if (r < ROWS - 1 && (grid[r + 1][c] === 1 || grid[r + 1][c] === 2)) {
                 ctx.fillStyle = biome === 0 ? '#4d8b58' : (biome === 1 ? '#5c3c24' : '#18181b');
-                ctx.fillRect(x, y + tileSize - skirtH, tileSize, skirtH);
+                ctx.fillRect(x, y + tileH - skirtH, Math.ceil(tileW) + 1, skirtH + 1);
                 // Vertical rock/grass striations for real 2.5D depth
                 ctx.fillStyle = biome === 0 ? '#3a6e44' : (biome === 1 ? '#3f2817' : '#09090b');
-                ctx.fillRect(x + tileSize * 0.2, y + tileSize - skirtH + 2, 3, skirtH - 2);
-                ctx.fillRect(x + tileSize * 0.65, y + tileSize - skirtH + 2, 3, skirtH - 2);
+                ctx.fillRect(x + tileW * 0.2, y + tileH - skirtH + 2, 3, skirtH - 2);
+                ctx.fillRect(x + tileW * 0.65, y + tileH - skirtH + 2, 3, skirtH - 2);
                 ctx.fillStyle = 'rgba(255,255,255,0.22)';
-                ctx.fillRect(x, y + tileSize - skirtH, tileSize, 1.5);
+                ctx.fillRect(x, y + tileH - skirtH, Math.ceil(tileW) + 1, 1.5);
               }
             }
           }
@@ -3678,8 +3681,8 @@
         for (let r = 0; r < ROWS; r++) {
           for (let c = 0; c < COLS; c++) {
             if (grid[r][c] !== 3) continue;
-            const x = offsetX + c * tileSize;
-            const y = offsetY + r * tileSize;
+            const x = offsetX + c * tileW + (tileW - tileSize) * 0.5;
+            const y = offsetY + r * tileH + (tileH - tileSize) * 0.5;
             const hash = (c * 13 + r * 7) % 10;
 
             if (biome === 0) {
@@ -3830,7 +3833,7 @@
         }
 
         // LAYER 4: Subtle Ambient Biome Atmosphere Particles (Petals / Crystal Fireflies / Lava Embers)
-        const mapW = COLS * tileSize, mapH = ROWS * tileSize;
+        const mapW = COLS * tileW, mapH = ROWS * tileH;
         for (let i = 0; i < 14; i++) {
           const seed = i * 97.3;
           if (biome === 0) {
@@ -3896,10 +3899,10 @@
                 const x = offsetX + c * tileSize;
                 const y = offsetY + r * tileSize;
                 ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
-                ctx.fillRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+                ctx.fillRect(x + 2, y + 2, tileW - 4, tileH - 4);
                 ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
                 ctx.lineWidth = 1.5;
-                ctx.strokeRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+                ctx.strokeRect(x + 2, y + 2, tileW - 4, tileH - 4);
               }
             }
           }
@@ -3944,9 +3947,9 @@
           ctx.font = `900 ${Math.max(10, Math.round(tileSize * 0.26))}px Inter, sans-serif`;
           ctx.textAlign = 'left';
           ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
-          ctx.fillText('🤝 파트너 AI 진영 (3×12칸 · 자동 협동)', offsetX + tileSize * 2.1, offsetY + tileSize * 2.35);
+          ctx.fillText('🤝 파트너 AI 진영 (3×12칸 · 자동 협동)', offsetX + tileW * 2.1, offsetY + tileH * 2.35);
           ctx.fillStyle = 'rgba(52, 211, 153, 0.9)';
-          ctx.fillText('👤 내 진영 (3×12칸 · 동일 크기)', offsetX + tileSize * 2.1, offsetY + tileSize * 6.35);
+          ctx.fillText('👤 내 진영 (3×12칸 · 동일 크기)', offsetX + tileW * 2.1, offsetY + tileH * 6.35);
           ctx.restore();
         }
 
@@ -4521,7 +4524,7 @@
         }
         if (state.dayPhase === 'night') {
           ctx.fillStyle = 'rgba(15, 23, 66, 0.28)';
-          ctx.fillRect(offsetX, offsetY, tileSize * COLS, tileSize * ROWS);
+          ctx.fillRect(0, 0, w, h);
         }
         ctx.restore();
       }
