@@ -10,8 +10,8 @@
 (() => {
   'use strict';
   const CFG = {
-    hp: { grow: 1.06, lateFrom: 25, lateGrow: 1.065, after30: 1.045 },   // 26~30 은 1.065, 31~ 은 1.045 (라이브 1.06 + 계절 배율 1.3→1.4 보다 낮게)
-    atk: { grow: 1.037, after30: 1.025 },                                // 라이브 waveAttackDamage 1.037^(W-1), 31~ 완화
+    hp: { grow: 1.05, lateFrom: 25, lateGrow: 1.05, after30: 1.035 },    // r21: 뱀서라이크 후반 체력 스펀지 완화
+    atk: { grow: 1.028, after30: 1.018 },                                // r21: HP 100 기준 후반 원샷 방지
     bossHpPow: 0.4,                                                      // 보스 체력 = 기본 × (일반 배율)^0.4 — 보스는 이미 그 웨이브 기준으로 잡힌 값이라 약하게
     // 41~ (무한 순환, 2026-12-14 결정): 실제 번호로 계속 오르되 한 회차(40웨이브)마다 아래 배수. 41 이 40 보다 쉬워지지 않음.
     // 기획서 v1 1장 표: 일반 체력 +50% · 공격 +25%, 보스 체력 +60%. 웨이브마다 회차 배수^(1/40) 씩 나눠 적용
@@ -20,7 +20,7 @@
     loopFloor: { hp: 200, atk: [1.4, 1.25, 1.15, 1] },
     eliteHp: 2,
     eliteEvery: [[10, 7], [20, 6], [30, 5], [80, 4], [Infinity, 3]],              // [~웨이브, N마리마다 1마리 정예] (웨이브 첫 적은 기존대로 정예)
-    drop: { gold: 15, mat: 12, blink: 3 },                               // 초. 마지막 blink 초 동안 깜빡임
+    drop: { gold: 10, mat: 10, blink: 2.5 },                             // r21: 바닥 드롭 체류 시간 단축 (7W+ 렉 방지)
     slow: { rate: 0.3, real: 1.4, hold: 0.5 },                           // 보스 처치: 1.4초(실시간) 동안 0.3배속, 쓰러진 뒤 0.5초 쉬고 카드
     hit: { flash: 0.35, bar: true },
   };
@@ -89,7 +89,7 @@
     for (let i = n; i < drops16.length; i++) { const q = drops16[i]; if (q.life30 == null) q.life30 = q.type === 'gold' ? CFG.drop.gold : CFG.drop.mat; }
   };
   const advancePrev = advance14;
-  advance14 = function () { const was = waveNo; const r = advancePrev.apply(this, arguments); if (bossKindAt18(was)) drops16 = []; return r; };
+  advance14 = function () { if (typeof collectAllDrops39 === 'function') collectAllDrops39(); else drops16 = []; return advancePrev.apply(this, arguments); };
   const mapPrev = drawMap14;
   drawMap14 = function () {
     const all = drops16, b = CFG.drop.blink, now = performance.now() / 1000;

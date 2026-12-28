@@ -181,7 +181,7 @@
     if (active()) { trackPlayer(scaledDt); rebuildGrid30(); }
     const before = spawnClock, r = prevStep.apply(this, arguments);
     if (CFG.spawn && active() && spawnClock > before + 1e-6) {
-      const cap = window.Perf38?.low ? Math.min(26, 14 + Math.floor(waveNo * .8)) : Math.min(36, 18 + waveNo);
+      const cap = window.Perf38?.low ? Math.min(22, 12 + Math.floor(waveNo * .7)) : Math.min(30, 16 + waveNo);
       let alive = 0; for (let i = 0; i < targs.length; i++) if (!targs[i].dead && !targs[i].prop) alive++;
       // 무리(팩) 스폰: 화면 밖 한 방향에서 3~5마리 팝콘 무리로 몰려오기
       if (CFG.pack?.enabled && rnd() < CFG.pack.chance && alive < cap - 2) {
@@ -315,7 +315,7 @@
     }
     A.next -= dt;
     if (A.next <= 0) {
-      const [lo, hi] = onScreen(d.x, d.y) ? CFG.think : CFG.thinkOff; A.next = lerp(lo, hi, rnd());
+      const [lo, hi] = onScreen(d.x, d.y) ? CFG.think : CFG.thinkOff; A.next = lerp(lo, hi, rnd()) * (window.Perf38?.low ? 1.4 : 1);
       let g = goal(d, A);
       if (g && !valid14(g.x, g.y, 20)) g = null;
       A.g = g;

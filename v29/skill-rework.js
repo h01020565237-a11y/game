@@ -334,10 +334,10 @@
     c.globalAlpha = 1; c.globalCompositeOperation = 'lighter';
     const gr = c.createRadialGradient(0, 0, 0, 0, 0, rr); gr.addColorStop(0, '#7d1fd000'); gr.addColorStop(.75, `rgba(150,60,240,${.16 * a})`); gr.addColorStop(1, `rgba(200,120,255,${.28 * a})`);
     c.fillStyle = gr; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, rr, -h, h); c.closePath(); c.fill();
-    c.shadowColor = '#c77dff'; c.shadowBlur = 18;
+    c.strokeStyle = `rgba(199,125,255,${.28 * a})`; c.lineWidth = 14 + 28 * (1 - u); c.beginPath(); c.arc(0, 0, rr, -h * .92, h * .92); c.stroke();
     c.strokeStyle = `rgba(176,77,255,${.9 * a})`; c.lineWidth = 6 + 22 * (1 - u); c.beginPath(); c.arc(0, 0, rr, -h * .92, h * .92); c.stroke();
     c.strokeStyle = `rgba(255,242,255,${a})`; c.lineWidth = 3 + 3 * (1 - u); c.beginPath(); c.arc(0, 0, rr, -h * .8, h * .8); c.stroke();
-    c.shadowBlur = 0; c.strokeStyle = `rgba(190,110,255,${.45 * a})`; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, rr * .72, -h * .7, h * .7); c.stroke();
+    c.strokeStyle = `rgba(190,110,255,${.45 * a})`; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, rr * .72, -h * .7, h * .7); c.stroke();
     c.fillStyle = `rgba(236,200,255,${a})`;
     for (let i = 0; i < 7; i++) { const s = Math.sin(w.seed + i * 12.9898) * 43758.5453, f = s - Math.floor(s), an = (f * 2 - 1) * h, rd = rr * (.82 + .25 * ((s * 7) % 1 + 1) % 1); c.beginPath(); c.arc(Math.cos(an) * rd, Math.sin(an) * rd, 2.2 + 2 * (1 - u), 0, TAU); c.fill(); }
     c.restore();
