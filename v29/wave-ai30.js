@@ -8,12 +8,12 @@
   const CFG = {
     spawn: true, dir: true, move: true,
     // 현재 생존 적 수 → 다음 생성 간격(초). 원래 식(웨이브별)보다 느려지지는 않게 min 을 쓴다.
-    interval: [[6, .18], [14, .30], [24, .44], [Infinity, .58]],
-    pack: { enabled: true, size: [3, 5], spread: 78, chance: .58 },
+    interval: [[10, .16], [18, .26], [28, .38], [Infinity, .52]],
+    pack: { enabled: true, size: [3, 6], spread: 84, chance: .72 },
     // 생성 방향 (플레이어 진행 방향 기준): 전방 35%, 좌·우 측면 합 40%, 후방 25%. 부채꼴 ±halfDeg
     dirWeights: { front: .35, left: .20, right: .20, back: .25 }, halfDeg: 40,
     // 플레이어와의 거리. 330~760 은 봇 측정에서 너무 빨리 몰려서(W15 생존 37초 → 24초) 480~1000 으로. 원래는 맵 가장자리(대개 1000px+).
-    spawnMin: 400, spawnMax: 680,
+    spawnMin: 390, spawnMax: 650,
     // 중후반 근거리 적 역할 비중 (합 1). 잠긴 역할은 직진 추적으로.
     roles: { chase: .40, flank: .20, block: .15, surround: .15, ambush: .10 },
     // 구간별 비중 (2026-12-15, 기획서 6장 표): 21~ 근·원거리 연계, 31~ 포위망·퇴로 차단 위주. [이 웨이브부터, 비중]
@@ -181,7 +181,7 @@
     if (active()) { trackPlayer(scaledDt); rebuildGrid30(); }
     const before = spawnClock, r = prevStep.apply(this, arguments);
     if (CFG.spawn && active() && spawnClock > before + 1e-6) {
-      const cap = window.Perf38?.low ? Math.min(28, 12 + waveNo) : Math.min(38, 14 + Math.floor(waveNo * 1.1));
+      const cap = window.Perf38?.low ? Math.min(26, 14 + Math.floor(waveNo * .8)) : Math.min(36, 18 + waveNo);
       let alive = 0; for (let i = 0; i < targs.length; i++) if (!targs[i].dead && !targs[i].prop) alive++;
       // 무리(팩) 스폰: 화면 밖 한 방향에서 3~5마리 팝콘 무리로 몰려오기
       if (CFG.pack?.enabled && rnd() < CFG.pack.chance && alive < cap - 2) {
@@ -303,7 +303,7 @@
     // 재포위: W31부터 주기적으로 역할 다시 뽑기
     if (waveNo >= CFG.unlock.reroll && now - A.born > CFG.rerollEvery * 1000) { A.born = now; A.role = roleFor(d); A.next = 0; }
     const e = ECFG[d.kind], dist = Math.hypot(p.x - d.x, p.y - d.y);
-    const waveEndRush = (enemyGoal - enemyKills) <= 5;
+    const waveEndRush = (typeof waveDur38 === 'function' && typeof waveTime38 === 'number') ? (waveDur38(waveNo) - waveTime38 <= 8) : ((enemyGoal - enemyKills) <= 5);
     if (waveEndRush) s *= 1.22;
     else if (d.popcorn38) s *= 1.08;
     if (waveEndRush || d.popcorn38 || A.role === 'chase' || dist < CFG.engage + (e.range || 60)) {
