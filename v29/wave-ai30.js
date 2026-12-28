@@ -8,11 +8,12 @@
   const CFG = {
     spawn: true, dir: true, move: true,
     // 현재 생존 적 수 → 다음 생성 간격(초). 원래 식(웨이브별)보다 느려지지는 않게 min 을 쓴다.
-    interval: [[3, .20], [7, .35], [12, .50], [Infinity, .625]],
+    interval: [[6, .18], [14, .30], [24, .44], [Infinity, .58]],
+    pack: { enabled: true, size: [3, 5], spread: 78, chance: .58 },
     // 생성 방향 (플레이어 진행 방향 기준): 전방 35%, 좌·우 측면 합 40%, 후방 25%. 부채꼴 ±halfDeg
     dirWeights: { front: .35, left: .20, right: .20, back: .25 }, halfDeg: 40,
     // 플레이어와의 거리. 330~760 은 봇 측정에서 너무 빨리 몰려서(W15 생존 37초 → 24초) 480~1000 으로. 원래는 맵 가장자리(대개 1000px+).
-    spawnMin: 480, spawnMax: 1000,
+    spawnMin: 400, spawnMax: 680,
     // 중후반 근거리 적 역할 비중 (합 1). 잠긴 역할은 직진 추적으로.
     roles: { chase: .40, flank: .20, block: .15, surround: .15, ambush: .10 },
     // 구간별 비중 (2026-12-15, 기획서 6장 표): 21~ 근·원거리 연계, 31~ 포위망·퇴로 차단 위주. [이 웨이브부터, 비중]
@@ -53,54 +54,73 @@
     && !isCostume18(d.kind) && !window.isArenaSummon36?.(d) && !d.kind.startsWith('sm30_') && !d.kind.startsWith('sb30_') && !!ECFG[d.kind];
   const ranged = d => ['singer', 'arena_card_fan', 'arena_bug_catcher', 'arena_scientist', 'yakuza_gunner', 'yakuza_captain'].includes(baseKind18(d.kind));
 
-  // ── 보이드(Boids) 3규칙 + 하드 겹침 해소 ──
-  const boidVel = new Map();
+  // ── 공간 분할 그리드(O(N)) + 보이드(Boids) + 하드 겹침 해소 ──
+  const boidVel = new Map(), GRID_CELL = 132, gridCells = new Map();
+  let gridStamp = -1;
+  function gridKey(cx, cy) { return (cx + 512) * 2048 + (cy + 512); }
+  function rebuildGrid30() {
+    gridCells.clear();
+    for (let i = 0; i < targs.length; i++) {
+      const o = targs[i];
+      if (!normal(o) || o.dead || o.hp <= 0) continue;
+      const k = gridKey(Math.floor(o.x / GRID_CELL), Math.floor(o.y / GRID_CELL));
+      let arr = gridCells.get(k);
+      if (!arr) { arr = []; gridCells.set(k, arr); }
+      arr.push(o);
+    }
+    gridStamp++;
+  }
+  function forNeighbors30(x, y, fn) {
+    const cx = Math.floor(x / GRID_CELL), cy = Math.floor(y / GRID_CELL);
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const arr = gridCells.get(gridKey(cx + dx, cy + dy));
+        if (!arr) continue;
+        for (let i = 0; i < arr.length; i++) fn(arr[i]);
+      }
+    }
+  }
   function sepDistOf(d) {
-    return Math.max(48, (typeof enemyScale19 === 'function' ? enemyScale19(d) : 1.3) * 36 * CFG.boids.sepScale);
+    const sc = typeof enemyScale19 === 'function' ? enemyScale19(d) : 1.3;
+    return Math.max(d.popcorn38 ? 36 : 48, sc * 36 * (d.popcorn38 ? CFG.boids.sepScale * .78 : CFG.boids.sepScale));
   }
   function applyBoids30(d, gx, gy, distToPlayer, sepOnly = false) {
     const B = CFG.boids;
     if (!B?.enabled) return [gx, gy];
-    if (d.kind.endsWith('_elite') || d.ai30?.surge > 0 || d.ai30?.back > 0) sepOnly = true;
+    if (d.popcorn38 || d.kind.endsWith('_elite') || d.ai30?.surge > 0 || d.ai30?.back > 0) sepOnly = true;
 
     const sepDist = sepDistOf(d);
     const r2 = B.radius * B.radius, s2 = sepDist * sepDist;
     let sx = 0, sy = 0, ax = 0, ay = 0, cx = 0, cy = 0, nAlign = 0, nCoh = 0, seen = 0;
 
-    for (let i = 0; i < targs.length; i++) {
-      const o = targs[i];
-      if (o === d || !normal(o) || o.dead || o.hp <= 0) continue;
+    forNeighbors30(d.x, d.y, o => {
+      if (o === d || o.dead || o.hp <= 0) return;
       let dx = d.x - o.x, dy = d.y - o.y, d2 = dx * dx + dy * dy;
-      if (d2 > r2 && d2 > s2) continue;
-
+      if (d2 > r2 && d2 > s2) return;
       if (d2 < 1e-4) {
         const ang = ((d.id - o.id) * 1.6180339) % TAU;
         dx = Math.cos(ang); dy = Math.sin(ang); d2 = 1;
       }
-
       if (d2 < s2) {
-        const dist = Math.sqrt(d2);
-        const w = (sepDist - dist) / sepDist;
+        const dist = Math.sqrt(d2), w = (sepDist - dist) / sepDist;
         sx += (dx / dist) * (w * w + w * 0.5);
         sy += (dy / dist) * (w * w + w * 0.5);
       }
-
       if (!sepOnly && seen < B.maxNeighbors && d2 <= r2 && distToPlayer > B.engageFade) {
         seen++;
         const v = boidVel.get(o.id);
         if (v) { ax += v.x; ay += v.y; nAlign++; }
         cx += o.x; cy += o.y; nCoh++;
       }
-    }
+    });
 
     let vx = gx, vy = gy;
     const sl = Math.hypot(sx, sy);
     if (sl > 1e-4) {
-      const mag = Math.min(sl * B.wSep, B.wSep * 1.6);
+      const mag = Math.min(sl * B.wSep, B.wSep * 1.5);
       vx += (sx / sl) * mag;
       vy += (sy / sl) * mag;
     }
-
     if (!sepOnly && distToPlayer > B.engageFade) {
       const al = Math.hypot(ax, ay);
       if (nAlign > 0 && al > 1e-4) { vx += (ax / al) * B.wAlign; vy += (ay / al) * B.wAlign; }
@@ -109,33 +129,30 @@
         if (cl > 1e-4) { vx += (tx / cl) * B.wCoh; vy += (ty / cl) * B.wCoh; }
       }
     }
-
     const vl = Math.hypot(vx, vy) || 1;
     const nx = vx / vl, ny = vy / vl;
-    boidVel.set(d.id, { x: nx, y: ny });
+    if (!d.popcorn38) boidVel.set(d.id, { x: nx, y: ny });
     return [nx, ny];
   }
   function resolveOverlap30(d) {
     const B = CFG.boids;
     if (!B?.enabled || d.dead || d.hp <= 0) return;
-    const myR = Math.max(20, (typeof enemyScale19 === 'function' ? enemyScale19(d) : 1.3) * 18 * (B.hardScale || 1.15));
+    const myR = Math.max(d.popcorn38 ? 15 : 20, (typeof enemyScale19 === 'function' ? enemyScale19(d) : 1.3) * 18 * (B.hardScale || 1.15));
     let px = 0, py = 0;
-    for (let i = 0; i < targs.length; i++) {
-      const o = targs[i];
-      if (o === d || !normal(o) || o.dead || o.hp <= 0) continue;
-      const oR = Math.max(20, (typeof enemyScale19 === 'function' ? enemyScale19(o) : 1.3) * 18 * (B.hardScale || 1.15));
+    forNeighbors30(d.x, d.y, o => {
+      if (o === d || o.dead || o.hp <= 0) return;
+      const oR = Math.max(o.popcorn38 ? 15 : 20, (typeof enemyScale19 === 'function' ? enemyScale19(o) : 1.3) * 18 * (B.hardScale || 1.15));
       const minDist = myR + oR;
       let dx = d.x - o.x, dy = d.y - o.y, d2 = dx * dx + dy * dy;
-      if (d2 >= minDist * minDist) continue;
+      if (d2 >= minDist * minDist) return;
       if (d2 < 1e-4) {
         const ang = ((d.id - o.id) * 2.399963) % TAU;
         dx = Math.cos(ang); dy = Math.sin(ang); d2 = 1;
       }
-      const dist = Math.sqrt(d2);
-      const push = (minDist - dist) * (B.hardPush || 0.55) * 0.5;
+      const dist = Math.sqrt(d2), push = (minDist - dist) * (B.hardPush || 0.55) * 0.5;
       px += (dx / dist) * push;
       py += (dy / dist) * push;
-    }
+    });
     if (px || py) {
       const nx = d.x + px, ny = d.y + py;
       if (typeof valid14 !== 'function' || valid14(nx, ny, 20)) { d.x = nx; d.y = ny; }
@@ -160,10 +177,30 @@
   // ── 생성 간격 ──
   const prevStep = enemyStep;
   enemyStep = function (scaledDt) {
-    P.dt = scaledDt || P.dt; if (active()) trackPlayer(scaledDt);
+    P.dt = scaledDt || P.dt;
+    if (active()) { trackPlayer(scaledDt); rebuildGrid30(); }
     const before = spawnClock, r = prevStep.apply(this, arguments);
-    if (CFG.spawn && active() && spawnClock > before + 1e-6) {   // 이번 스텝에 생성이 있었음 → 원래 간격 대신 생존 수 기준
-      const alive = targs.filter(d => !d.dead && !d.prop).length, row = CFG.interval.find(([n]) => alive <= n);
+    if (CFG.spawn && active() && spawnClock > before + 1e-6) {
+      const cap = window.Perf38?.low ? Math.min(28, 12 + waveNo) : Math.min(38, 14 + Math.floor(waveNo * 1.1));
+      let alive = 0; for (let i = 0; i < targs.length; i++) if (!targs[i].dead && !targs[i].prop) alive++;
+      // 무리(팩) 스폰: 화면 밖 한 방향에서 3~5마리 팝콘 무리로 몰려오기
+      if (CFG.pack?.enabled && rnd() < CFG.pack.chance && alive < cap - 2) {
+        const extra = Math.min(cap - alive, Math.floor(lerp(CFG.pack.size[0], CFG.pack.size[1] + .99, rnd())) - 1);
+        const anchor = targs[targs.length - 1];
+        if (anchor && !anchor.dead && !anchor.boss18) {
+          for (let k = 0; k < extra; k++) {
+            if (typeof room38 === 'function' && !room38(cap)) break;
+            const d = spawnNormal18(true);
+            if (d) {
+              const ang = rnd() * TAU, rad = 28 + rnd() * CFG.pack.spread;
+              const nx = anchor.x + Math.cos(ang) * rad, ny = anchor.y + Math.sin(ang) * rad;
+              if (typeof valid14 !== 'function' || valid14(nx, ny, 22)) { d.x = nx; d.y = ny; }
+              alive++;
+            }
+          }
+        }
+      }
+      const row = CFG.interval.find(([n]) => alive <= n);
       spawnClock = Math.min(spawnClock, row[1]);
     }
     return r;
@@ -176,8 +213,10 @@
     return ['back', Math.PI];
   }
   function reachable(x, y) {
-    if (clearLine15(x, y, p.x, p.y, 20)) return true;
-    try { return path15(x, y, p.x, p.y).length > 0; } catch (_) { return true; }
+    if (clearLine15(x, y, p.x, p.y, 18)) return true;
+    // 모바일 렉 방지: 스폰 시 A* 전체 탐색 대신 중간 지점 우회 가능 여부만 빠르게 확인
+    const mx = (x + p.x) * .5, my = (y + p.y) * .5, dx = p.y - y, dy = x - p.x, l = Math.hypot(dx, dy) || 1;
+    return valid14(mx + dx / l * 90, my + dy / l * 90, 20) || valid14(mx - dx / l * 90, my - dy / l * 90, 20);
   }
   const stats = { spawns: { front: 0, left: 0, right: 0, back: 0, fallback: 0 } };
   const prevPoint = spawnPoint14;
@@ -264,7 +303,10 @@
     // 재포위: W31부터 주기적으로 역할 다시 뽑기
     if (waveNo >= CFG.unlock.reroll && now - A.born > CFG.rerollEvery * 1000) { A.born = now; A.role = roleFor(d); A.next = 0; }
     const e = ECFG[d.kind], dist = Math.hypot(p.x - d.x, p.y - d.y);
-    if (A.role === 'chase' || dist < CFG.engage + (e.range || 60)) {
+    const waveEndRush = (enemyGoal - enemyKills) <= 5;
+    if (waveEndRush) s *= 1.22;
+    else if (d.popcorn38) s *= 1.08;
+    if (waveEndRush || d.popcorn38 || A.role === 'chase' || dist < CFG.engage + (e.range || 60)) {
       // 기습 적은 뒤에서 덮칠 때 한 번 느낌표 (화면 안일 때만)
       if (A.role === 'ambush' && !A.alerted && onScreen(d.x, d.y)) { A.alerted = true; window.FX30?.play('alert', d.x, d.y - 120, { follow: d, dy: -120 }); }
       A.g = null;

@@ -139,8 +139,8 @@
   player = function () {
     if (!(hitT > 0)) return playerPrev.apply(this, arguments);
     const on = Math.floor(hitT / .06) % 2 === 0;
-    c.save(); if (on) c.filter = 'sepia(1) saturate(7) hue-rotate(-45deg) brightness(1.15)';
-    try { return playerPrev.apply(this, arguments); } finally { c.restore(); }
+    if (on && window.DrawKit37?.flash) { DrawKit37.flash(c, 2.3, () => playerPrev.apply(this, arguments)); return; }
+    return playerPrev.apply(this, arguments);
   };
   // 머리 위 HP 바 (월드 좌표, 캐릭터·적을 다 그린 뒤)
   const topPrev = skillDrawTop;

@@ -63,7 +63,7 @@
   }
   function paint(c, kind, pose, yaw, x, y, scale, stretch = 1, lean = 0) {
     const [dir, flip] = facing(yaw), [sx, sy, w, h, ax, ay] = DATA[kind][pose][dir], z = BASE_SCALE * scale;
-    c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = (window.Perf38?.mob || window.Perf38?.low) ? 'low' : 'medium';
     c.translate(x, y); c.scale(flip * z, z * stretch); if(lean)c.transform(1,0,lean,1,0,0); c.drawImage(images[kind], sx, sy, w, h, -ax, -ay, w, h); c.restore();
   }
   // 적 위치로 옮겨진 좌표에서 그린다. 그림이 없으면 false 를 돌려 다음 그림을 쓰게 한다.

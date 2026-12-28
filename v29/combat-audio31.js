@@ -20,7 +20,9 @@
     hit_magic: [[{ file: S + 'impact-001.flac', len: .3, rate: 1.35 }, { file: S + 'hit-001.flac', len: .12, vol: .4, rate: 1.3 }], .75],
     finisher: [[{ file: S + 'impact-001.flac', len: .45, vol: 1.2 }, { file: S + 'hit-001.flac', len: .13, vol: .7, rate: .8 }, thump(120, 42, .26, .8)], .97],
     skill_hit: [[{ file: S + 'impact-001.flac', len: .32, vol: 1.2 }, { file: S + 'hit-001.flac', len: .12, vol: .6 }], .78],
-    auto_hit: [[{ file: S + 'hit-001.flac', len: .11 }], .42],
+    auto_hit: [[{ file: S + 'hit-001.flac', len: .11, rate: 1.12 }], .56],
+    kill_pop: [[{ file: S + 'hit-001.flac', len: .10, rate: 1.38, vol: .85 }, crack(.045, .65), thump(210, 72, .11, .75)], .88],
+    kill_elite: [[{ file: S + 'impact-001.flac', len: .34, rate: .95, vol: 1.15 }, crack(.08, .7), thump(140, 44, .22, .95)], .96],
     hurt: [[{ file: S + 'hit-001.flac', len: .13, rate: .72 }, thump(160, 62, .2, .9), crack(.05, .5)], .9],
     cast: [[{ len: .16, synth: ((s) => (t, f, n) => (s(t, f) * .6 + n * .18) * Math.exp(-4 * f))(sweep(490, 1040)) }], .42],
     shot: [[{ file: W + 'pistol.flac', len: .3 }], .7],
@@ -55,8 +57,28 @@
     if (ok && e?.amounts?.length > n && e.amounts.at(-1) > 0) contact(e.weapon || weapon, heavy || finisher);
     return ok;
   };
-  const prevSkill = skillHit; skillHit = function (d, num) { const before = d?.hp, ok = prevSkill.apply(this, arguments); if (num > 0 && d?.hp < before) X.play('skill_hit', { channel: 'skill-hit', gap: 70, rate: vary() }); return ok; };
-  const prevAuto = autoHit14; autoHit14 = function (d, num) { const before = d?.hp, r = prevAuto.apply(this, arguments); if (num > 0 && d?.hp < before) X.play('auto_hit', { channel: 'auto-hit', gap: 110, rate: vary(.12) }); return r; };
+  let skillChainT = 0, skillChainN = 0, killChainT = 0, killChainN = 0;
+  const prevSkill = skillHit; skillHit = function (d, num) {
+    const before = d?.hp, ok = prevSkill.apply(this, arguments);
+    if (num > 0 && d?.hp < before) {
+      const now = performance.now(); skillChainN = (now - skillChainT < 240) ? Math.min(6, skillChainN + 1) : 0; skillChainT = now;
+      X.play('skill_hit', { channel: 'skill-hit', gap: 32, rate: vary(.04) * (1 + skillChainN * .045) });
+    }
+    return ok;
+  };
+  const prevAuto = autoHit14; autoHit14 = function (d, num) { const before = d?.hp, r = prevAuto.apply(this, arguments); if (num > 0 && d?.hp < before) X.play('auto_hit', { channel: 'auto-hit', gap: 55, rate: vary(.12) }); return r; };
+  if (typeof enemyDeath === 'function') {
+    const prevDeath = enemyDeath;
+    enemyDeath = function (d) {
+      const was = d?.counted, r = prevDeath.apply(this, arguments);
+      if (!was && d?.counted) {
+        const now = performance.now(); killChainN = (now - killChainT < 360) ? Math.min(6, killChainN + 1) : 0; killChainT = now;
+        const heavyKill = !!(d.boss18 || d.kind?.endsWith('_elite'));
+        X.play(heavyKill ? 'kill_elite' : 'kill_pop', { channel: heavyKill ? 'kill-elite' : 'kill-pop', gap: heavyKill ? 80 : 38, rate: (heavyKill ? vary(.04) : vary(.05) * (1 + killChainN * .05)) });
+      }
+      return r;
+    };
+  }
   const prevDamage = skillDamageToPlayer; skillDamageToPlayer = function () { const n = prevDamage.apply(this, arguments); if (n > 0) X.play('hurt', { channel: 'hurt', gap: 85, rate: vary(.05) }); return n; };
   const prevCast = castSkill; castSkill = function () { const ok = prevCast.apply(this, arguments); if (ok) X.play('cast', { gap: 90 }); return ok; };
 

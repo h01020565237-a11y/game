@@ -213,7 +213,7 @@
   drawGun15 = function () {
     airPrev.apply(this, arguments); if (!on() || travel17 || exit14) return;
     for (const z of HZ) {
-      if (z.k === 'bolt') { c.save(); c.translate(z.x, z.y - 40); c.rotate(Math.atan2(z.dy, z.dx)); c.fillStyle = '#fff3d2'; c.shadowColor = '#ff5a2a'; c.shadowBlur = 9; c.fillRect(-11, -3, 22, 6); c.restore(); ellipse(z.x, z.y, 5, 2, '#22272b55'); }
+      if (z.k === 'bolt') { c.save(); c.translate(z.x, z.y - 40); c.rotate(Math.atan2(z.dy, z.dx)); c.fillStyle = 'rgba(255,90,42,.45)'; c.fillRect(-14, -5.5, 28, 11); c.fillStyle = '#fff3d2'; c.fillRect(-11, -3, 22, 6); c.restore(); ellipse(z.x, z.y, 5, 2, '#22272b55'); }
       else if (z.k === 'circle' && z.fall && z.wind - z.t < .5) {
         const h = (z.wind - z.t) / .5 * 330; c.save(); c.translate(z.x, z.y - h - 10); c.rotate(z.t * 9);
         if (z.fall === 'ball' && ballIm15.complete && ballIm15.naturalWidth) c.drawImage(ballIm15, -15, -15, 30, 30);
