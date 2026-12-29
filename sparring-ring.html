@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="juyeop-version" content="20261229-v29-ring-r54">
+<meta name="juyeop-version" content="20261229-v29-ring-r55">
 <title>주엽공고 · 스파링 링</title>
 <style>
   :root{
@@ -205,40 +205,127 @@
     transform:translate(0px,0px);transition:transform .04s linear;pointer-events:none;
   }
 
-  .action-cluster{pointer-events:auto;display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
-  .skill-row{display:flex;gap:7px;padding-right:4px;}
-  .main-row{display:flex;align-items:flex-end;gap:8px;}
+  .joy-zone.active{
+    border-color:#ffe382;
+    box-shadow:0 0 18px rgba(255,210,63,.42),inset 0 0 0 3px #314b66;
+  }
+  .joy-zone.active .joy-knob{
+    background:radial-gradient(circle at 32% 28%,#fff6d1,#ffd23f 55%,#b88218 100%);
+    box-shadow:0 0 14px rgba(255,210,63,.65),0 3px 10px #000b;
+  }
+
+  .action-cluster{pointer-events:auto;display:flex;flex-direction:column;align-items:flex-end;gap:10px;}
+  .skill-row{display:flex;gap:9px;padding-right:4px;}
+  .main-row{display:flex;align-items:flex-end;gap:9px;}
+
+  /* Physical 3D Tactile Arcade Push-Buttons */
   .act-btn{
     position:relative;border-radius:50%;font-weight:900;color:#fff;
-    background-color:#162439e8;border:2px solid #d5bb83;
-    box-shadow:0 4px 10px #0008,inset 0 0 0 2px #263b4f;
+    --base-col:#0b1424;
+    --rim-col:#d5bb83;
+    --glow-col:rgba(156,221,255,.7);
+    background:linear-gradient(180deg,#284166 0%,#16263f 55%,#0e192b 100%);
+    border:2px solid var(--rim-col);
+    box-shadow:
+      0 5px 0 var(--base-col),
+      0 9px 18px rgba(0,0,0,.68),
+      inset 0 2px 3px rgba(255,255,255,.32),
+      inset 0 -5px 8px rgba(0,0,0,.45);
     display:flex;flex-direction:column;align-items:center;justify-content:center;
-    overflow:hidden;isolation:isolate;touch-action:none;transition:transform .06s,border-color .1s,box-shadow .1s;
+    overflow:visible;isolation:isolate;touch-action:none;
+    transform:translateY(0) scale(1);
+    transition:transform .07s cubic-bezier(.22,1.5,.36,1),box-shadow .07s ease,border-color .08s ease,filter .08s ease;
   }
+  /* Glossy 3D top dome highlight */
+  .act-btn::before{
+    content:'';position:absolute;top:3px;left:14%;right:14%;height:40%;
+    border-radius:50% 50% 42% 42% / 75% 75% 25% 25%;
+    background:linear-gradient(180deg,rgba(255,255,255,.36) 0%,rgba(255,255,255,.04) 100%);
+    pointer-events:none;z-index:1;transition:opacity .07s ease;
+  }
+  /* Expanding tactile tap shockwave ring */
+  .act-btn::after{
+    content:'';position:absolute;inset:-3px;border-radius:50%;
+    border:2.5px solid var(--glow-col);opacity:0;transform:scale(.92);
+    pointer-events:none;z-index:0;
+  }
+  .act-btn.tap-pop::after{
+    animation:btnTapWave .26s cubic-bezier(.16,1,.3,1) forwards;
+  }
+  @keyframes btnTapWave{
+    0%{opacity:.95;transform:scale(.94);}
+    100%{opacity:0;transform:scale(1.42);}
+  }
+
+  /* Deep physical push-in state */
   .act-btn:active,.act-btn.pressed{
-    transform:scale(.92);border-color:#e4fbff;box-shadow:0 0 12px #9cddff,inset 0 0 0 2px #3b5b7a;
+    transform:translateY(4px) scale(.91);
+    border-color:#fff;
+    filter:brightness(1.22);
+    box-shadow:
+      0 1px 0 var(--base-col),
+      0 2px 6px rgba(0,0,0,.75),
+      0 0 18px var(--glow-col),
+      inset 0 4px 10px rgba(0,0,0,.55),
+      inset 0 -1px 2px rgba(255,255,255,.25);
   }
-  .act-btn .ico-lbl{font-size:12px;font-weight:900;letter-spacing:-.3px;z-index:2;text-shadow:0 1px 4px #000;}
+  .act-btn:active::before,.act-btn.pressed::before{opacity:.14;}
+
+  .act-btn .ico-lbl{font-size:12px;font-weight:900;letter-spacing:-.3px;z-index:2;text-shadow:0 2px 4px rgba(0,0,0,.85);}
   .act-btn .k{
-    position:absolute;bottom:3px;z-index:3;background:#071423d8;color:#f5e3b3;
-    border-radius:5px;padding:1px 5px;font-size:9px;font-weight:900;line-height:1.15;
+    position:absolute;bottom:4px;z-index:3;background:rgba(7,16,30,.88);color:#ffe9a8;
+    border:1px solid rgba(255,210,63,.45);
+    border-radius:6px;padding:1px 6px;font-size:9.5px;font-weight:900;line-height:1.15;
+    box-shadow:0 1px 3px rgba(0,0,0,.7);
   }
-  .btn-skill{width:54px;height:54px;}
-  .btn-skill.cd{opacity:.52;filter:grayscale(.4);}
-  .btn-dash{width:50px;height:50px;background:radial-gradient(circle,#1e3454,#111d2f);}
-  .btn-launch{width:56px;height:56px;background:radial-gradient(circle,#1c3b63,#102038);}
-  .btn-grab{width:62px;height:62px;background:radial-gradient(circle,#4a2c14,#24150c);border-color:#ffd23f;}
+  .btn-skill{
+    width:54px;height:54px;
+    --base-col:#0c172b;--rim-col:#dfc588;--glow-col:rgba(255,218,110,.85);
+    background:linear-gradient(180deg,#2c4770 0%,#172844 55%,#0e192d 100%);
+  }
+  .btn-skill.cd{opacity:.5;filter:grayscale(.55);box-shadow:0 2px 0 var(--base-col),0 4px 8px rgba(0,0,0,.5);}
+  .btn-dash{
+    width:52px;height:52px;
+    --base-col:#082620;--rim-col:#5eead4;--glow-col:rgba(94,234,212,.85);
+    background:linear-gradient(180deg,#1c7a64 0%,#114c3e 58%,#0b3027 100%);
+  }
+  .btn-launch{
+    width:56px;height:56px;
+    --base-col:#0a223b;--rim-col:#7dd3fc;--glow-col:rgba(56,228,255,.85);
+    background:linear-gradient(180deg,#2573b0 0%,#144570 58%,#0d2b47 100%);
+  }
+  .btn-grab{
+    width:62px;height:62px;
+    --base-col:#361906;--rim-col:#ffd23f;--glow-col:rgba(255,200,60,.9);
+    background:linear-gradient(180deg,#b56218 0%,#733a0b 58%,#452105 100%);
+  }
   .btn-grab.holding{
-    background:radial-gradient(circle,#8c1d2b,#3b0d14);border-color:#e4fbff;
-    box-shadow:0 0 18px #ffd23f,inset 0 0 0 2px #ff8fa3;
+    transform:translateY(3px) scale(.94);
+    background:linear-gradient(180deg,#dc2638 0%,#8c1623 60%,#520b14 100%);
+    border-color:#fff;
+    box-shadow:0 1px 0 #38070e,0 0 22px #ffd23f,inset 0 3px 8px rgba(0,0,0,.45);
   }
   .btn-atk{
-    width:78px;height:78px;border-width:2.5px;border-color:#ffd23f;
-    background:radial-gradient(circle at 40% 35%,#3d243b,#162439 75%);
-    box-shadow:0 5px 14px #000a,inset 0 0 0 2px #d5bb8366;
+    width:80px;height:80px;border-width:2.5px;
+    --base-col:#470a15;--rim-col:#ffd23f;--glow-col:rgba(255,120,90,.95);
+    background:linear-gradient(180deg,#d92b3f 0%,#941628 55%,#5c0c19 100%);
+    box-shadow:
+      0 6px 0 var(--base-col),
+      0 11px 22px rgba(0,0,0,.75),
+      0 0 14px rgba(255,70,85,.35),
+      inset 0 2.5px 4px rgba(255,230,190,.42),
+      inset 0 -6px 10px rgba(0,0,0,.5);
   }
-  .btn-atk img{width:42px;height:42px;object-fit:contain;z-index:2;filter:drop-shadow(0 2px 4px #000a);margin-bottom:8px;}
-  .btn-atk .atk-emoji{font-size:28px;z-index:2;margin-bottom:8px;}
+  .btn-atk:active,.btn-atk.pressed{
+    transform:translateY(5px) scale(.90);
+    box-shadow:
+      0 1px 0 var(--base-col),
+      0 2px 8px rgba(0,0,0,.8),
+      0 0 24px rgba(255,180,80,.95),
+      inset 0 5px 12px rgba(0,0,0,.55);
+  }
+  .btn-atk img{width:42px;height:42px;object-fit:contain;z-index:2;filter:drop-shadow(0 3px 4px rgba(0,0,0,.7));margin-bottom:9px;pointer-events:none;}
+  .btn-atk .atk-emoji{font-size:28px;z-index:2;margin-bottom:9px;pointer-events:none;}
 </style>
 </head>
 <body>
@@ -347,7 +434,7 @@
     </div>
   </div>
 </div>
-<script>window.__RING_LIVE_EXIT__="./play-v29-r2.html?v=20261229-v29-ring-r54&screen=battle";</script>
+<script>window.__RING_LIVE_EXIT__="./play-v29-r2.html?v=20261229-v29-ring-r55&screen=battle";</script>
 <script>
 (() => {
   'use strict';
@@ -716,6 +803,21 @@
       return weaponsLoading;
     }
 
+    // Giseop-derived Donggi lower-body run cycle. Nothing above hip joints 16–23 is touched.
+    function donggiRunLegsR12(data){
+     const local=decode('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',Float32Array),seen=new Set();
+     for(const [state,clip] of Object.entries(data)){
+      if(!(/(?:_run|_move)$/.test(state)||state==='moving_attack'||state==='run')||seen.has(clip.b))continue;
+      seen.add(clip.b);const n=clip.b.length/384;if(!Number.isInteger(n)||!n)continue;
+      // Run uses one stride loop; moving attack uses continuous strides without altering attack timing.
+      for(let i=0;i<n;i++){const phase=state.endsWith('_run')||state==='run'?i/n:i/12,step=Math.floor((phase%1)*10+1e-8)%10,root=i*384;
+       for(let j=0;j<8;j++){const src=(step*8+j)*16,dst=root+256+j*16;
+        for(let col=0;col<4;col++)for(let row=0;row<4;row++){let v=0;for(let k=0;k<4;k++)v+=clip.b[root+k*4+row]*local[src+col*4+k];clip.b[dst+col*4+row]=v;}
+       }
+      }
+     }
+    }
+
     async function ensureHero(id) {
       if (rigs.has(id)) return rigs.get(id);
       if (rigPromises.has(id)) return rigPromises.get(id);
@@ -733,6 +835,7 @@
             const nFrames = Math.max(1, Math.floor(b.length / 384));
             frames[k] = { b, w, n: nFrames };
           }
+          if (id === 'donggi') donggiRunLegsR12(frames);
           const rig = { mesh: meshObj, frames };
           rigs.set(id, rig);
           updateStatusBadge();
@@ -1839,6 +1942,7 @@
     joyZone.style.top = '';
     joyZone.style.bottom = '';
     joyZone.style.opacity = '0.38';
+    joyZone.classList.remove('active');
   }
 
   function updateJoyFromPointer(ev) {
@@ -1871,6 +1975,8 @@
       joyZone.style.top = (cy - half) + 'px';
       joyZone.style.bottom = 'auto';
       joyZone.style.opacity = '1';
+      joyZone.classList.add('active');
+      haptic(8);
       joyOrigin = { x: sr.left + cx, y: sr.top + cy, max: half * 0.68 };
       joyVec.active = true;
       joyVec.pid = ev.pointerId;
@@ -1910,22 +2016,45 @@
     im.onerror = () => { im.style.display = 'none'; em.style.display = 'block'; };
     im.src = weaponIconUrl(wp.icon);
   }
-  document.getElementById('btnAtk').addEventListener('pointerdown', triggerAttack);
-  document.getElementById('btnLaunch').addEventListener('pointerdown', triggerLaunch);
-  document.getElementById('btnDash').addEventListener('pointerdown', triggerDash);
-  document.getElementById('btnQ').addEventListener('pointerdown', () => triggerSkill('Q'));
-  document.getElementById('btnE').addEventListener('pointerdown', () => triggerSkill('E'));
-  document.getElementById('btnR').addEventListener('pointerdown', () => triggerSkill('R'));
+  function haptic(ms = 12) {
+    try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(ms); } catch (_) {}
+  }
+  function bindTactileBtn(id, onDown, onUp, vibMs = 12) {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    const pressOn = (ev) => {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      el.classList.add('pressed');
+      el.classList.remove('tap-pop');
+      void el.offsetWidth;
+      el.classList.add('tap-pop');
+      haptic(vibMs);
+      if (onDown) onDown(ev);
+    };
+    const pressOff = (ev) => {
+      el.classList.remove('pressed');
+      if (onUp) onUp(ev);
+    };
+    el.addEventListener('pointerdown', pressOn);
+    el.addEventListener('pointerup', pressOff);
+    el.addEventListener('pointercancel', pressOff);
+    el.addEventListener('pointerleave', pressOff);
+    return el;
+  }
 
-  const btnGrab = document.getElementById('btnGrab');
-  btnGrab.addEventListener('pointerdown', () => { grabKeyDown = true; startGrab(); });
+  bindTactileBtn('btnAtk', triggerAttack, null, 16);
+  bindTactileBtn('btnLaunch', triggerLaunch, null, 14);
+  bindTactileBtn('btnDash', triggerDash, null, 10);
+  bindTactileBtn('btnQ', () => triggerSkill('Q'), null, 18);
+  bindTactileBtn('btnE', () => triggerSkill('E'), null, 20);
+  bindTactileBtn('btnR', () => triggerSkill('R'), null, 24);
+
   const endGrabBtn = () => {
     if (!grabKeyDown) return;
     grabKeyDown = false;
     if (player.grabTarget && player.grabHoldTime >= 0.22) releaseThrow(true);
   };
-  btnGrab.addEventListener('pointerup', endGrabBtn);
-  btnGrab.addEventListener('pointercancel', endGrabBtn);
+  bindTactileBtn('btnGrab', () => { grabKeyDown = true; startGrab(); }, endGrabBtn, 16);
 
   function resize() {
     const frame = document.getElementById('stageFrame');
