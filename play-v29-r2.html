@@ -926,7 +926,7 @@ if(config.tentacle)config.tentacle={...config.tentacle,range:150,cone:.3};
   const frame = document.getElementById('raid3dProdFrame');
   let loaded = false, ready = false, pending = null;
   const opsFlag = /[?&](ops|qa)=1/.test(location.search) ? '&ops=1' : '';
-  const raidUrl = new URL('raid-3d.html?v=20270101-v29-raid3d-r3' + opsFlag, location.href).href;
+  const raidUrl = new URL('./raid-3d.html?v=20270101-v29-raid3d-r3' + opsFlag, location.href).href;
   function stopVoice(){
     if(activeVoiceEl){ try{ activeVoiceEl.pause(); activeVoiceEl.currentTime = 0; }catch(_){} activeVoiceEl = null; }
   }
@@ -1296,7 +1296,7 @@ if(config.tentacle)config.tentacle={...config.tentacle,range:150,cone:.3};
       const hyeongonTeam = readLiveHyeongonTeam();
       const liveStats = readLiveStats(heroId);
       try {
-        window.parent.postMessage({
+        window.postMessage({
           type: 'START_3D_RAID_COMBAT',
           heroId,
           weaponId,
@@ -1432,7 +1432,7 @@ if(config.tentacle)config.tentacle={...config.tentacle,range:150,cone:.3};
             liveRaidBtn.click();
             delete liveRaidBtn.dataset.qaForward;
           } else {
-            try { window.parent.postMessage({ type: 'OPEN_3D_RAID_TRIAL' }, '*'); } catch (_) {}
+            try { window.postMessage({ type: 'OPEN_3D_RAID_TRIAL' }, '*'); } catch (_) {}
           }
         });
         if (ringBtn && ringBtn.parentNode === bm) {
