@@ -1,6 +1,6 @@
 <!doctype html><html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="juyeop-live-version" content="20270101-v29-raid3d-r3">
+<meta name="juyeop-live-version" content="20270101-v29-raid3d-r2">
 <title>주엽공고</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./app-icon-x-192.png">
 <style>
 html,body{position:fixed;inset:0;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:none;background:#15120f;width:100%;height:100%}
@@ -15,12 +15,12 @@ img{-webkit-user-drag:none}
 for(const type of ['contextmenu','selectstart','dragstart'])document.addEventListener(type,e=>{if(!editable(e)&&e.cancelable)e.preventDefault()},true);
 })();
 </script></head><body>
-<iframe id="game" title="주엽공고" src="./play-v29-r2.html?v=20270101-v29-raid3d-r3" allow="autoplay; fullscreen" allowfullscreen></iframe>
+<iframe id="game" title="주엽공고" src="./play-v29-r2.html?v=20270101-v29-raid3d-r2" allow="autoplay; fullscreen" allowfullscreen></iframe>
 <script>
 const game=document.getElementById('game');
 if(location.search){
   const extra=location.search.replace(/^\?/,'');
-  if(extra)game.src='./play-v29-r2.html?v=20270101-v29-raid3d-r3&'+extra;
+  if(extra)game.src='./play-v29-r2.html?v=20270101-v29-raid3d-r2&'+extra;
 }
 function orient(){
  if(!matchMedia('(pointer:coarse)').matches)return;
