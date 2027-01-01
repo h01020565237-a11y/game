@@ -675,4 +675,601 @@ if(config.tentacle)config.tentacle={...config.tentacle,range:150,cone:.3};
 <script src="fx30-data.js?v=20261229-v29-ring-r55"></script>
 <script src="fx30.js?v=20261229-v29-ring-r55"></script>
 <script src="wave-strikes33.js?v=20261229-v29-ring-r55"></script><script src="pet30.js?v=20261229-v29-ring-r55"></script><script src="gear-transfer.js?v=20261229-v29-ring-r55"></script><script src="sfx-engine33.js?v=20261229-v29-ring-r55"></script>
-<script src="combat-audio31.js?v=20261229-v29-ring-r55"></script><script src="classic-fx35.js?v=20261229-v29-ring-r55"></script><script src="classic35.js?v=20261229-v29-ring-r55"></script><script src="live-hud31.js?v=20261229-v29-ring-r55"></script></body></html>
+<script src="combat-audio31.js?v=20261229-v29-ring-r55"></script><script src="classic-fx35.js?v=20261229-v29-ring-r55"></script><script src="classic35.js?v=20261229-v29-ring-r55"></script><script src="live-hud31.js?v=20261229-v29-ring-r55"></script>
+<style id="raid3dProdOverlayStyle">
+  #raid3dProdFrame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99999;background:#090b10;display:none;}
+  #raid3dProdFrame.shown{display:block;}
+</style>
+<iframe id="raid3dProdFrame" title="주엽공고 3D 거대 지찬 레이드" allow="autoplay; fullscreen"></iframe>
+<script>
+(()=>{
+  const frame = document.getElementById('raid3dProdFrame');
+  let loaded = false, ready = false, pending = null;
+  const opsFlag = /[?&](ops|qa)=1/.test(location.search) ? '&ops=1' : '';
+  const raidUrl = './raid-3d.html?v=20270101-v29-raid3d-r1' + opsFlag;
+  function focusFrame(){
+    const go = ()=>{ if(!frame.classList.contains('shown')) return; try{frame.focus();frame.contentWindow?.focus();}catch(_){} };
+    go(); setTimeout(go, 80); setTimeout(go, 260);
+  }
+  function openLocal3d(payload){
+    window.postMessage({ type: 'QA_SET_LIVE_BGM_MUTED', muted: true }, '*');
+    if(!loaded){
+      if(payload) pending = payload;
+      frame.src = raidUrl;
+      loaded = true;
+    } else if(payload){
+      if(ready){ try{ frame.contentWindow.postMessage(payload, '*'); }catch(_){} }
+      else pending = payload;
+    }
+    frame.classList.add('shown');
+    focusFrame();
+  }
+  function closeLocal3d(){
+    frame.classList.remove('shown');
+    window.postMessage({ type: 'QA_SET_LIVE_BGM_MUTED', muted: false }, '*');
+    try{ window.focus(); }catch(_){}
+  }
+  frame.addEventListener('load', ()=>{
+    ready = true;
+    if(pending){
+      const p = pending; pending = null;
+      setTimeout(()=>{ try{ frame.contentWindow.postMessage(p, '*'); }catch(_){} }, 60);
+    }
+  });
+  window.addEventListener('keydown', e=>{
+    if(!frame.classList.contains('shown')) return;
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+    try{ frame.contentWindow.postMessage({ type:'RAID_3D_KEY', kind:'down', code:e.code, repeat:!!e.repeat }, '*'); }catch(_){}
+    focusFrame();
+  }, true);
+  window.addEventListener('keyup', e=>{
+    if(!frame.classList.contains('shown')) return;
+    try{ frame.contentWindow.postMessage({ type:'RAID_3D_KEY', kind:'up', code:e.code }, '*'); }catch(_){}
+  }, true);
+  window.addEventListener('message', ev=>{
+    const d = ev?.data;
+    if(!d || typeof d !== 'object') return;
+    if(d.type === 'RAID_3D_READY'){
+      ready = true;
+      if(pending){ const p = pending; pending = null; try{ frame.contentWindow.postMessage(p, '*'); }catch(_){} }
+      focusFrame();
+    } else if(d.type === 'START_3D_RAID_COMBAT'){
+      openLocal3d(d);
+    } else if(d.type === 'OPEN_3D_RAID_TRIAL'){
+      openLocal3d(null);
+    } else if(d.type === 'CLOSE_3D_RAID_TRIAL'){
+      closeLocal3d();
+    } else if(d.type === 'RAID_3D_REWARD'){
+      window.postMessage({ type: 'GRANT_RAID3D_LEGEND_PART', count: 1 }, '*');
+    } else if(d.type === 'RAID_3D_REWARD_ACK'){
+      try{ frame.contentWindow?.postMessage(d, '*'); }catch(_){}
+    } else if(d.type === 'RAID_3D_SFX' && d.kind){
+      window.postMessage({ type: 'LIVE_AUDIO_SFX', kind: d.kind, url: d.url || '' }, '*');
+    } else if(d.type === 'RAID_3D_VOICE'){
+      window.postMessage({ type: 'LIVE_AUDIO_VOICE', action: d.action, uri: d.uri }, '*');
+    }
+  });
+})();
+</script>
+
+
+<style>
+  #menu21 .battleMenu26 .mode22.raid3dqa {
+    background: linear-gradient(180deg, #ffe066 0%, #ffd23f 58%, #f59e0b 100%) !important;
+    color: #15120f !important;
+    border-color: #15120f !important;
+    box-shadow: 0 5px 0 #15120f !important;
+  }
+  #menu21 .battleMenu26 .mode22.raid3dqa strong { color: #15120f !important; }
+  #menu21 .battleMenu26 .mode22.raid3dqa small { color: #3d2e12 !important; }
+  #menu21 .battleMenu26 .mode22.raid3dqa:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #15120f !important;
+  }
+  #menu21 .manage28,
+  #menu21 .manageRow28 .manage28,
+  #menu21 .manageRow28 .plain28,
+  #menu21 [data-qa-raid3d-go="1"] {
+    text-shadow: none !important;
+    font-synthesis: none !important;
+    -webkit-font-smoothing: antialiased;
+    font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, -apple-system, sans-serif !important;
+    font-weight: 900 !important;
+    letter-spacing: -0.2px !important;
+  }
+  #menu21 [data-qa-raid3d-go="1"] {
+    background: linear-gradient(180deg, #ffe066 0%, #ffd23f 58%, #f59e0b 100%) !important;
+    color: #15120f !important;
+  }
+</style>
+<script>
+(() => {
+  window.__QA_3D_RAID_MODE__ = false;
+
+  function getOpsBossHp() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('juyeop_raid3d_ops_v1') || 'null');
+      if (saved && Number(saved.bossMaxHp) >= 10000) return Math.round(Number(saved.bossMaxHp));
+    } catch (_) {}
+    return 1000000;
+  }
+
+  // Live Runtime Patch:
+  // 1) 격일 교대 레이드 로테이션 (2026-12-13 기준 짝수일 지찬 / 홀수일 지영; 3D 레이드 1단계 체험 중에는 거대 지찬 우선)
+  // 2) 보스 최대 HP 1,000,000 (운영툴 연동)
+  // 3) 지찬 가이드 페이즈 공증 문구 정정 (배수 증가 없음)
+  // 4) 무기 오타 정정 (무극 쌍절곤 / 초음속 공명)
+  function applyLivePatches() {
+    try {
+      const hpVal = getOpsBossHp();
+      if (window.Renew30) {
+        if (window.Renew30.RAID) window.Renew30.RAID.hp = hpVal;
+        if (!window.Renew30.__qaPatchedRot) {
+          window.Renew30.__qaPatchedRot = true;
+          const ANCHOR_UTC = Date.UTC(2026, 11, 13); // 2026-12-13
+          const altBossOf = (dateStr) => {
+            if (window.__QA_3D_RAID_MODE__) return 'jichan';
+            let utcDay;
+            if (typeof dateStr === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(dateStr)) {
+              const [y, mo, da] = dateStr.split('-').map(Number);
+              utcDay = Date.UTC(y, mo - 1, da);
+            } else {
+              const now = new Date(Date.now() + 9 * 3600000); // KST
+              utcDay = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+            }
+            const diffDays = Math.floor((utcDay - ANCHOR_UTC) / 86400000);
+            return (((diffDays % 2) + 2) % 2) === 0 ? 'jichan' : 'jiyoung';
+          };
+          window.Renew30.raidBossOf = altBossOf;
+          if (typeof window.Renew30.raidToday === 'function') {
+            const origRaidToday = window.Renew30.raidToday.bind(window.Renew30);
+            window.Renew30.raidToday = () => {
+              const base = origRaidToday();
+              if (!base || typeof base !== 'object') return base;
+              const boss = altBossOf(base.day);
+              const maxHP = getOpsBossHp();
+              const dealt = Math.max(0, Number(base.dealt) || (Number(base.maxHP || maxHP) - Number(base.remainingHP || 0)));
+              const names = window.Renew30.RAID?.names || { jichan: '지찬', jiyoung: '지영' };
+              return {
+                ...base,
+                boss,
+                raidId: boss + '-1',
+                name: names[boss] || base.name || boss,
+                maxHP,
+                remainingHP: window.__QA_3D_RAID_MODE__ ? maxHP : Math.max(0, maxHP - Math.min(dealt, maxHP - 1))
+              };
+            };
+          }
+          if (typeof window.Renew30.raidGate === 'function') {
+            const origRaidGate = window.Renew30.raidGate.bind(window.Renew30);
+            window.Renew30.raidGate = (t) => {
+              if (window.__QA_3D_RAID_MODE__) return null;
+              return origRaidGate(t);
+            };
+          }
+        }
+      }
+      if (window.WeaponRenew36 && window.WeaponRenew36.rows) {
+        const rows = window.WeaponRenew36.rows;
+        if (rows.nunchaku1 && Array.isArray(rows.nunchaku1.names) && rows.nunchaku1.names[4]) {
+          rows.nunchaku1.names[4] = '무극 쌍절곤';
+        }
+        if (rows.micOld && Array.isArray(rows.micOld.names) && rows.micOld.names[5]) {
+          rows.micOld.names[5] = '초음속 공명';
+        }
+      }
+      if (window.RaidJichan && Array.isArray(window.RaidJichan.guide)) {
+        window.RaidJichan.guide = window.RaidJichan.guide.map(line =>
+          typeof line === 'string'
+            ? line.replace(/페이즈마다[^·\\n]*/g, '페이즈별 공격력 배수 증가 없음 (×1.0 유지)')
+            : line
+        );
+      }
+    } catch (_) {}
+  }
+
+  window.__QA_IN_3D_RAID__ = false;
+  if (!window.__QA_MEDIA_PATCHED__ && typeof HTMLMediaElement !== 'undefined') {
+    window.__QA_MEDIA_PATCHED__ = true;
+    const origPlay = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function(...args) {
+      if (window.__QA_IN_3D_RAID__) {
+        try { this.pause(); this.muted = true; } catch (_) {}
+        return Promise.resolve();
+      }
+      return origPlay.apply(this, args);
+    };
+  }
+  function applyLiveBgmMute(muted) {
+    window.__QA_IN_3D_RAID__ = !!muted;
+    try {
+      document.querySelectorAll('audio, video').forEach(el => {
+        el.muted = !!muted;
+        if (muted) { try { el.pause(); } catch (_) {} }
+      });
+      const sfxCtx = window.Sfx33?.context?.();
+      if (sfxCtx) {
+        if (muted && sfxCtx.state === 'running') sfxCtx.suspend().catch(() => {});
+        else if (!muted && sfxCtx.state === 'suspended') sfxCtx.resume().catch(() => {});
+      }
+      if (!muted && window.bgm27?.sync) window.bgm27.sync();
+    } catch (_) {}
+  }
+
+  window.addEventListener('message', ev => {
+    if (ev?.data?.type === 'OPS_CONFIG_UPDATED' && window.Renew30?.RAID) {
+      window.Renew30.RAID.hp = Math.max(10000, Math.round(Number(ev.data.bossMaxHp) || 1000000));
+    } else if (ev?.data?.type === 'QA_SET_LIVE_BGM_MUTED') {
+      applyLiveBgmMute(!!ev.data.muted);
+    }
+  });
+
+  function readLiveStats(heroId) {
+    const out = { weaponM: 1.0, hpBonus: 0, spdMul: 1.0, cdr: 0, crit: 0.28, critDmg: 1.60, defPct: 0, dodge: 0, petBonus: {}, petEvos: {} };
+    try {
+      if (typeof window.weaponM30 === 'function') {
+        const m = Number(window.weaponM30());
+        if (Number.isFinite(m) && m > 0) out.weaponM = m;
+      }
+      if (window.Wear27 && typeof window.Wear27.sum === 'function') {
+        const s = window.Wear27.sum(heroId) || {};
+        if (Number.isFinite(s.hp)) out.hpBonus = s.hp;
+        if (Number.isFinite(s.spd)) out.spdMul = 1 + s.spd;
+        if (Number.isFinite(s.cdr)) out.cdr = s.cdr;
+        if (Number.isFinite(s.crit)) out.crit = Math.min(0.65, 0.28 + s.crit);
+        if (Number.isFinite(s.critDmg)) out.critDmg = Math.min(2.8, 1.60 + s.critDmg);
+        if (Number.isFinite(s.def)) out.defPct = Math.min(0.50, s.def);
+        if (Number.isFinite(s.dodge)) out.dodge = Math.min(0.45, s.dodge);
+      }
+      if (window.WeaponRenew36 && typeof window.WeaponRenew36.petBonus === 'function') {
+        const pb = window.WeaponRenew36.petBonus(heroId);
+        if (pb && typeof pb === 'object') out.petBonus = pb;
+      }
+      const st = window.Pet30?.st?.() || window.Save26?.get?.()?.pet30;
+      if (st && st.evo && typeof st.evo === 'object') {
+        out.petEvos = { ...st.evo };
+      } else if (st && st.pets && typeof st.pets === 'object') {
+        for (const [k, v] of Object.entries(st.pets)) {
+          if (v && typeof v === 'object' && Number.isFinite(v.evo)) out.petEvos[k] = v.evo;
+        }
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  function readLiveHyeongonTeam() {
+    try {
+      if (Array.isArray(window.team16) && window.team16.length >= 5) return window.team16.slice(0, 5);
+      const st = window.Pet30?.st?.();
+      if (st && Array.isArray(st.team) && st.team.length >= 5) return st.team.slice(0, 5);
+      const sv = window.Save26?.get?.();
+      if (sv?.pet30 && Array.isArray(sv.pet30.team) && sv.pet30.team.length >= 5) return sv.pet30.team.slice(0, 5);
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.includes('team16')) {
+          const parsed = JSON.parse(localStorage.getItem(k) || 'null');
+          if (Array.isArray(parsed) && parsed.length >= 5) return parsed.slice(0, 5);
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function openWearInfoDialogQA(slot) {
+    const d = document.getElementById('dialog' + '26');
+    if (!d) return false;
+    const W = window.Wear27;
+    const slotNames = { weapon: '무기', armor: '방어구', shoes: '신발', accessory: '장신구' };
+    const sn = (W && W.SLOT_NAMES && W.SLOT_NAMES[slot]) || slotNames[slot] || slot;
+    const mq = (window.menuQA21 && window.menuQA21.get) ? window.menuQA21.get() : {};
+    const actor = mq.actor || mq.loadedActor || 'donggi';
+    const statRow = function(label, val) {
+      return '<div class="stat21"><span>' + label + '</span><b>' + val + '</b></div>';
+    };
+    let title = sn + ' · 미장착';
+    let body = '';
+    const eqMap = (W && typeof W.equipped === 'function') ? W.equipped(actor) : null;
+    const item = (eqMap && eqMap[slot]) || null;
+    if (item && W && typeof W.def === 'function') {
+      const def = W.def(item);
+      const gradeName = (W.GRADES && W.GRADES[item.grade]) || '일반';
+      const mainKey = W.MAIN && W.MAIN[slot];
+      const mainLabel = (W.LABEL && mainKey && W.LABEL[mainKey]) || '주능력치';
+      const mainVal = typeof W.mainPct === 'function'
+        ? '+' + (typeof W.pct === 'function' ? W.pct(W.mainPct(item), 1) : (W.mainPct(item) + '%'))
+        : '';
+      const effKey = def && def.effect;
+      const effLabel = effKey ? ((W.LABEL && W.LABEL[effKey]) || effKey) : '';
+      const effVal = (effKey && typeof W.effectPct === 'function')
+        ? '+' + (typeof W.pct === 'function' ? W.pct(W.effectPct(item), 1) : (W.effectPct(item) + '%'))
+        : '';
+      title = ((def && def.name) || sn) + ' +' + (item.lv != null ? item.lv : 0);
+      body =
+        statRow('부위', sn) +
+        statRow('등급', '<span class="gt27-' + (item.grade != null ? item.grade : 0) + '">' + gradeName + '</span>') +
+        (mainVal ? statRow(mainLabel, mainVal) : '') +
+        (effLabel && effVal ? statRow(effLabel, effVal) : '') +
+        (item.owner ? statRow('전용', ((typeof W.actorName === 'function' ? W.actorName(item.owner) : item.owner) + ' 전용')) : '') +
+        '<p class="muted21">장비 교체는 <b>장비 관리</b> 버튼을 눌러 진행해 주세요.</p>';
+    } else {
+      body =
+        statRow('부위', sn) +
+        statRow('상태', '미장착') +
+        '<p class="muted21">현재 장착된 ' + sn + '가 없습니다. 장비 장착 및 교체는 <b>장비 관리</b> 버튼을 눌러 진입해 주세요.</p>';
+    }
+    d.innerHTML = '<article role="dialog" aria-modal="true" aria-label="' + title + '"><h3>' + title + '</h3><div class="dialogBody26">' + body + '</div><footer><button type="button" data-act21="dialogClose">닫기</button></footer></article>';
+    d.hidden = false;
+    return true;
+  }
+
+  document.addEventListener('click', ev => {
+    const actEl = ev.target && ev.target.closest ? ev.target.closest('[data-act21]') : null;
+    if (!actEl) return;
+    const act = actEl.getAttribute('data-act21') || '';
+    if (act.startsWith('slot26:') && actEl.classList.contains('slot26')) {
+      const curScr = (window.menuQA21 && typeof window.menuQA21.screen === 'function') ? window.menuQA21.screen() : '';
+      if (curScr !== 'equipment') {
+        const slot = act.split(':')[1] || '';
+        if (slot === 'armor' || slot === 'shoes' || slot === 'accessory') {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          ev.stopPropagation();
+          openWearInfoDialogQA(slot);
+          return;
+        }
+      }
+    }
+    if (act === 'mode:ring') { window.__QA_3D_RAID_MODE__ = false; return; }
+    if (act === 'screen:battle' || act === 'screen:lobby' || act === 'mode:wave' || act === 'mode:minigame') {
+      window.__QA_3D_RAID_MODE__ = false;
+      return;
+    }
+    if (act === 'mode:raid' && !actEl.dataset.qaForward) {
+      window.__QA_3D_RAID_MODE__ = false;
+      return;
+    }
+    if (window.__QA_3D_RAID_MODE__ && act.startsWith('start:raid_')) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      ev.stopPropagation();
+      const mq = window.menuQA21?.get?.() || {};
+      const heroId = mq.actor || mq.loadedActor || 'donggi';
+      let weaponId = mq.weapon || mq.loadedWeapon || 'fist';
+      if (!weaponId || weaponId === 'fist') {
+        try {
+          const sv = window.Save26?.get?.();
+          const eqId = sv?.equip?.[heroId];
+          const eqItem = eqId && Array.isArray(sv?.bag) ? sv.bag.find(it => it && it.id === eqId) : null;
+          if (eqItem?.type) weaponId = eqItem.type;
+        } catch (_) {}
+      }
+      applyLiveBgmMute(true);
+      try { unlockLiveRaidAudio(); } catch (_) {}
+      const hyeongonTeam = readLiveHyeongonTeam();
+      const liveStats = readLiveStats(heroId);
+      try {
+        window.parent.postMessage({
+          type: 'START_3D_RAID_COMBAT',
+          heroId,
+          weaponId,
+          hyeongonTeam,
+          liveStats
+        }, '*');
+      } catch (_) {}
+    }
+  }, true);
+
+
+  // Unlocked audio relay inside liveFrame (active user gesture from clicking '3D 지찬 레이드 도전')
+  let __liveRaidAC = null;
+  let __liveVoiceEl = null;
+  function unlockLiveRaidAudio() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!__liveRaidAC) { try { __liveRaidAC = new AC(); } catch (_) { return null; } }
+    if (__liveRaidAC.state === 'suspended') __liveRaidAC.resume().catch(() => {});
+    return __liveRaidAC;
+  }
+  ['pointerdown','click','touchstart'].forEach(ev => {
+    window.addEventListener(ev, () => { unlockLiveRaidAudio(); }, { capture: true, passive: true });
+  });
+  window.addEventListener('message', (ev) => {
+    const d = ev && ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'LIVE_AUDIO_VOICE') {
+      try {
+        if (__liveVoiceEl) { __liveVoiceEl.pause(); __liveVoiceEl.currentTime = 0; __liveVoiceEl = null; }
+        if (window.__liveVoiceSrc) { try { window.__liveVoiceSrc.stop(); } catch (_) {} window.__liveVoiceSrc = null; }
+        if (d.action === 'play' && d.uri) {
+          const playFallbackEl = () => {
+            try {
+              const a = new Audio(d.uri);
+              a.volume = 1.0;
+              __liveVoiceEl = a;
+              a.play().catch(() => {});
+            } catch (_) {}
+          };
+          const ac = unlockLiveRaidAudio();
+          if (ac && ac.state === 'running') {
+            window.__liveVoiceBufs = window.__liveVoiceBufs || {};
+            const playBuf = (buf) => {
+              if (window.__liveVoiceSrc) { try { window.__liveVoiceSrc.stop(); } catch (_) {} }
+              const src = ac.createBufferSource();
+              src.buffer = buf;
+              const g = ac.createGain();
+              g.gain.value = 1.0;
+              src.connect(g); g.connect(ac.destination);
+              window.__liveVoiceSrc = src;
+              src.start(0);
+            };
+            if (window.__liveVoiceBufs[d.uri]) {
+              playBuf(window.__liveVoiceBufs[d.uri]);
+            } else {
+              fetch(d.uri).then(r => r.arrayBuffer()).then(ab => ac.decodeAudioData(ab)).then(buf => {
+                window.__liveVoiceBufs[d.uri] = buf;
+                playBuf(buf);
+              }).catch(() => playFallbackEl());
+            }
+          } else {
+            playFallbackEl();
+          }
+        }
+      } catch (_) {}
+      return;
+    }
+    if (d.type === 'LIVE_AUDIO_SFX' && d.kind) {
+      if (d.url) {
+        try {
+          const a = new Audio(d.url);
+          a.volume = d.kind === 'roar' ? 1.0 : 0.92;
+          a.play().catch(() => {});
+          return;
+        } catch (_) {}
+      }
+      const c = unlockLiveRaidAudio();
+      if (!c) return;
+      const now = c.currentTime;
+      try {
+        if (d.kind === 'jichan_step') {
+          const p = 0.93 + Math.random() * 0.14;
+          const sub = c.createOscillator(), sg = c.createGain();
+          sub.type = 'sine'; sub.frequency.setValueAtTime(92 * p, now); sub.frequency.exponentialRampToValueAtTime(28 * p, now + 0.28);
+          sg.gain.setValueAtTime(0.58, now); sg.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+          sub.connect(sg); sg.connect(c.destination); sub.start(now); sub.stop(now + 0.32);
+          const body = c.createOscillator(), bg = c.createGain();
+          body.type = 'triangle'; body.frequency.setValueAtTime(145 * p, now); body.frequency.exponentialRampToValueAtTime(42 * p, now + 0.15);
+          bg.gain.setValueAtTime(0.36, now); bg.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+          body.connect(bg); bg.connect(c.destination); body.start(now); body.stop(now + 0.19);
+        } else if (d.kind === 'hero_step') {
+          const p = 0.92 + Math.random() * 0.16;
+          const th = c.createOscillator(), tg = c.createGain();
+          th.type = 'triangle'; th.frequency.setValueAtTime(185 * p, now); th.frequency.exponentialRampToValueAtTime(68 * p, now + 0.06);
+          tg.gain.setValueAtTime(0.22, now); tg.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+          th.connect(tg); tg.connect(c.destination); th.start(now); th.stop(now + 0.085);
+        }
+      } catch (_) {}
+    }
+  });
+
+  let rafQueued = false;
+  let observing = false;
+  const obs = new MutationObserver(() => {
+    if (rafQueued) return;
+    rafQueued = true;
+    requestAnimationFrame(() => {
+      rafQueued = false;
+      injectRaid3dMenu();
+    });
+  });
+
+  function injectRaid3dMenu() {
+    if (observing) obs.disconnect();
+    applyLivePatches();
+    try {
+      const bm = document.querySelector('#menu21 .battleMenu26');
+      if (bm && !bm.querySelector('[data-qa-raid3d="1"]')) {
+        const ringBtn = bm.querySelector('[data-act21="mode:ring"]') || bm.lastElementChild;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mode22 raid3dqa';
+        btn.setAttribute('data-qa-raid3d', '1');
+        btn.innerHTML = '<strong>3D 레이드 체험 🔥</strong><small>랭킹 없음 · 1회 완료마다 전설 조각 +1 · 거대 지찬 3D 체험</small>';
+        btn.addEventListener('click', ev => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          window.__QA_3D_RAID_MODE__ = true;
+          const liveRaidBtn = bm.querySelector('[data-act21="mode:raid"]');
+          if (liveRaidBtn) {
+            liveRaidBtn.dataset.qaForward = '1';
+            liveRaidBtn.click();
+            delete liveRaidBtn.dataset.qaForward;
+          } else {
+            try { window.parent.postMessage({ type: 'OPEN_3D_RAID_TRIAL' }, '*'); } catch (_) {}
+          }
+        });
+        if (ringBtn && ringBtn.parentNode === bm) {
+          ringBtn.insertAdjacentElement('afterend', btn);
+        } else {
+          bm.appendChild(btn);
+        }
+      }
+      const battleSub = document.querySelector('#menu21 .scene26.battle26 small');
+      if (battleSub && !battleSub.textContent.includes('3D 레이드')) {
+        battleSub.textContent = battleSub.textContent.trim() + ' · 3D 레이드 체험';
+      }
+      const tag = document.querySelector('#menu21 .top21 .tag21');
+      if (tag) {
+        const wantTag = window.__QA_3D_RAID_MODE__ ? '3D 레이드 체험 🔥' : '주엽공고';
+        if ((window.__QA_3D_RAID_MODE__ || tag.textContent === '주엽공고' || tag.textContent === '3D 레이드 체험 🔥') && tag.textContent !== wantTag) {
+          tag.textContent = wantTag;
+        }
+      }
+      if (window.__QA_3D_RAID_MODE__) {
+        const rc = document.querySelector('#menu21 .raidCard30');
+        if (rc) {
+          const rankBtn = rc.querySelector('.rank30btn');
+          if (rankBtn) rankBtn.style.display = 'none';
+          const chip = rc.querySelector('.chip28');
+          if (chip && chip.textContent !== '3D 체험 레이드 · 랭킹 없음') {
+            chip.textContent = '3D 체험 레이드 · 랭킹 없음';
+          }
+          const legParts = Number(window.Save26?.get?.()?.gearParts32?.[4] || 0);
+          const wantRewardHtml = '체험 레이드 · 3분 · 랭킹 없음 · <b>1회 완료마다 전설 조각 +1</b> (보유: <b>' + legParts.toLocaleString() + '개</b>)';
+          rc.querySelectorAll('p').forEach(p => {
+            if (p.classList.contains('hpText30') || p.classList.contains('qaOnly30')) return;
+            if (p.classList.contains('muted21')) {
+              const wantNote = '기존 월드 레이드와 별개로 운영되며, 도전 횟수 제한·랭킹 집계 없이 체험할 수 있습니다.';
+              if (p.textContent !== wantNote) p.textContent = wantNote;
+            } else if (p.textContent.includes('남은 도전') || p.textContent.includes('보석 +1') || p.dataset.qaTrialReward === '1') {
+              p.dataset.qaTrialReward = '1';
+              if (p.innerHTML !== wantRewardHtml) p.innerHTML = wantRewardHtml;
+            }
+          });
+          const goBtn = rc.querySelector('[data-act21="raidGo30"]');
+          if (goBtn) {
+            goBtn.disabled = false;
+            if (goBtn.textContent !== '🔥 3D 체험 레이드 준비') goBtn.textContent = '🔥 3D 체험 레이드 준비';
+          }
+        }
+        document.querySelectorAll('#menu21 [data-act21^="start:raid_"]').forEach(b => {
+          if (!b.dataset.qaRaid3dGo) {
+            b.dataset.qaRaid3dGo = '1';
+            if (!b.textContent.includes('3D')) {
+              b.textContent = '🔥 3D ' + b.textContent.trim();
+            }
+          }
+        });
+      }
+    } finally {
+      if (document.body) {
+        obs.observe(document.body, { childList: true, subtree: true });
+        observing = true;
+      }
+    }
+  }
+  window.addEventListener('message', ev => {
+    const d = ev?.data;
+    if (!d || d.type !== 'GRANT_RAID3D_LEGEND_PART') return;
+    const cnt = Math.max(1, Number(d.count) || 1);
+    let total = 0;
+    try {
+      if (window.Save26 && typeof window.Save26.tx === 'function' && typeof window.Save26.get === 'function') {
+        window.Save26.tx(() => {
+          const s = window.Save26.get();
+          const p = s.gearParts32 || (s.gearParts32 = {});
+          p[4] = (Number(p[4]) || 0) + cnt;
+        });
+        total = Number(window.Save26.get()?.gearParts32?.[4] || 0);
+        window.Save26.refresh?.();
+      }
+      window.Renew30?.toast?.('✨ 3D 체험 레이드 보상: 전설 조각 +' + cnt + ' (보유 ' + total.toLocaleString() + '개)');
+      window.postMessage({ type: 'RAID_3D_REWARD_ACK', totalLegendParts: total }, '*');
+    } catch (_) {}
+  });
+  window.addEventListener('DOMContentLoaded', () => {
+    injectRaid3dMenu();
+  });
+  setInterval(injectRaid3dMenu, 500);
+})();
+</script>
+</body></html>
