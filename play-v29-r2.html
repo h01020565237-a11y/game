@@ -1,11 +1,11 @@
-<!doctype html><html lang="ko"><head><base href="./v29/"><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../app-icon-x-192.png"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>주엽공고</title><meta name="juyeop-live-version" content="20261229-v29-ring-r55"><script>
+<!doctype html><html lang="ko"><head><base href="./v29/"><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../app-icon-x-192.png"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>주엽공고</title><meta name="juyeop-live-version" content="20270101-v29-raid3d-r3"><script>
 // Local QA only; deployed pages retain the live version and cannot enable QA.
 window.localQA36 = ["127.0.0.1","localhost","[::1]"].includes(location.hostname);
 if(window.localQA36) document.querySelector('meta[name="juyeop-live-version"]').content="v29-dev";
 
 (()=>{
 "use strict";
-const VERSION="20261229-v29-ring-r55";/* build-live.ps1 이 배포 버전으로 바꿈. v29-dev 면 확인 안 함(로컬 QA) */
+const VERSION="20270101-v29-raid3d-r3";/* build-live.ps1 이 배포 버전으로 바꿈. v29-dev 면 확인 안 함(로컬 QA) */
 let busy=false,pending=null,lastCheck=0,initial=true;
 const root=new URL("./",location.href);
 const safe=()=>{try{const m=document.querySelector(".shell21")?.parentElement;return !!m&&!m.hidden&&!document.querySelector(".reveal30");}catch(e){return false;}};/* v29: 메뉴(로비·캐릭터 등)가 떠 있고 획득 연출 중이 아닐 때만 */
@@ -926,7 +926,7 @@ if(config.tentacle)config.tentacle={...config.tentacle,range:150,cone:.3};
   const frame = document.getElementById('raid3dProdFrame');
   let loaded = false, ready = false, pending = null;
   const opsFlag = /[?&](ops|qa)=1/.test(location.search) ? '&ops=1' : '';
-  const raidUrl = new URL('raid-3d.html?v=20270101-v29-raid3d-r2' + opsFlag, location.href).href;
+  const raidUrl = new URL('raid-3d.html?v=20270101-v29-raid3d-r3' + opsFlag, location.href).href;
   function stopVoice(){
     if(activeVoiceEl){ try{ activeVoiceEl.pause(); activeVoiceEl.currentTime = 0; }catch(_){} activeVoiceEl = null; }
   }
