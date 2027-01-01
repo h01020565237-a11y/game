@@ -515,41 +515,42 @@
   @media (max-width: 680px) {
     .supply-row{bottom:calc(27% + clamp(92px, 15.2vw, 120px));gap:5px;}
   }
-  /* Landscape Mobile (e.g. iPhone 844x390): clean pixel-based spacing so bottom-right buttons never overlap */
-  @media (max-height: 520px) {
-    .btn-atk{
-      width:66px;height:66px;right:14px;bottom:10px;
-    }
-    .btn-dash{
-      width:46px;height:46px;right:94px;bottom:14px;font-size:11px;
-    }
-    .combo-pill{
-      top:-18px;font-size:9px;padding:1px 6px;
-    }
-    .skill-row{
-      right:14px;bottom:100px;gap:7px;
-    }
-    .btn-skill{
-      width:46px;height:46px;
-    }
-    .btn-skill .s-lbl{
-      font-size:8px;max-width:46px;
-    }
-    .skill-top-row{
-      right:14px;bottom:154px;gap:6px;
-    }
-    .btn-auto-combat{
-      height:30px;padding:0 10px;font-size:10px;
-    }
-    .supply-row{
-      right:14px;bottom:192px;gap:5px;
-    }
-    .btn-supply{
-      width:38px;height:38px;border-radius:10px;
-    }
-    .btn-supply .sup-ico{font-size:15px;}
-    .btn-supply .sup-lbl{font-size:7.5px;}
+  /* Dynamic viewport-proportional HUD layout (computed from live screen width & height so buttons never overlap on any device) */
+  .hud-bottom.hud-dyn .btn-atk{
+    right:var(--hud-pad-r);bottom:var(--hud-pad-b);
+    width:var(--hud-atk);height:var(--hud-atk);
   }
+  .hud-bottom.hud-dyn .btn-dash{
+    right:var(--hud-dash-r);bottom:var(--hud-dash-b);
+    width:var(--hud-dash);height:var(--hud-dash);
+    font-size:var(--hud-dash-fs);
+  }
+  .hud-bottom.hud-dyn .combo-pill{
+    top:var(--hud-combo-top);font-size:var(--hud-combo-fs);padding:1px 6px;
+  }
+  .hud-bottom.hud-dyn .skill-row{
+    right:var(--hud-pad-r);bottom:var(--hud-sk-b);gap:var(--hud-gap);
+  }
+  .hud-bottom.hud-dyn .btn-skill{
+    width:var(--hud-sk);height:var(--hud-sk);
+  }
+  .hud-bottom.hud-dyn .btn-skill .s-lbl{
+    font-size:var(--hud-lbl-fs);max-width:var(--hud-sk);
+  }
+  .hud-bottom.hud-dyn .skill-top-row{
+    right:var(--hud-pad-r);bottom:var(--hud-auto-b);gap:var(--hud-gap);
+  }
+  .hud-bottom.hud-dyn .btn-auto-combat{
+    height:var(--hud-auto-h);padding:0 var(--hud-auto-px);font-size:var(--hud-auto-fs);
+  }
+  .hud-bottom.hud-dyn .supply-row{
+    right:var(--hud-pad-r);bottom:var(--hud-sup-b);gap:var(--hud-gap);
+  }
+  .hud-bottom.hud-dyn .btn-supply{
+    width:var(--hud-sup);height:var(--hud-sup);border-radius:var(--hud-sup-rad);
+  }
+  .hud-bottom.hud-dyn .btn-supply .sup-ico{font-size:var(--hud-sup-ico);}
+  .hud-bottom.hud-dyn .btn-supply .sup-lbl{font-size:var(--hud-lbl-fs);}
 
   /* Ops Tool Modal (운영툴) */
   #opsModal{position:fixed;inset:0;z-index:62;background:rgba(5,9,12,.84);backdrop-filter:blur(7px);display:none;align-items:center;justify-content:center;padding:14px;}
@@ -823,9 +824,6 @@
     <div class="pause-list">
       <button class="p-opt primary" id="pauseResumeBtn" type="button">▶ 계속하기</button>
       <button class="p-opt" id="pauseSfxBtn" type="button"><span>🔊 효과음</span><span class="p-badge on" id="pauseSfxBadge">ON</span></button>
-      <button class="p-opt" id="pauseGfxBtn" type="button"><span>🎨 그래픽</span><span class="p-badge on" id="pauseGfxBadge">카툰+선명 (2안)</span></button>
-      <button class="p-opt" id="pauseCineSkipBtn" type="button"><span>🎬 재도전 컷신 스킵</span><span class="p-badge on" id="pauseCineSkipBadge">ON</span></button>
-      <button class="p-opt" id="pauseOpsBtn" type="button"><span>⚙️ 운영툴</span><span class="p-badge on">밸런스</span></button>
       <button class="p-opt danger" id="pauseExitBtn" type="button">🚪 레이드 나가기</button>
     </div>
     <p style="margin:10px 0 0;font-size:11px;color:#94a3b8;line-height:1.45;">중도 퇴장 시 이번 레이드 점수는 누적되지 않습니다.</p>
@@ -13856,6 +13854,73 @@
   }
   requestAnimationFrame(loop);
   try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'RAID_3D_READY' }, '*'); } catch (_) {}
+})();
+</script>
+
+<script>
+(() => {
+  function layoutHudByViewport() {
+    const hud = document.querySelector('.hud-bottom');
+    if (!hud) return;
+    const vv = window.visualViewport;
+    const W = Math.max(320, Math.round((vv && vv.width) || window.innerWidth || document.documentElement.clientWidth || 844));
+    const H = Math.max(260, Math.round((vv && vv.height) || window.innerHeight || document.documentElement.clientHeight || 390));
+
+    const padR = Math.round(Math.max(12, Math.min(28, W * 0.024)));
+    const padB = Math.round(Math.max(10, Math.min(26, H * 0.028)));
+    const gap  = Math.round(Math.max(6, Math.min(12, Math.min(W, H) * 0.016)));
+
+    // Reserve bottom 60% of live viewport height so top-right pause/AUTO/drag UI stays completely clear
+    const maxStackH = Math.max(180, H * 0.60);
+    // Horizontal cap: 3 skill buttons + 2 gaps must fit cleanly within 44% of screen width
+    const uByW = (W * 0.44 - gap * 2) / (3 * 0.96);
+    // Vertical cap: padB + atk(1.40u) + comboGap(0.46u) + skill(0.96u) + gap + auto(0.62u) + gap + supply(0.80u)
+    const uByH = (maxStackH - padB - gap * 2) / 4.24;
+    const u = Math.max(28, Math.min(62, uByW, uByH));
+
+    const atkSz   = Math.round(u * 1.40);
+    const dashSz  = Math.round(u * 0.96);
+    const skSz    = Math.round(u * 0.96);
+    const autoH   = Math.round(u * 0.62);
+    const supSz   = Math.round(u * 0.80);
+    const comboG  = Math.round(Math.max(19, u * 0.46));
+
+    const dashR   = padR + atkSz + Math.round(gap * 1.8);
+    const dashB   = padB + Math.round((atkSz - dashSz) * 0.25);
+    const skB     = padB + atkSz + comboG;
+    const autoB   = skB + skSz + gap;
+    const supB    = autoB + autoH + gap;
+
+    const s = hud.style;
+    s.setProperty('--hud-pad-r',    padR + 'px');
+    s.setProperty('--hud-pad-b',    padB + 'px');
+    s.setProperty('--hud-gap',      gap + 'px');
+    s.setProperty('--hud-atk',      atkSz + 'px');
+    s.setProperty('--hud-dash',     dashSz + 'px');
+    s.setProperty('--hud-dash-r',   dashR + 'px');
+    s.setProperty('--hud-dash-b',   dashB + 'px');
+    s.setProperty('--hud-dash-fs',  Math.round(Math.max(10, Math.min(13, u * 0.23))) + 'px');
+    s.setProperty('--hud-combo-top', (-Math.round(Math.max(17, u * 0.36))) + 'px');
+    s.setProperty('--hud-combo-fs', Math.round(Math.max(8.5, Math.min(10.5, u * 0.19))) + 'px');
+    s.setProperty('--hud-sk',       skSz + 'px');
+    s.setProperty('--hud-sk-b',     skB + 'px');
+    s.setProperty('--hud-lbl-fs',   Math.round(Math.max(7.5, Math.min(9.5, u * 0.17))) + 'px');
+    s.setProperty('--hud-auto-b',   autoB + 'px');
+    s.setProperty('--hud-auto-h',   autoH + 'px');
+    s.setProperty('--hud-auto-px',  Math.round(Math.max(9, u * 0.22)) + 'px');
+    s.setProperty('--hud-auto-fs',  Math.round(Math.max(9.5, Math.min(11.5, u * 0.21))) + 'px');
+    s.setProperty('--hud-sup',      supSz + 'px');
+    s.setProperty('--hud-sup-b',    supB + 'px');
+    s.setProperty('--hud-sup-rad',  Math.round(Math.max(8, supSz * 0.24)) + 'px');
+    s.setProperty('--hud-sup-ico',  Math.round(Math.max(14, supSz * 0.42)) + 'px');
+    hud.classList.add('hud-dyn');
+  }
+  window.addEventListener('resize', layoutHudByViewport, { passive: true });
+  window.addEventListener('orientationchange', () => setTimeout(layoutHudByViewport, 80), { passive: true });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', layoutHudByViewport, { passive: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', layoutHudByViewport);
+  else layoutHudByViewport();
+  setTimeout(layoutHudByViewport, 120);
 })();
 </script>
 </body>
