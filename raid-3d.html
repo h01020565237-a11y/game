@@ -628,7 +628,7 @@
   #skillAimKnob{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0%,#38bdf8 55%,#0284c7 100%);border:2px solid #fff;box-shadow:0 0 12px rgba(56,189,248,.9);}
   #skillAimPad.cancel #skillAimKnob{background:radial-gradient(circle at 35% 30%,#fee2e2 0%,#ef4444 60%,#991b1b 100%);box-shadow:0 0 12px rgba(239,68,68,.95);}
 </style>
-<style id="prodOpsGate">#opsBtn{display:none!important;}body.ops-enabled #opsBtn{display:flex!important;}</style><script>(()=>{try{if(/[?&](ops|qa)=1/.test(location.search))document.addEventListener("DOMContentLoaded",()=>document.body.classList.add("ops-enabled"));}catch(_){}})();</script>
+<style id="prodNoOps">#opsBtn,#opsModal{display:none!important;}</style>
 </head>
 <body>
 <div id="visModeBar" role="group" aria-label="그래픽 비교 모드" style="display:none!important"></div>
@@ -789,9 +789,6 @@
     <div class="pause-list">
       <button class="p-opt primary" id="pauseResumeBtn" type="button">▶ 계속하기</button>
       <button class="p-opt" id="pauseSfxBtn" type="button"><span>🔊 효과음</span><span class="p-badge on" id="pauseSfxBadge">ON</span></button>
-      <button class="p-opt" id="pauseGfxBtn" type="button"><span>🎨 그래픽</span><span class="p-badge on" id="pauseGfxBadge">카툰+선명 (2안)</span></button>
-      <button class="p-opt" id="pauseCineSkipBtn" type="button"><span>🎬 재도전 컷신 스킵</span><span class="p-badge on" id="pauseCineSkipBadge">ON</span></button>
-      <button class="p-opt" id="pauseOpsBtn" type="button"><span>⚙️ 운영툴</span><span class="p-badge on">밸런스</span></button>
       <button class="p-opt danger" id="pauseExitBtn" type="button">🚪 레이드 나가기</button>
     </div>
     <p style="margin:10px 0 0;font-size:11px;color:#94a3b8;line-height:1.45;">중도 퇴장 시 이번 레이드 점수는 누적되지 않습니다.</p>
@@ -2117,14 +2114,19 @@
     ['pointerdown','touchstart','mousedown','keydown','click'].forEach(evName => {
       window.addEventListener(evName, unlock, { capture: true, passive: true });
     });
-    function relayToParent(kind) {
-      if (muted) return;
+    function relayToParent(kind, opts = null) {
+      if (muted) return false;
       try {
         if (window.parent && window.parent !== window) {
-          const url = (SFX_URLS[kind] && SFX_URLS[kind].url) ? SFX_URLS[kind].url : '';
-          window.parent.postMessage({ type: 'RAID_3D_SFX', kind, url }, '*');
+          const def = SFX_URLS[kind];
+          if (!def || !def.url) return false;
+          const vol = (opts && typeof opts.vol === 'number') ? opts.vol : (def.vol || 0.85);
+          const rate = def.rate ? (def.rate[0] + Math.random() * (def.rate[1] - def.rate[0])) : 1.0;
+          window.parent.postMessage({ type: 'RAID_3D_SFX', kind, url: def.url, vol, rate, loop: !!(opts && opts.loop) }, '*');
+          return true;
         }
       } catch (_) {}
+      return false;
     }
     const htmlPool = {};
     let lastHeroStepMs = 0;
@@ -2172,291 +2174,29 @@
     function play(kind, opts = null) {
       if (muted) return;
       if (kind === 'hero_step') {
-        const tMs = performance.now();
-        if (tMs - lastHeroStepMs < 95) return;
-        lastHeroStepMs = tMs;
+        const nowMs = performance.now();
+        if (nowMs - lastHeroStepMs < 210) return;
+        lastHeroStepMs = nowMs;
       }
+      const def = SFX_URLS[kind];
+      if (!def || !def.url) return;
+      if (kind === 'roar' || kind === 'jichan_spin') stop(kind, 0.02);
       const c = ensure();
-      const isSampleKey = !!SFX_URLS[kind];
-      if (isSampleKey) {
-        if (kind === 'jichan_spin' || (kind === 'roar' && activeHandles.roar && activeHandles.roar.length)) stop(kind, 0.02);
-        if (c && c.state === 'running' && playSample(c, kind, 0, opts)) return;
-        if (playHtmlSample(kind, opts)) return;
+      // 1. Local unlocked WebAudio with decoded real audio sample
+      if (c && c.state === 'running' && playSample(c, kind, 0, opts)) return;
+      // 2. Relay real audio URL to parent window (play-v29-r2.html) whose AudioContext is already unlocked!
+      if (window.parent && window.parent !== window) {
+        if (relayToParent(kind, opts)) return;
       }
-      if (!c || c.state !== 'running') {
-        relayToParent(kind);
-        return;
-      }
-      const now = c.currentTime;
+      // 3. Standalone fallback: HTMLAudioElement with real sample (zero oscillator synth noise!)
       try {
-        if (kind === 'jichan_step') {
-          const p = 0.93 + Math.random() * 0.14;
-          const sub = c.createOscillator(), sg = c.createGain();
-          sub.type = 'sine';
-          sub.frequency.setValueAtTime(92 * p, now);
-          sub.frequency.exponentialRampToValueAtTime(28 * p, now + 0.28);
-          sg.gain.setValueAtTime(0.58, now);
-          sg.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
-          sub.connect(sg); sg.connect(c.destination); sub.start(now); sub.stop(now + 0.32);
-          const body = c.createOscillator(), bg = c.createGain();
-          body.type = 'triangle';
-          body.frequency.setValueAtTime(145 * p, now);
-          body.frequency.exponentialRampToValueAtTime(42 * p, now + 0.15);
-          bg.gain.setValueAtTime(0.36, now);
-          bg.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
-          body.connect(bg); bg.connect(c.destination); body.start(now); body.stop(now + 0.19);
-          if (c.createBuffer) {
-            const sr = c.sampleRate || 44100;
-            const len = Math.floor(sr * 0.24);
-            const buf = c.createBuffer(1, len, sr);
-            const ch = buf.getChannelData(0);
-            for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
-            const src = c.createBufferSource(); src.buffer = buf;
-            const flt = c.createBiquadFilter(); flt.type = 'bandpass';
-            flt.frequency.setValueAtTime(420 * p, now);
-            flt.frequency.exponentialRampToValueAtTime(160 * p, now + 0.22);
-            flt.Q.setValueAtTime(1.1, now);
-            const ng = c.createGain();
-            ng.gain.setValueAtTime(0.42, now);
-            ng.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-            src.connect(flt); flt.connect(ng); ng.connect(c.destination); src.start(now);
-            const slLen = Math.floor(sr * 0.09);
-            const slBuf = c.createBuffer(1, slLen, sr);
-            const slCh = slBuf.getChannelData(0);
-            for (let i = 0; i < slLen; i++) slCh[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / slLen, 2.2);
-            const slSrc = c.createBufferSource(); slSrc.buffer = slBuf;
-            const slFlt = c.createBiquadFilter(); slFlt.type = 'bandpass';
-            slFlt.frequency.setValueAtTime(1400 * p, now);
-            slFlt.frequency.exponentialRampToValueAtTime(700 * p, now + 0.085);
-            slFlt.Q.setValueAtTime(1.4, now);
-            const slG = c.createGain();
-            slG.gain.setValueAtTime(0.20, now);
-            slG.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-            slSrc.connect(slFlt); slFlt.connect(slG); slG.connect(c.destination); slSrc.start(now);
-          }
-        } else if (kind === 'hero_step') {
-          if (SFX._lastHeroStepAt && (now - SFX._lastHeroStepAt) < 0.15) return;
-          SFX._lastHeroStepAt = now;
-          SFX._heroStepAlt = !SFX._heroStepAlt;
-          const p = (SFX._heroStepAlt ? 1.06 : 0.94) * (0.97 + Math.random() * 0.06);
-          const heel = c.createOscillator(), hg = c.createGain();
-          heel.type = 'triangle';
-          heel.frequency.setValueAtTime(185 * p, now);
-          heel.frequency.exponentialRampToValueAtTime(68 * p, now + 0.065);
-          hg.gain.setValueAtTime(0.24, now);
-          hg.gain.exponentialRampToValueAtTime(0.001, now + 0.072);
-          heel.connect(hg); hg.connect(c.destination); heel.start(now); heel.stop(now + 0.08);
-          if (c.createBuffer) {
-            const sr = c.sampleRate || 44100;
-            const len = Math.floor(sr * 0.075);
-            const buf = c.createBuffer(1, len, sr);
-            const ch = buf.getChannelData(0);
-            for (let i = 0; i < len; i++) {
-              const env = Math.min(1, i / (sr * 0.004)) * Math.pow(1 - i / len, 2.2);
-              ch[i] = (Math.random() * 2 - 1) * env;
-            }
-            const src = c.createBufferSource(); src.buffer = buf;
-            const flt = c.createBiquadFilter(); flt.type = 'bandpass';
-            flt.frequency.setValueAtTime(1350 * p, now);
-            flt.frequency.exponentialRampToValueAtTime(680 * p, now + 0.07);
-            flt.Q.setValueAtTime(1.25, now);
-            const ng = c.createGain();
-            ng.gain.setValueAtTime(0.28, now);
-            ng.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
-            src.connect(flt); flt.connect(ng); ng.connect(c.destination); src.start(now);
-            const scLen = Math.floor(sr * 0.055);
-            const scBuf = c.createBuffer(1, scLen, sr);
-            const scCh = scBuf.getChannelData(0);
-            for (let i = 0; i < scLen; i++) scCh[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / scLen, 2.4);
-            const scSrc = c.createBufferSource(); scSrc.buffer = scBuf;
-            const scFlt = c.createBiquadFilter(); scFlt.type = 'highpass';
-            scFlt.frequency.setValueAtTime(2400, now);
-            const scG = c.createGain();
-            scG.gain.setValueAtTime(0.10, now);
-            scG.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-            scSrc.connect(scFlt); scFlt.connect(scG); scG.connect(c.destination); scSrc.start(now);
-          }
-        } else if (kind === 'heavy_thud') {
-          // Deep seismic "쿠~~웅!!" ground impact boom for Jichan slam & jump landing!
-          const sub = c.createOscillator(), sg = c.createGain();
-          sub.type = 'sine';
-          sub.frequency.setValueAtTime(108, now);
-          sub.frequency.exponentialRampToValueAtTime(24, now + 0.68);
-          sg.gain.setValueAtTime(0.48, now);
-          sg.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
-          sub.connect(sg); sg.connect(c.destination); sub.start(now); sub.stop(now + 0.74);
-          const body = c.createOscillator(), bg = c.createGain();
-          body.type = 'triangle';
-          body.frequency.setValueAtTime(64, now);
-          body.frequency.exponentialRampToValueAtTime(20, now + 0.52);
-          bg.gain.setValueAtTime(0.26, now);
-          bg.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
-          body.connect(bg); bg.connect(c.destination); body.start(now); body.stop(now + 0.58);
-          if (c.createBuffer) {
-            const sr = c.sampleRate || 44100;
-            const len = Math.floor(sr * 0.76);
-            const buf = c.createBuffer(1, len, sr);
-            const ch = buf.getChannelData(0);
-            for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.45);
-            const src = c.createBufferSource(); src.buffer = buf;
-            const flt = c.createBiquadFilter(); flt.type = 'lowpass';
-            flt.frequency.setValueAtTime(290, now);
-            flt.frequency.exponentialRampToValueAtTime(55, now + 0.70);
-            flt.Q.setValueAtTime(1.6, now);
-            const ng = c.createGain();
-            ng.gain.setValueAtTime(0.38, now);
-            ng.gain.exponentialRampToValueAtTime(0.001, now + 0.74);
-            src.connect(flt); flt.connect(ng); ng.connect(c.destination); src.start(now);
-          }
-        } else if (kind === 'swing' || kind === 'finish') {
-          const isFin = kind === 'finish';
-          const osc = c.createOscillator(), g = c.createGain();
-          osc.type = isFin ? 'sawtooth' : 'triangle';
-          osc.frequency.setValueAtTime(isFin ? 280 : 380, now);
-          osc.frequency.exponentialRampToValueAtTime(isFin ? 55 : 92, now + (isFin ? 0.22 : 0.13));
-          g.gain.setValueAtTime(isFin ? 0.34 : 0.24, now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + (isFin ? 0.24 : 0.14));
-          osc.connect(g); g.connect(c.destination); osc.start(now); osc.stop(now + 0.25);
-          if (c.createBuffer) {
-            const dur = isFin ? 0.18 : 0.11;
-            const len = Math.floor((c.sampleRate || 44100) * dur);
-            const buf = c.createBuffer(1, len, c.sampleRate || 44100);
-            const ch = buf.getChannelData(0);
-            for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
-            const src = c.createBufferSource(); src.buffer = buf;
-            const flt = c.createBiquadFilter(); flt.type = 'bandpass';
-            flt.frequency.setValueAtTime(isFin ? 1100 : 1650, now);
-            flt.frequency.exponentialRampToValueAtTime(isFin ? 320 : 520, now + dur);
-            flt.Q.setValueAtTime(1.4, now);
-            const ng = c.createGain(); ng.gain.setValueAtTime(isFin ? 0.30 : 0.22, now);
-            ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
-            src.connect(flt); flt.connect(ng); ng.connect(c.destination); src.start(now);
-          }
-        } else if (kind === 'hit' || kind === 'crit' || kind === 'ko') {
-          const heavy = kind === 'crit' || kind === 'ko';
-          // Layer 1: Deep Sub-Bass Chest Thud
-          const sub = c.createOscillator(), sg = c.createGain();
-          sub.type = 'sine';
-          sub.frequency.setValueAtTime(kind === 'ko' ? 120 : (heavy ? 155 : 130), now);
-          sub.frequency.exponentialRampToValueAtTime(kind === 'ko' ? 24 : 36, now + (kind === 'ko' ? 0.42 : (heavy ? 0.20 : 0.11)));
-          sg.gain.setValueAtTime(kind === 'ko' ? 0.32 : (heavy ? 0.24 : 0.15), now);
-          sg.gain.exponentialRampToValueAtTime(0.001, now + (kind === 'ko' ? 0.45 : 0.22));
-          sub.connect(sg); sg.connect(c.destination); sub.start(now); sub.stop(now + 0.46);
-          // Layer 2: Filtered White-Noise Impact Crunch / Slap
-          if (c.createBuffer) {
-            const len = Math.floor((c.sampleRate || 44100) * (heavy ? 0.10 : 0.055));
-            const buf = c.createBuffer(1, len, c.sampleRate || 44100);
-            const ch = buf.getChannelData(0);
-            for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
-            const src = c.createBufferSource(); src.buffer = buf;
-            const flt = c.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.setValueAtTime(heavy ? 1250 : 920, now); flt.Q.setValueAtTime(1.1, now);
-            const ng = c.createGain(); ng.gain.setValueAtTime(heavy ? 0.22 : 0.13, now);
-            ng.gain.exponentialRampToValueAtTime(0.001, now + (heavy ? 0.10 : 0.055));
-            src.connect(flt); flt.connect(ng); ng.connect(c.destination); src.start(now);
-          }
-          // Layer 3: High Crisp Metallic / Crit Harmonic Ring
-          if (heavy) {
-            const ring = c.createOscillator(), rg = c.createGain();
-            ring.type = 'triangle';
-            ring.frequency.setValueAtTime(kind === 'ko' ? 520 : 740, now);
-            ring.frequency.exponentialRampToValueAtTime(kind === 'ko' ? 180 : 1240, now + (kind === 'ko' ? 0.36 : 0.13));
-            rg.gain.setValueAtTime(0.11, now);
-            rg.gain.exponentialRampToValueAtTime(0.001, now + (kind === 'ko' ? 0.38 : 0.14));
-            ring.connect(rg); rg.connect(c.destination); ring.start(now); ring.stop(now + 0.40);
-          }
-        } else if (kind === 'gun') {
-          const osc = c.createOscillator(), g = c.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(620, now);
-          osc.frequency.exponentialRampToValueAtTime(75, now + 0.075);
-          g.gain.setValueAtTime(0.11, now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-          osc.connect(g); g.connect(c.destination); osc.start(now); osc.stop(now + 0.09);
-        } else if (kind === 'magic' || kind === 'skill') {
-          const osc = c.createOscillator(), g = c.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(kind === 'skill' ? 440 : 580, now);
-          osc.frequency.exponentialRampToValueAtTime(kind === 'skill' ? 880 : 320, now + 0.18);
-          g.gain.setValueAtTime(0.10, now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
-          osc.connect(g); g.connect(c.destination); osc.start(now); osc.stop(now + 0.21);
-        } else if (kind === 'gate') {
-          const osc = c.createOscillator(), g = c.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(92, now);
-          osc.frequency.exponentialRampToValueAtTime(48, now + 0.72);
-          g.gain.setValueAtTime(0.14, now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.76);
-          osc.connect(g); g.connect(c.destination); osc.start(now); osc.stop(now + 0.78);
-          if (c.createBuffer) {
-            const len = Math.floor((c.sampleRate || 44100) * 0.28);
-            const buf = c.createBuffer(1, len, c.sampleRate || 44100);
-            const ch = buf.getChannelData(0);
-            for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.4);
-            const src = c.createBufferSource(); src.buffer = buf;
-            const flt = c.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.setValueAtTime(520, now); flt.Q.setValueAtTime(2.4, now);
-            const ng = c.createGain(); ng.gain.setValueAtTime(0.18, now);
-            ng.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-            src.connect(flt); flt.connect(ng); ng.connect(c.destination); src.start(now);
-          }
-        } else if (kind === 'roar') {
-          [148, 110, 74].forEach((f0, idx) => {
-            const osc = c.createOscillator(), g = c.createGain();
-            osc.type = idx === 2 ? 'triangle' : 'sawtooth';
-            osc.frequency.setValueAtTime(f0, now);
-            osc.frequency.linearRampToValueAtTime(f0 * 1.18, now + 0.18);
-            osc.frequency.exponentialRampToValueAtTime(f0 * 0.48, now + 1.18);
-            g.gain.setValueAtTime(0.001, now);
-            g.gain.linearRampToValueAtTime(idx === 0 ? 0.20 : 0.14, now + 0.08);
-            g.gain.exponentialRampToValueAtTime(0.001, now + 1.22);
-            osc.connect(g); g.connect(c.destination); osc.start(now); osc.stop(now + 1.25);
-          });
-          if (c.createBuffer) {
-            const len = Math.floor((c.sampleRate || 44100) * 1.05);
-            const buf = c.createBuffer(1, len, c.sampleRate || 44100);
-            const ch = buf.getChannelData(0);
-            for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 0.9);
-            const src = c.createBufferSource(); src.buffer = buf;
-            const flt = c.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.setValueAtTime(640, now); flt.frequency.exponentialRampToValueAtTime(280, now + 1.0); flt.Q.setValueAtTime(1.6, now);
-            const ng = c.createGain(); ng.gain.setValueAtTime(0.22, now);
-            ng.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
-            src.connect(flt); flt.connect(ng); ng.connect(c.destination); src.start(now);
-          }
-        } else if (kind === 'break') {
-          [220, 330, 440].forEach((f, idx) => {
-            const osc = c.createOscillator(), g = c.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(f, now + idx * 0.04);
-            osc.frequency.exponentialRampToValueAtTime(f * 1.5, now + idx * 0.04 + 0.25);
-            g.gain.setValueAtTime(0.12, now + idx * 0.04);
-            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.04 + 0.28);
-            osc.connect(g); g.connect(c.destination); osc.start(now + idx * 0.04); osc.stop(now + idx * 0.04 + 0.30);
-          });
-        } else if (kind === 'dash') {
-          const osc = c.createOscillator(), g = c.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(240, now);
-          osc.frequency.exponentialRampToValueAtTime(640, now + 0.12);
-          g.gain.setValueAtTime(0.24, now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-          osc.connect(g); g.connect(c.destination); osc.start(now); osc.stop(now + 0.15);
-          if (c.createBuffer) {
-            const dur = 0.15;
-            const len = Math.floor((c.sampleRate || 44100) * dur);
-            const buf = c.createBuffer(1, len, c.sampleRate || 44100);
-            const ch = buf.getChannelData(0);
-            for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
-            const src = c.createBufferSource(); src.buffer = buf;
-            const flt = c.createBiquadFilter(); flt.type = 'bandpass';
-            flt.frequency.setValueAtTime(900, now);
-            flt.frequency.exponentialRampToValueAtTime(2600, now + dur);
-            flt.Q.setValueAtTime(1.2, now);
-            const ng = c.createGain(); ng.gain.setValueAtTime(0.32, now);
-            ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
-            src.connect(flt); flt.connect(ng); ng.connect(c.destination); src.start(now);
-          }
-        }
-      } catch {}
+        const aEl = getHtmlEl(kind) || new Audio(def.url);
+        aEl.currentTime = 0;
+        aEl.volume = Math.min(1, (opts && typeof opts.vol === 'number') ? opts.vol : (def.vol || 0.85));
+        aEl.loop = !!(opts && opts.loop);
+        if (kind === 'roar' || kind === 'jichan_spin') trackHandle(kind, { audioEl: aEl });
+        aEl.play().catch(() => {});
+      } catch (_) {}
     }
     return {
       play, stop, stopAll,
@@ -13484,32 +13224,6 @@
   });
   // Supply Slot Buttons
   document.getElementById('cineSkipBtn')?.addEventListener('click', finishIntroCine);
-  const pauseGfxBadge = document.getElementById('pauseGfxBadge');
-  const syncGfxBadge = () => {
-    if (!pauseGfxBadge) return;
-    pauseGfxBadge.textContent = visualMode === 2 ? '카툰+선명 (2안)' : '선명 PBR (1안)';
-    pauseGfxBadge.classList.toggle('on', visualMode === 2);
-  };
-  syncGfxBadge();
-  document.getElementById('pauseGfxBtn')?.addEventListener('click', () => {
-    visualMode = visualMode === 2 ? 1 : 2;
-    try { localStorage.setItem('juyeop_raid3d_vismode_v1', String(visualMode)); } catch (_) {}
-    syncGfxBadge();
-    haptic(10);
-  });
-  const pauseCineSkipBadge = document.getElementById('pauseCineSkipBadge');
-  function syncCineSkipBadge() {
-    if (!pauseCineSkipBadge) return;
-    pauseCineSkipBadge.textContent = cineAutoSkip ? 'ON' : 'OFF';
-    pauseCineSkipBadge.classList.toggle('on', cineAutoSkip);
-  }
-  syncCineSkipBadge();
-  document.getElementById('pauseCineSkipBtn')?.addEventListener('click', () => {
-    cineAutoSkip = !cineAutoSkip;
-    try { localStorage.setItem('juyeop_raid3d_cine_autoskip_v1', cineAutoSkip ? '1' : '0'); } catch (_) {}
-    syncCineSkipBadge();
-    haptic(10);
-  });
   document.getElementById('btnSupply0')?.addEventListener('pointerdown', ev => { ev?.preventDefault?.(); useSupplySlot(0); });
   document.getElementById('btnSupply1')?.addEventListener('pointerdown', ev => { ev?.preventDefault?.(); useSupplySlot(1); });
 
@@ -13524,11 +13238,6 @@
     document.getElementById('opsPetMul').value = OPS_CONFIG.hyeongonRaidPetMul;
     document.getElementById('opsPhaseBonus').value = OPS_CONFIG.phaseDmgBonusPct;
   }
-  document.getElementById('pauseOpsBtn')?.addEventListener('click', () => {
-    haptic(10);
-    syncOpsInputs();
-    opsModal?.classList.add('show');
-  });
   document.getElementById('opsCloseBtn')?.addEventListener('click', () => opsModal?.classList.remove('show'));
   opsModal?.addEventListener('click', ev => { if (ev.target === opsModal) opsModal.classList.remove('show'); });
   document.querySelectorAll('[data-ops-hp]').forEach(ch => {
